@@ -45,3 +45,60 @@ build*/
 .clangd
 
 ignore/
+
+# Proprietary material: never commit it (see game/README.md and docs/toolchain.md).
+# Disc images, and everything extracted from them, live in game/.
+game/*
+!game/README.md
+*.iso
+*.cue
+*.chd
+*.cso
+*.mdf
+*.mds
+*.nrg
+# Retail and demo executables, wherever they are copied
+SLUS_201.51
+*.ELF
+*.irx
+*.IRX
+# Local-only material: a legally obtained SDK, demo debug symbols and their dumps,
+# Phantasy Reverie Series binaries, scratch comparison output
+/local/
+/sce/
+
+# Downloaded toolchains and archives (tools/kl2.py keeps its own in ~/.cache/kl2)
+*.tar.gz
+*.tar.xz
+*.tgz
+*.zip
+*.7z
+
+# Compiler intermediates
+*.i
+*.ii
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Git worktrees kept inside the repository
+/.worktrees/
+/worktrees/
+
+# Local agent settings, credentials and environment files
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.env
+.env.*
+*.pem
+*.key

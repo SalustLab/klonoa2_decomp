@@ -1,0 +1,148 @@
+# Matching: what counts, how it is checked, how progress is measured
+
+Read this before you claim, count or record a match, interpret a DIFFER or ERROR, or change
+`tools/kl2lib/compare.py` or `tools/kl2lib/progress.py`.
+
+## Status of a function
+
+| Status | Meaning | How you know |
+|---|---|---|
+| Not decompiled | The symbol map has the function, but no translation unit (TU) in `src/` defines it | the map |
+| Reconstructed | Source exists, but its TU does not compile with the project toolchain | `check` prints the compiler error |
+| Unverifiable | ERROR: it compiles, but the checker cannot decide (for example, a referenced name is not in the map) | `check` notes |
+| Partial match | DIFFER: compiled and compared; the number of differing words is its distance. It is 0 when only the TU's data placement disagrees, and the notes name the section | `check --diff` |
+| Inline-asm match | EXACT only through `asm` statements in the source; **not counted** | `check` flags it and exits 1; `--record` refuses it |
+| Matching | EXACT and recorded in `tools/matched.tsv` | `check SRC --record` |
+| Integrated and validated | Matching, committed, and `verify` passes on that commit | `verify` |
+| TU match | Every function and every data item of the TU match, and they imply one place per section, code included | not reported by any tool yet; a recorded layout inconsistency rules it out (docs/status.md) |
+| Whole-executable match | A linked executable identical to retail (SHA-1) | blocked; see docs/status.md |
+
+Only **Matching** counts toward progress, and progress counts functions, never TUs or the executable. Code is never assumed to match because it exists or compiles.
+Changing these definitions is a policy change for the maintainer (see AGENTS.md).
+
+## Metrics
+
+`tools/kl2.py progress` reports two numbers, from the ledger and the retail executable:
+
+- **Functions**: ledger entries / functions that the map places in `.text`, named or `func_XXXXXXXX`.
+- **Bytes**: the sum of the spans of matched functions / the sum of all spans. A span runs from a
+  function's address to the next mapped function, or to the end of `.text`, so it includes alignment
+  padding. Bytes before the first mapped function are outside every span and are reported separately.
+
+The current values are in docs/status.md.
+
+Limits of the denominator:
+
+- It includes the Sony library code linked into the executable (libc, libm, SDK libraries), which may
+  never be decompiled. Where game code ends is not established yet, so no "game only" figure is given.
+- It relies on the map's function boundaries. A missing boundary makes the previous function's span too
+  long (docs/status.md lists known map problems).
+
+`progress` refuses to count a ledger entry that does not start a retail function and exits 1. The
+numbers mean something only after `verify` passes on the same tree. Upstream's progress site and README
+badge come from `tools/cabbiter.py` and are not comparable (see the last section).
+
+## How `check` decides
+
+`check` compiles a TU with the project flags (docs/toolchain.md), reads the object file, finds each
+function's retail address, and compares the function word by word:
+
+- **Size.** The candidate must be exactly as long as the retail function. After it, retail may contain
+  only zero padding shorter than 16 bytes. Words that only one side has count as differing.
+- **Plain words** must be identical.
+- **Relocated words.** The non-address bits (opcode, registers) must be identical, and the address the
+  relocation encodes must resolve to the address retail encodes:
+  - `R_MIPS_26` (`jal`, `j`): target = field << 2 | (pc + 4 & 0xF0000000);
+  - `R_MIPS_HI16` / `R_MIPS_LO16`: the pair's full address, hi << 16 plus the sign-extended lo. GNU `as`
+    may pair a `%hi` with a `%lo` in another function when both use the same literal; the checker then
+    uses an equivalent pair inside the function;
+  - `R_MIPS_GPREL16` / `R_MIPS_LITERAL`: `$gp` plus the offset; for local symbols the object's `gp0`
+    (from `.reginfo`) is part of the addend;
+  - `R_MIPS_32` (jump tables, function tables, pointers in data): the word itself.
+- **Named functions and globals** resolve through the map. The object's name, or its GCC 2 demangled
+  form (`srand__6randMTUi` becomes `randMT::srand`), must have one map address, and retail must encode
+  it. A function this TU defines resolves to the address `check` found for it (below), so a call to this
+  file's `Init` cannot be satisfied by another file's `Init`. A name defined elsewhere that the map
+  gives several addresses is ERROR: the linker binds it to one definition, and the map cannot tell which.
+  A global this TU defines and the map places is also checked as the TU's data (below).
+- **Statics, literals and anonymous data** defined in the TU are checked by layout, not by name, since
+  the map's names for statics are unreliable. A global defined in the TU that the map names more than
+  once, or not at all, is checked the same way. Each referenced item must hold retail's bytes from its
+  offset to the next referenced offset or symbol, with its own relocations resolved recursively, and
+  must land in the retail section of the same name (`.sbss` in `.sbss`, `.lit4` in `.lit4`). The
+  linker does not merge literal pools: each object's `.lit4` is one block in retail (docs/toolchain.md),
+  so literals are checked like any other data.
+- **One place per section.** The linker moves a TU's data sections as blocks, literal pools included,
+  so every reference of every function of the TU, including a global the map places, must put each
+  section at the same address. Otherwise the functions that disagree are DIFFER.
+- **A place must be confirmed.** A non-zero byte or a pointer of an item that matches retail confirms
+  its place, and so does the map naming the item there. Where a TU uses a single item of a section and
+  nothing confirms it (it is zero-initialized, or its other bytes differ), any zero bytes in retail
+  would fit it, so a function that would otherwise be EXACT is ERROR.
+- **Self-references** (jump tables) must point into this function at its retail address.
+- Anything the checker cannot verify is **ERROR**, never EXACT. ERROR outranks DIFFER.
+- A TU that defines no functions verifies nothing, so `check` exits 1 for it.
+
+**Finding the address.** `check` looks the name up (raw or demangled) among map entries that start a
+function. If the name occurs more than once, other functions of the same TU that resolve uniquely give
+the TU's base address. Otherwise it reports ERROR; pin the address with `-f NAME=0xADDRESS`. `verify`
+pins every ledger entry to its recorded address.
+
+**Inline asm.** A function is flagged when its compiler output has `#APP` inside it, or when the object
+defines it but the compiler did not generate it (a top-level `asm` statement or an included `.s` file).
+It can reach EXACT, but `check` exits 1 for it, `--record` refuses it and progress does not count it.
+
+## The ledger
+
+`tools/matched.tsv` lists what `check --record` proved: address, symbol, source and size. It counts only
+while `verify`, which re-proves every line, passes on the same tree.
+
+- Lines are added only by `check SRC --record`.
+- When a line stops holding (a stricter checker, a map fix, a rewritten TU), remove it in a change that
+  says why, and note the function in docs/status.md.
+- After a merge conflict, keep the lines of both sides, sorted by address, then run `verify`.
+
+## Known limits of the checker
+
+- It does not link. Link order and alignment between TUs are not verified; only a whole-executable build
+  could.
+- **Code layout.** EXACT is decided per function, at its own retail address. The order and sizes of a
+  TU's functions are proven only by linking, so EXACT functions of one TU can imply different code
+  bases. In `src/nakano/objkazd.c` the candidate `ObjIki` is 0x40 bytes longer than retail's, so the
+  ledger entries before it place the TU's `.text` at 0x001A5CA0 and those after it at 0x001A5C60.
+  The maintainer decided that EXACT stays per function; such a TU is not a TU match (docs/status.md).
+- **C++ names.** The map spells C++ functions without parameter types (`randMT::srand`), and a free C++
+  function like a C function. An object name with the wrong parameter types, or a C++ function that
+  should be `extern "C"`, still resolves to the right address; only linking, or the demo's debug symbols, would catch it.
+  Mangled names are verified once that evidence exists, never guessed (docs/status.md).
+- Data is compared only where a function references it. Unreferenced data in a TU is not checked.
+- Where a TU uses two or more items of a section and nothing confirms any of them, only their distances
+  are proven, not the section's address.
+- A callee the map gives several addresses makes its callers ERROR even when retail calls the right
+  copy. The fix is in the map: tell the copies apart, with evidence (docs/status.md lists the cases).
+- When a TU's references place a section at two addresses, every function that uses that section is
+  DIFFER, including those whose references fit the real place. Fix the TU's data layout first.
+- It trusts the map for names and function boundaries (see "Metrics").
+
+## Tests
+
+`tools/tests/test_compare.py` builds objects and retail images by hand, so every case states exactly
+what both sides contain. `tools/tests/test_integration.py` compiles real TUs and shows that two
+deliberate regressions in private copies are caught: a field swapped for its neighbour, which a checker
+that masks relocations would accept, and a changed constant. It also checks the exit status of `check`
+(matches, mismatches, inline asm, a TU without functions, bad input) and that `verify` fails on a ledger
+line that does not hold. `tools/tests/test_cli.py` checks that a source path cannot leave `src/`, and `tools/tests/test_binary.py`
+that an executable other than the retail revision is refused. A
+change to the checker needs a test that fails without it. Run the tests as shown in docs/toolchain.md.
+
+## Why not `tools/cabbiter.py`
+
+Upstream's CI reporter can call a non-matching function a match:
+
+- it compares only as many instructions as the candidate has;
+- it skips relocated instructions and jumps whose operands differ;
+- it reads only the first relocation section of the object;
+- it keys duplicate names by the last one;
+- it always exits 0.
+
+It is kept unchanged for upstream's CI, but `tools/kl2.py check` is this repository's reference.

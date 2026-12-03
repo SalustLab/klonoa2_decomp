@@ -1,0 +1,630 @@
+"""The checker must never call a non-matching function EXACT.
+
+Objects and retail images are built by hand from known MIPS encodings, so every case
+states exactly what the original and the candidate contain.
+"""
+
+import struct
+
+import pytest
+
+from kl2lib.binary import Retail, Section, Symbol
+from kl2lib.compare import (DIFFER, ERROR, EXACT, ObjectFile, ObjSection, ObjSymbol, Reloc, compare_function,
+                            check_object, demangle, functions_with_inline_asm)
+
+TEXT = 0x00100000
+JR_RA = 0x03E00008
+NOP = 0x00000000
+ADDU_V0_A0_A1 = 0x00851021  # addu $v0, $a0, $a1
+ADDU_V0_A0_A2 = 0x00861021  # addu $v0, $a0, $a2
+
+
+def words(*ws):
+    return b"".join(struct.pack("<I", w) for w in ws)
+
+
+def retail_with(code, *, extra_sections=(), symbols=()):
+    sections = [Section(".text", TEXT, len(code), code), *extra_sections]
+    return Retail(sections, [Symbol("f", TEXT, True), *symbols])
+
+
+def object_with(code, *, relocs=(), sections=(), symbols=()):
+    func = ObjSymbol("f", ".text", 0, len(code), "func", False)
+    obj = ObjectFile({".text": ObjSection(".text", code, len(code), list(relocs)), **{s.name: s for s in sections}},
+                     [func, *symbols])
+    return obj, func
+
+
+def check(obj_code, retail_code, *, relocs=(), sections=(), symbols=(), retail_sections=(), retail_symbols=()):
+    obj, func = object_with(obj_code, relocs=relocs, sections=sections, symbols=symbols)
+    retail = retail_with(retail_code, extra_sections=retail_sections, symbols=retail_symbols)
+    return compare_function(obj, func, retail, TEXT)
+
+
+def test_identical_code_is_exact():
+    code = words(JR_RA, ADDU_V0_A0_A1)
+    assert check(code, code).status == EXACT
+
+
+def test_one_different_register_is_differ_at_that_word():
+    res = check(words(JR_RA, ADDU_V0_A0_A2), words(JR_RA, ADDU_V0_A0_A1))
+    assert res.status == DIFFER
+    assert list(res.diffs) == [4]
+
+
+def test_candidate_longer_than_retail_function_is_differ():
+    # retail: f is 8 bytes, then the next function g starts
+    retail = Retail([Section(".text", TEXT, 16, words(JR_RA, NOP, JR_RA, NOP))],
+                    [Symbol("f", TEXT, True), Symbol("g", TEXT + 8, True)])
+    obj, func = object_with(words(NOP, JR_RA, NOP))
+    res = compare_function(obj, func, retail, TEXT)
+    assert res.status == DIFFER
+    assert "size" in " ".join(res.notes)
+    assert sorted(res.diffs) == [0, 4, 8]  # the extra word at +8 counts as differing
+
+
+def test_zero_alignment_padding_after_a_shorter_candidate_is_exact():
+    res = check(words(JR_RA, ADDU_V0_A0_A1), words(JR_RA, ADDU_V0_A0_A1, NOP, NOP))
+    assert res.status == EXACT
+
+
+def test_retail_code_after_a_shorter_candidate_is_differ():
+    res = check(words(JR_RA, NOP), words(JR_RA, NOP, ADDU_V0_A0_A1, NOP))
+    assert res.status == DIFFER
+    # every retail word the candidate lacks counts, so an empty stub never ranks as "almost matching"
+    assert sorted(res.diffs) == [8, 12]
+
+
+def test_sixteen_zero_bytes_after_a_shorter_candidate_are_not_padding():
+    # alignment padding is shorter than 16 bytes; a longer run of zeros is code the candidate lacks
+    res = check(words(JR_RA, ADDU_V0_A0_A1), words(JR_RA, ADDU_V0_A0_A1, NOP, NOP, NOP, NOP))
+    assert res.status == DIFFER
+
+
+def test_function_absent_from_the_map_is_error():
+    obj, func = object_with(words(JR_RA, NOP))
+    res = compare_function(obj, func, retail_with(words(JR_RA, NOP, JR_RA, NOP)), TEXT + 8)
+    assert res.status == ERROR
+
+
+R_MIPS_32, R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16, R_MIPS_GPREL16 = 2, 4, 5, 6, 7
+G_ADDR = 0x00123450
+
+
+def jal(target):
+    return 0x0C000000 | ((target >> 2) & 0x03FFFFFF)
+
+
+def undefined(name):
+    return ObjSymbol(name, None, 0, 0, "notype", False)
+
+
+def call_g(retail_target, *, map_g=G_ADDR):
+    g = undefined("g")
+    return check(words(jal(0), NOP), words(jal(retail_target), NOP),
+                 relocs=[Reloc(0, R_MIPS_26, g)], symbols=[g],
+                 retail_symbols=[Symbol("g", map_g, True)] if map_g is not None else [])
+
+
+def test_call_resolved_to_the_mapped_address_is_exact():
+    assert call_g(G_ADDR).status == EXACT
+
+
+def test_call_to_another_address_is_differ():
+    assert call_g(G_ADDR + 0x40).status == DIFFER
+
+
+def test_call_to_a_symbol_missing_from_the_map_is_error():
+    assert call_g(G_ADDR, map_g=None).status == ERROR
+
+
+def test_call_to_an_outside_name_the_map_gives_several_addresses_is_error():
+    # the linker binds an outside reference to one definition; the map cannot tell which copy that is
+    g = undefined("g")
+    res = check(words(jal(0), NOP), words(jal(G_ADDR), NOP), relocs=[Reloc(0, R_MIPS_26, g)], symbols=[g],
+                retail_symbols=[Symbol("g", G_ADDR, True), Symbol("g", G_ADDR + 0x40, True)])
+    assert res.status == ERROR
+
+
+def test_j_instead_of_jal_is_differ_even_with_the_right_target():
+    g = undefined("g")
+    res = check(words(jal(0), NOP), words(0x08000000 | (G_ADDR >> 2), NOP),
+                relocs=[Reloc(0, R_MIPS_26, g)], symbols=[g], retail_symbols=[Symbol("g", G_ADDR, True)])
+    assert res.status == DIFFER
+
+
+def test_unknown_relocation_type_is_error():
+    g = undefined("g")
+    res = check(words(jal(0), NOP), words(jal(G_ADDR), NOP),
+                relocs=[Reloc(0, 10, g)], symbols=[g], retail_symbols=[Symbol("g", G_ADDR, True)])
+    assert res.status == ERROR
+
+
+GAMEGBL = 0x0036F2F0
+
+
+def lui_v0(imm):
+    return 0x3C020000 | imm
+
+
+def lw_v0_v0(imm):
+    return 0x8C420000 | (imm & 0xFFFF)
+
+
+def load_gamegbl_field(obj_offset, retail_offset, *, relocs=None, lw=lw_v0_v0):
+    """lui $v0, %hi(GameGbl+off) / jr $ra / lw $v0, %lo(GameGbl+off)($v0), like abGetKlonoa."""
+    g = undefined("GameGbl")
+    value = GAMEGBL + retail_offset
+    retail = words(lui_v0((value + 0x8000) >> 16), JR_RA, lw_v0_v0(value))
+    obj = words(lui_v0(0), JR_RA, lw(obj_offset))
+    if relocs is None:
+        relocs = [Reloc(0, R_MIPS_HI16, g), Reloc(8, R_MIPS_LO16, g)]
+    return check(obj, retail, relocs=relocs, symbols=[g], retail_symbols=[Symbol("GameGbl", GAMEGBL, False)])
+
+
+def test_hi_lo_pair_with_addend_resolved_to_the_mapped_symbol_is_exact():
+    assert load_gamegbl_field(0x38C, 0x38C).status == EXACT
+
+
+def test_hi_lo_pair_with_the_wrong_field_offset_is_differ():
+    assert load_gamegbl_field(0x388, 0x38C).status == DIFFER
+
+
+def test_hi_without_lo_is_error():
+    res = load_gamegbl_field(0x38C, 0x38C, relocs=[Reloc(0, R_MIPS_HI16, undefined("GameGbl"))])
+    assert res.status == ERROR
+
+
+def test_relocated_load_into_another_register_is_differ():
+    lw_v1_v0 = lambda imm: 0x8C430000 | (imm & 0xFFFF)  # noqa: E731
+    assert load_gamegbl_field(0x38C, 0x38C, lw=lw_v1_v0).status == DIFFER
+
+
+RODATA = 0x00400000
+ONE_POINT_FIVE, TWO = struct.pack("<f", 1.5), struct.pack("<f", 2.0)
+
+
+def lwc1_f0_v0(imm):
+    return 0xC4400000 | (imm & 0xFFFF)
+
+
+def load_literals(obj_rodata, retail_rodata, obj_offsets, retail_addresses):
+    """lui $v0, %hi($LCn) / lwc1 $f0, %lo($LCn)($v0) for each literal, against the .rodata section symbol."""
+    rodata_sym = ObjSymbol(".rodata", ".rodata", 0, 0, "section", True)
+    obj_words, retail_words, relocs = [], [], []
+    for off, addr in zip(obj_offsets, retail_addresses):
+        relocs += [Reloc(len(obj_words) * 4, R_MIPS_HI16, rodata_sym), Reloc(len(obj_words) * 4 + 4, R_MIPS_LO16, rodata_sym)]
+        obj_words += [lui_v0((off + 0x8000) >> 16), lwc1_f0_v0(off)]
+        retail_words += [lui_v0((addr + 0x8000) >> 16), lwc1_f0_v0(addr)]
+    return check(words(*obj_words, JR_RA, NOP), words(*retail_words, JR_RA, NOP),
+                 relocs=relocs, symbols=[rodata_sym],
+                 sections=[ObjSection(".rodata", obj_rodata, len(obj_rodata), [])],
+                 retail_sections=[Section(".rodata", RODATA, len(retail_rodata), retail_rodata)])
+
+
+def test_literal_with_the_same_bytes_in_retail_is_exact():
+    retail_rodata = b"\0" * 0x10 + ONE_POINT_FIVE + b"\0" * 12
+    assert load_literals(ONE_POINT_FIVE, retail_rodata, [0], [RODATA + 0x10]).status == EXACT
+
+
+def test_literal_with_other_bytes_in_retail_is_differ():
+    retail_rodata = b"\0" * 0x10 + TWO + b"\0" * 12
+    assert load_literals(ONE_POINT_FIVE, retail_rodata, [0], [RODATA + 0x10]).status == DIFFER
+
+
+def test_literals_laid_out_like_retail_are_exact():
+    retail_rodata = b"\0" * 0x10 + ONE_POINT_FIVE + TWO + b"\0" * 8
+    res = load_literals(ONE_POINT_FIVE + TWO, retail_rodata, [0, 4], [RODATA + 0x10, RODATA + 0x14])
+    assert res.status == EXACT
+
+
+def test_literals_placed_inconsistently_are_differ():
+    # each literal's bytes exist in retail, but not at the same distance as in the object's .rodata
+    retail_rodata = b"\0" * 0x10 + ONE_POINT_FIVE + b"\0" * 4 + TWO + b"\0" * 4
+    res = load_literals(ONE_POINT_FIVE + TWO, retail_rodata, [0, 4], [RODATA + 0x10, RODATA + 0x18])
+    assert res.status == DIFFER
+
+
+GP = 0x003FE070
+SBSS = 0x003FE000
+
+
+def load_sbss_static(retail_address, retail_sections):
+    """lw $v0, %gp_rel(.sbss+4)($gp): a zero-initialized static, gp-relative."""
+    sbss = ObjSymbol(".sbss", ".sbss", 0, 0, "section", True)
+    retail_lw = 0x8F820000 | ((retail_address - GP) & 0xFFFF)
+    return check(words(0x8F820004, JR_RA, NOP), words(retail_lw, JR_RA, NOP),
+                 relocs=[Reloc(0, R_MIPS_GPREL16, sbss)], symbols=[sbss],
+                 sections=[ObjSection(".sbss", None, 8, [])], retail_sections=retail_sections)
+
+
+def test_gp_relative_static_landing_in_retail_bss_is_exact():
+    assert load_sbss_static(SBSS + 0xF4, [Section(".sbss", SBSS, 0x200, None)]).status == EXACT
+
+
+def test_gp_relative_static_landing_in_initialized_retail_data_is_differ():
+    assert load_sbss_static(SBSS + 0xF4, [Section(".sdata", SBSS, 0x200, b"\0" * 0x200)]).status == DIFFER
+
+
+R_MIPS_LITERAL = 8
+LIT4 = 0x003F6080
+
+
+def lwc1_f0_gp(imm):
+    return 0xC7800000 | (imm & 0xFFFF)  # lwc1 $f0, imm($gp)
+
+
+def test_each_use_of_a_literal_is_compared_where_retail_reads_it():
+    # the candidate loads its one .lit4 entry (1.5f) twice; retail loads 1.5f, then 2.0f
+    lit4 = ObjSymbol(".lit4", ".lit4", 0, 0, "section", True)
+    retail_lit4 = ONE_POINT_FIVE + TWO
+    res = check(words(lwc1_f0_gp(0), lwc1_f0_gp(0), JR_RA, NOP),
+                words(lwc1_f0_gp(LIT4 - GP), lwc1_f0_gp(LIT4 + 4 - GP), JR_RA, NOP),
+                relocs=[Reloc(0, R_MIPS_LITERAL, lit4), Reloc(4, R_MIPS_LITERAL, lit4)], symbols=[lit4],
+                sections=[ObjSection(".lit4", ONE_POINT_FIVE, 4, [])],
+                retail_sections=[Section(".lit4", LIT4, len(retail_lit4), retail_lit4)])
+    assert (res.status, sorted(res.diffs)) == (DIFFER, [4])
+
+
+def lw_v0_gp(address):
+    return 0x8F820000 | ((address - GP) & 0xFFFF)  # lw $v0, %gp_rel(address)($gp)
+
+
+def file_reading(variables, reads, *, section=".sbss", data=None, retail_section=None, retail_data=None,
+                 map_symbols=()):
+    """check_object on a file whose functions f0, f1, ... each load one 4-byte static of `section`.
+
+    variables: static names, at offsets 0, 4, ... (None: no symbol starts there, the word belongs to the
+    variable before it); reads: (word index, address retail loads) per function. Retail's data section
+    (named like `section` unless retail_section says otherwise) starts at SBSS.
+    """
+    sec_sym = ObjSymbol(section, section, 0, 0, "section", True)
+    symbols = [sec_sym] + [ObjSymbol(name, section, 4 * i, 4, "object", True)
+                           for i, name in enumerate(variables) if name]
+    code, relocs, retail_code, retail_symbols = b"", [], b"", list(map_symbols)
+    for k, (var, address) in enumerate(reads):
+        symbols.append(ObjSymbol(f"f{k}", ".text", 0x10 * k, 12, "func", False))
+        relocs.append(Reloc(0x10 * k, R_MIPS_GPREL16, sec_sym))
+        code += words(0x8F820000 | (4 * var), JR_RA, NOP, 0)
+        retail_code += words(lw_v0_gp(address), JR_RA, NOP, 0)
+        retail_symbols.append(Symbol(f"f{k}", TEXT + 0x10 * k, True))
+    obj = ObjectFile({".text": ObjSection(".text", code, len(code), relocs),
+                      section: ObjSection(section, data, 4 * len(variables), [])}, symbols)
+    retail = Retail([Section(".text", TEXT, len(retail_code), retail_code),
+                     Section(retail_section or section, SBSS, 0x200, retail_data)], retail_symbols)
+    return [r.status for r in check_object(obj, retail)]
+
+
+def test_functions_of_one_file_that_place_its_statics_differently_are_differ():
+    # each function alone is consistent; together they put .sbss at two different addresses
+    assert file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x40)]) == [DIFFER, DIFFER]
+
+
+def test_functions_of_one_file_that_agree_on_where_its_statics_are_are_exact():
+    assert file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x14)]) == [EXACT, EXACT]
+
+
+def test_the_only_zero_initialized_static_of_a_file_needs_the_map_to_name_it_there():
+    # nothing else fixes where .sbss lands: any zero-initialized word in retail would do
+    assert file_reading(["a"], [(0, SBSS + 0x10)]) == [ERROR]
+    assert file_reading(["a"], [(0, SBSS + 0x10)], map_symbols=[Symbol("a", SBSS + 0x10, False)]) == [EXACT]
+
+
+def test_a_file_whose_zero_initialized_static_lands_in_initialized_retail_data_is_differ():
+    assert file_reading(["a"], [(0, SBSS + 0x10)], retail_section=".sdata", retail_data=bytes(0x200)) == [DIFFER]
+
+
+def test_the_only_initialized_static_of_a_file_is_confirmed_by_bytes_other_than_zeros():
+    retail_sdata = bytes(0x10) + struct.pack("<I", 7) + bytes(0x200 - 0x14)
+    seven = file_reading(["a"], [(0, SBSS + 0x10)], section=".sdata", data=struct.pack("<I", 7),
+                         retail_data=retail_sdata)
+    zero = file_reading(["a"], [(0, SBSS + 0x20)], section=".sdata", data=bytes(4), retail_data=retail_sdata)
+    assert (seven, zero) == ([EXACT], [ERROR])
+
+
+def global_then_anonymous_item(item_address):
+    """lw `flag` (a global defined at .sdata+0; the map: SBSS+0x80), then lw the anonymous item at .sdata+8."""
+    sdata_sym = ObjSymbol(".sdata", ".sdata", 0, 0, "section", True)
+    flag = ObjSymbol("flag", ".sdata", 0, 8, "object", False)
+    item = b"ABCDEFG\0"
+    retail_sdata = bytearray(0x200)
+    retail_sdata[item_address - SBSS:item_address - SBSS + 8] = item
+    return check(words(0x8F820000, 0x8F820008, JR_RA, NOP),
+                 words(lw_v0_gp(SBSS + 0x80), lw_v0_gp(item_address), JR_RA, NOP),
+                 relocs=[Reloc(0, R_MIPS_GPREL16, sdata_sym), Reloc(4, R_MIPS_GPREL16, sdata_sym)],
+                 symbols=[sdata_sym, flag], sections=[ObjSection(".sdata", bytes(8) + item, 16, [])],
+                 retail_sections=[Section(".sdata", SBSS, 0x200, bytes(retail_sdata))],
+                 retail_symbols=[Symbol("flag", SBSS + 0x80, False)])
+
+
+def test_a_global_the_map_places_also_places_the_rest_of_its_section():
+    # okprofile.c: the map puts profileFlag (.sdata+0) at one place, the strings after it imply another
+    assert global_then_anonymous_item(SBSS + 0x88).status == EXACT
+    assert global_then_anonymous_item(SBSS + 0x40).status == DIFFER
+
+
+def test_bytes_retail_does_not_hold_confirm_nothing():
+    # static struct {int a, b;} s = {0, 5}: f0 reads s.a, f1 reads s.b, but retail holds 7 where s.b would be
+    retail_sdata = bytearray(0x200)
+    retail_sdata[0x14:0x18] = struct.pack("<I", 7)
+    assert file_reading(["s", None], [(0, SBSS + 0x10), (1, SBSS + 0x14)], section=".sdata",
+                        data=struct.pack("<II", 0, 5), retail_data=bytes(retail_sdata)) == [ERROR, DIFFER]
+
+
+def test_a_files_literal_pool_sits_at_one_place_like_its_other_data():
+    # the linker does not merge .lit4: retail holds each file's pool as one block
+    retail_lit4 = bytearray(0x200)
+    retail_lit4[0x10:0x14], retail_lit4[0x40:0x44] = ONE_POINT_FIVE, TWO
+    assert file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x40)], section=".lit4",
+                        data=ONE_POINT_FIVE + TWO, retail_data=bytes(retail_lit4)) == [DIFFER, DIFFER]
+
+
+def test_data_must_land_in_the_retail_section_its_own_section_becomes():
+    # static float k = 1.5f is in .sdata; retail reads the same value from .lit4, where .sdata cannot go
+    sdata_sym = ObjSymbol(".sdata", ".sdata", 0, 0, "section", True)
+    k = ObjSymbol("k", ".sdata", 0, 4, "object", True)
+
+    def reading_from(retail_section):
+        return check(words(lwc1_f0_gp(0), JR_RA, NOP), words(lwc1_f0_gp(LIT4 - GP), JR_RA, NOP),
+                     relocs=[Reloc(0, R_MIPS_GPREL16, sdata_sym)], symbols=[sdata_sym, k],
+                     sections=[ObjSection(".sdata", ONE_POINT_FIVE, 4, [])],
+                     retail_sections=[Section(retail_section, LIT4, 4, ONE_POINT_FIVE)]).status
+
+    assert (reading_from(".sdata"), reading_from(".lit4")) == (EXACT, DIFFER)
+
+
+def load_global(data, retail_section):
+    """lw $v0, %gp_rel(gFlag)($gp): gFlag is defined here, and the map places it at SBSS+0x80, where retail has 7."""
+    sdata_sym = ObjSymbol(".sdata", ".sdata", 0, 0, "section", True)
+    flag = ObjSymbol("gFlag", ".sdata", 0, 4, "object", False)
+    retail_data = bytearray(0x200)
+    retail_data[0x80:0x84] = struct.pack("<I", 7)
+    return check(words(0x8F820000, JR_RA, NOP), words(lw_v0_gp(SBSS + 0x80), JR_RA, NOP),
+                 relocs=[Reloc(0, R_MIPS_GPREL16, sdata_sym)], symbols=[sdata_sym, flag],
+                 sections=[ObjSection(".sdata", data, 4, [])],
+                 retail_sections=[Section(retail_section, SBSS, 0x200, bytes(retail_data))],
+                 retail_symbols=[Symbol("gFlag", SBSS + 0x80, False)]).status
+
+
+def test_a_global_the_map_places_is_checked_like_the_files_other_data():
+    seven, other = struct.pack("<I", 7), struct.pack("<I", 0x1234)
+    assert (load_global(seven, ".sdata"), load_global(other, ".sdata"), load_global(seven, ".data")) == \
+        (EXACT, DIFFER, DIFFER)
+
+
+def switch_function(retail_table):
+    """A jump table in .rodata whose entries point at two labels inside the function."""
+    text_sym = ObjSymbol(".text", ".text", 0, 0, "section", True)
+    rodata_sym = ObjSymbol(".rodata", ".rodata", 0, 0, "section", True)
+    table = RODATA + 0x20
+    obj_code = words(lui_v0(0), lw_v0_v0(0), 0x00400008, NOP, JR_RA, NOP, JR_RA, NOP)  # jr $v0
+    retail_code = words(lui_v0((table + 0x8000) >> 16), lw_v0_v0(table), 0x00400008, NOP, JR_RA, NOP, JR_RA, NOP)
+    retail_rodata = b"\0" * 0x20 + words(*retail_table)
+    obj_rodata = words(0x10, 0x18)
+    return check(obj_code, retail_code,
+                 relocs=[Reloc(0, R_MIPS_HI16, rodata_sym), Reloc(4, R_MIPS_LO16, rodata_sym)],
+                 symbols=[text_sym, rodata_sym],
+                 sections=[ObjSection(".rodata", obj_rodata, 8,
+                                      [Reloc(0, R_MIPS_32, text_sym), Reloc(4, R_MIPS_32, text_sym)])],
+                 retail_sections=[Section(".rodata", RODATA, len(retail_rodata), retail_rodata)])
+
+
+def test_jump_table_pointing_at_the_same_labels_is_exact():
+    assert switch_function([TEXT + 0x10, TEXT + 0x18]).status == EXACT
+
+
+def test_jump_table_with_swapped_cases_is_differ():
+    assert switch_function([TEXT + 0x18, TEXT + 0x10]).status == DIFFER
+
+
+# Names emitted by ee-gcc 2.9-991111-01 for these constructs (probe compiled 2026-12-03),
+# spelled the way tools/symbol_addrs.txt spells them.
+@pytest.mark.parametrize("mangled, mapped", [
+    ("rand__6randMT", "randMT::rand"),
+    ("GetNormalDistribution__6randMTff", "randMT::GetNormalDistribution"),
+    ("__6randMTUi", "randMT::ctor"),
+    ("_$_6randMT", "randMT::dtor"),
+    ("srandMT__FUi", "srandMT"),
+    ("noargs__Fv", "noargs"),
+    ("Init__Q214CParticlePoolA8CMonitor", "CParticlePoolA::CMonitor::Init"),
+    ("Update__t14CObjectManager1Z10CObjSmokeB", "CObjectManager<CObjSmokeB>::Update"),
+    ("deallocate__Q23ntlt9allocator1Z9CParticleP9CParticle", "ntl::allocator<CParticle>::deallocate"),
+    ("Next__t8CObjwork1ZQ214CParticlePoolA8CMonitor", "CObjwork<CParticlePoolA::CMonitor>::Next"),
+    ("Delete__H1Z10CObjSmokeB_4HeapPX01_v", "Heap::Delete<CObjSmokeB>"),
+    ("cfunc", None),
+    ("abGetKlonoa", None),
+])
+def test_gcc2_names_translate_to_the_symbol_map_spelling(mangled, mapped):
+    assert demangle(mangled) == mapped
+
+
+def test_call_to_a_mangled_method_resolves_through_the_map_spelling():
+    m = undefined("generateMT__6randMT")
+    res = check(words(jal(0), NOP), words(jal(G_ADDR), NOP), relocs=[Reloc(0, R_MIPS_26, m)], symbols=[m],
+                retail_symbols=[Symbol("randMT::generateMT", G_ADDR, True)])
+    assert res.status == EXACT
+
+
+def two_function_object():
+    """Two 8-byte functions: `known` (a unique name) followed by `Init` (a name several TUs use)."""
+    code = words(JR_RA, NOP, JR_RA, ADDU_V0_A0_A1)
+    known = ObjSymbol("known", ".text", 0, 8, "func", False)
+    init = ObjSymbol("Init", ".text", 8, 8, "func", True)
+    return ObjectFile({".text": ObjSection(".text", code, 16, [])}, [known, init])
+
+
+def retail_with_two_inits():
+    # Init at TEXT+0x08 (right after `known`, same TU) and an unrelated Init at TEXT+0x18
+    code = words(JR_RA, NOP, JR_RA, ADDU_V0_A0_A1, JR_RA, NOP, JR_RA, ADDU_V0_A0_A2)
+    return Retail([Section(".text", TEXT, len(code), code)],
+                  [Symbol("known", TEXT, True), Symbol("Init", TEXT + 8, True),
+                   Symbol("other", TEXT + 0x10, True), Symbol("Init", TEXT + 0x18, True)])
+
+
+def test_shared_name_resolves_to_the_copy_inside_this_translation_unit():
+    results = {r.symbol: r for r in check_object(two_function_object(), retail_with_two_inits())}
+    assert (results["Init"].status, results["Init"].address) == (EXACT, TEXT + 8)
+
+
+def test_shared_name_without_a_unique_neighbour_is_error():
+    obj = two_function_object()
+    obj.symbols[0].name = "unknown"
+    results = {r.symbol: r for r in check_object(obj, retail_with_two_inits())}
+    assert results["Init"].status == ERROR
+    assert results["unknown"].status == ERROR
+
+
+def test_pinned_address_overrides_the_name():
+    results = {r.symbol: r for r in check_object(two_function_object(), retail_with_two_inits(),
+                                                 pins={"Init": TEXT + 0x18})}
+    assert (results["Init"].status, results["Init"].address) == (DIFFER, TEXT + 0x18)
+
+
+def test_call_to_a_function_of_the_same_file_must_reach_the_copy_this_file_resolved():
+    # `Init` is defined here and sits right before `user`; the map also names another Init elsewhere
+    text_sym = ObjSymbol(".text", ".text", 0, 0, "section", True)
+    init = ObjSymbol("Init", ".text", 0, 8, "func", True)
+    user = ObjSymbol("user", ".text", 8, 8, "func", False)
+    obj = ObjectFile({".text": ObjSection(".text", words(JR_RA, NOP, jal(0), NOP), 16,
+                                          [Reloc(8, R_MIPS_26, text_sym)])}, [text_sym, init, user])
+
+    def user_calling(target):
+        code = words(JR_RA, NOP, jal(target), NOP, JR_RA, NOP)
+        retail = Retail([Section(".text", TEXT, len(code), code)],
+                        [Symbol("Init", TEXT, True), Symbol("user", TEXT + 8, True), Symbol("Init", TEXT + 0x10, True)])
+        return {r.symbol: r.status for r in check_object(obj, retail)}["user"]
+
+    assert (user_calling(TEXT), user_calling(TEXT + 0x10)) == (EXACT, DIFFER)
+
+
+# Compiler output (ee-gcc 2.9, -O1) for a C file with one inline-asm statement.
+COMPILED_ASM = """
+\t.ent\tplain
+plain:
+\tj\t$31
+\t.end\tplain
+\t.ent\twithasm
+withasm:
+ #APP
+\tsync.l
+ #NO_APP
+\tj\t$31
+\t.end\twithasm
+ #APP
+\t.globl handwritten
+\t.ent handwritten
+handwritten:
+\tjr $31
+\t.end handwritten
+ #NO_APP
+"""
+
+
+def functions(*names):
+    return ObjectFile({}, [ObjSymbol(name, ".text", 0, 8, "func", False) for name in names])
+
+
+def test_functions_with_inline_asm_are_flagged():
+    flagged = functions_with_inline_asm(COMPILED_ASM, functions("plain", "withasm", "handwritten"))
+    assert flagged == {"withasm", "handwritten"}
+
+
+# INCLUDE_ASM style: the function comes from an assembly file the compiler never sees.
+INCLUDED_ASM = """
+ #APP
+\t.include "asm/nonmatchings/f.s"
+ #NO_APP
+\t.ent\tplain
+plain:
+\tj\t$31
+\t.end\tplain
+"""
+
+
+def test_functions_that_included_assembly_defines_are_flagged():
+    assert functions_with_inline_asm(INCLUDED_ASM, functions("plain", "f")) == {"f"}
+
+
+def test_call_to_a_static_function_through_the_section_symbol_resolves_by_its_name():
+    # As the assembler emits it: `jal helper` becomes R_MIPS_26 against .text, addend = helper's offset,
+    # and the compiler's NOTYPE marker gcc2_compiled. also sits at that offset.
+    text_sym = ObjSymbol(".text", ".text", 0, 0, "section", True)
+    marker = ObjSymbol("gcc2_compiled.", ".text", 0, 0, "notype", True)
+    helper = ObjSymbol("helper", ".text", 0, 8, "func", True)
+    user = ObjSymbol("user", ".text", 8, 8, "func", False)
+    code = words(JR_RA, NOP, jal(0), NOP)
+    obj = ObjectFile({".text": ObjSection(".text", code, 16, [Reloc(8, R_MIPS_26, text_sym)])},
+                     [text_sym, marker, helper, user])
+    helper_at = TEXT + 0x40  # elsewhere in retail: the check must not assume this object's layout
+    retail_code = words(JR_RA, NOP, jal(helper_at), NOP)
+    retail = Retail([Section(".text", TEXT, 0x100, retail_code + bytes(0x100 - len(retail_code)))],
+                    [Symbol("user", TEXT + 8, True), Symbol("x", TEXT + 0x10, True), Symbol("helper", helper_at, True)])
+    assert compare_function(obj, user, retail, TEXT + 8).status == EXACT
+
+
+def test_hi_lo_paired_across_functions_by_the_assembler_resolves_inside_the_function():
+    # Two functions load the same literal. GNU as pairs each %hi with an equal %lo, so the table can
+    # pair the first function's %hi with the second function's %lo, and vice versa.
+    rodata_sym = ObjSymbol(".rodata", ".rodata", 0, 0, "section", True)
+    a = ObjSymbol("a", ".text", 0x00, 0x10, "func", False)
+    b = ObjSymbol("b", ".text", 0x10, 0x10, "func", False)
+    one = words(lui_v0(0), lwc1_f0_v0(0), JR_RA, NOP)
+    table = [Reloc(0x00, R_MIPS_HI16, rodata_sym), Reloc(0x14, R_MIPS_LO16, rodata_sym),
+             Reloc(0x10, R_MIPS_HI16, rodata_sym), Reloc(0x04, R_MIPS_LO16, rodata_sym)]
+    obj = ObjectFile({".text": ObjSection(".text", one + one, 0x20, table),
+                      ".rodata": ObjSection(".rodata", ONE_POINT_FIVE, 4, [])}, [rodata_sym, a, b])
+    literal = RODATA + 0x10
+    retail_one = words(lui_v0((literal + 0x8000) >> 16), lwc1_f0_v0(literal), JR_RA, NOP)
+    retail_rodata = bytes(0x10) + ONE_POINT_FIVE
+    retail = Retail([Section(".text", TEXT, 0x20, retail_one + retail_one),
+                     Section(".rodata", RODATA, len(retail_rodata), retail_rodata)],
+                    [Symbol("a", TEXT, True), Symbol("b", TEXT + 0x10, True)])
+    assert compare_function(obj, a, retail, TEXT).status == EXACT
+    assert compare_function(obj, b, retail, TEXT + 0x10).status == EXACT
+
+
+RETAIL_SBSS = Section(".sbss", 0x003FC200, 0x6FC, None)  # the retail executable's .sbss
+
+
+def bss_reference(name, *, local, map_symbols, retail_sections=()):
+    """la $v0, <zero-initialized variable in .sbss>; the relocation is against the .sbss section symbol."""
+    sbss_sym = ObjSymbol(".sbss", ".sbss", 0, 0, "section", True)
+    variable = ObjSymbol(name, ".sbss", 0, 0, "notype", local)  # .lcomm/.comm style: NOTYPE, size 0
+    target = 0x003FC46C
+    addiu_v0_v0 = lambda imm: 0x24420000 | (imm & 0xFFFF)  # noqa: E731
+    return check(words(lui_v0(0), JR_RA, addiu_v0_v0(0)),
+                 words(lui_v0((target + 0x8000) >> 16), JR_RA, addiu_v0_v0(target)),
+                 relocs=[Reloc(0, R_MIPS_HI16, sbss_sym), Reloc(8, R_MIPS_LO16, sbss_sym)],
+                 symbols=[sbss_sym, variable], sections=[ObjSection(".sbss", None, 0x10, [])],
+                 retail_symbols=map_symbols, retail_sections=retail_sections)
+
+
+def test_global_variable_defined_here_resolves_by_its_name():
+    res = bss_reference("gState", local=False, map_symbols=[Symbol("gState", 0x003FC46C, False)],
+                        retail_sections=[RETAIL_SBSS])
+    assert (res.status, res.notes) == (EXACT, [])
+
+
+def test_a_global_defined_here_that_the_map_names_twice_is_located_by_the_object_layout():
+    res = bss_reference("gState", local=False,
+                        map_symbols=[Symbol("gState", 0x003BE710, False), Symbol("gState", 0x003FC46C, False)],
+                        retail_sections=[RETAIL_SBSS])
+    assert (res.status, res.notes) == (EXACT, [])
+    misplaced = bss_reference("gState", local=False,
+                              map_symbols=[Symbol("gState", 0x003BE710, False), Symbol("gState", 0x003FC46C, False)],
+                              retail_sections=[Section(".data", 0x003FC200, 0x6FC, bytes(0x6FC))])
+    assert misplaced.status == DIFFER
+
+
+def test_static_variable_is_located_by_the_object_layout_not_by_a_map_name():
+    # Static names are per file, and the map can attach one to another file's variable
+    # (keyfsv.c's key_data_top: retail uses 0x003FC46C, the map says 0x0040C474).
+    res = bss_reference("key_data_top", local=True, map_symbols=[Symbol("key_data_top", 0x0040C474, False)],
+                        retail_sections=[RETAIL_SBSS])
+    assert res.status == EXACT
+
+
+def test_static_variable_that_retail_keeps_in_initialized_data_is_differ():
+    res = bss_reference("m_instance", local=True, map_symbols=[Symbol("m_instance", 0x003FC46C, False)],
+                        retail_sections=[Section(".data", 0x003FC200, 0x6FC, bytes(0x6FC))])
+    assert res.status == DIFFER

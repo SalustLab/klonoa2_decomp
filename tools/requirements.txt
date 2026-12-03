@@ -1,0 +1,4 @@
+# Python packages for tools/kl2.py and its tests; `tools/kl2.py setup` installs them in a virtualenv.
+pyelftools==0.33
+rabbitizer==1.16.2
+pytest==8.4.2
