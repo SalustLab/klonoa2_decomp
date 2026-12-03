@@ -107,7 +107,7 @@ void hEvObjMukiChange(hEvOBJECT *pEO) {
     GetMichiVec(&pEO->RtWrk, muki);
     GetMichiRotXY(muki, rot);
     if (pEO->Dist < 0)
-        rot[1] += 3.14f;
+        rot[1] += M_PIf;
     if (pTH->RotPrm[0] == 0)
         rot[0] = 0.0f;
     if (pTH->RotPrm[1] == 0)
@@ -115,7 +115,7 @@ void hEvObjMukiChange(hEvOBJECT *pEO) {
     rot[2] = 0.0f;
 
     for (i = 0; i < 2; i++) {
-        rot[i] += (pTH->DefRot[i] + pTB->Rot[i]) * 3.14f / 180.0f;
+        rot[i] += (pTH->DefRot[i] + pTB->Rot[i]) * M_PIf / 180.0f;
         if (pEO->Frame == 0)
             pEO->pSfx->pMot->pBaseCoord->Rot[i] = rot[i];
         pEO->dRot[i] = rot[i] - pEO->pSfx->pMot->pBaseCoord->Rot[i];

@@ -17,6 +17,7 @@ address	symbol	source	size
 0x00166800	hEvObjAllDel	src/hoshino/h_event.c	68
 0x00166848	hEvGetFlag	src/hoshino/h_event.c	8
 0x00166850	hAngleClip	src/hoshino/h_event.c	192
+0x00166910	hEvObjMukiChange	src/hoshino/h_event.c	416
 0x00166AB0	hEvObjBankChange	src/hoshino/h_event.c	164
 0x00166B58	hEvObjMuki	src/hoshino/h_event.c	184
 0x00166C10	hEvObjMoveInit	src/hoshino/h_event.c	300
