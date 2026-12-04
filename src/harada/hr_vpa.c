@@ -64,9 +64,6 @@ static void (*read_animetbl[26])(ANMINFO *anm) = {
     read_anime_rotay,
     read_anime_camy
 };
-VPAINFO infovpa = {};
-ANMINFO *hri_anm = NULL;
-ANMINFO *hri_bg = NULL;
 
 void DecodeVpo2(/* a0 4 */ u32 *vpo_top, /* a1 5 */ VPOINFO *vpoi) {
     /* a2 6 */ u32 addr;
@@ -701,3 +698,7 @@ void hr_anmVPA_workBG() {
         bg->ry = anm->roty;
     }
 }
+
+VPAINFO infovpa = {};
+ANMINFO *hri_anm = NULL;
+ANMINFO *hri_bg = NULL;
