@@ -62,6 +62,7 @@ python3 tools/kl2.py check src/abe/ab_access.c  # compile one TU, compare its fu
 python3 tools/kl2.py check SRC -f NAME --diff   # one function, candidate and retail side by side
 python3 tools/kl2.py check SRC --record         # add the TU's EXACT functions to tools/matched.tsv
 python3 tools/kl2.py check --all                # every TU: summary and the closest non-matching functions
+python3 tools/kl2.py compare OLD.json NEW.json  # per function, what changed between two `check --all --json`
 python3 tools/kl2.py verify                     # regression gate: re-prove every ledger entry
 python3 tools/kl2.py progress                   # matched functions and bytes, with their denominators
 python3 tools/kl2.py demo-align                 # pair Demo Disc 2.3 functions with retail's (needs local/demo/)
@@ -89,7 +90,8 @@ Follow every step for every matching task. If a step cannot run, say so in your 
 10. **Check for regressions**: `verify` passes, and the totals `check --all` prints are no worse than the
     "Now" column of docs/status.md. It exits 1 while any function is not EXACT, uses inline asm or does not
     compile, so read the totals, not the exit status, and check that its link report names nothing you
-    added. Headers are shared.
+    added. For a change to headers, the map or the tools, keep `check --all --json` from before and after
+    and list what changed with `compare`. Headers are shared.
 11. **Audit** your diff: no artificial matching (see "Integrity"), no unrelated edits, plausible code.
 12. **Record**: run `check SRC --record`, then add findings, near misses and blockers to docs/status.md.
 13. **Prepare integration**: one coherent change per TU or batch, with a commit subject like

@@ -157,7 +157,7 @@ what both sides contain. `tools/tests/test_integration.py` compiles real TUs and
 deliberate regressions in private copies are caught: a field swapped for its neighbour, which a checker
 that masks relocations would accept, and a changed constant. It also checks the exit status of `check`
 (matches, mismatches, inline asm, a TU without functions, bad input) and that `verify` fails on a ledger
-line that does not hold. `tools/tests/test_cli.py` checks that a source path cannot leave `src/`, and `tools/tests/test_binary.py`
+line that does not hold. `tools/tests/test_cli.py` checks that a source path cannot leave `src/` and what `compare` lists, and `tools/tests/test_binary.py`
 that an executable other than the retail revision is refused. `tools/tests/test_progress.py` covers the
 ledger rules above. A change to the checker needs a test that fails without it. Run the tests as shown in
 docs/toolchain.md; on Linux/WSL after `setup`, none may be skipped.

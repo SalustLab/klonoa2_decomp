@@ -340,6 +340,24 @@ def cmd_demo_align(args) -> int:
     return 0
 
 
+def result_changes(old: list, new: list) -> list[tuple]:
+    """Functions of two `check --all --json` reports whose status, address, distance or inline asm differ."""
+    def results(report):
+        return {(tu["source"], f["symbol"]): (f["status"], f["address"], f["differing_words"], f["inline_asm"])
+                for tu in report if "error" not in tu for f in tu["functions"]}
+    a, b = results(old), results(new)
+    return [(*key, a.get(key), b.get(key)) for key in sorted(a.keys() | b.keys()) if a.get(key) != b.get(key)]
+
+
+def cmd_compare(args) -> int:
+    old, new = (json.loads(path.read_text(encoding="utf-8")) for path in (args.old, args.new))
+    changes = result_changes(old, new)
+    for source, symbol, before, after in changes:
+        print(f"{source}  {symbol}: {before or 'absent'} -> {after or 'absent'}")
+    print(f"{len(changes)} function results changed (status, address, differing words, inline asm)")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if os.name == "nt":
         try:
@@ -375,6 +393,10 @@ def main(argv: list[str]) -> int:
     p.add_argument("--demo-elf", type=Path, default=DEMO / "MAIN.ELF", help="the demo's MAIN.ELF")
     p.add_argument("-o", "--output", type=Path, default=DEMO / "corr.tsv", help="keep it out of Git")
     p.set_defaults(run=cmd_demo_align)
+    p = sub.add_parser("compare", help="per function, what changed between two `check --all --json` reports")
+    p.add_argument("old", type=Path)
+    p.add_argument("new", type=Path)
+    p.set_defaults(run=cmd_compare)
     args = parser.parse_args(argv)
     try:
         _enter_venv(argv)
