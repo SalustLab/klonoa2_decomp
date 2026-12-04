@@ -105,7 +105,8 @@ Windows `pip install -r tools/requirements.txt` followed by `python -m pytest to
 
 The compiler archive has no headers, so setup adds public headers of the same era. Whether the original
 build used these exact headers is **unknown**. Headers change code only through what they declare. No C++
-standard library headers are installed, so `#include <cmath>` fails (`src/nakano/cpad.cc`, docs/status.md).
+standard library headers are installed: the one the sources include, `<cmath>` (`src/nakano/cpad.cc`), is a
+clean-room stand-in in `include/sdk/` that includes newlib's `math.h` (below; docs/status.md, Phase 2C).
 
 Flags come from `CMakeLists.txt`, unchanged:
 
