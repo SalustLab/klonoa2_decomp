@@ -72,7 +72,7 @@ void CAnalogPad::AttachFrom(s32 lvl) {
 
 #pragma region CBasicPad
 
-void CBasicPad::Open(void *buff) {
+void CBasicPad::Open(const void *buff) {
     while (scePadPortOpen(PadPortSlot[this->id].port, PadPortSlot[this->id].slot, (u128 *)buff) != 1);
 }
 
@@ -394,7 +394,7 @@ s32 CBasicPad::GetModeID() {
     }
 }
 
-void CBasicPad::SetPressureMode(bool &b) {
+void CBasicPad::SetPressureMode(const bool &b) {
     if ((this->exec_status & 16) != b) {
         if (b)
             this->phase = 48;

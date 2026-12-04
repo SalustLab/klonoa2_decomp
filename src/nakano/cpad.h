@@ -118,11 +118,11 @@ public:
         this->id = id;
     }
 
-    void Open(void *buff);
+    void Open(const void *buff);
     void Close();
     void Clear(s32 mode);
     void Update(bool skip);
-    void SetPressureMode(bool &b);
+    void SetPressureMode(const bool &b);
 protected:
     void Read();
     s32 GetModeID();

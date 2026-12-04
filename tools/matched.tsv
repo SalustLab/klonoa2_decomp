@@ -1595,11 +1595,11 @@ address	symbol	source	size
 0x00294BC0	abMfifoSync	src/abe/ab_mfifo.cc	68
 0x002DA380	Makeup__10CAnalogPadii	src/nakano/cpad.cc	556
 0x002DA5B0	AttachFrom__10CAnalogPadi	src/nakano/cpad.cc	64
-0x002DA5F0	Open__9CBasicPadPv	src/nakano/cpad.cc	124
+0x002DA5F0	Open__9CBasicPadPCv	src/nakano/cpad.cc	124
 0x002DA670	Close__9CBasicPad	src/nakano/cpad.cc	108
 0x002DA6E0	Clear__9CBasicPadi	src/nakano/cpad.cc	180
 0x002DB1A0	GetModeID__9CBasicPad	src/nakano/cpad.cc	160
-0x002DB240	SetPressureMode__9CBasicPadRb	src/nakano/cpad.cc	52
+0x002DB240	SetPressureMode__9CBasicPadRCb	src/nakano/cpad.cc	52
 0x002DB278	Init__11CPadControl	src/nakano/cpad.cc	100
 0x002DB2E0	Open__11CPadControl	src/nakano/cpad.cc	112
 0x002DB350	Close__11CPadControl	src/nakano/cpad.cc	64
