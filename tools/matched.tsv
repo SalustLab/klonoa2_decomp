@@ -809,6 +809,7 @@ address	symbol	source	size
 0x00168E98	hSeObjErrChk	src/hoshino/h_gamesnd.c	40
 0x00168EC0	hSeGetObj	src/hoshino/h_gamesnd.c	32
 0x00168EE0	hSeReleaseObj	src/hoshino/h_gamesnd.c	244
+0x00168FD8	hSeInitGrp	src/hoshino/h_gamesnd.c	456
 0x001691A0	hSeGetVoice	src/hoshino/h_gamesnd.c	364
 0x00169310	hSeReleaseVoice	src/hoshino/h_gamesnd.c	344
 0x00169468	hSeObjMain	src/hoshino/h_gamesnd.c	884
@@ -827,6 +828,8 @@ address	symbol	source	size
 0x0016A5D0	hSeSetObjVol	src/hoshino/h_gamesnd.c	68
 0x0016A618	hSeSetObjPan	src/hoshino/h_gamesnd.c	84
 0x0016A670	hSeSetObjdB	src/hoshino/h_gamesnd.c	152
+0x0016A708	hSeEnvKeyOn	src/hoshino/h_gamesnd.c	812
+0x0016AA38	hSeEnvStart	src/hoshino/h_gamesnd.c	176
 0x0016AAE8	hSeEnvChangeVol	src/hoshino/h_gamesnd.c	216
 0x0016ABC0	hSeEnvSetVol	src/hoshino/h_gamesnd.c	60
 0x0016AC00	hInitBoot	src/hoshino/h_init.c	396

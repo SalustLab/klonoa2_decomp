@@ -690,13 +690,6 @@ ENVSE *EnvSE[50][20] = {
     { dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm },
 };
 
-SEGRP SeGrp[4] = {};
-SEGRP *seGrp = NULL;
-SEOBJ SeObj[48] = {};
-SEOBJ *seObj = NULL;
-SEVOICE SeVoice[48] = {};
-SEVOICE *seVo = NULL;
-
 void hSeLock(s32 i) {
     sD->seLock = i;
 }
@@ -1386,3 +1379,10 @@ void hSeEnvSetVol(s32 obj, f32 vol) {
     if (obj < sD->envNum && obj >= 0)
         seObj[sD->envObj[obj]].OVol = vol;
 }
+
+SEGRP SeGrp[4] = {};
+SEGRP *seGrp = NULL;
+SEOBJ SeObj[48] = {};
+SEOBJ *seObj = NULL;
+SEVOICE SeVoice[48] = {};
+SEVOICE *seVo = NULL;

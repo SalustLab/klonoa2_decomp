@@ -60,6 +60,13 @@ typedef struct { // 0x30
     /* 0x28 */ s32 worki1;
 } ENVSE;
 
+extern SEGRP SeGrp[4];
+extern SEGRP *seGrp;
+extern SEOBJ SeObj[48];
+extern SEOBJ *seObj;
+extern SEVOICE SeVoice[48];
+extern SEVOICE *seVo;
+
 extern void hSeLock(s32 i);
 extern void hSeInitObj();
 extern s32  hSeObjErrChk(s32 obj);
