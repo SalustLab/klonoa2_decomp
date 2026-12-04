@@ -1256,6 +1256,7 @@ address	symbol	source	size
 0x001B5A18	nkDrawWhiteOut	src/nakano/wipe.c	1268
 0x001B5F10	nkDrawWipe	src/nakano/wipe.c	576
 0x001B6150	nkResetMeter	src/nakano/wmeter.c	76
+0x001B61A0	nkMeter	src/nakano/wmeter.c	116
 0x001B6218	nkSetMeter	src/nakano/wmeter.c	16
 0x001B6B50	camtest	src/okanoyo/init.c	8
 0x001B6B58	OkReStartFlag	src/okanoyo/init.c	12
@@ -1573,6 +1574,9 @@ address	symbol	source	size
 0x00239D58	vtIPU_sendClut	src/vtusr/taro/taro_movie.c	344
 0x00239EB0	mkDmaTagToIPU_SCE	src/vtusr/taro/taro_movie.c	116
 0x00239F28	vtIPU_readDataSCE	src/vtusr/taro/taro_movie.c	160
+0x002949D8	abMfifoInit	src/abe/ab_mfifo.cc	68
+0x00294A20	abMfifoSwapDBuffDc	src/abe/ab_mfifo.cc	196
+0x00294AE8	abMfifoBegin	src/abe/ab_mfifo.cc	100
 0x00294B50	abMfifoEnd	src/abe/ab_mfifo.cc	112
 0x00294BC0	abMfifoSync	src/abe/ab_mfifo.cc	68
 0x002DA380	Makeup__10CAnalogPadii	src/nakano/cpad.cc	556
