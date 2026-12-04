@@ -5,3 +5,8 @@
 *.cc text eol=lf
 *.h  text eol=lf
 include/sdk/cmath text eol=lf
+# The tools write the ledger and read the maps with LF; keep them, and the tools, LF in every checkout
+# so that `check --record` on a CRLF checkout does not mark untouched lines as changed.
+*.py  text eol=lf
+*.tsv text eol=lf
+tools/symbol_addrs*.txt text eol=lf

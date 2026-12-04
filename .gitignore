@@ -62,6 +62,13 @@ SLUS_201.51
 *.ELF
 *.irx
 *.IRX
+# Other files of the retail and demo discs, wherever they are copied
+SCUS_*
+*.IMG
+KLDATA.BIN
+*PACK.BIN
+*.AC3
+*.SMV
 # Local-only material: a legally obtained SDK, demo debug symbols and their dumps,
 # Phantasy Reverie Series binaries, scratch comparison output
 /local/
