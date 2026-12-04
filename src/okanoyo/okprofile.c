@@ -4,9 +4,6 @@
 #include "okanoyo/okmain.h"
 #include "okanoyo/okstring.h"
 
-OKPROFILE okProfile = {};
-s64 profileFlag = 0;
-
 void okProfileInit() {
 	s32 i;
 	s32 *ptr = (s32 *)&okProfile;
@@ -204,3 +201,6 @@ void OkWriteProfileChk() {
         OkWriteProfile();
     }
 }
+
+OKPROFILE okProfile = {};
+s64 profileFlag = 0;
