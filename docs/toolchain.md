@@ -123,6 +123,18 @@ What is established about the compiler:
   data, GCC 2 C++ mangling and software double-precision calls (`dpadd`, `litodp`, ...).
 - **Measured.** `long` is 64 bits (EABI64), and a TImode integer (`u_long128` in `include/sdk/eetypes.h`)
   is 128 bits and 16-byte aligned.
+- **Measured.** Register allocation can depend on code that combine removes. In the `-da` dumps (`.flow`
+  against `.lreg`), global-alloc ranks pseudos by floor_log2(refs) × refs / live length, with refs
+  counted after combine but live lengths taken from flow, before it, and local-alloc's
+  `update_equiv_regs` doubles the live length of a pseudo whose constant initialization carries a
+  REG_EQUAL note. So two source forms that combine turns into the same instructions can get different
+  registers. When only the allocation differs, try forms that combine collapses (`hr_clutsp2`,
+  docs/status.md, Phase 2C).
+- **Measured.** The object code depends on where a function sits in its object. In `hrPtMain` the
+  compiler emits two `nop`s before a `bne`, and the assembler adds a third at some offsets and not at
+  others; it matched at offsets congruent to retail's modulo 32 in the cases tried, but the exact rule
+  is not established. So a placeholder of the wrong size can change a later function of the same TU
+  (docs/status.md, Phase 2C).
 - **Inference.** It is the game's compiler, or one that generates the same code, for those TUs. It is
   **not proven** for every TU. Reference projects found that Sony's libraries were built with other
   compilers (docs/research.md), and per-file flag differences cannot be ruled out yet.

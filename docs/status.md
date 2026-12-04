@@ -18,28 +18,30 @@ provable; no file in `src/` or `tools/` other than `tools/matched.tsv` changed i
 measured on 2026-12-04 at commit `eaa152b`, adds the line-ending policy, map corrections drawn from the
 Demo Disc 2.3 debug symbols and checked on retail, five source fixes, and the ledger entries they made
 provable (Findings, "Phase 2"); no tool changed in it. "Now" adds Phase 2C, measured on 2026-12-04 at
-commit `b174879`: the last three TUs compile, one checker rule (statics resolved by layout), map names
-recovered from the demo and checked on retail, a few source fixes, and the ledger entries they made
-provable (Findings, "Phase 2C").
+commit `c5d1520`: the last three TUs compile, one checker rule (statics resolved by layout), map names
+recovered from the demo and checked on retail, source and data-layout fixes, `hr_mapv.c`'s three
+placeholders decompiled, and the ledger entries they made provable (Findings, "Phase 2C").
 
 | Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Now (Phase 2C) |
 |---|---|---|---|---|---|
 | TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 |
 | Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,673 (52) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 375 / 7 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,621 of 1,621, in 159 TUs (155 C, 4 C++) |
-| Progress, functions (of 7,962; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,621 (20.36%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 270,880 (11.85%) |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) |
+| Progress, functions (of 7,962; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) |
 | Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same |
 
 Phase 2C against Phase 2, per function (`check --all --json` after each batch and at both ends, compared
-by script): no function got worse. 32 functions improved. The TUs that compile now add 18 EXACT and 2
-DIFFER (`h_init.c` 4 EXACT, `cpad.cc` 14 EXACT and 2 DIFFER; `ab_util.cc` defines no function of its
-own). `func_00104508` (DIFFER) and `hMov_002da2b0` (ERROR) are now `hrAreaInit` (EXACT) and
-`func_002DA2B0` (DIFFER), and the copy of `kitInitEffectBufAll` in `kitoutlinefunc.c` is gone. EXACT
-without inline asm is 1,621 at 1,621 addresses, equal to the ledger. The denominators did not change: no
-function boundary moved.
+by script, matching functions by file and address, or by file and name where Phase 2 had no address): no
+function got worse, and 54 improved: 26 from ERROR to EXACT, 25 from DIFFER to EXACT and 3 from ERROR to
+DIFFER. `func_00104508` (DIFFER) and `hMov_002da2b0` (ERROR) among them are now `hrAreaInit` (EXACT) and
+`func_002DA2B0` (DIFFER); the second pair was matched by hand, as its name changed and Phase 2 gave it no
+address. The TUs that compile now add 18 EXACT and 2 DIFFER (`h_init.c` 4 EXACT, `cpad.cc` 14 EXACT and
+2 DIFFER; `ab_util.cc` defines no function of its own), and the copy of `kitInitEffectBufAll` in
+`kitoutlinefunc.c` is gone. EXACT without inline asm is 1,641 at 1,641 addresses, equal to the ledger.
+The denominators did not change: no function boundary moved.
 
 Phase 2 against Phase 1, per function (`check --all --json` on both trees, compared by script): no function
 got worse, except that `DrawClipZone` went from DIFFER (2 words) to ERROR with 0 differing words (Findings,
@@ -77,15 +79,15 @@ only in Windows working trees with CRLF line endings; `.gitattributes` fixed tha
 From the current `check --all`. `w` is differing words. These are inherited, not attempted, except where
 noted. Re-check with `tools/kl2.py check SRC -f NAME --diff`.
 
-The lists below cover the 49 TUs that compiled before Phase 1. The 382 functions that are not EXACT now
-(375 DIFFER, 7 ERROR, 2026-12-04) are not triaged one by one yet. By their first kind of note
+The lists below cover the 49 TUs that compiled before Phase 1. The 362 functions that are not EXACT now
+(355 DIFFER, 7 ERROR, 2026-12-04) are not triaged one by one yet. By their first kind of note
 (`check --all --json`, script count):
 
-- DIFFER in no code word: 127, in 20 TUs, most in `src/hoshino/h_str.c` (29), `src/hoshino/h_cdvd.c`
-  (15), `src/nakano/camera.c` (12), `src/nakano/raycrs.c` (10), `src/kazuya/bios.c` (9),
-  `src/harada/hr_mapv.c` (8) and `hr_pall.c` (8). Their notes say where they place a section: fix the
-  file's data layout first (Near misses has the cases studied in Phases 2 and 2C).
-- DIFFER in code words, size included: 248.
+- DIFFER in no code word: 117, in 18 TUs, most in `src/hoshino/h_str.c` (29), `src/hoshino/h_cdvd.c`
+  (15), `src/nakano/camera.c` (12), `src/nakano/raycrs.c` (10), `src/kazuya/bios.c` (9) and
+  `src/harada/hr_pall.c` (8). Their notes say where they place a section: fix the file's data layout
+  first (Near misses has the cases studied in Phases 2 and 2C).
+- DIFFER in code words, size included: 238.
 - ERROR, not a retail function: `main2` and `_GLOBAL_$I$main2` are upstream's test code in
   `src/abe/ab_enemywave_a.cc` (`CFVector yeet(...)`), with no retail counterpart; the demo's file of that
   name holds 5,048 bytes of other code, not decompiled yet. `CTexManager::Initialize` has no copy in
@@ -105,11 +107,6 @@ resolved the rest of the second group that names a retail item, and the repeated
   (`src/taka/tk_effect.cc`).
 - **Data layout differs** (fix the file's data first; the code itself may already match). Functions
   listed without a word count differ in no word: their notes say where they place the section.
-  - `src/hoshino/h_gamesnd.c`: `hSeInitGrp` 2w, `hSeEnvKeyOn`, `hSeEnvStart`. The file's `.data` is
-    0x40 bytes short somewhere between `EnvSE` (+0x4980) and `SeGrp` (+0x5920). The map's names for the
-    first tables (`dm` at 0x003414C0, `st0100` to `st0203`) agree with the place `hSeEnvKeyOn` and
-    `hSeEnvStart` use, so those two are probably right once the layout is fixed (inference). Those two
-    were removed from the ledger.
   - `CTexManager::Instance` 2w: `m_instance` is in `.bss`, retail keeps it in `.data` at 0x003BE7A8.
   - `MainFunc` 1w: the source table has 2 of retail's 8 entries.
   - `ObjNFunc` 1w, `okvagnameN` 1w: the content of a referenced table or string differs.
@@ -286,8 +283,8 @@ resolved the rest of the second group that names a retail item, and the repeated
   follows the last function was defined after the functions. This moved the globals of
   `src/harada/hr_main.c` (19 EXACT), `src/okanoyo/okprofile.c` (5, the Phase 0 near miss: the first
   hypothesis held) and `src/harada/hr_vpa.c` (2) to the end of their files, in their order. In
-  `hr_pall.c`, `object.c` and `h_gamesnd.c` the same move gained nothing or broke the compile (Near
-  misses).
+  `hr_pall.c` and `object.c` the same move gained nothing (Near misses); `h_gamesnd.c` needed declarations
+  first, added in Phase 2C (Findings, "Phase 2C, data-layout fixes").
 - **Phase 2, other source fixes**: `MenuGbl` is `static` in `src/take/t_menu.c`, as in the other menu files
   and in the demo (2 EXACT); `src/nakano/game.c` called `nkKeyframePlay`, which nothing defines, and now
   calls `nkKeyFramePlay`, which retail `GameMain` calls (1 EXACT); `hr_main.c`'s `"hrp"` is `"/hrp"`, as
@@ -357,7 +354,48 @@ resolved the rest of the second group that names a retail item, and the repeated
   the checker does not verify that data). `include/sdk/libgraph.h` and `libcdvd.h` now give their
   functions C linkage under C++ (`d8766cb`): `ab_mfifo.cc` and `h_movie.cc` referenced four mangled names
   that no library defines and the demo's symbol table gives unmangled. The checker demangles names, so it
-  could not see this (Maintainer decisions, "C++ names"); `check --all` did not change.
+  could not see this (Maintainer decisions, "C++ names"); `check --all` did not change. `kz_Set_Line`
+  (`bios.c`) adds `KZOFFY`, not `KZOFFX`, to its y coordinates, as retail loads 0x003FAD7C for both and
+  every other y coordinate in the file does (EXACT, `3d7aaf5`). In `src/harada/hr_mapv.c` (`c5d1520`):
+  `MapVConf` points `avt_tbl` at `&hr_avt_tbl[avtcnt - 1]`, not `[avtcnt]`, as retail builds
+  `hr_avt_tbl - 0x10` (0x00334B70) at `MapVConf`+0xC00 and takes that branch only with `avtcnt` 1 or 2
+  on a two-entry table (the old index read past it); `MapConfFileWrite`'s first message ends in
+  `ok! <NEW>\n` (retail 0x003EA510); `hrPtInit` prints `"-- Fog\n"` (0x003FA4A8); and `pt_menu_x` steps
+  `irp` with `++` and `--`, as retail computes the left case from `irp`'s register.
+- **Phase 2C, data-layout fixes** (each measured with `check --all --json`; no other function changed):
+  - **8-byte handler tables are in `.data`** (measured): under `-G8` the pinned compiler puts an 8-byte
+    array declared with its size (`s32 (*tbl[2])()`) in `.sdata`, and one sized by its initializer
+    (`s32 (*tbl[])()`) in `.data`, unless a declaration with the size is in scope (a probe compiled
+    with the C flags). The map places all 15 `{Init, Main}` tables that `src/` declared `[2]` in
+    retail's `.data` (0x00331900 to 0x003DBC14). Declared unsized in `hr_mapv.c` and `hr_mapv.h`, as
+    `src/take` already writes its tables, `hrMapVFuncTbl` and `HrPtFuncTbl` moved there: `hrGetMapBuf`
+    and `pri_chk_vecmat` are EXACT and `MapvInit` differs in 1 word instead of 4 (`4cf3e8b`); it is
+    EXACT since `c5d1520` (below). The other 13 are still declared `[2]` (`abFuncTbl`, `abMenuFuncTbl`,
+    `abFiretestFuncTbl`, `abSampleFuncTbl`, `hrFuncTbl`, `hrMenuFuncTbl`, `hrVpoVFuncTbl`, `HFuncTbl`,
+    `hMenuFuncTbl`, `hTestFuncTbl`, `MapVFuncTbl`, `MenuFuncTbl`, `nkFuncTbl`): unsizing them all moved
+    no checked function, so they were left for when their files are worked on.
+  - **`h_gamesnd.c` defines its SE tables after its functions** (`363faef`): the demo's stabs list `SeGrp`,
+    `seGrp`, `SeObj`, `seObj`, `SeVoice` and `seVo` after the file's last function, and retail's 0x40
+    bytes between `EnvSE` and `SeGrp` are `hSeInitGrp`'s static `list` (0x00346DE0, the map's
+    `hSeInitGrp__list`), which GCC emits with its function. With the six moved to the end of the file and
+    declared in `h_gamesnd.h`, `hSeInitGrp`, `hSeEnvKeyOn` and `hSeEnvStart` are EXACT.
+- **Phase 2C, `hr_mapv.c`'s placeholders decompiled** (`c5d1520`; code from retail, locals and types from
+  the demo's stabs): `pt_camera_menu` (976 bytes), `hr_initclut2` (336) and `hr_clutsp2` (440) had 8-byte
+  `// TODO` bodies. With them and the source fixes above, the file is 48 of 48 EXACT (34 at `363faef`).
+  - `pt_camera_menu`: its `name[]` initializer (`.rodata` 0x003EA5F8, pointers to the `.sdata` strings
+    "PIA", "IPA", "PAI" and "IAP") and its three jump tables are the 0xB0 bytes that made the later
+    functions place `.rodata` elsewhere. The demo's line table puts all of `mv` on one line; of the forms
+    tried, only `mv = 0; if (kpd0->lvl & 0xC) { mv++; }` (or `mv |= 1`) matches, while `mv = 1`, if/else,
+    the ternary and `!= 0` give `movz` or `sltu`.
+  - `hr_initclut2`: the CLUT case is the `else` of `if (psm != SCE_GS_PSMCT32 || rrw > 16)`, which gives
+    retail's rolled loop and the order of its tests.
+  - `hr_clutsp2`: with its colour bytes written as byte loads, `((u8 *)rgba)[k]`, the instructions were
+    retail's and 22 words differed in register allocation; written as `*rgba & 0xFF`,
+    `(*rgba >> 8) & 0xFF` and so on, it matches (docs/toolchain.md, "Compiler"). Its packet header is the
+    demo's `ATR_CLUTSP2`, 0x30 bytes, added to `hr_mapv.h`.
+  - `hrPtMain` (2,636 bytes) is EXACT only with every placeholder at its real size: with `pt_camera_menu`
+    decompiled and the other two still 8 bytes, it was 2,640 bytes and 297 words differed, from one more
+    `nop` (docs/toolchain.md, "Compiler").
 - **Phase 2C, map names from the C# port** (inference): some map names look like the Phantasy Reverie
   Series port's, not the original's, for example `key_data_top_index` (an index where the C code has a
   pointer, now `key_data_top`) and class-qualified names the demo defines as free functions. Such names
@@ -427,6 +465,14 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   and `PptTable` and `BgmTable` as static arrays in `h_str.c`, so it does not answer for retail.
 - **`KZOFFX` and `KZOFFY` initializers** (Phase 2): retail holds 0 where `src/kazuya/cvar.c` writes 0x6C00
   and 0x7900 (Findings). Changing them is a source change that no checked function proves yet.
+- **Where `bios.c`'s sound tables are defined** (Phase 2C): most functions of `src/kazuya/bios.c` place
+  its `.data` at 0x00350760, but `kz_Init_SoundEffect` places it at 0x0034BFD0 and
+  `kz_Get_Ptr_BgmListInfo` at 0x00361910 (`check --all --json`). Retail keeps `SeInfo_Mono`,
+  `SeInfo_StereoL`, `SeInfo_StereoR` and `SoundEffects` from 0x0034C258, right after `h_test_se.c`'s
+  `bankname`, and `BgmLists` at 0x00361C08, after the map's `Bgm_List_Half` and `Bgm_List_All`, which no
+  file in `src/` defines. With those four, `BgmLists`, `BgmListInfo_Half` and `BgmListInfo_All` declared
+  `extern`, all 55 functions are EXACT instead of 45 (Near misses). Which files define them, and so
+  whether `bios.c` loses its definitions, is the maintainer's call.
 - **Function-scope statics** (Phase 2C): GCC 2 names a static inside a function `name.N`, and N depends on
   the build (the demo has `sim_fname.87` where this build has `sim_fname.21`). The checker confirms a
   zero-initialized item's place only by its exact map name, so `ReadFile` stays ERROR although the map
@@ -456,9 +502,11 @@ the function matches.
   stores the tables in an order `h_str.c` reads differently | same block as `h_str.c` | 2026-12-04
 - `hr_pall.c`, `object.c` | - | - | moving the globals after the last function, as for `hr_main.c`, left
   13 and 26 EXACT unchanged (reverted) | another data item is out of place; not found | 2026-12-04
-- `h_gamesnd.c`: `hSeInitGrp` 2w, `hSeEnvKeyOn`, `hSeEnvStart` | 0x00168FD8, 0x0016A708 | 2 | moving its definitions
-  after the functions breaks the compile (used before declared) | `.data` 0x40 bytes short between `EnvSE`
-  and `SeGrp` (Functions that compile but do not match) | 2026-12-04
+- `bios.c` (`src/kazuya/`), 9 functions DIFFER in 0 words and `kz_Get_Ptr_BgmListInfo` in 1 | from
+  0x00173420 | 0 | with `SeInfo_Mono`, `SeInfo_StereoL`, `SeInfo_StereoR`, `SoundEffects`,
+  `BgmListInfo_Half`, `BgmListInfo_All` and `BgmLists[]` declared `extern` instead of defined, all 55
+  functions are EXACT instead of 45 (reverted) | the file defines tables that retail keeps outside its
+  `.data` (Open decisions) | 2026-12-04
 - `hr_Envelope1vert` | 0x00111FB8 | 6 (size) | renamed in the map; not attempted further | - | 2026-12-04
 - `camera.c` (`src/nakano/`), 12 functions DIFFER in 0 words, none with inline asm | from 0x0018ABE8 | 0 |
   not attempted | `CamInit` places `.lit4` at 0x003F6E08 and the file's other functions at 0x003F6E18, so
@@ -512,7 +560,9 @@ the function matches.
 - **Phase 2C, compilation and retail symbols** (done, 2026-12-04): the last three TUs compile, the checker
   resolves repeated static names by layout, 233 `func_XXXXXXXX` and 38 wrong function names were
   corrected from the demo and checked on retail, data names were recovered, the 0x003FA830 block was
-  narrowed, and the ledger grew by 45 (Findings, "Phase 2C"). Open leads, each needing retail evidence:
+  narrowed, source and data-layout fixes were made, `hr_mapv.c`'s three placeholders were decompiled, and
+  the ledger grew by 65, from 1,576 to 1,641 (Findings, "Phase 2C"). Open leads, each needing retail
+  evidence:
   - 216 `func_XXXXXXXX` with a demo name (120 with the same masked code) and 58 name disagreements
     (`tools/kl2.py demo-align`), many of them thunks, trivial functions or repeated sequences that the
     demo alone cannot tell apart;
