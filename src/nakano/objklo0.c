@@ -163,7 +163,7 @@ void InitKlonoa(OBJWORK *objw, s32 imuki) {
     GameGbl.st_flag = 0;
 }
 
-static void SetKlonoaMode(s32 mode, s32 imuki) {
+void SetKlonoaMode(s32 mode, s32 imuki) {
     OBJWORK *objw = GameGbl.klonoa;
     objw->bun1 = mode;
     InitKlonoa(objw, imuki);
