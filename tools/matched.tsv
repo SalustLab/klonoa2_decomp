@@ -774,6 +774,8 @@ address	symbol	source	size
 0x00167C30	hGameReadOK	src/hoshino/h_file.c	28
 0x00167C50	hGetDataAddr	src/hoshino/h_file.c	44
 0x00167C80	hGetSysDataAddr	src/hoshino/h_file.c	44
+0x00167CB0	hInit	src/hoshino/h_func.c	148
+0x00167D48	hMain	src/hoshino/h_func.c	360
 0x00167EB0	hInitGame	src/hoshino/h_game.c	8
 0x00167EB8	hExitGame	src/hoshino/h_game.c	8
 0x00167EC0	hInitStage0	src/hoshino/h_game.c	80
@@ -924,6 +926,7 @@ address	symbol	source	size
 0x00170A28	hFileSize	src/hoshino/h_util.c	116
 0x00170AA0	hFileLoad	src/hoshino/h_util.c	236
 0x00170B90	hFileRead	src/hoshino/h_util.c	240
+0x00170C80	hMngInit	src/hoshino/h_wkmng.c	140
 0x00170D10	hWorkGet	src/hoshino/h_wkmng.c	60
 0x00170D50	hWorkDel	src/hoshino/h_wkmng.c	56
 0x00170E98	kz_Set_SprtUV	src/kazuya/bios.c	376
@@ -1225,6 +1228,7 @@ address	symbol	source	size
 0x001B3C20	nkRtConnInit	src/nakano/rtconn.c	204
 0x001B44C8	InitAllObjWork2	src/nakano/sinit.c	164
 0x001B4570	nkStageInit0	src/nakano/sinit.c	88
+0x001B45C8	nkAreaInit	src/nakano/sinit.c	760
 0x001B48C0	nkDecodeData	src/nakano/sinit.c	496
 0x001B4E00	nkChangeArea	src/nakano/sinit.c	40
 0x001B4E28	nkChangeArea2	src/nakano/sinit.c	40
