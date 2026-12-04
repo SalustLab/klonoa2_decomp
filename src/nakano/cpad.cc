@@ -3,11 +3,13 @@
 #include <libpad.h>
 #include "cpad.h"
 
-static CPadSetup PadPortSlot[2] = {};
-static u8 align_dualshock[6] = {};
-static u8 align_jogcon[6] = {};
-static s32 analog_to_degital[9] = {};
-static s32 PadPressKeyAssignFromDigital[12] = {};
+static CPadSetup PadPortSlot[2] = {{0, 0}, {1, 0}};
+static u8 align_dualshock[6] = {0x00, 0x01, 0xFF, 0xFF, 0xFF, 0xFF};
+static u8 align_jogcon[6] = {0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static s32 analog_to_degital[9] = {0, 0x2000, 0x6000, 0x4000, 0xC000, 0x8000, 0x9000, 0x1000, 0x3000};
+static s32 PadPressKeyAssignFromDigital[12] = {
+    0x2000, 0x8000, 0x1000, 0x4000, 0x10, 0x20, 0x40, 0x80, 0x4, 0x8, 0x1, 0x2
+};
 CPadControl pad;
 s32 CPressButton::default_pressure = 255;
 static u128 PadDmaBuffer[2][16];
@@ -15,15 +17,15 @@ static u128 PadDmaBuffer[2][16];
 #pragma region CAnalogPad
 
 inline void revise_paif(f32 &pi) {
-    while (pi < -M_PIf)
-        pi += M_TWOPIf;
-    while (pi > M_PIf)
-        pi -= M_TWOPIf;
+    while (pi < -(f32)M_PI)
+        pi += (f32)M_TWOPI;
+    while (pi > (f32)M_PI)
+        pi -= (f32)M_TWOPI;
 }
 
 inline s32 rad2dirf(f32 radian) {
     revise_paif(radian);
-    return ((s32)((radian + M_PIf) * 16.0f / M_TWOPIf) + 9 + 16 & 0xF) >> 1;
+    return ((s32)((radian + (f32)M_PI) * 16.0f / (f32)M_TWOPI) + 9 + 16 & 0xF) >> 1;
 }
 
 void CAnalogPad::Makeup(s32 h, s32 v) {

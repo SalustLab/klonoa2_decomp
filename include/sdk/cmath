@@ -1,0 +1,13 @@
+/*
+ * Clean-room stand-in for the C++ library's <cmath>, which the pinned compiler package lacks
+ * (docs/toolchain.md). Like the other files in include/sdk, it declares only what this repository's
+ * code needs: src/nakano/cpad.cc calls atan2f, sqrtf, cosf and sinf, which newlib's <math.h>
+ * declares with C linkage. Retail CAnalogPad::Makeup calls them at their C names (atan2f 0x00306F10,
+ * sqrtf 0x00307688 after an inline sqrt.s, cosf 0x00306230, sinf 0x00306338).
+ */
+#ifndef KL2_SDK_CMATH
+#define KL2_SDK_CMATH
+
+#include <math.h>
+
+#endif

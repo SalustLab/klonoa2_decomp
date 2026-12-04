@@ -114,7 +114,7 @@ public:
     /* 0x148 */ CNegPad neg;
     /* 0x164 */ CJogPad jog;
 
-    void Setup(s32 id) {
+    void Setup(const s32 &id) {
         this->id = id;
     }
 
@@ -126,7 +126,7 @@ public:
 protected:
     void Read();
     s32 GetModeID();
-    void SetLooks(PadLooks l) {
+    void SetLooks(const s32 &l) {
         if (this->looks == PAD_LOOKS_EMPTY) {
             this->looks = l;
         }
