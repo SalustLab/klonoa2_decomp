@@ -17,24 +17,6 @@
 #include "nakano/dma.h"
 #include "nakano/main.h"
 
-MAPVWORK mapvw = {};
-HRSCRST hrmapst = {};
-HRSCRST hrbgst = {};
-u32 *hrd_pack = NULL;
-u32 *hrg_pack = NULL;
-u32 *hrf_pack = NULL;
-u32 *hrse_pack = NULL;
-s32 hr_abeoff = 0;
-s32 hr_objtype = 0;
-u32 *hr_mt_addr = NULL;
-vpmINFO hr_mtexi = {};
-s32 hr_resKeep = 0;
-s32 hr_resTmp = 0;
-s16 hr_resFg = 0;
-s16 hr_resSV = 0;
-u32 *hr_obcdata = NULL;
-u32 *hr_obcvpf = NULL;
-VPOINFO *hr_obcvpo = NULL;
 
 void hr_cold_start() {
     hr_pflag_init();
@@ -680,7 +662,7 @@ void hrDataLoad() {
     hrLoadObcData(StName);
     hrPtMiniDataLoad(StName);
     strcpy(Name, StName);
-    strcat(Name, "hrp");
+    strcat(Name, "/hrp");
     hr_stage_no(Name, 0);
     strcat(Name, "u.fhm");
     hrpt_pack = (u32 *)getBuff(0, 0, Name, &i);
@@ -877,3 +859,22 @@ s32 hr_restart_check(s32 id) {
         return 0;
     }
 }
+
+MAPVWORK mapvw = {};
+HRSCRST hrmapst = {};
+HRSCRST hrbgst = {};
+u32 *hrd_pack = NULL;
+u32 *hrg_pack = NULL;
+u32 *hrf_pack = NULL;
+u32 *hrse_pack = NULL;
+s32 hr_abeoff = 0;
+s32 hr_objtype = 0;
+u32 *hr_mt_addr = NULL;
+vpmINFO hr_mtexi = {};
+s32 hr_resKeep = 0;
+s32 hr_resTmp = 0;
+s16 hr_resFg = 0;
+s16 hr_resSV = 0;
+u32 *hr_obcdata = NULL;
+u32 *hr_obcvpf = NULL;
+VPOINFO *hr_obcvpo = NULL;
