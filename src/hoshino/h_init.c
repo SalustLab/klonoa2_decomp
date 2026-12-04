@@ -12,14 +12,14 @@
 
 #ifdef RETAIL
 char *LoadModuleList[] = {
-    "cdrom:\\M\\SIFCMD.IRX;1",
-    "cdrom:\\M\\SIO2MAN.IRX;1",
-    "cdrom:\\M\\MCMAN.IRX;1",
-    "cdrom:\\M\\MCSERV.IRX;1",
-    "cdrom:\\M\\PADMAN.IRX;1",
-    "cdrom:\\M\\LIBSD.IRX;1",
-    "cdrom:\\M\\SDRDRV.IRX;1",
-    "cdrom:\\M\\KL2.IRX;1"
+    "cdrom0:\\M\\SIFCMD.IRX;1",
+    "cdrom0:\\M\\SIO2MAN.IRX;1",
+    "cdrom0:\\M\\MCMAN.IRX;1",
+    "cdrom0:\\M\\MCSERV.IRX;1",
+    "cdrom0:\\M\\PADMAN.IRX;1",
+    "cdrom0:\\M\\LIBSD.IRX;1",
+    "cdrom0:\\M\\SDRDRV.IRX;1",
+    "cdrom0:\\M\\KL2.IRX;1"
 };
 #else
 char *LoadModuleList[] = {
@@ -39,8 +39,8 @@ void hInitBoot() {
 
     sceSifInitRpc(0);
     while (!sceCdInit(SCECdINIT));
-#ifdef RELEASE
-    while (!sceSifRebootIop("cdrom:\\M\\"IOP_IMAGE_FILE";1"));
+#ifdef RETAIL
+    while (!sceSifRebootIop("cdrom0:\\M\\"IOP_IMAGE_FILE";1"));
 #else
     while (!sceSifRebootIop("host0:"IOP_IMAGE_file));
 #endif

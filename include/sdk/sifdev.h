@@ -29,6 +29,10 @@ int sceRead(int fd, void *buf, int size);
 int sceWrite(int fd, const void *buf, int size);
 int sceFsReset(void);
 
+/* The IOP replacement image: retail hInitBoot reboots the IOP with 0x003EB798, "cdrom0:\M\IOPRP213.IMG;1",
+   which src/hoshino/h_init.c spells "cdrom0:\\M\\"IOP_IMAGE_FILE";1". */
+#define IOP_IMAGE_FILE "IOPRP213.IMG"
+
 int sceSifRebootIop(const char *image);
 int sceSifSyncIop(void);
 int sceSifInitIopHeap(void);

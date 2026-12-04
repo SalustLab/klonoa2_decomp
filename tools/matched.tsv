@@ -812,6 +812,10 @@ address	symbol	source	size
 0x0016A670	hSeSetObjdB	src/hoshino/h_gamesnd.c	152
 0x0016AAE8	hSeEnvChangeVol	src/hoshino/h_gamesnd.c	216
 0x0016ABC0	hSeEnvSetVol	src/hoshino/h_gamesnd.c	60
+0x0016AC00	hInitBoot	src/hoshino/h_init.c	396
+0x0016AD90	hLoopTop	src/hoshino/h_init.c	32
+0x0016ADB0	hLoopBottom	src/hoshino/h_init.c	28
+0x0016ADD0	SyncV	src/hoshino/h_init.c	40
 0x0016ADF8	hMenuInit	src/hoshino/h_menu.c	48
 0x0016AE28	hMenuMain	src/hoshino/h_menu.c	276
 0x0016AF40	hDmaSync	src/hoshino/h_packet.c	36
