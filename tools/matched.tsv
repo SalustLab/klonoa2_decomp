@@ -1244,6 +1244,8 @@ address	symbol	source	size
 0x001B4E00	nkChangeArea	src/nakano/sinit.c	40
 0x001B4E28	nkChangeArea2	src/nakano/sinit.c	40
 0x001B4E50	VertClip	src/nakano/tmddraw.c	128
+0x001B4ED0	nkVisionStartInit	src/nakano/vstart.c	8
+0x001B4ED8	nkVisionStartMain	src/nakano/vstart.c	80
 0x001B4F28	nkVT_LoadVisionData	src/nakano/vtmrg.c	72
 0x001B4F70	nkVT_Exec	src/nakano/vtmrg.c	28
 0x001B4F90	nkVT_ExecMovie	src/nakano/vtmrg.c	72
