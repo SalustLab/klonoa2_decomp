@@ -139,6 +139,7 @@ address	symbol	source	size
 0x001073B8	hr_crossline	src/harada/hr_mapv.c	508
 0x00107980	hr_read_gmsh	src/harada/hr_mapv.c	136
 0x00107B58	hr_okmem_reset	src/harada/hr_mapv.c	36
+0x00107B80	hrGetMapBuf	src/harada/hr_mapv.c	52
 0x00107F28	hrCamMonitor	src/harada/hr_mapv.c	96
 0x00107F88	h_oneblock_tagcp	src/harada/hr_mapv.c	36
 0x00107FB0	h_oneblock_back	src/harada/hr_mapv.c	24
@@ -157,6 +158,7 @@ address	symbol	source	size
 0x00109C48	hrDrawMap_VO	src/harada/hr_mapv.c	68
 0x00109C90	MapvMain	src/harada/hr_mapv.c	1632
 0x0010A2F0	init_hoshinoN	src/harada/hr_mapv.c	36
+0x0010A538	pri_chk_vecmat	src/harada/hr_mapv.c	128
 0x0010A5B8	pri_mat2vec	src/harada/hr_mapv.c	64
 0x0010A5F8	pri_pcam_pos	src/harada/hr_mapv.c	108
 0x0010A668	pri_pcam_inte	src/harada/hr_mapv.c	108
