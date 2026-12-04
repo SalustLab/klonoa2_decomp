@@ -391,8 +391,6 @@ the function matches.
   `D_3FBB70`/`D_3FBB74` | the two words are `OkDebHTcnt`/`OkDebKLcnt` (demo order) and `klposb`, `klspd`
   are missing from the map | 2026-12-04
 - `hr_Envelope1vert` | 0x00111FB8 | 6 (size) | renamed in the map; not attempted further | - | 2026-12-04
-- `hrPtFuncTbl` | - | ERROR | not added: the map's `hr_pcall_readTbl` area and the demo's order of
-  `HrPt*Tbl` tables contradict each other | needs retail evidence of the table's start | 2026-12-04
 
 ## Roadmap
 

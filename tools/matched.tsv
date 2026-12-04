@@ -9,6 +9,7 @@ address	symbol	source	size
 0x001001C8	abSetDummy	src/abe/ab_dummy.c	204
 0x00100298	abInitDummy	src/abe/ab_dummy.c	8
 0x001002A0	abInit	src/abe/ab_func.c	28
+0x001002C0	abMain	src/abe/ab_func.c	108
 0x00100330	abMenuInit	src/abe/ab_menu.c	176
 0x001003E0	abMenuMain	src/abe/ab_menu.c	900
 0x00100B50	ObjInit	src/abe/ab_objtest.c	28
@@ -614,6 +615,7 @@ address	symbol	source	size
 0x0011B878	hr_pt_checkExit	src/harada/hr_prm.c	64
 0x0011B8B8	hr_psys_exit	src/harada/hr_prm.c	328
 0x0011BA00	hr_pt_getpos	src/harada/hr_prm.c	96
+0x0011BB70	hr_pcall_read	src/harada/hr_prm.c	76
 0x0011BBC0	hr_check_time_move	src/harada/hr_prm.c	156
 0x0011BC60	hr_check_time_moveRT	src/harada/hr_prm.c	64
 0x0011BCA0	hr_check_time_moveL	src/harada/hr_prm.c	64
@@ -735,6 +737,7 @@ address	symbol	source	size
 0x0011FBC0	hrVT_allwaveErase	src/harada/hr_vtprg.c	80
 0x0011FC10	hrVT_waveSet	src/harada/hr_vtprg.c	60
 0x0011FC50	hrInit	src/harada/hrfunc.c	32
+0x0011FC70	hrMain	src/harada/hrfunc.c	104
 0x001227B0	htInitRand	src/hato/ht_bcommon.c	24
 0x001227C8	htGetRand	src/hato/ht_bcommon.c	44
 0x00165D68	hCdCueFlushBGM	src/hoshino/h_cdvd.c	228
