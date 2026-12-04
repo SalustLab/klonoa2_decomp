@@ -474,6 +474,39 @@ def test_shared_name_without_a_unique_neighbour_is_error():
     assert results["unknown"].status == ERROR
 
 
+def static_pair_object(main_code=ADDU_V0_A0_A1):
+    """Two static 8-byte functions, `Init` then `Main`, and nothing with a unique name."""
+    code = words(JR_RA, NOP, JR_RA, main_code)
+    return ObjectFile({".text": ObjSection(".text", code, 16, [])},
+                      [ObjSymbol("Init", ".text", 0, 8, "func", True), ObjSymbol("Main", ".text", 8, 8, "func", True)])
+
+
+def retail_with_two_static_pairs(second_init_words=2):
+    # Two files define static Init and Main: one at TEXT, with Main 8 bytes after Init, and one at TEXT+0x10
+    second_init = [JR_RA] + [NOP] * (second_init_words - 1)
+    code = words(JR_RA, NOP, JR_RA, ADDU_V0_A0_A1, *second_init, JR_RA, ADDU_V0_A0_A2)
+    second = TEXT + 0x10
+    return Retail([Section(".text", TEXT, len(code), code)],
+                  [Symbol("Init", TEXT, True), Symbol("Main", TEXT + 8, True),
+                   Symbol("Init", second, True), Symbol("Main", second + 4 * second_init_words, True)])
+
+
+def test_static_names_resolve_to_the_copies_that_keep_this_files_layout():
+    results = {r.symbol: r for r in check_object(static_pair_object(), retail_with_two_static_pairs(4))}
+    assert [(results[n].status, results[n].address) for n in ("Init", "Main")] == [(EXACT, TEXT), (EXACT, TEXT + 8)]
+
+
+def test_static_names_two_files_lay_out_alike_stay_ambiguous():
+    results = check_object(static_pair_object(), retail_with_two_static_pairs(2))
+    assert [(r.status, r.address) for r in results] == [(ERROR, None), (ERROR, None)]
+
+
+def test_static_names_follow_the_layout_even_when_the_other_copy_has_this_code():
+    # Main's bytes are the second file's Main; the layout still says this file is the first one
+    results = check_object(static_pair_object(main_code=ADDU_V0_A0_A2), retail_with_two_static_pairs(4))
+    assert [(r.status, r.address) for r in results] == [(EXACT, TEXT), (DIFFER, TEXT + 8)]
+
+
 def test_pinned_address_overrides_the_name():
     results = {r.symbol: r for r in check_object(two_function_object(), retail_with_two_inits(),
                                                  pins={"Init": TEXT + 0x18})}

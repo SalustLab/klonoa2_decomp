@@ -85,8 +85,11 @@ function's retail address, and compares the function word by word:
 
 **Finding the address.** `check` looks the name up (raw or demangled) among map entries that start a
 function. If the name occurs more than once, other functions of the same TU that resolve uniquely give
-the TU's base address. Otherwise it reports ERROR; pin the address with `-f NAME=0xADDRESS`. `verify`
-pins every ledger entry to its recorded address.
+the TU's base address. Where no function of that section has a unique name (a TU of static functions,
+like `src/abe/sample.c` and `src/take/t_sample.c`), the one placement that keeps the most of them at
+their distances in the object gives it; the copies' code never decides, and a tie, which includes a
+lone function, stays ambiguous. Otherwise it reports ERROR; pin the address with `-f NAME=0xADDRESS`.
+`verify` pins every ledger entry to its recorded address.
 
 **Inline asm.** A function is flagged when its compiler output has `#APP` inside it, or when the object
 defines it but the compiler did not generate it (a top-level `asm` statement or an included `.s` file).

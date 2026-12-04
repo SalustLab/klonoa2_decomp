@@ -9,6 +9,7 @@ is an ERROR, never a match.
 
 import re
 import struct
+from collections import Counter
 from dataclasses import dataclass, field
 
 from elftools.elf.constants import SH_FLAGS
@@ -429,7 +430,9 @@ def check_object(obj: ObjectFile, retail: Retail, pins: dict[str, int] | None = 
 
     The retail function is the one the symbol map names (pins override). A name several translation
     units share resolves to the copy that sits at the same distance from one of this object's
-    uniquely named functions as in the object.
+    uniquely named functions as in the object. In a section where no function has a unique name,
+    the copies resolve only through the one placement that keeps the most of its functions at their
+    distances in the object; a tie leaves them unresolved.
     """
     pins = pins or {}
     funcs = sorted((s for s in obj.symbols if s.kind == "func" and s.section in obj.sections),
@@ -438,6 +441,12 @@ def check_object(obj: ObjectFile, retail: Retail, pins: dict[str, int] | None = 
     found = {f.name: [pinned[f.name]] if pinned[f.name] is not None else
              [a for a in retail_addresses(retail, f.name) if a in retail.function_at] for f in funcs}
     bases = {(f.section, found[f.name][0] - f.value) for f in funcs if len(found[f.name]) == 1}
+    anchored = {section for section, _ in bases}
+    layout = Counter((f.section, a - f.value) for f in funcs if f.section not in anchored for a in set(found[f.name]))
+    for section in {s for s, _ in layout}:
+        ranked = sorted(((n, base) for (s, base), n in layout.items() if s == section), reverse=True)
+        if [n for n, _ in ranked].count(ranked[0][0]) == 1:  # one function alone always ties: it has 2+ copies
+            bases.add((section, ranked[0][1]))
     resolved = {}
     for f in funcs:
         candidates = found[f.name]
