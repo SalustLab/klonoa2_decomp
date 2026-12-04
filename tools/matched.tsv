@@ -492,6 +492,7 @@ address	symbol	source	size
 0x00118AF0	pt_ang_mvp	src/harada/hr_pread.c	60
 0x00118B30	pt_cam_spd1	src/harada/hr_pread.c	32
 0x00118B50	pt_icam_spd1	src/harada/hr_pread.c	36
+0x00118B78	pt_cam_lrspd1	src/harada/hr_pread.c	36
 0x00118BA0	pt_icam_lrspd1	src/harada/hr_pread.c	36
 0x00118BC8	pt_ang_spd1	src/harada/hr_pread.c	36
 0x00118BF0	pt_cam_data	src/harada/hr_pread.c	72
