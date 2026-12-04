@@ -691,6 +691,7 @@ address	symbol	source	size
 0x0011E050	hr_anmVPA_init_s	src/harada/hr_vpa.c	88
 0x0011E0A8	hr_anmVPA_init_M	src/harada/hr_vpa.c	136
 0x0011E130	hr_anmVPA_init_M1	src/harada/hr_vpa.c	136
+0x0011E330	hr_anmVPA_initBG	src/harada/hr_vpa.c	188
 0x0011E3F0	check_vpmblock	src/harada/hr_vpa.c	64
 0x0011E430	vpa_mpg	src/harada/hr_vpa.c	100
 0x0011E498	vpa_dbmpg	src/harada/hr_vpa.c	112
@@ -721,6 +722,7 @@ address	symbol	source	size
 0x0011F000	read_anime_rotax	src/harada/hr_vpa.c	24
 0x0011F018	read_anime_rotay	src/harada/hr_vpa.c	24
 0x0011F030	read_anime_camy	src/harada/hr_vpa.c	28
+0x0011F2D8	hr_anmVPA_workBG	src/harada/hr_vpa.c	128
 0x0011F358	hr_set_vpo	src/harada/hr_vpov.c	60
 0x0011F398	VPOvInit	src/harada/hr_vpov.c	476
 0x0011F578	hr_vpov_menu	src/harada/hr_vpov.c	628
@@ -1277,8 +1279,13 @@ address	symbol	source	size
 0x001DACD0	OkDebugGame2pCon	src/okanoyo/okprint.c	60
 0x001DAD10	OkDebugGame2pConSet	src/okanoyo/okprint.c	24
 0x001DAD28	OkDebugGame2pConInit	src/okanoyo/okprint.c	52
+0x001DAD60	okProfileInit	src/okanoyo/okprofile.c	52
+0x001DAD98	OkGetStrMember	src/okanoyo/okprofile.c	388
+0x001DAF20	OkSetStrMemberBIN	src/okanoyo/okprofile.c	416
+0x001DB0C0	OkSetStrMemberTXT	src/okanoyo/okprofile.c	460
 0x001DB290	OkReadProfile	src/okanoyo/okprofile.c	236
 0x001DB380	OkWriteProfile	src/okanoyo/okprofile.c	228
+0x001DB468	OkGetProfile	src/okanoyo/okprofile.c	292
 0x001DB590	OkWriteProfileChk	src/okanoyo/okprofile.c	68
 0x001DB728	getline	src/okanoyo/okstring.c	88
 0x001DB780	findword	src/okanoyo/okstring.c	296
