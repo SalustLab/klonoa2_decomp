@@ -72,8 +72,20 @@ Windows `pip install -r tools/requirements.txt` followed by `python -m pytest to
 - **Cache**: `~/.cache/kl2`, or `$KL2_CACHE`, holds downloads, the toolchain, the virtualenv, the mirror
   and the objects. It is keyed by checkout, so Git worktrees do not collide. `check` prints where it keeps
   each TU's compiler output (`.s`, and `.i`/`.ii` for m2c or permuter context).
-- **No direct internet**: set `HTTPS_PROXY` for the downloads and pip, or copy the three archives below
-  into `~/.cache/kl2/downloads/`. Setup checks every archive by SHA-256 whatever its origin.
+- **No direct internet**: set `HTTPS_PROXY` for the downloads and pip, or work offline (measured on a WSL
+  without DNS):
+  - copy the three archives below into `~/.cache/kl2/downloads/`; setup checks every archive by SHA-256
+    whatever its origin;
+  - put wheels for `tools/requirements.txt` (and their dependencies) in a directory, built for the WSL
+    Python (Linux x86_64, CPython 3.12 here), and run setup with pip's environment variables:
+    `PIP_NO_INDEX=1 PIP_FIND_LINKS=/path/to/wheels python3 tools/kl2.py setup`. `requirements.txt` pins
+    versions, not hashes, so check the wheels against the hashes PyPI publishes.
+- **Which WSL distribution**: from Windows, `tools/kl2.py` runs `wsl.exe` without `-d`, so it uses the
+  default distribution. If that is not the one you set up, run
+  `wsl.exe -d Ubuntu-24.04 --cd <repo> -e python3 tools/kl2.py ...` or `wsl --set-default Ubuntu-24.04`.
+- **Line endings**: GCC 2.9 rejects a backslash line continuation followed by CRLF ("stray '\' in
+  program"). A Windows clone with `core.autocrlf=true` has CRLF, so 8 TUs fail there and compile in an LF
+  checkout (docs/status.md). Write `include/sdk/` without line continuations.
 
 ## Compiler
 
@@ -84,7 +96,8 @@ Windows `pip install -r tools/requirements.txt` followed by `python -m pytest to
 | `gcc-core-2.95.2.tar.gz` from the GNU mirror | `stddef.h`, `stdarg.h`, `varargs.h`, `va-mips.h`, `proto.h`, `stdbool.h` and `iso646.h` from `ginclude` |
 
 The compiler archive has no headers, so setup adds public headers of the same era. Whether the original
-build used these exact headers is **unknown**. Headers change code only through what they declare.
+build used these exact headers is **unknown**. Headers change code only through what they declare. No C++
+standard library headers are installed, so `#include <cmath>` fails (`src/nakano/cpad.cc`, docs/status.md).
 
 Flags come from `CMakeLists.txt`, unchanged:
 
@@ -119,14 +132,26 @@ The sources include Sony SDK headers such as `eetypes.h`, `libgraph.h`, `libcdvd
 SDK is proprietary, so `include/sdk/` holds clean-room stand-ins, and only these:
 
 - **What the game's code needs**, written from how the game uses it and from measured layouts. For
-  example, `sceGsDBuffDc` is an opaque 0x330-byte block because `include/gbl.h` places the following field
-  0x330 bytes later.
+  example, `sceDmaEnv` is an opaque 0x14-byte block because `src/take/object.h` places the following field
+  0x14 bytes later.
 - **Each item with its evidence**, in a comment.
 - **Nothing copied** from SDK headers, samples or manuals, nor from projects whose license does not
   allow it.
 
-Each file starts with a banner that says so. Missing headers and macros are the main reason most TUs do
-not compile (docs/status.md), so extending these stand-ins under the rules above is ordinary, high-value
-work. Anyone who owns a legally obtained SDK may use it locally, never committed or distributed: keep it in
+Each file starts with a banner that says so. In Phase 1 these stand-ins made 128 more TUs compile
+(docs/status.md); extending them under the rules above is ordinary work. Where the evidence comes from:
+
+- **Values**: disassemble the function that uses the name (`tools/kl2.py asm NAME`) and read the immediate
+  or the stored word, for example the command words the game writes to `IPU_CMD`. Cite that function.
+- **Layouts**: the offsets of the game's loads and stores, and where a game structure puts the next field.
+  What nothing reads stays opaque, with its measured size; do not split or name it.
+- **Prototypes**: argument count and widths from the library function's prologue (sign or zero extension,
+  `andi 0xFFFF`) and from its callers; a variadic function saves all eight argument registers on entry;
+  the return type is `int` where the function leaves a result in `$v0` for its caller, and `void` where
+  `$v0` holds only a temporary.
+- **A choice that changes code** (`int` or `unsigned`, `volatile`): measure both with `check --all --json`,
+  compare per function, keep the one that loses no EXACT function, and record it in docs/status.md.
+
+Anyone who owns a legally obtained SDK may use it locally, never committed or distributed: keep it in
 `local/` (ignored) or outside the checkout (maintainer decision, docs/status.md). `include/sdk/` stays
 clean-room and separate from it. Never put SDK files in the repository.
