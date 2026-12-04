@@ -1272,6 +1272,7 @@ address	symbol	source	size
 0x001B7010	OkReTryInit	src/okanoyo/init.c	736
 0x001B72F0	OkZakoInitStage	src/okanoyo/init.c	1032
 0x001B76F8	OkZakoAliveArea	src/okanoyo/init.c	324
+0x001B7840	OkZakoInitArea	src/okanoyo/init.c	708
 0x001B7B08	OkChipDel	src/okanoyo/mchip00.c	128
 0x001B7B88	OkSetChip	src/okanoyo/mchip00.c	244
 0x001B7C80	M_Chip00	src/okanoyo/mchip00.c	1368

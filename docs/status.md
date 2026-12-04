@@ -387,9 +387,6 @@ the function matches.
 - `h_gamesnd.c`: `hSeInitGrp` 2w, `hSeEnvKeyOn`, `hSeEnvStart` | 0x00168FD8, 0x0016A708 | 2 | moving its definitions
   after the functions breaks the compile (used before declared) | `.data` 0x40 bytes short between `EnvSE`
   and `SeGrp` (Functions that compile but do not match) | 2026-12-04
-- `OkZakoInitArea` | `src/okanoyo/init.c` | 2 (ERROR) | the map's second `OkDebEXcnt`/`OkDebEXId` are now
-  `D_3FBB70`/`D_3FBB74` | the two words are `OkDebHTcnt`/`OkDebKLcnt` (demo order) and `klposb`, `klspd`
-  are missing from the map | 2026-12-04
 - `hr_Envelope1vert` | 0x00111FB8 | 6 (size) | renamed in the map; not attempted further | - | 2026-12-04
 
 ## Roadmap

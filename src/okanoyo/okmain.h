@@ -126,6 +126,8 @@ extern u8 *ITEMDataBuffp;
 extern s32 itemdataflag;
 extern s32 OkDebDPcnt;
 extern s32 OkDebDPStcnt;
+extern s32 OkDebHTcnt;
+extern s32 OkDebKLcnt;
 extern s32 OkDebEXId;
 extern s32 OkDebEXcnt;
 extern s32 OkDebDPTrg;

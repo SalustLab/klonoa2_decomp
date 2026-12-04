@@ -532,8 +532,8 @@ void OkZakoInitArea() {
         OkOutFlagClean(i);
     }
 
-    OkDebEXId = 0;
-    OkDebEXcnt = 0;
+    OkDebKLcnt = 0;
+    OkDebHTcnt = 0;
     OkDebDPTrg = 0;
     OkDebKLTrg = 0;
     OkDebHTTrg = 0;
