@@ -29,9 +29,9 @@ typedef struct {
     unsigned char dest;
 } sceDeci2Hdr;
 
-int sceDeci2Open(unsigned short protocol, void *opt, void (*handler)(int event, int param, void *opt));
-int sceDeci2ReqSend(int s, char dest);
-int sceDeci2ExRecv(int s, void *buf, unsigned short len);
-int sceDeci2ExSend(int s, void *buf, unsigned short len);
+int sceDeci2Open(unsigned short a0, void *a1, void (*a2)(int, int, void *));
+int sceDeci2ReqSend(int a0, char a1);
+int sceDeci2ExRecv(int a0, void *a1, unsigned short a2);
+int sceDeci2ExSend(int a0, void *a1, unsigned short a2);
 
 #endif

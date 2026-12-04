@@ -12,6 +12,6 @@
 #define KL2_SDK_LIBSDR_H
 
 int sceSdRemoteInit(void);
-int sceSdTransToIOP(void *buf, unsigned int dst, unsigned int size, unsigned int flag);
+int sceSdTransToIOP(void *a0, unsigned int a1, unsigned int a2, unsigned int a3);
 
 #endif

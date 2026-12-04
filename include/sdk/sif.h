@@ -17,7 +17,7 @@ typedef struct {
     unsigned int mode;
 } sceSifDmaData;
 
-unsigned int sceSifSetDma(sceSifDmaData *dma, int len);
-int sceSifDmaStat(unsigned int id);
+unsigned int sceSifSetDma(sceSifDmaData *a0, int a1);
+int sceSifDmaStat(unsigned int a0);
 
 #endif

@@ -30,11 +30,11 @@ typedef struct {
     void *serve;
 } sceSifClientData;
 
-void sceSifInitRpc(unsigned int mode);
+void sceSifInitRpc(unsigned int a0);
 /* hRpcInit binds server 0x12346; hRpc passes its own cmd, mode, send, ssize, receive and rsize, then NULL, NULL. */
-int sceSifBindRpc(sceSifClientData *client, unsigned int id, unsigned int mode);
-int sceSifCallRpc(sceSifClientData *client, unsigned int cmd, unsigned int mode, void *send, int ssize,
-                  void *receive, int rsize, void (*func)(void *), void *arg);
-int sceSifCheckStatRpc(sceSifRpcData *rpcd);
+int sceSifBindRpc(sceSifClientData *a0, unsigned int a1, unsigned int a2);
+int sceSifCallRpc(sceSifClientData *a0, unsigned int a1, unsigned int a2, void *a3, int a4,
+                  void *a5, int a6, void (*a7)(void *), void *a8);
+int sceSifCheckStatRpc(sceSifRpcData *a0);
 
 #endif

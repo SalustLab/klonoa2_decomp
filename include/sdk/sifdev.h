@@ -22,21 +22,21 @@
 #define SCE_SEEK_SET 0
 #define SCE_SEEK_END 2
 
-int sceOpen(const char *filename, int flag, ...);
-int sceClose(int fd);
-int sceLseek(int fd, int offset, int origin);
-int sceRead(int fd, void *buf, int size);
-int sceWrite(int fd, const void *buf, int size);
+int sceOpen(const char *a0, int a1, ...);
+int sceClose(int a0);
+int sceLseek(int a0, int a1, int a2);
+int sceRead(int a0, void *a1, int a2);
+int sceWrite(int a0, const void *a1, int a2);
 int sceFsReset(void);
 
 /* The IOP replacement image: retail hInitBoot reboots the IOP with 0x003EB798, "cdrom0:\M\IOPRP213.IMG;1",
    which src/hoshino/h_init.c spells "cdrom0:\\M\\"IOP_IMAGE_FILE";1". */
 #define IOP_IMAGE_FILE "IOPRP213.IMG"
 
-int sceSifRebootIop(const char *image);
+int sceSifRebootIop(const char *a0);
 int sceSifSyncIop(void);
 int sceSifInitIopHeap(void);
 int sceSifLoadFileReset(void);
-int sceSifLoadModule(const char *path, int len, const char *arg);
+int sceSifLoadModule(const char *a0, int a1, const char *a2);
 
 #endif

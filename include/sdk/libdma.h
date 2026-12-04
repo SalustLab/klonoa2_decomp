@@ -56,28 +56,28 @@ typedef struct {
 #ifdef __cplusplus
 extern "C" {
 #endif
-int sceDmaReset(int mode);
-sceDmaChan *sceDmaGetChan(int id);
-void sceDmaSend(sceDmaChan *d, void *tag);
-void sceDmaSendN(sceDmaChan *d, void *addr, int size);
-int sceDmaSync(sceDmaChan *d, int mode, int timeout);
+int sceDmaReset(int a0);
+sceDmaChan *sceDmaGetChan(int a0);
+void sceDmaSend(sceDmaChan *a0, void *a1);
+void sceDmaSendN(sceDmaChan *a0, void *a1, int a2);
+int sceDmaSync(sceDmaChan *a0, int a1, int a2);
 #ifdef __cplusplus
 }
 #endif
 
 /* Not in the map: retail has them inlined (MapVDrawBG), in this store order. */
-static __inline__ void sceDmaAddRef(sceDmaTag **tag, int qwc, void *addr) {
-    (*tag)->id = 0x30;
-    (*tag)->next = (sceDmaTag *)addr;
-    (*tag)->qwc = qwc;
-    (*tag)++;
+static __inline__ void sceDmaAddRef(sceDmaTag **a0, int a1, void *a2) {
+    (*a0)->id = 0x30;
+    (*a0)->next = (sceDmaTag *)a2;
+    (*a0)->qwc = a1;
+    (*a0)++;
 }
 
-static __inline__ void sceDmaAddEnd(sceDmaTag **tag, int qwc, void *addr) {
-    (*tag)->id = 0x70;
-    (*tag)->next = (sceDmaTag *)addr;
-    (*tag)->qwc = qwc;
-    (*tag)++;
+static __inline__ void sceDmaAddEnd(sceDmaTag **a0, int a1, void *a2) {
+    (*a0)->id = 0x70;
+    (*a0)->next = (sceDmaTag *)a2;
+    (*a0)->qwc = a1;
+    (*a0)++;
 }
 
 #endif

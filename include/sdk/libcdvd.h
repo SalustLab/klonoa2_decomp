@@ -45,17 +45,17 @@ typedef struct {
 extern "C" {
 #endif
 
-int sceCdInit(int mode);
-int sceCdMmode(int media);
-int sceCdDiskReady(int mode);
-int sceCdSearchFile(sceCdlFILE *fp, const char *name);
-int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, sceCdRMode *mode);
-int sceCdReadIOPm(unsigned int lsn, unsigned int sectors, void *buf, sceCdRMode *mode);
-int sceCdSync(int mode);
+int sceCdInit(int a0);
+int sceCdMmode(int a0);
+int sceCdDiskReady(int a0);
+int sceCdSearchFile(sceCdlFILE *a0, const char *a1);
+int sceCdRead(unsigned int a0, unsigned int a1, void *a2, sceCdRMode *a3);
+int sceCdReadIOPm(unsigned int a0, unsigned int a1, void *a2, sceCdRMode *a3);
+int sceCdSync(int a0);
 int sceCdBreak(void);
 int sceCdGetError(void);
 int sceCdGetDiskType(void);
-int sceCdInitEeCB(int priority, void *stack, int size);
+int sceCdInitEeCB(int a0, void *a1, int a2);
 
 #ifdef __cplusplus
 }

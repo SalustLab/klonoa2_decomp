@@ -16,6 +16,6 @@ int sceDevVu1Reset(void);
 int sceDevVif0Reset(void);
 int sceDevVif1Reset(void);
 int sceDevGifReset(void);
-int sceDevGifPutImtMode(int mode);
+int sceDevGifPutImtMode(int a0);
 
 #endif

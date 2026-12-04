@@ -219,8 +219,8 @@ typedef struct {
     unsigned long p1[7];
 } sceGsClear;
 
-/* sceGsSetDefTexEnv's packet, 0x40 bytes: TEXFLUSH (0x3F, or 0x7F when flush is 0), TEX1_1, TEX0_1, CLAMP_1;
- * sceGsSetDefTexEnv2 stores the _2 registers. */
+/* sceGsSetDefTexEnv's packet, 0x40 bytes: TEXFLUSH (0x3F, or 0x7F when the second argument is 0), TEX1_1,
+ * TEX0_1, CLAMP_1; sceGsSetDefTexEnv2 stores the _2 registers. */
 typedef struct {
     unsigned long opaque[8];
 } sceGsTexEnv;
@@ -262,36 +262,36 @@ extern "C" {
 #endif
 
 /* nkInitPS2 passes 0, SCE_GS_INTERLACE, SCE_GS_NTSC and SCE_GS_FRAME. */
-void sceGsResetGraph(short mode, short interlace, short video, short field);
+void sceGsResetGraph(short a0, short a1, short a2, short a3);
 void sceGsResetPath(void);
-int sceGsSyncV(int mode);
-int sceGsSyncPath(int mode, int unused); /* the library never reads its second argument: its type is unknown */
-void sceGsSetDefDBuffDc(sceGsDBuffDc *db, short psm, short w, short h, short ztest, short zpsm, short clear);
-void sceGsSwapDBuffDc(sceGsDBuffDc *db, int id);
-void sceGsSetHalfOffset(sceGsDrawEnv1 *draw, short centerx, short centery, short halfoff);
-void sceGsSetHalfOffset2(sceGsDrawEnv2 *draw, short centerx, short centery, short halfoff);
-int sceGsSetDefDrawEnv(sceGsDrawEnv1 *draw, short psm, short w, short h, short ztest, short zpsm);
-int sceGsSetDefDrawEnv2(sceGsDrawEnv2 *draw, short psm, short w, short h, short ztest, short zpsm);
-int sceGsSetDefClear(sceGsClear *cp, short ztest, short x, short y, short w, short h, unsigned char r,
-                     unsigned char g, unsigned char b, unsigned char a, unsigned int z);
-int sceGsSetDefClear2(sceGsClear *cp, short ztest, short x, short y, short w, short h, unsigned char r,
-                      unsigned char g, unsigned char b, unsigned char a, unsigned int z);
+int sceGsSyncV(int a0);
+int sceGsSyncPath(int a0, int a1); /* the library never reads its second argument: its type is unknown */
+void sceGsSetDefDBuffDc(sceGsDBuffDc *a0, short a1, short a2, short a3, short a4, short a5, short a6);
+void sceGsSwapDBuffDc(sceGsDBuffDc *a0, int a1);
+void sceGsSetHalfOffset(sceGsDrawEnv1 *a0, short a1, short a2, short a3);
+void sceGsSetHalfOffset2(sceGsDrawEnv2 *a0, short a1, short a2, short a3);
+int sceGsSetDefDrawEnv(sceGsDrawEnv1 *a0, short a1, short a2, short a3, short a4, short a5);
+int sceGsSetDefDrawEnv2(sceGsDrawEnv2 *a0, short a1, short a2, short a3, short a4, short a5);
+int sceGsSetDefClear(sceGsClear *a0, short a1, short a2, short a3, short a4, short a5, unsigned char a6,
+                     unsigned char a7, unsigned char a8, unsigned char a9, unsigned int a10);
+int sceGsSetDefClear2(sceGsClear *a0, short a1, short a2, short a3, short a4, short a5, unsigned char a6,
+                      unsigned char a7, unsigned char a8, unsigned char a9, unsigned int a10);
 /*
  * The last four arguments come on the stack (lh at 0, 8, 0x10 and 0x18): sceGsSetDefTexEnv shifts the first
- * three to TEX0's bits 37, 51 and 61 (CBP, CPSM, CLD) and masks the fourth with 1. TCC is always 1, and flush
- * selects TEXFLUSH or 0x7F for the first slot.
+ * three to TEX0's bits 37, 51 and 61 (CBP, CPSM, CLD) and masks the fourth with 1. TCC is always 1, and the
+ * second argument selects TEXFLUSH or 0x7F for the first slot.
  */
-int sceGsSetDefTexEnv(sceGsTexEnv *tp, short flush, short tbp0, short tbw, short psm, short w, short h,
-                      short tfx, short cbp, short cpsm, short cld, short filter);
-int sceGsSetDefTexEnv2(sceGsTexEnv2 *tp, short flush, short tbp0, short tbw, short psm, short w, short h,
-                       short tfx, short cbp, short cpsm, short cld, short filter);
-int sceGsSetDefLoadImage(sceGsLoadImage *lp, short dbp, short dbw, short dpsm, short x, short y, short w,
-                         short h);
-int sceGsSetDefStoreImage(sceGsStoreImage *sp, short sbp, short sbw, short spsm, short x, short y, short w,
-                          short h);
+int sceGsSetDefTexEnv(sceGsTexEnv *a0, short a1, short a2, short a3, short a4, short a5, short a6,
+                      short a7, short a8, short a9, short a10, short a11);
+int sceGsSetDefTexEnv2(sceGsTexEnv2 *a0, short a1, short a2, short a3, short a4, short a5, short a6,
+                       short a7, short a8, short a9, short a10, short a11);
+int sceGsSetDefLoadImage(sceGsLoadImage *a0, short a1, short a2, short a3, short a4, short a5, short a6,
+                         short a7);
+int sceGsSetDefStoreImage(sceGsStoreImage *a0, short a1, short a2, short a3, short a4, short a5, short a6,
+                          short a7);
 /* Both callers pass a u128 pointer (src/take/sfxbios.c, src/nakano/capture.c). */
-int sceGsExecLoadImage(sceGsLoadImage *lp, u_long128 *src);
-int sceGsExecStoreImage(sceGsStoreImage *sp, u_long128 *dst);
+int sceGsExecLoadImage(sceGsLoadImage *a0, u_long128 *a1);
+int sceGsExecStoreImage(sceGsStoreImage *a0, u_long128 *a1);
 
 #ifdef __cplusplus
 }

@@ -24,8 +24,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void FlushCache(int mode);
-int DisableDmac(int channel);
+void FlushCache(int a0);
+int DisableDmac(int a0);
 #ifdef __cplusplus
 }
 #endif

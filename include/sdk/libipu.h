@@ -67,9 +67,9 @@ extern "C" {
 #endif
 void sceIpuInit(void);
 /* sceIpuSync reads only its first argument and returns a value in $v0 (tools/kl2.py asm sceIpuSync). */
-int sceIpuSync(int mode, int timeout);
-void sceIpuStopDMA(sceIpuDmaEnv *env);
-void sceIpuRestartDMA(sceIpuDmaEnv *env);
+int sceIpuSync(int a0, int a1);
+void sceIpuStopDMA(sceIpuDmaEnv *a0);
+void sceIpuRestartDMA(sceIpuDmaEnv *a0);
 #ifdef __cplusplus
 }
 #endif

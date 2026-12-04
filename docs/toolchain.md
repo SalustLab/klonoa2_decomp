@@ -174,7 +174,8 @@ Each file starts with a banner that says so. In Phase 1 these stand-ins made 128
 - **Prototypes**: argument count and widths from the library function's prologue (sign or zero extension,
   `andi 0xFFFF`) and from its callers; a variadic function saves all eight argument registers on entry;
   the return type is `int` where the function leaves a result in `$v0` for its caller, and `void` where
-  `$v0` holds only a temporary.
+  `$v0` holds only a temporary. Parameters are named by position (`a0`, `a1`, ...), unless the game's
+  own use shows what they are (`libpad.h`'s `port` and `slot`); a library's own names are not evidence.
 - **A choice that changes code** (`int` or `unsigned`, `volatile`): measure both with `check --all --json`,
   compare per function, keep the one that loses no EXACT function, and record it in docs/status.md.
 
