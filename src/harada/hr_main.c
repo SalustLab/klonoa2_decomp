@@ -668,7 +668,7 @@ void hrDataLoad() {
     hrpt_pack = (u32 *)getBuff(0, 0, Name, &i);
 }
 
-void func_00104508() {
+void hrAreaInit() {
     s32 vision;
 
     vision = GameGbl.vision & 0xFF;

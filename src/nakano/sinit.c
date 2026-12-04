@@ -92,7 +92,7 @@ void nkAreaInit() {
     MapConfFileRead();
     _nkLightInit();
     GameGbl.fr = 0;
-    func_00104508();
+    hrAreaInit();
     hrInitWork();
     OkZakoInitArea();
     abAreaInit();
