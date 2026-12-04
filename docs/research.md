@@ -15,7 +15,7 @@ Classes:
 
 | Source | What it gives | Here | License | Class |
 |---|---|---|---|---|
-| Demo Disc 2.3 trial build (redump 33890), read with `ccc` | Debug symbols: functions, types, globals, source file names; `src/` names come from it | Not available locally; may be investigated locally in `local/` (maintainer decision). Its code layout differs from retail (see docs/status.md), so its addresses are not retail's | Game data (proprietary) | 3: auxiliary evidence, never committed or distributed |
+| Demo Disc 2.3 trial build (redump 33890), read with `ccc` | Debug symbols: functions, types, globals, source file names; `src/` names come from it | On the maintainer's machine, in the ignored `game/`; not parsed yet (docs/status.md, Blockers). May be investigated locally (maintainer decision). Its code layout differs from retail (see docs/status.md), so its addresses are not retail's | Game data (proprietary) | 3: auxiliary evidence, never committed or distributed |
 | Phantasy Reverie Series `Assembly-CSharp.dll` (Steam) | Functions and structs missing from the demo (per upstream README) | Not available locally; may be investigated locally in `local/` (maintainer decision) | Proprietary | 3: never committed or distributed |
 | `entriphy/kl2_lv`, upstream's new repo (HEAD `518fb31`) | splat and ninja setup targeting the demo's `MAIN.ELF` (SHA-1 `a3bb363a7b97f4f0bb4059b0d55dd38ca2a27082`, `$gp` 0x3784F0); function-to-file map (`paruu.yml`) | Read only | None: all rights reserved, and it bundles compiler binaries | 3, until licensed |
 | ccc (chaoticgd) | Symbol-table dumper, GCC 2 demangler; upstream CI uses v2.0 | Not used: `tools/kl2lib/compare.py` has a small tested demangler for the forms the map uses | MIT | 1 when the demo is available |

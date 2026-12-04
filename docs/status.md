@@ -9,53 +9,84 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-Measured on 2026-12-03 with `tools/kl2.py check --all`, `verify` and `progress`, all with the current
-checker. "Baseline" is upstream's code at commit `2c4735c`; "Now" adds the Phase 0 pilot
-(`hEvObjMukiChange`, see Findings). The two differ only in `src/hoshino/h_event.c`, and upstream's version
-of that file was checked in a private copy of the tree.
+Measured with `tools/kl2.py check --all`, `verify` and `progress`, all with the current checker: the
+baseline and Phase 0 on 2026-12-03, Phase 1 on 2026-12-04. "Baseline" is upstream's code at commit
+`2c4735c`. "Phase 0" adds the pilot (`hEvObjMukiChange`, see Findings); it differs from the baseline only
+in `src/hoshino/h_event.c`, and upstream's version of that file was checked in a private copy of the tree.
+"Now" adds Phase 1: the clean-room SDK headers in `include/sdk/` (Findings) and the ledger entries they
+made provable. No file in `src/` or `tools/` other than `tools/matched.tsv` changed in Phase 1.
 
-| Measure | Baseline | Now |
-|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 |
-| Functions compared in those TUs | 230 | 230 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) |
-| Progress, functions (of 7,962: 5,817 named, 2,145 `func_XXXXXXXX`) | 176 (2.21%) | 177 (2.22%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same |
+| Measure | Baseline | Phase 0 | Now (Phase 1) |
+|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 |
+| Functions compared in those TUs | 230 | 230 | 1,854 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) |
+| Progress, functions (of 7,962: 5,817 named, 2,145 `func_XXXXXXXX`) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same |
+
+Phase 1 against Phase 0, per function (`check --all --json` on both trees, compared by script): no function
+got worse; `kitPacketKickPath3` went from DIFFER (42 words) to EXACT; the 128 TUs that compile now add
+1,624 functions: 1,145 EXACT, 39 EXACT only through inline asm, 275 DIFFER, 165 ERROR. Two of those EXACT,
+`kitInitAlphaPlane` and `nkGsInitFF`, came from the header audits' `SCE_GS_ZNOUSE` fix (Findings). EXACT
+without inline asm is 1,323 but the ledger holds 1,322, because one address is EXACT in two TUs
+(`kitInitEffectBufAll`, Findings).
 
 The checker as first written in Phase 0 called 196 functions EXACT on the same code, and the ledger held
 188 of them. The rules added after the first audit (Findings) showed 11 of those unproven; they were
 removed from the ledger and appear in the lists below. The rules added after the second audit changed no
 function's status (`check --all` before and after).
 
-Tool tests: 78. All pass on WSL; on Windows, 71 pass and the 7 integration tests are skipped. The 78th,
-added in the final Phase 0 audit, checks that an executable with another SHA-1 is refused; that check
-guarded every measurement but had no test.
+Tool tests: 78. All pass on WSL (re-run at the end of Phase 1: 78 passed); on Windows, 71 pass and the 7
+integration tests are skipped. The 78th, added in the final Phase 0 audit, checks that an executable with
+another SHA-1 is refused; that check guarded every measurement but had no test.
 
-## Why 139 TUs do not compile
+## Why 11 TUs do not compile
 
-Categories come from the compiler errors in `check --all --json`; a TU can have several.
+From the compiler errors in `check --all --json`. Before Phase 1, 139 TUs failed, nearly all on missing SDK
+headers and names; `include/sdk/` now declares them (Findings).
 
-- **A missing SDK header stops 37 TUs.** By header (TUs that include it): `libcdvd.h` 21,
-  `sifdev.h` 11, `libdev.h` 7, `sifrpc.h` 2, `libsdr.h` 2, `sif.h` 1, `libpad.h` 1, `deci2.h` 1.
-- **102 TUs stop on undeclared SDK names.** Number of TUs per name:
-  - GS and GIF macros: `SCE_GS_RGBAQ` 30, `SCE_GIF_PACKED_AD` 30, `SCE_GS_ALPHA_2` 22,
-    `SCE_GS_TEST_2` 22, `SCE_GS_PRIM_TRISTRIP` 21, ...;
-  - `WRITEBACK_DCACHE` 26;
-  - the `qword` type 26 (first use at `include/harada.h:273`);
-  - DMA register macros `DPUT_*` (`src/abe/ab_mfifo.cc`).
-- **Source errors**: `src/abe/ab_util.h` has C++ operator declarations this compiler rejects (lines 103-108).
-
-Clean-room declarations in `include/sdk/`, each with its evidence (docs/toolchain.md), unblock these TUs
-without waiting for any decision. One declaration can unblock many TUs, so this is the highest-leverage
-work.
+- **8 TUs: a backslash line continuation in a CRLF working tree.** With `core.autocrlf=true`, a Windows
+  checkout gets CRLF, and GCC 2.9 rejects a backslash before CRLF ("stray '\' in program"). These are exactly
+  the 8 sources with such continuations (script check): `src/harada/hr_mapdr.c`, `src/kazuya/bios.c`,
+  `src/nakano/map00.c`, `src/take/berny.c`, `hotaru.c`, `kurosuke.c`, `ndhit.c` and `object.c`. In an LF
+  clone of the same tree all 8 compile: 185 of 188 TUs, 1,442 EXACT without inline asm (119 more), and no
+  other function changes status (`check --all --json` on both, compared per function). A checkout on Linux
+  is not affected. The fix is a maintainer decision (Open decisions).
+- **`src/abe/ab_util.cc`**: `src/abe/ab_util.h:103-108` declares C++ operators this compiler rejects
+  ("parse error before `['" at line 108). A source fix, kept apart from matching work.
+- **`src/hoshino/h_init.c:45`**: `IOP_IMAGE_file` is defined nowhere. The flags (`-DSCE -DRETAIL`) leave
+  `RELEASE` undefined, so the `host0:` branch compiles; the `RELEASE` branch needs `IOP_IMAGE_FILE`, which
+  is not defined either. Retail `hInitBoot` passes 0x003EB798, `cdrom0:\M\IOPRP213.IMG;1`
+  (`tools/kl2.py asm hInitBoot`), which neither branch's text produces (it starts `"cdrom:\\M\\"`). Needs
+  source evidence or a maintainer decision; not guessed.
+- **`src/nakano/cpad.cc`**: `#include <cmath>` fails because the pinned toolchain has no C++ standard
+  library headers (docs/toolchain.md). Next it needs `libpad.h`, not written yet: its `scePad*` declarations
+  need evidence from the call sites.
 
 ## Functions that compile but do not match
 
 From the current `check --all`. `w` is differing words. These are inherited, not attempted, except where
 noted. Re-check with `tools/kl2.py check SRC -f NAME --diff`.
+
+The lists below cover the 49 TUs that compiled before Phase 1. The 484 functions that are not EXACT now
+(300 DIFFER, 184 ERROR) are not triaged one by one yet. By the kind of their notes (`check --all --json`,
+script count; one function can have several):
+
+- DIFFER, data placement: 160. Of these, 119 differ in no code word, in 20 TUs, most in
+  `src/hoshino/h_str.c` (28), `src/harada/hr_main.c` (15) and `src/hoshino/h_cdvd.c` (15): fix the
+  file's data layout first.
+- DIFFER, code differs: 83; size differs: 60.
+- ERROR, a callee or global the map gives several addresses: 128. By name (references): `sceVu0CopyVector`
+  123, `sceVu0UnitMatrix` 55, `freemem` 13, `sceVu0OuterProduct` 10, `OkDebEXcnt` 9, `MenuGbl` 8,
+  `OkDebEXId` 7, `OkEXcnt` 3.
+- ERROR, a name not in the map: 51, for 35 names (for example `SndPacket`, `NakanoPackAdr`, `hrMenuFuncTbl`).
+- ERROR, size differs: 45; data placement: 33; a place nothing confirms: 9.
+
+Across those kinds, 23 of the 484 reference `pDma`, which retail places 0x10 below the map's address; for 15
+of them that is the only difference (Findings, "`pDma` map entry").
 
 - **Placeholders** (an empty body where retail has code): `abGimInit` 54w, `abJigenDraw` 2700w
   (`src/abe/ab_init.cc`, `ab_jigen_a.cc`); `TkInit` 42w, `TkMainLoop` 4w, `TkAddEffect` 10w
@@ -77,8 +108,8 @@ noted. Re-check with `tools/kl2.py check SRC -f NAME --diff`.
   - `CTexManager::Instance` 2w: `m_instance` is in `.bss`, retail keeps it in `.data` at 0x003BE7A8.
   - `MainFunc` 1w: the source table has 2 of retail's 8 entries.
   - `ObjNFunc` 1w, `okvagnameN` 1w: the content of a referenced table or string differs.
-- **Code differs**: `abStageInitA` 1w, `Ashi_HitSubUp` 67w; size differences in `Ashi_HitSub`,
-  `TenjoHit` (`src/nakano/klohit0.c`) and `kitPacketKickPath3` (`src/hoshino/kit/packet.c`).
+- **Code differs**: `abStageInitA` 1w, `Ashi_HitSubUp` 67w; size differences in `Ashi_HitSub` and
+  `TenjoHit` (`src/nakano/klohit0.c`). `kitPacketKickPath3` matched in Phase 1 (Findings).
 - **ERROR, because the map gives a callee several addresses**: `ObjDelete`, `ObjModori`, `SetKazd`,
   `GetJetMatrix` (these four were removed from the ledger), `TkGetLpMAtrix` 4w, `ObjIki` 531w and
   `axis2mat` 108w (their code also differs), and the inline-asm functions `HeroKabeCheck2`,
@@ -159,16 +190,72 @@ noted. Re-check with `tools/kl2.py check SRC -f NAME --diff`.
 - **No asm stand-ins in the sources**: `src/` has no `INCLUDE_ASM` or non-matching markers. Every file
   is written in C or C++, with 45 inline `__asm__` blocks. Upstream is moving to splat in
   entriphy/kl2_lv (docs/research.md).
+- **Phase 1, clean-room SDK headers** (2026-12-03): `include/sdk/` grew from 8 near-empty files to 15:
+  7 new (`libcdvd.h`, `sifdev.h`, `sif.h`, `sifrpc.h`, `libdev.h`, `libsdr.h`, `deci2.h`) and 7 extended
+  (`eetypes.h`, `eeregs.h`, `eestruct.h`, `eekernel.h`, `libdma.h`, `libgraph.h`, `libipu.h`). They declare
+  276 macros, 38 types, 70 prototypes and 2 inline functions (script count), each with its evidence in a
+  comment, and made 128 TUs compile. How the evidence was found is in docs/toolchain.md ("SDK headers").
+  Examples:
+  - IPU commands from the words the game stores to `IPU_CMD` (`vtIPU_decode` writes `0x10010000 | dtd << 24`);
+  - DECI2 events 1 to 6 from `EventHandler`'s six-entry jump table, whose targets are the cases of
+    `src/okanoyo/linux/pdriver.c` in order;
+  - `sceDmaEnv` is an opaque 0x14 bytes because `src/take/object.h` puts the next field there;
+  - prototypes: argument widths from each library prologue, `sceOpen` variadic because it saves all eight
+    argument registers, and `int` where the function leaves a result in `$v0` for its caller; `void` where
+    `$v0` holds only a temporary.
+- **Phase 1 header audits** (2026-12-04): two independent reviews checked `include/sdk/` against the
+  clean-room and evidence rules: one covered `libgraph.h`, `eestruct.h` and `libvu0.h`, the other the
+  remaining 12 files. All their findings were applied:
+  - what the game never names was removed or made opaque: `tD_CHCR` names only MOD, TTE and STR,
+    `sceDmaChan` only `chcr`, `qwc` and `tadr`, `sceCdlFILE` only `lsn` and `size`; `tGS_SMODE2`,
+    `sceIpuRGB32` and `sceIpuINDX4` are opaque;
+  - parameter names are neutral, and splits that retail shows only as sums are labeled inferences
+    (T_MODE CLKS/CUE, SCE_WRONLY/TRUNC, SCECdErNO/ABRT);
+  - every remaining value cites a retail function or address.
+
+  One value was wrong: `SCE_GS_ZNOUSE` is 0, not 1 (`EffBuffClear`, `DrawClipZone` and `nkGsInitFF` store
+  or pass 0 where the source names it; evidence comment in `include/sdk/libgraph.h`). The fix made
+  `kitInitAlphaPlane` (from 26 differing words) and `nkGsInitFF` (from 2) EXACT, took `DrawClipZone` from 120
+  to 2 differing words and `EffBuffClear` from 135 to 2, and changed no other function
+  (`check --all --json` before and after, compared per function; the same in an LF clone).
+- **`qword` is signed** (measured): with `unsigned int` instead of `int` in `include/sdk/eetypes.h`, 6 EXACT
+  functions differ (`hr_mv_onvram`, `hr_pmes_waku_draw`, `hr_skip_drawM`, `hr_pfade_drawN`, `nkDecodeData`,
+  `hr_pmes_kas_drawS`), `nkStageInit1` (ERROR either way) goes from 0 to 178 differing words, and nothing improves
+  (`check --all --json` both ways, compared per function).
+- **Hardware registers are volatile** (measured): `kitPacketKickPath3` went from DIFFER (42 words) to EXACT
+  once `D2_CHCR` and its neighbours in `include/sdk/eeregs.h` were volatile pointers: retail reloads
+  `D2_CHCR` on every pass of its wait loop (`tools/kl2.py asm kitPacketKickPath3`).
+- **One address, two TUs**: `kitInitEffectBufAll` is defined in both `src/hoshino/kit/kitoutlinefunc.c`
+  and `kitoutlineprog.c`, and both copies are EXACT at 0x0021E768. The ledger keys entries by address, so it
+  holds one line (`kitoutlineprog.c`) and progress counts it once. Inference: `kitoutlineprog.c` is its home.
+  The map places it right after `kitPacketDump` and before `kitoutlineprog.c`'s other functions, in that
+  file's order, while `kitoutlinefunc.c` defines its copy before `kitPacketDump` (lines 104 and 136).
+  Removing the copy is a source change, outside matching work.
+- **Line endings break 8 TUs on Windows** (measured): see "Why 11 TUs do not compile". `include/sdk/` has
+  no line continuations, so its line endings do not matter: in a clone checked out with
+  `core.autocrlf=true` and the new headers converted to CRLF, as a Windows clone would get them, every
+  function keeps its status (`check --all --json`, compared per function).
+- **`pDma` map entry looks 0x10 too high** (measured; the map is not changed yet): the map has
+  `pDma = 0x00398BD8` with size 0x28, but in the compiled functions retail encodes 0x00398BC8 for `pDma`
+  (66 references) and 0x00398BE4 for `pDma+0x1C` (2). No EXACT function references it (its only mention
+  near one, in `src/take/title.c`, is commented out). `DMAPTR` (`src/take/object.h`) is 0x38 bytes, and
+  0x00398BC8 + 0x38 = 0x00398C00, where the map puts `Scr`. In `check --all --json` (2026-12-04), 23
+  non-EXACT functions reference it, and for 15 it is their only difference, for example `EffBuffClear`,
+  `BgDraw`, `Vu0ProgTrans` and `SfxSystemInit`; in an LF clone, 33 and 20 (script count). Hypothesis: the
+  entry should be `pDma = 0x00398BC8` with size 0x38. A map change needs its own measurement
+  (`check --all --json`, `verify`); it is the first quick win for Phase 2.
 
 ## Blockers
 
 1. **Whole-executable build and match.** It needs the SDK's `crt0.s`, `app.cmd`, libraries and
    compiler (proprietary), or an assembly baseline for code not yet decompiled (splat, as upstream
    plans). Until then, matches are proven per function, not by linking.
-2. **139 TUs do not compile** until `include/sdk/` declares what they use. That is work, not a pending
-   decision (see above).
-3. **Demo Disc 2.3 debug symbols** (types, static names, file layout) are not available here. They need
-   the disc and `ccc`. They would also show which repeated map names are file-local.
+2. **11 TUs do not compile**: 8 wait for the line-ending decision, 3 for a source or toolchain fix (see
+   "Why 11 TUs do not compile").
+3. **Demo Disc 2.3 debug symbols** (types, static names, file layout) are not parsed yet. The maintainer's
+   machine has the disc image in the ignored `game/`, and its symbol strings are readable with `grep -a`
+   (`hEvObjMukiChange` appears twice in it, never in retail); a full parse needs `ccc`. They would also show
+   which repeated map names are file-local. Whether `include/sdk/` may use them is an open decision.
 4. **Phantasy Reverie Series `Assembly-CSharp.dll`** is not available here; it needs the commercial
    release.
 5. **IOP (`iop/`) and VU (`vu/`) code** are not covered by the tools.
@@ -211,6 +298,18 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
 
 - **Upstream material**: whether to use the unlicensed entriphy/kl2_lv repository (docs/research.md).
 - **A separate inline-asm status**: its evidence rules, if one is wanted.
+- **Line endings** (Phase 1): a `.gitattributes` that checks C and C++ sources and headers out with
+  `eol=lf`, or a rule that Windows clones use `core.autocrlf=input`. The repository already stores LF
+  (`git ls-files --eol`), so only Windows working trees change. Measured gain: 8 TUs and 119 EXACT
+  functions (see "Why 11 TUs do not compile").
+- **C++ standard library headers** (Phase 1): `src/nakano/cpad.cc` includes `<cmath>`. Which public headers
+  of the era to pin (as newlib and GCC 2.95.2 are pinned for C), or a clean-room stand-in.
+- **`IOP_IMAGE_file`** (Phase 1): what `src/hoshino/h_init.c` should define so that it produces retail's
+  `cdrom0:\M\IOPRP213.IMG;1`.
+- **Demo debug symbols and `include/sdk/`** (Phase 1): the demo's stabs also record the types of Sony's own
+  headers, names and layouts, so taking them into `include/sdk/` would bring SDK content into the
+  repository. Phase 1 took none: what only the stabs could name stays padding or opaque. Whether names or
+  layouts that the stabs confirm may be used is the maintainer's call.
 
 ## Near misses
 
