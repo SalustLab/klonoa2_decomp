@@ -418,7 +418,7 @@ void hTestMov() {
     hPAD_DATA pad;
 
     hPadGet(&pad, 0);
-    if (hMov_002da2b0() == -1) {
+    if (func_002DA2B0() == -1) {
         nkGsInitFrm();
         OkPrintDataLoad();
         TestMode = 0;

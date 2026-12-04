@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 extern void hMovInit();
-extern s32 hMov_002da2b0();
+extern s32 func_002DA2B0();
 
 #ifdef __cplusplus
 }

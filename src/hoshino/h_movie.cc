@@ -12,7 +12,7 @@ void hMovInit() {
     while (!sceCdSearchFile(&mD->file, "\\SR.SMV;1"));
 }
 
-s32 hMov_002da2b0() {
+s32 func_002DA2B0() {
     // TODO
 }
 
