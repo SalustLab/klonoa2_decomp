@@ -6,6 +6,7 @@
 #include "harada/hr_anmvp.h"
 #include "harada/hr_main.h"
 #include "harada/hr_pall.h"
+#include "harada/hr_pcam.h"
 #include "harada/hr_pefc.h"
 #include "harada/hr_bgwk.h"
 #include "harada/hr_nak.h"
@@ -221,7 +222,7 @@ static void MapConfFileWrite() {
     } else {
         sceWrite(wfd, &mapvw, sizeof(MAPVWORK));
         sceClose(wfd);
-        printf("Writing [%s] file.... ok!\n", FileName);
+        printf("Writing [%s] file.... ok! <NEW>\n", FileName);
     }
 
     if (hrmvb->mir_fg != 0 && hr_mirsys_ver(hcm_addr) == 1) {
@@ -257,7 +258,63 @@ static u16 hr_read_gmsh(HRGMSH *gmsh, qword *data, u64 bb, u16 psm) {
 }
 
 static void hr_initclut2(HR_CLUTS *ct, u8 *gms) {
-    // TODO
+    u16 size;
+    u16 s2;
+    qword *data;
+    u64 bb;
+    u64 rrw;
+    u16 psm;
+
+    ct->mv_clutd = ct->clut;
+    ct->mv_pixd = ct->pix;
+    ct->mv_clutc = 0;
+    ct->mv_clutn = 0;
+    ct->mv_pixc = 0;
+    ct->mv_pixn = 0;
+    ct->mvc_rrw = ct->mvc_rrh = ct->mvc_rgba = 0;
+    if ((s32)gms == -1) {
+        return;
+    }
+
+    size = *(u16 *)(gms + 12);
+    size -= 3;
+    data = (qword *)(gms + 16);
+    while (size != 0) {
+        data++;
+        size--;
+        bb = *(u64 *)data;
+        psm = (bb >> 56) & 0x3F;
+        rrw = *(u64 *)(data + 2) & 0xFFF;
+        if (psm != SCE_GS_PSMCT32 || rrw > 16) {
+            if (psm == SCE_GS_PSMT8 || psm == SCE_GS_PSMT4) {
+                if (ct->mv_pixc >= 320) {
+                    break;
+                }
+                gms = (u8 *)&ct->mv_pixd[ct->mv_pixc];
+                ct->mv_pixc++;
+                s2 = hr_read_gmsh((HRGMSH *)gms, data, bb, psm);
+                data += s2;
+                size -= s2;
+            } else {
+                data += 4;
+                size -= 4;
+            }
+        } else {
+            if (ct->mv_clutc >= 320) {
+                break;
+            }
+            gms = (u8 *)&ct->mv_clutd[ct->mv_clutc];
+            ct->mv_clutc++;
+            s2 = hr_read_gmsh((HRGMSH *)gms, data, bb, psm);
+            data += s2;
+            size -= s2;
+        }
+        psm = *(u16 *)data & 0x7FFF;
+        data++;
+        size--;
+        data += psm;
+        size -= psm;
+    }
 }
 
 void hr_okmem_reset() {
@@ -531,7 +588,82 @@ static void hr_mv_avt_menu(kPadDATA *kpd, s32 irep, f32 frep) {
 }
 
 static void hr_clutsp2(HRGMSH *gmsh) {
-    // TODO
+    ATR_CLUTSP2 *pp;
+    u32 *rgba;
+    u32 cnt;
+    u32 x;
+    u32 y;
+    u32 w;
+    u32 h;
+    qword *p2;
+    f32 f0;
+    f32 f1;
+
+    cnt = gmsh->rrw * gmsh->rrh * 6;
+    rgba = gmsh->clut;
+    pp = (ATR_CLUTSP2 *)p1_packet;
+
+    pp->dmatag[0] = 0x10000000 + cnt + 2;
+    pp->dmatag[1] = pp->dmatag[2] = pp->dmatag[3] = 0;
+
+    pp->viftag[0] = pp->viftag[1] = pp->viftag[2] = 0;
+    pp->viftag[3] = SCE_VIF1_SET_DIRECT(cnt + 1, 0);
+
+    ((u64 *)pp->gif0)[0] = SCE_GIF_SET_TAG(cnt / 3, 1, 1, SCE_GS_SET_PRIM(SCE_GS_PRIM_SPRITE, 0, 0, 0, 0, 0, 0, 0, 0), 0, 3);
+    ((u64 *)pp->gif0)[1] = SCE_GS_ST << 0 | SCE_GS_RGBAQ << 4 | SCE_GS_XYZF2 << 8;
+
+    p2 = (qword *)(pp + 1);
+
+    y = 0x7E40;
+    f0 = 0.0f;
+    f1 = 1.0f;
+    for (h = 0; h < gmsh->rrh; h++) {
+        x = 0x8000;
+        for (w = 0; w < gmsh->rrw; w++) {
+            (*p2)[0] = *(u32 *)&f0;
+            (*p2)[1] = *(u32 *)&f0;
+            (*p2)[2] = *(u32 *)&f1;
+            (*p2)[3] = 0;
+            p2++;
+
+            (*p2)[0] = *rgba & 0xFF;
+            (*p2)[1] = (*rgba >> 8) & 0xFF;
+            (*p2)[2] = (*rgba >> 16) & 0xFF;
+            (*p2)[3] = *rgba >> 24;
+            p2++;
+
+            (*p2)[0] = x;
+            (*p2)[1] = y;
+            (*p2)[2] = 0xFFFFFFFF;
+            (*p2)[3] = 0;
+            p2++;
+
+            x += 0x140;
+
+            (*p2)[0] = *(u32 *)&f1;
+            (*p2)[1] = *(u32 *)&f1;
+            (*p2)[2] = *(u32 *)&f1;
+            (*p2)[3] = 0;
+            p2++;
+
+            (*p2)[0] = *rgba & 0xFF;
+            (*p2)[1] = (*rgba >> 8) & 0xFF;
+            (*p2)[2] = (*rgba >> 16) & 0xFF;
+            (*p2)[3] = *rgba >> 24;
+            p2++;
+
+            (*p2)[0] = x;
+            (*p2)[1] = y + 0x60;
+            (*p2)[2] = 0xFFFFFFFF;
+            (*p2)[3] = 0;
+            p2++;
+
+            rgba++;
+        }
+        y += 0x60;
+    }
+    FlushCache(0);
+    p1_packet = p2;
 }
 
 static void hr_sendclut(HRGMSH *gmsh) {
@@ -1102,7 +1234,7 @@ static void MapVConf(CAM_WORK *cam) {
                     if (hrmvb->avtcnt == 0) {
                         hrmvb->avts.flag = 0;
                     } else {
-                        hrmvb->avt_tbl = &hr_avt_tbl[hrmvb->avtcnt];
+                        hrmvb->avt_tbl = &hr_avt_tbl[hrmvb->avtcnt - 1];
                         hrmvb->avts.flag = 1;
                         hrmvb->avts.info = hrmvb->avt_tbl->info;
                         hrmvb->avts.prog = hrmvb->avt_tbl->prog;
@@ -1413,7 +1545,7 @@ s32 hrPtInit() {
     }
     else {
         hr_set_vpmfog(&VpmInfo);
-        printf("--Fog");
+        printf("-- Fog\n");
         pt_posmv = 0;
         pt_koma = 0;
         pt_pause = 0;
@@ -1500,9 +1632,9 @@ static s32 pt_menu_x(kPadDATA *kpd0, s32 kk) {
 
     irp = 0;
     if (pPAD_REP_RIGHT(kpd0)) {
-        irp = 1;
+        irp++;
     } else if (pPAD_REP_LEFT(kpd0)) {
-        irp = -1;
+        irp--;
     }
 
     if (pPAD_LVL_TRIANG(kpd0)) {
@@ -1515,7 +1647,174 @@ static s32 pt_menu_x(kPadDATA *kpd0, s32 kk) {
 }
 
 static void pt_camera_menu(PCAMS *pcam, kPadDATA *kpd0, kPadDATA *kpd1) {
-    // TODO
+    char *name[4] = {"PIA", "IPA", "PAI", "IAP"};
+    s32 irp;
+    s32 fg;
+    s32 fgr;
+    f32 *f;
+    s32 menu;
+    sceVu0FVECTOR *v;
+    s32 mv;
+
+    mv = 0;
+    if (kpd0->lvl & 0xC) {
+        mv++;
+    }
+    f = NULL;
+    v = NULL;
+
+    if (pcam->flag < 2) {
+        menu = 14;
+    } else {
+        menu = 11;
+    }
+    pt_menu_y(kpd0, menu);
+    irp = pt_menu_x(kpd0, 8);
+    if (irp != 0) {
+        fg = 1;
+        if (MapVMenu == 0) {
+            if (irp > 0) {
+                if (++pcam->flag >= 4) {
+                    pcam->flag = 0;
+                }
+            } else {
+                if (--pcam->flag < 0) {
+                    pcam->flag = 3;
+                }
+            }
+        } else {
+            fgr = 0;
+            if (pcam->flag < 2) {
+                switch (MapVMenu) {
+                    case 1:
+                    case 2:
+                    case 3:
+                        f = &pcam->wp.p[MapVMenu - 1];
+                        break;
+                    case 4:
+                    case 5:
+                    case 6:
+                        f = &pcam->mp.r.p[MapVMenu - 4];
+                        fgr++;
+                        v = &pcam->mp.r.p;
+                        break;
+                    case 7:
+                    case 8:
+                    case 9:
+                        f = &pcam->wi.p[MapVMenu - 7];
+                        break;
+                    case 10:
+                    case 11:
+                    case 12:
+                        f = &pcam->mi.r.p[MapVMenu - 10];
+                        fgr++;
+                        v = &pcam->mi.r.p;
+                        break;
+                    case 13:
+                        f = &pcam->proj.p;
+                        fgr = 2;
+                        break;
+                }
+            } else if (pcam->flag == 2) {
+                switch (MapVMenu) {
+                    case 1:
+                    case 2:
+                    case 3:
+                        f = &pcam->wp.p[MapVMenu - 1];
+                        break;
+                    case 4:
+                    case 5:
+                    case 6:
+                        f = &pcam->mp.r.p[MapVMenu - 4];
+                        fgr++;
+                        v = &pcam->mp.r.p;
+                        break;
+                    case 7:
+                    case 8:
+                        f = &pcam->wa.p[MapVMenu - 7];
+                        fgr++;
+                        v = &pcam->wa.p;
+                        break;
+                    case 9:
+                        fg = 0;
+                        break;
+                    case 10:
+                        f = &pcam->proj.p;
+                        fgr = 2;
+                        break;
+                }
+            } else {
+                switch (MapVMenu) {
+                    case 1:
+                    case 2:
+                    case 3:
+                        f = &pcam->wi.p[MapVMenu - 1];
+                        break;
+                    case 4:
+                    case 5:
+                    case 6:
+                        f = &pcam->mi.r.p[MapVMenu - 4];
+                        fgr++;
+                        v = &pcam->mi.r.p;
+                        break;
+                    case 7:
+                    case 8:
+                        f = &pcam->wa.p[MapVMenu - 7];
+                        fgr++;
+                        v = &pcam->wa.p;
+                        break;
+                    case 9:
+                        f = &pcam->len.p;
+                        fgr = 2;
+                        break;
+                    case 10:
+                        f = &pcam->proj.p;
+                        fgr = 2;
+                        break;
+                }
+            }
+
+            if (fg) {
+                *f += (f32)irp / 8.0f;
+            }
+            if (fgr == 1) {
+                hr_pall_rot180V(*v);
+            } else if (fgr == 2) {
+                if (*f < 1.0f) {
+                    *f = 1.0f;
+                }
+            }
+        }
+    }
+
+    if (pcam->flag < 2) {
+        pri_pcam_pos(pcam, 9, mv);
+        pri_pcam_lr(&pcam->mp.r, 12);
+        pri_pcam_inte(pcam, 15, mv);
+        pri_pcam_lr(&pcam->mi.r, 18);
+        pri_pcam_proj(pcam, 21);
+        pcam->mp.flag |= 1;
+        pcam->mi.flag |= 1;
+    } else {
+        if (pcam->flag == 2) {
+            pri_pcam_pos(pcam, 9, mv);
+            pri_pcam_lr(&pcam->mp.r, 12);
+            pri_pcam_ang(pcam, 15);
+            pri_pcam_proj(pcam, 18);
+            pcam->mp.flag |= 1;
+        } else {
+            pri_pcam_inte(pcam, 9, mv);
+            pri_pcam_lr(&pcam->mi.r, 12);
+            pri_pcam_ang(pcam, 15);
+            pri_pcam_proj(pcam, 18);
+            pcam->mi.flag |= 1;
+        }
+
+        if (pcam->len.p < 1.0f) {
+            pcam->len.p = 1.0f;
+        }
+    }
+    hr_pcam_work();
 }
 
 static void pt_used_call_all(HR_PSYS *ps) {

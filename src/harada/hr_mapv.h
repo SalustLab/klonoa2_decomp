@@ -119,6 +119,12 @@ typedef struct { // 0xb0
     /* 0xa0 */ qword xyz1;
 } HRVV;
 
+typedef struct { // 0x30
+    /* 0x00 */ qword dmatag;
+    /* 0x10 */ qword viftag;
+    /* 0x20 */ qword gif0;
+} ATR_CLUTSP2;
+
 extern s32 (*hrMapVFuncTbl[])();
 extern s32 (*HrPtFuncTbl[])();
 
