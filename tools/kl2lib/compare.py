@@ -474,17 +474,19 @@ def check_object(obj: ObjectFile, retail: Retail, pins: dict[str, int] | None = 
                 res.error(f"several retail functions have this name ({at}); pin one with NAME=0xADDRESS")
         res.inline_asm = f.name in inline_asm
         results.append(res)
-    _check_placement(retail, results)
+    _check_placement(retail, results, {n: sec.size for n, sec in obj.sections.items()})
     return results
 
 
-def _check_placement(retail: Retail, results: list[Result]):
+def _check_placement(retail: Retail, results: list[Result], size: dict[str, int]):
     """The file's own data must sit at one place, and something must show that place is right.
 
-    One function cannot see that another places the same section elsewhere. And where a file uses a
-    single item of a section, and no non-zero byte of it matched retail (it is zero-initialized, or
-    its other bytes differ), any zero bytes in retail would fit it, so only the symbol map naming it
-    there confirms the place.
+    One function cannot see that another places the same section elsewhere. And where no item of a
+    section has a non-zero byte or a pointer that matched retail (they are zero-initialized, or their
+    other bytes differ), the references prove only the distances between the items: retail may read
+    another file's globals there. Then only the symbol map confirms the place: it names one of the
+    items there, or, for two or more items, a symbol of exactly the section's size starts there.
+    It guards against a false EXACT only.
     """
     bases: dict[str, set[int]] = {}
     used: dict[str, dict[int, tuple[str | None, bool]]] = {}
@@ -499,13 +501,18 @@ def _check_placement(retail: Retail, results: list[Result]):
             if others := bases[section] - {base}:
                 r.mismatch(f"places {section} at 0x{base:08X}, but other functions of this file place it at "
                            + ", ".join(f"0x{b:08X}" for b in sorted(others)))
-            elif r.status == EXACT and len(used[section]) == 1:  # it guards against a false EXACT only
-                (start, (name, confirmed)), = used[section].items()
-                address = base + start
-                if not confirmed and (name is None or address not in retail_addresses(retail, name)):
-                    what = name or f"{section}+0x{start:X}"
-                    r.error(f"nothing confirms {what} at 0x{address:08X}: it is the only {section} item this "
-                            "file uses, no non-zero byte of it matched retail, and the map does not name it there")
+            elif r.status == EXACT and not _place_confirmed(retail, base, used[section], size[section]):
+                r.error(f"nothing confirms where this file's {section} is (0x{base:08X}): no non-zero byte or "
+                        "pointer of its items matched retail, and the map names none of them there")
+
+
+def _place_confirmed(retail: Retail, base: int, items: dict[int, tuple[str | None, bool]], size: int) -> bool:
+    if any(confirmed for _, confirmed in items.values()):
+        return True
+    if any(name and base + start in retail_addresses(retail, name) for start, (name, _) in items.items()):
+        return True
+    # a symbol covering a single item is that item under another name, which decides nothing
+    return len(items) > 1 and any(s.size == size for s in retail.at.get(base, ()))
 
 
 def link_problems(objects: dict[str, ObjectFile]) -> list[str]:

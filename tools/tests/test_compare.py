@@ -353,7 +353,28 @@ def test_functions_of_one_file_that_place_its_statics_differently_are_differ():
 
 
 def test_functions_of_one_file_that_agree_on_where_its_statics_are_are_exact():
-    assert file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x14)]) == [EXACT, EXACT]
+    assert file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x14)],
+                        map_symbols=[Symbol("b", SBSS + 0x14, False)]) == [EXACT, EXACT]
+
+
+def test_statics_that_only_agree_on_their_distances_need_the_map_to_confirm_their_place():
+    # retail may really read two globals of another file there (audit case A2): distances prove the
+    # code, not that this file's statics sit there
+    assert file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x14)]) == [ERROR, ERROR]
+    # nor does the map naming another symbol there
+    assert file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x14)],
+                        map_symbols=[Symbol("gFoo", SBSS + 0x10, False)]) == [ERROR, ERROR]
+
+
+def test_a_map_symbol_that_covers_exactly_the_files_section_confirms_its_place():
+    # hr_pread.c: the map's HR_PREAD (size 0x3C) starts where the file's .sbss (0x3C bytes) lands
+    covering = file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x14)],
+                            map_symbols=[Symbol("HR_A", SBSS + 0x10, False, 8)])
+    other_size = file_reading(["a", "b"], [(0, SBSS + 0x10), (1, SBSS + 0x14)],
+                              map_symbols=[Symbol("gFoo", SBSS + 0x10, False, 4)])
+    assert (covering, other_size) == ([EXACT, EXACT], [ERROR, ERROR])
+    # for a single item it is that item under another name (hMovInit's mD, which the map calls mV)
+    assert file_reading(["a"], [(0, SBSS + 0x10)], map_symbols=[Symbol("mV", SBSS + 0x10, False, 4)]) == [ERROR]
 
 
 def test_the_only_zero_initialized_static_of_a_file_needs_the_map_to_name_it_there():

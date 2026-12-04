@@ -94,6 +94,7 @@ class Symbol:
     name: str
     address: int
     is_func: bool
+    size: int = 0  # the map's `size:` attribute, 0 when absent
 
 
 _SYM_LINE = re.compile(r"^\s*(?P<name>\S.*?)\s*=\s*(?P<addr>0x[0-9A-Fa-f]+)\s*;\s*(?://(?P<attrs>.*))?$")
@@ -108,7 +109,9 @@ def load_symbols(path: Path) -> list[Symbol]:
         m = _SYM_LINE.match(line)
         if not m:
             raise BinaryError(f"{path}:{n}: cannot parse {line!r}")
-        out.append(Symbol(m["name"], int(m["addr"], 16), "type:func" in (m["attrs"] or "")))
+        size = re.search(r"size:(0x[0-9A-Fa-f]+)", m["attrs"] or "")
+        out.append(Symbol(m["name"], int(m["addr"], 16), "type:func" in (m["attrs"] or ""),
+                          int(size[1], 16) if size else 0))
     return out
 
 
@@ -137,8 +140,10 @@ class Retail:
         text = self.section(".text")
         self.gp = gp
         self.by_name: dict[str, list[Symbol]] = {}
+        self.at: dict[int, list[Symbol]] = {}
         for s in symbols:
             self.by_name.setdefault(s.name, []).append(s)
+            self.at.setdefault(s.address, []).append(s)
         funcs = sorted((s for s in symbols if s.is_func and text.address <= s.address < text.address + text.size),
                        key=lambda s: s.address)
         ends = [f.address for f in funcs[1:]] + [text.address + text.size]

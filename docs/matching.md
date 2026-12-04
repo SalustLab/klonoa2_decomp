@@ -77,9 +77,15 @@ function's retail address, and compares the function word by word:
   so every reference of every function of the TU, including a global the map places, must put each
   section at the same address. Otherwise the functions that disagree are DIFFER.
 - **A place must be confirmed.** A non-zero byte or a pointer of an item that matches retail confirms
-  its place, and so does the map naming the item there. Where a TU uses a single item of a section and
-  nothing confirms it (it is zero-initialized, or its other bytes differ), any zero bytes in retail
-  would fit it, so a function that would otherwise be EXACT is ERROR.
+  its place, and so does the map naming the item there. Where nothing confirms any item of a TU's
+  section (they are zero-initialized, or their other bytes differ), the references prove only the
+  distances between the items: any zero bytes in retail would fit one item, and retail may read another
+  file's globals where the TU puts several statics. Then a function that would otherwise be EXACT is
+  ERROR, unless the map confirms the place: it names one of the items there, or, where the TU uses two
+  or more items, a map symbol of exactly the section's size starts there (upstream's `HR_PREAD`, 0x3C
+  bytes at `hr_pread.c`'s `.sbss`). For a single item such a symbol is the item under another name,
+  which decides nothing. The map is evidence here, not authority: it never makes a place that other
+  references contradict right.
 - **Self-references** (jump tables) must point into this function at its retail address.
 - A reference to a section the object does not load (for example a debug section) is **ERROR**.
 - Anything the checker cannot verify is **ERROR**, never EXACT. ERROR outranks DIFFER.
@@ -130,10 +136,10 @@ while `verify`, which re-proves every line, passes on the same tree.
   should be `extern "C"`, still resolves to the right address; only linking, or the demo's debug symbols, would catch it.
   Mangled names are verified once that evidence exists, never guessed (docs/status.md).
 - Data is compared only where a function references it. Unreferenced data in a TU is not checked.
-- Where a TU uses two or more items of a section and nothing confirms any of them, only their distances
-  are proven, not the section's address. The checker does not consult the map's names there, even when
-  they contradict the placement. The audit of 2026-12-04 counted 113 ledger entries that rest on such a
-  placement (docs/status.md).
+- A map symbol that covers a TU's section exactly confirms its place, as above. Such a symbol could, in
+  principle, be one global of another file with that exact size; nothing in the map tells them apart.
+  Since 2026-12-04 it confirms 107 ledger entries (`hr_pread.c`, `hr_preak.c`, `hr_pream.c`;
+  docs/status.md).
 - Confirmation can be circular: a pointer that matches confirms its item's place, and the place is what
   made the pointer match. Items that only a DIFFER sibling uses still count toward a section's
   confirmation.
