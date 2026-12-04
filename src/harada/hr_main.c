@@ -669,15 +669,15 @@ void hrDataLoad() {
 }
 
 void hrAreaInit() {
-    s32 vision;
+    s32 area;
 
-    vision = GameGbl.vision & 0xFF;
+    area = GameGbl.vision & 0xFF;
     if ((s32)hrg_pack != -1) {
-        hrAreaGmsSet(vision);
+        hrAreaGmsSet(area);
     }
     hrAreaDataInit();
-    if ((s32)hrg_pack != -1) {
-        hrAreaDataSet(vision);
+    if ((s32)hrd_pack != -1) {
+        hrAreaDataSet(area);
     }
 }
 
@@ -697,7 +697,7 @@ void hrAreaEnd() {
 void hrStageEnd() {
     hrAreaEnd();
     hr_pflag_EndCopy(ptflag_st, ptflag_buff);
-    hr_pflag_initAr();
+    hr_pflag_initSt();
 }
 
 void hr_set_vpmfog(vpmINFO *info) {

@@ -61,9 +61,11 @@ address	symbol	source	size
 0x00103E00	func_00103E00	src/harada/hr_main.c	120
 0x00103E78	MapConfFileRead	src/harada/hr_main.c	124
 0x00103EF8	hrDataLoad	src/harada/hr_main.c	1552
+0x00104508	hrAreaInit	src/harada/hr_main.c	96
 0x00104568	func_00104568	src/harada/hr_main.c	8
 0x00104570	func_00104570	src/harada/hr_main.c	8
 0x00104578	hrAreaEnd	src/harada/hr_main.c	40
+0x001045A0	hrStageEnd	src/harada/hr_main.c	48
 0x001045D0	hr_set_vpmfog	src/harada/hr_main.c	52
 0x00104608	hr_get_draw2	src/harada/hr_main.c	40
 0x00104630	hr_scrst_init	src/harada/hr_main.c	12
