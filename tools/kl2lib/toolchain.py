@@ -183,5 +183,10 @@ def compile_source(repo: Path, source: str, root: Path | None = None) -> Compile
     log = (run.stdout + run.stderr).replace(f"{root}/", "")
     if run.returncode != 0 or not obj.exists():
         raise CompileError(log.strip() or f"compiler exited with {run.returncode}")
+    # cc1 preprocesses internally, so -save-temps keeps no .i: write it for m2c and permuter context
     pre = out_dir / (f"{stem}.ii" if ext == ".cc" else f"{stem}.i")
+    run = subprocess.run([str(cc), "-E", *FLAGS[ext], *DEFINES, *includes, str(root / source), "-o", str(pre)],
+                         cwd=out_dir, capture_output=True, text=True, timeout=300)
+    if run.returncode != 0:
+        raise CompileError(f"{source}: preprocessing failed after a successful compile: {run.stderr.strip()}")
     return Compiled(source, obj, out_dir / f"{stem}.s", pre)

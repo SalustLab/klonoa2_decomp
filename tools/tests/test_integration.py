@@ -56,6 +56,11 @@ def statuses(results):
     return {name: (r.status, r.address) for name, r in results.items()}
 
 
+def test_compiling_keeps_the_preprocessed_source(tmp_path):
+    compiled = toolchain.compile_source(REPO, "src/abe/ab_access.c")
+    assert "abGetKlonoa" in compiled.preprocessed.read_text()
+
+
 def test_existing_c_functions_match(retail):
     assert statuses(check(REPO, "src/abe/ab_access.c", retail)) == {
         name: (compare.EXACT, address) for name, address in AB_ACCESS.items()}
