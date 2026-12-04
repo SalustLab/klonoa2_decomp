@@ -15,6 +15,8 @@ address	symbol	source	size
 0x00100D48	abSetObjTest	src/abe/ab_objtest.c	132
 0x00100DD0	FiretestInit	src/abe/firetest.c	504
 0x00100FC8	FiretestMain	src/abe/firetest.c	604
+0x00101228	SampleInit	src/abe/sample.c	436
+0x001013E0	SampleMain	src/abe/sample.c	580
 0x00101628	h_vp_init	src/harada/h_vpm2.c	424
 0x00101868	h_vpm_bclip	src/harada/h_vpm2.c	96
 0x001018C8	h_vpo_vclip	src/harada/h_vpm2.c	92
@@ -1459,6 +1461,8 @@ address	symbol	source	size
 0x002169B8	tkMain	src/take/t_func.c	104
 0x00216A20	tkMenuInit	src/take/t_menu.c	168
 0x00216AC8	tkMenuMain	src/take/t_menu.c	552
+0x00216CF0	SampleInit	src/take/t_sample.c	264
+0x00216DF8	SampleMain	src/take/t_sample.c	524
 0x00217008	DrawBbox	src/take/test.c	12
 0x00217018	SfxInitDebugCamera	src/take/title.c	200
 0x002170E0	SfxDebugCameraWork	src/take/title.c	952
