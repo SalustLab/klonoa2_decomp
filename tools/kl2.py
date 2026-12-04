@@ -147,7 +147,7 @@ def render_diff(obj, r, retail) -> str:
     return "\n".join(rows)
 
 
-def _summary(report: list[dict]) -> str:
+def _summary(report: list[dict], link: list[str]) -> str:
     from kl2lib.compare import DIFFER, ERROR, EXACT
     compiled = [e for e in report if "error" not in e]
     funcs = [f for e in compiled for f in e["functions"]]
@@ -158,6 +158,11 @@ def _summary(report: list[dict]) -> str:
     lines += ["", f"sources: {len(compiled)} of {len(report)} compile",
               f"functions: {count[EXACT]} EXACT ({asm} of them with inline asm), {count[DIFFER]} DIFFER, "
               f"{count[ERROR]} ERROR"]
+    claims = Counter(f["address"] for f in funcs if f["status"] == EXACT)
+    lines += [f"several sources are EXACT at {a}: count it once" for a, n in sorted(claims.items()) if n > 1]
+    if link:
+        lines += ["", "a link would reject (not checked per function; see docs/matching.md):"]
+        lines += [f"  {p}" for p in link]
     closest = sorted((f for f in funcs if f["status"] == DIFFER), key=lambda f: (f["differing_words"], f["size"]))
     if closest:
         lines += ["", "closest non-matching functions (fewest differing words):"]
@@ -199,7 +204,7 @@ def cmd_check(args) -> int:
     ledger = progress.read_ledger(LEDGER) if args.record else None
     root = toolchain.build_root(REPO)
     quiet = args.all or args.json
-    report, ok = [], True
+    report, ok, objects = [], True, {}
     for src in sources:
         entry = {"source": src}
         report.append(entry)
@@ -211,6 +216,7 @@ def cmd_check(args) -> int:
             if not quiet:
                 print(f"ERROR   {src} does not compile:\n" + "\n".join(f"          {x}" for x in str(e).splitlines()))
             continue
+        objects[src] = obj
         if wanted:
             def selected(r, sel):
                 return sel in (r.symbol, compare.demangle(r.symbol)) or \
@@ -227,21 +233,25 @@ def cmd_check(args) -> int:
                 print("          defines no functions: nothing to compare")
             for r in results:
                 print(_result_line(r))
-                if args.diff and r.status != compare.EXACT and r.address is not None:
+                if args.diff and r.status != compare.EXACT and r.address in retail.function_at:
                     print(render_diff(obj, r, retail))
         if ledger is not None:
-            ledger, refused = progress.record(ledger, results, src)
-            for r in refused:
-                print(f"not recorded: {r.symbol} matches through inline asm", file=sys.stderr)
+            ledger, refused = progress.record(ledger, results, src, retail)
+            for r, why in refused:
+                ok = False
+                print(f"not recorded: {r.symbol}: {why}", file=sys.stderr)
     for sel in sorted(wanted - seen):
         ok = False
         print(f"ERROR   no compiled function matches {sel!r}", file=sys.stderr)
     if ledger is not None:
         progress.write_ledger(LEDGER, ledger)
+    link = compare.link_problems(objects) if args.all else []
     if args.json:
         print(json.dumps(report, indent=1))
+        for p in link:
+            print(f"link: {p}", file=sys.stderr)
     elif args.all:
-        print(_summary(report))
+        print(_summary(report, link))
     return 0 if ok else 1
 
 
@@ -268,6 +278,8 @@ def cmd_verify(args) -> int:
             r = by_symbol.get(e.symbol)
             if r is None:
                 failures.append(f"{e.symbol}: no longer defined in {src}")
+            elif e.address not in compare.retail_addresses(retail, e.symbol):
+                failures.append(f"{e.symbol}: the map does not name it at 0x{e.address:08X}")
             elif r.status != compare.EXACT or r.inline_asm or r.address != e.address:
                 failures.append(_result_line(r))
             elif r.size != e.size:

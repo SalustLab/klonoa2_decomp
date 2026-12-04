@@ -106,10 +106,33 @@ def test_cli_exit_status_reports_success_only_for_matches():
     assert kl2("asm", "0xZZ") == 2
 
 
-def test_verify_fails_when_a_ledger_entry_no_longer_holds(tmp_path, monkeypatch):
+def verify_with(tmp_path, monkeypatch, line, symbols=None):
     import kl2 as cli
     ledger = tmp_path / "matched.tsv"
-    ledger.write_text("address\tsymbol\tsource\tsize\n"
-                      f"0x{AB_ACCESS['abGetMochifuku']:08X}\tabGetKlonoa\tsrc/abe/ab_access.c\t12\n")
+    ledger.write_text("address\tsymbol\tsource\tsize\n" + line + "\n")
     monkeypatch.setattr(cli, "LEDGER", ledger)
-    assert cli.cmd_verify(None) == 1
+    if symbols is not None:
+        monkeypatch.setattr(cli, "SYMBOLS", symbols)
+    return cli.cmd_verify(None)
+
+
+def test_verify_passes_a_ledger_entry_that_holds(tmp_path, monkeypatch):
+    assert verify_with(tmp_path, monkeypatch, f"0x{AB_ACCESS['abGetKlonoa']:08X}\tabGetKlonoa\tsrc/abe/ab_access.c\t12") == 0
+
+
+def test_verify_fails_when_a_ledger_entry_no_longer_holds(tmp_path, monkeypatch):
+    line = f"0x{AB_ACCESS['abGetMochifuku']:08X}\tabGetKlonoa\tsrc/abe/ab_access.c\t12"
+    assert verify_with(tmp_path, monkeypatch, line) == 1
+
+
+def test_verify_fails_an_entry_whose_recorded_size_is_wrong(tmp_path, monkeypatch):
+    assert verify_with(tmp_path, monkeypatch, f"0x{AB_ACCESS['abGetKlonoa']:08X}\tabGetKlonoa\tsrc/abe/ab_access.c\t16") == 1
+
+
+def test_verify_fails_an_entry_the_map_no_longer_names_there(tmp_path, monkeypatch):
+    # the bytes still match where the ledger pins them, but the map has stopped naming the function there
+    symbols = tmp_path / "symbols.txt"
+    symbols.write_text((REPO / "tools" / "symbol_addrs_all.txt").read_text().replace(
+        "abGetKlonoa = 0x00100130;", "func_00100130 = 0x00100130;"))
+    line = f"0x{AB_ACCESS['abGetKlonoa']:08X}\tabGetKlonoa\tsrc/abe/ab_access.c\t12"
+    assert verify_with(tmp_path, monkeypatch, line, symbols) == 1

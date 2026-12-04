@@ -18,7 +18,7 @@ from elftools.elf.elffile import ELFFile
 from .binary import Retail
 
 EXACT, DIFFER, ERROR = "EXACT", "DIFFER", "ERROR"
-PADDING_LIMIT = 16  # zero bytes after a function shorter than this are alignment, not code
+PADDING_LIMIT = 8  # functions are 8-byte aligned: fewer zero bytes than this after one are padding, not nops
 
 R_MIPS_32, R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16, R_MIPS_GPREL16, R_MIPS_LITERAL = 2, 4, 5, 6, 7, 8
 FIELD = {R_MIPS_32: 0xFFFFFFFF, R_MIPS_26: 0x03FFFFFF, R_MIPS_HI16: 0xFFFF, R_MIPS_LO16: 0xFFFF,
@@ -243,6 +243,8 @@ class _Check:
     def reference(self, sym: ObjSymbol, value: int, addend: int) -> str | None:
         """None if retail's encoded `value` (symbol value S) is right for `sym`, else the reason it is wrong."""
         if sym.kind == "section":
+            if sym.section is None:
+                raise Unverifiable("reference to a section the object does not load")
             named = self._symbol_containing(sym.section, addend)
             if named is not None:
                 return self.reference(named, value + named.value, addend - named.value)
@@ -454,13 +456,18 @@ def check_object(obj: ObjectFile, retail: Retail, pins: dict[str, int] | None = 
             candidates = [a for a in candidates if (f.section, a - f.value) in bases]
         if len(candidates) == 1:
             resolved[f.name] = candidates[0]
+    shared = Counter(resolved.values())  # one retail function cannot be two of this file's functions
+    clashes = {name: a for name, a in resolved.items() if shared[a] > 1}
+    resolved = {name: a for name, a in resolved.items() if shared[a] == 1}
     results = []
     for f in funcs:
         if f.name in resolved:
             res = compare_function(obj, f, retail, resolved[f.name], resolved)
         else:
             res = Result(f.name, None, f.size)
-            if not found[f.name]:
+            if f.name in clashes:
+                res.error(f"another function of this file also resolves to 0x{clashes[f.name]:08X}")
+            elif not found[f.name]:
                 res.error("not in the symbol map; pin it with NAME=0xADDRESS")
             else:
                 at = ", ".join(f"0x{a:08X}" for a in found[f.name])
@@ -499,6 +506,33 @@ def _check_placement(retail: Retail, results: list[Result]):
                     what = name or f"{section}+0x{start:X}"
                     r.error(f"nothing confirms {what} at 0x{address:08X}: it is the only {section} item this "
                             "file uses, no non-zero byte of it matched retail, and the map does not name it there")
+
+
+def link_problems(objects: dict[str, ObjectFile]) -> list[str]:
+    """What a link of these objects would reject, which comparing one function at a time cannot see.
+
+    A global defined in two files; a mangled name no file defines (a C function declared without
+    extern "C"); a name one file uses that another file defines only as a static.
+    """
+    defined, statics, used = {}, {}, {}
+    for source, obj in objects.items():
+        for s in obj.symbols:
+            if s.kind in ("section", "file") or not s.name or s.name in COMPILER_MARKERS:
+                continue
+            if s.section is not None:
+                (statics if s.local else defined).setdefault(s.name, []).append(source)
+            elif not s.local:  # undefined, or COMMON
+                used.setdefault(s.name, source)
+    problems = [f"{name} is defined in {', '.join(sources)}" for name, sources in sorted(defined.items())
+                if len(sources) > 1]
+    for name, source in sorted(used.items()):
+        if name in defined:
+            continue
+        if demangle(name):
+            problems.append(f"{source} uses {name}, which no file defines (a C function declared without extern \"C\"?)")
+        elif name in statics:
+            problems.append(f"{source} uses {name}, which only {', '.join(statics[name])} defines, as a static")
+    return problems
 
 
 def functions_with_inline_asm(asm: str, obj: ObjectFile) -> set[str]:

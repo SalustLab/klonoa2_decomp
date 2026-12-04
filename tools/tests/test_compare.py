@@ -10,7 +10,7 @@ import pytest
 
 from kl2lib.binary import Retail, Section, Symbol
 from kl2lib.compare import (DIFFER, ERROR, EXACT, ObjectFile, ObjSection, ObjSymbol, Reloc, compare_function,
-                            check_object, demangle, functions_with_inline_asm)
+                            check_object, demangle, functions_with_inline_asm, link_problems)
 
 TEXT = 0x00100000
 JR_RA = 0x03E00008
@@ -64,8 +64,15 @@ def test_candidate_longer_than_retail_function_is_differ():
 
 
 def test_zero_alignment_padding_after_a_shorter_candidate_is_exact():
-    res = check(words(JR_RA, ADDU_V0_A0_A1), words(JR_RA, ADDU_V0_A0_A1, NOP, NOP))
+    res = check(words(JR_RA, ADDU_V0_A0_A1), words(JR_RA, ADDU_V0_A0_A1, NOP))
     assert res.status == EXACT
+
+
+def test_eight_zero_bytes_after_a_shorter_candidate_are_not_padding():
+    # functions are 8-byte aligned (measured: every retail tail after a ledger function is 0 or 4 bytes),
+    # so two zero words are nops the candidate lacks
+    res = check(words(JR_RA, ADDU_V0_A0_A1), words(JR_RA, ADDU_V0_A0_A1, NOP, NOP))
+    assert res.status == DIFFER
 
 
 def test_retail_code_after_a_shorter_candidate_is_differ():
@@ -180,6 +187,26 @@ def test_relocated_load_into_another_register_is_differ():
     assert load_gamegbl_field(0x38C, 0x38C, lw=lw_v1_v0).status == DIFFER
 
 
+@pytest.mark.parametrize("own_lo", [0x10, None])
+def test_hi_whose_partner_is_in_another_function_needs_an_equal_lo_inside(own_lo):
+    # a's %hi pairs with b's %lo (field 0). Inside a there is no %lo of GameGbl with that field: one with
+    # another field (0x10), or none. Neither completes the %hi's address, so the word is unverifiable.
+    g = undefined("GameGbl")
+    a_code = words(lui_v0(0), lw_v0_v0(own_lo), JR_RA, NOP) if own_lo is not None else words(lui_v0(0), JR_RA, NOP, NOP)
+    table = [Reloc(0, R_MIPS_HI16, g), Reloc(0x14, R_MIPS_LO16, g)]
+    if own_lo is not None:
+        table.append(Reloc(4, R_MIPS_LO16, g))
+    a = ObjSymbol("a", ".text", 0, 0x10, "func", False)
+    obj = ObjectFile({".text": ObjSection(".text", a_code + words(NOP, lw_v0_v0(0), JR_RA, NOP), 0x20, table)},
+                     [a, ObjSymbol("b", ".text", 0x10, 0x10, "func", False), g])
+    value = GAMEGBL + (own_lo or 0)
+    retail_a = words(lui_v0((value + 0x8000) >> 16), lw_v0_v0(value), JR_RA, NOP) if own_lo is not None else \
+        words(lui_v0((value + 0x8000) >> 16), JR_RA, NOP, NOP)
+    retail = Retail([Section(".text", TEXT, 0x20, retail_a + bytes(0x10))],
+                    [Symbol("a", TEXT, True), Symbol("b", TEXT + 0x10, True), Symbol("GameGbl", GAMEGBL, False)])
+    assert compare_function(obj, a, retail, TEXT).status == ERROR
+
+
 RODATA = 0x00400000
 ONE_POINT_FIVE, TWO = struct.pack("<f", 1.5), struct.pack("<f", 2.0)
 
@@ -244,6 +271,31 @@ def test_gp_relative_static_landing_in_retail_bss_is_exact():
 
 def test_gp_relative_static_landing_in_initialized_retail_data_is_differ():
     assert load_sbss_static(SBSS + 0xF4, [Section(".sdata", SBSS, 0x200, b"\0" * 0x200)]).status == DIFFER
+
+
+def test_gp_relative_local_reference_includes_the_objects_gp0():
+    # In an object whose .reginfo gives gp0 = 0x4000 (83 of the baseline objects do), the field of a
+    # %gp_rel against a local symbol holds offset - gp0. The function also reaches the same static through
+    # %hi/%lo, which carries no gp0: read without gp0, the two references would place .sbss 0x4000 apart.
+    sbss = ObjSymbol(".sbss", ".sbss", 0, 0, "section", True)
+    obj, func = object_with(words(0x8F820000 | ((4 - 0x4000) & 0xFFFF), lui_v0(0), lw_v0_v0(4), JR_RA, NOP),
+                            relocs=[Reloc(0, R_MIPS_GPREL16, sbss), Reloc(4, R_MIPS_HI16, sbss),
+                                    Reloc(8, R_MIPS_LO16, sbss)],
+                            symbols=[sbss], sections=[ObjSection(".sbss", None, 8, [])])
+    obj.gp0 = 0x4000
+    static = SBSS + 0xF4
+    retail = retail_with(words(lw_v0_gp(static), lui_v0((static + 0x8000) >> 16), lw_v0_v0(static), JR_RA, NOP),
+                         extra_sections=[Section(".sbss", SBSS, 0x200, None)])
+    assert compare_function(obj, func, retail, TEXT).status == EXACT
+
+
+def test_reference_through_the_symbol_of_a_section_the_object_does_not_load_is_error():
+    # .reginfo and debug sections are not loaded: a reference to one cannot be placed in retail
+    unloaded = ObjSymbol("", None, 0, 0, "section", True)
+    stray = undefined("stray")
+    res = check(words(jal(0), NOP), words(jal(G_ADDR), NOP), relocs=[Reloc(0, R_MIPS_26, unloaded)],
+                symbols=[stray, unloaded], retail_symbols=[Symbol("stray", G_ADDR, True)])
+    assert res.status == ERROR
 
 
 R_MIPS_LITERAL = 8
@@ -511,6 +563,33 @@ def test_pinned_address_overrides_the_name():
     results = {r.symbol: r for r in check_object(two_function_object(), retail_with_two_inits(),
                                                  pins={"Init": TEXT + 0x18})}
     assert (results["Init"].status, results["Init"].address) == (DIFFER, TEXT + 0x18)
+
+
+def test_two_functions_of_one_file_resolving_to_one_address_are_error():
+    # two overloads of C::f demangle to the map's one C::f; one retail function cannot be both
+    code = words(JR_RA, NOP, JR_RA, NOP)
+    obj = ObjectFile({".text": ObjSection(".text", code, 16, [])},
+                     [ObjSymbol("f__1Ci", ".text", 0, 8, "func", False), ObjSymbol("f__1Cf", ".text", 8, 8, "func", False)])
+    retail = Retail([Section(".text", TEXT, 16, code)], [Symbol("C::f", TEXT, True), Symbol("g", TEXT + 8, True)])
+    assert [r.status for r in check_object(obj, retail)] == [ERROR, ERROR]
+
+
+def test_link_problems_finds_what_only_a_link_would_reject():
+    def obj(*symbols):
+        return ObjectFile({}, list(symbols))
+    objects = {
+        "src/a.c": obj(ObjSymbol("twice", ".text", 0, 8, "func", False), ObjSymbol("helper", ".text", 8, 8, "func", True),
+                       ObjSymbol("ok", ".text", 16, 8, "func", False)),
+        "src/b.c": obj(ObjSymbol("twice", ".text", 0, 8, "func", False), undefined("helper"), undefined("ok"),
+                       undefined("libc_function")),
+        "src/c.cc": obj(undefined("sceDmaSync__FP10sceDmaChanii"), undefined("Method__1C")),
+        "src/d.cc": obj(ObjSymbol("Method__1C", ".text", 0, 8, "func", False)),
+    }
+    problems = link_problems(objects)
+    assert len(problems) == 3
+    assert any("twice" in p and "src/a.c" in p and "src/b.c" in p for p in problems)
+    assert any("helper" in p and "static" in p for p in problems)
+    assert any("sceDmaSync__FP10sceDmaChanii" in p for p in problems)
 
 
 def test_call_to_a_function_of_the_same_file_must_reach_the_copy_this_file_resolved():

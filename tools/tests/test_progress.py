@@ -52,17 +52,41 @@ def test_malformed_or_duplicate_ledger_lines_are_rejected(tmp_path):
         read_ledger(path)
 
 
+def test_a_ledger_that_lists_one_function_of_a_file_twice_is_rejected(tmp_path):
+    path = tmp_path / "matched.tsv"
+    write_ledger(path, [Entry(TEXT + 0x08, "f", "src/a.c", 16), Entry(TEXT + 0x18, "f", "src/a.c", 8)])
+    with pytest.raises(LedgerError):
+        read_ledger(path)
+
+
 def test_record_keeps_only_exact_functions_without_inline_asm():
     exact = Result("f", TEXT + 0x08, 16)
     asm = Result("g", TEXT + 0x18, 8, inline_asm=True)
     differ = Result("h", TEXT + 0x20, 32, status=DIFFER)
     assert exact.status == EXACT
-    entries, skipped = record([], [exact, asm, differ], "src/a.c")
+    entries, refused = record([], [exact, asm, differ], "src/a.c", retail())
     assert entries == [Entry(TEXT + 0x08, "f", "src/a.c", 16)]
-    assert [r.symbol for r in skipped] == ["g"]
+    assert [r.symbol for r, _ in refused] == ["g"]
 
 
-def test_record_replaces_an_entry_for_the_same_address():
-    old = [Entry(TEXT + 0x08, "f_old", "src/old.c", 12)]
-    entries, _ = record(old, [Result("f", TEXT + 0x08, 16)], "src/a.c")
-    assert entries == [Entry(TEXT + 0x08, "f", "src/a.c", 16)]
+def test_record_refuses_an_address_the_map_does_not_give_that_name():
+    # a pin can make f EXACT at g's address when their bytes are equal; the ledger must not credit f there
+    entries, refused = record([], [Result("f", TEXT + 0x18, 8)], "src/a.c", retail())
+    assert entries == []
+    assert [r.symbol for r, _ in refused] == ["f"]
+
+
+def test_record_refuses_an_address_another_file_holds():
+    held = [Entry(TEXT + 0x08, "f", "src/old.c", 16)]
+    entries, refused = record(held, [Result("f", TEXT + 0x08, 16)], "src/a.c", retail())
+    assert entries == held
+    assert len(refused) == 1
+
+
+def test_record_follows_a_rename_or_a_move_within_one_file():
+    old = [Entry(TEXT + 0x08, "func_00100008", "src/a.c", 16), Entry(TEXT + 0x18, "g", "src/a.c", 8)]
+    entries, refused = record(old, [Result("f", TEXT + 0x08, 16), Result("g", TEXT + 0x20, 32)], "src/a.c",
+                              Retail(retail().sections, [Symbol("f", TEXT + 0x08, True), Symbol("x", TEXT + 0x18, True),
+                                                         Symbol("g", TEXT + 0x20, True)]))
+    assert refused == []
+    assert entries == [Entry(TEXT + 0x08, "f", "src/a.c", 16), Entry(TEXT + 0x20, "g", "src/a.c", 32)]
