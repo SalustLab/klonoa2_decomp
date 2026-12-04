@@ -1,0 +1,6 @@
+# C and C++ sources and headers are compiler input. GCC 2.9 rejects a backslash line continuation
+# followed by CRLF ("stray '\' in program"), so they are checked out with LF on every platform,
+# whatever core.autocrlf says (docs/toolchain.md, "Line endings").
+*.c  text eol=lf
+*.cc text eol=lf
+*.h  text eol=lf

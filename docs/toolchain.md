@@ -84,8 +84,12 @@ Windows `pip install -r tools/requirements.txt` followed by `python -m pytest to
   default distribution. If that is not the one you set up, run
   `wsl.exe -d Ubuntu-24.04 --cd <repo> -e python3 tools/kl2.py ...` or `wsl --set-default Ubuntu-24.04`.
 - **Line endings**: GCC 2.9 rejects a backslash line continuation followed by CRLF ("stray '\' in
-  program"). A Windows clone with `core.autocrlf=true` has CRLF, so 8 TUs fail there and compile in an LF
-  checkout (docs/status.md). Write `include/sdk/` without line continuations.
+  program"). `.gitattributes` therefore checks out `*.c`, `*.cc` and `*.h` with LF on every platform,
+  whatever `core.autocrlf` says; the repository already stored them with LF, so no file content changed.
+  Before it, a Windows clone with `core.autocrlf=true` got CRLF and 8 TUs failed there (docs/status.md).
+  A working tree cloned before 2026-12-04 keeps its CRLF copies until they are checked out again, for
+  example `git ls-files -z -- '*.c' '*.cc' '*.h' | xargs -0 rm -f && git checkout -- '*.c' '*.cc' '*.h'`
+  on a clean tree. `git ls-files --eol` shows `w/lf` for them when it worked.
 
 ## Compiler
 
