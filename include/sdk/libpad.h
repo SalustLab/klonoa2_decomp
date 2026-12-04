@@ -12,7 +12,8 @@
  * the DMA buffer, which it tests for 64-byte alignment (andi 0x3F); scePadRead, scePadSetActDirect
  * and scePadSetActAlign take a byte buffer in $a2; scePadInfoAct, scePadInfoMode and
  * scePadSetMainMode also read $a2 and $a3; scePadInit reads only $a0. Results: the retail callers in
- * CBasicPad and CPadControl compare each function's $v0 with 0 or 1, or store it.
+ * CBasicPad and CPadControl compare each function's $v0 with 0 or 1, or store it. Parameter names are
+ * neutral (a0..a3, buf): nothing here shows the library's own.
  */
 #ifndef KL2_SDK_LIBPAD_H
 #define KL2_SDK_LIBPAD_H
@@ -23,17 +24,17 @@
 extern "C" {
 #endif
 
-int scePadInit(int mode);
-int scePadPortOpen(int port, int slot, u_long128 *addr);
+int scePadInit(int a0);
+int scePadPortOpen(int port, int slot, u_long128 *buf);
 int scePadPortClose(int port, int slot);
-int scePadRead(int port, int slot, unsigned char *rdata);
+int scePadRead(int port, int slot, unsigned char *buf);
 int scePadGetState(int port, int slot);
 int scePadGetReqState(int port, int slot);
-int scePadInfoAct(int port, int slot, int actno, int term);
-int scePadInfoMode(int port, int slot, int term, int offs);
-int scePadSetMainMode(int port, int slot, int offs, int lock);
-int scePadSetActDirect(int port, int slot, unsigned char *data);
-int scePadSetActAlign(int port, int slot, unsigned char *data);
+int scePadInfoAct(int port, int slot, int a2, int a3);
+int scePadInfoMode(int port, int slot, int a2, int a3);
+int scePadSetMainMode(int port, int slot, int a2, int a3);
+int scePadSetActDirect(int port, int slot, unsigned char *buf);
+int scePadSetActAlign(int port, int slot, unsigned char *buf);
 int scePadInfoPressMode(int port, int slot);
 int scePadEnterPressMode(int port, int slot);
 int scePadExitPressMode(int port, int slot);
