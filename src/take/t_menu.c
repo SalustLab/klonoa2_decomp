@@ -9,7 +9,7 @@ s32 (*tkMenuFuncTbl[])() = {
     tkMenuInit,
     tkMenuMain
 };
-MENU_WORK MenuGbl;
+static MENU_WORK MenuGbl;
 
 static s32 tkMenuInit() {
     SysGbl.smode++;
