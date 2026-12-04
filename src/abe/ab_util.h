@@ -33,7 +33,7 @@ public:
         f32 a;
     };
 	
-	CVector<T>& operator=(CVector &v) {
+	CVector<T>& operator=(const CVector &v) { // const: the demo's stabs give __as__t7CVector1ZfRCt7CVector1Zf
         x = v.x;
         y = v.y;
         z = v.z;
@@ -94,18 +94,20 @@ public:
 	// T* operator float *();
 };
 
+// Signatures from the demo's stabs (__vc__t7CMatrix1Zfi, __opPt7CVector1Zf__t7CMatrix1Zf,
+// __opPA3_f__t7CMatrix1Zf). The operator= and the two constructors the stabs also list are the ones
+// the compiler declares implicitly: ee-gcc 2.9 lists those the same way under -gstabs+.
 template <typename T>
 class CMatrix {
 private:
 	/* 0x00 */ CVector<T> m_matrix[4];
 	
 public:
-	CMatrix<T>& operator=();
-	CMatrix();
-	CMatrix();
-	CVector<T>& operator[]();
-	CVector<T>* operator CVector<T> *();
-	T*[4] operator T (*)[3]();
+	typedef T ROW[4]; // a conversion function cannot name T (*)[4] directly
+
+	CVector<T>& operator[](s32 index);
+	operator CVector<T> *();
+	operator ROW *();
 };
 
 typedef CVector<s32> CIVector;
