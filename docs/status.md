@@ -49,9 +49,9 @@ The checker as first written in Phase 0 called 196 functions EXACT on the same c
 removed from the ledger and appear in the lists below. The rules added after the second audit changed no
 function's status (`check --all` before and after).
 
-Tool tests: 78. All pass on WSL (re-run at the end of Phase 2: 78 passed); on Windows, 71 passed and the 7
-integration tests were skipped in Phase 1 (not re-run in Phase 2: this machine's Windows Python lacks the
-packages). The 78th, added in the final Phase 0 audit, checks that an executable with
+Tool tests: 78. All pass on WSL (re-run at the end of Phase 2: 78 passed); on Windows, 71 pass and the 7
+integration tests are skipped (re-run at the end of Phase 2 with pytest 9.2.0; run from a sandbox that
+denies pytest's default temporary directory, it needs `--basetemp`). The 78th, added in the final Phase 0 audit, checks that an executable with
 another SHA-1 is refused; that check guarded every measurement but had no test.
 
 ## Why 3 TUs do not compile
