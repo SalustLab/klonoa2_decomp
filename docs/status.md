@@ -20,18 +20,27 @@ Demo Disc 2.3 debug symbols and checked on retail, five source fixes, and the le
 provable (Findings, "Phase 2"); no tool changed in it. "Now" adds Phase 2C, measured on 2026-12-04 at
 commit `c5d1520`: the last three TUs compile, one checker rule (statics resolved by layout), map names
 recovered from the demo and checked on retail, source and data-layout fixes, `hr_mapv.c`'s three
-placeholders decompiled, and the ledger entries they made provable (Findings, "Phase 2C").
+placeholders decompiled, and the ledger entries they made provable (Findings, "Phase 2C"). "Now" is
+the independent audit of Phases 0 to 2C, measured on 2026-12-04 at commit `dc530f1`: stricter ledger and
+checker rules, 75 function starts added to the map, one map name removed, SDK linkage and naming fixes,
+and one source fix (Findings, "Independent audit").
 
-| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Now (Phase 2C) |
-|---|---|---|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 |
-| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) |
-| Progress, functions (of 7,962; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same |
+| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Now (audit) |
+|---|---|---|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 |
+| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same |
+| Progress, functions (of 7,962, 8,037 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same |
+
+The audit against Phase 2C, per function (`check --all --json` at `526f144` and at the audit's last
+commit, compared by script): no function changed status, address or differing words. EXACT without
+inline asm is 1,641 at 1,641 addresses, equal to the ledger, and no ledger entry was a false positive.
+The function denominator grew by the 75 starts added to the map; the matched bytes did not change, as no
+added start falls inside a ledger function's span.
 
 Phase 2C against Phase 2, per function (`check --all --json` after each batch and at both ends, compared
 by script, matching functions by file and address, or by file and name where Phase 2 had no address): no
@@ -62,9 +71,10 @@ The checker as first written in Phase 0 called 196 functions EXACT on the same c
 removed from the ledger and appear in the lists below. The rules added after the second audit changed no
 function's status (`check --all` before and after).
 
-Tool tests: 86 (5 for `demo-align`'s alignment, added after Phase 2; 3 for the layout rule of Phase 2C).
-All pass on WSL (86 passed, 2026-12-04); on Windows, 79 pass and the 7 integration tests are skipped (run
-from a sandbox that denies pytest's default temporary directory, it needs `--basetemp`). The 78th, added in
+Tool tests: 100 (86 at Phase 2C; 5 for `demo-align`'s alignment, added after Phase 2; 3 for the layout
+rule of Phase 2C; 14 from the audit). All pass on WSL after `setup`, none skipped (100 passed,
+2026-12-04); on Windows, 89 pass and the 11 integration tests are skipped (run from a sandbox that denies
+pytest's default temporary directory, it needs `--basetemp`). The 78th, added in
 the final Phase 0 audit, checks that an executable with another SHA-1 is refused; that check guarded every
 measurement but had no test.
 
@@ -166,11 +176,13 @@ resolved the rest of the second group that names a retail item, and the repeated
   to a first compile-and-compare round (`OkSetStrMemberBIN`) in about 25 tool calls, and every number
   in this file reproduced. Its findings were folded into AGENTS.md and this file. The Phase 0 files were
   then committed and pushed to the fork (SalustLab/klonoa2_decomp), so clones and worktrees have them.
-- **Map coverage**: `tools/symbol_addrs_all.txt` lists every function boundary. `symbol_addrs.txt` lacks
-  most `func_XXXXXXXX` entries (it has 150 of the 2,055), so spans computed from it are too long. Seen:
+- **Map coverage**: `tools/symbol_addrs_all.txt` lists the function boundaries that are known, not all of
+  them: the audit added 75 starts and left about 110 candidates (Findings, "Independent audit").
+  `symbol_addrs.txt` lacks most `func_XXXXXXXX` entries (it has 151 of the 2,131), so spans computed from
+  it are too long. Seen:
   `GetNormalDistribution` appeared as 8,200 bytes.
-- **Map fits retail, not the demo**: 7,306 of the map's 7,962 functions sit right after a `jr ra`
-  within 7 words, against only 610 of 7,374 demo-build function addresses (script check, 2026-12-03).
+- **Map fits retail, not the demo**: 7,306 of the map's 7,962 functions (before the audit) sit right
+  after a `jr ra` within 7 words, against only 610 of 7,374 demo-build function addresses (script check, 2026-12-03).
 - **Map errors**: the map held a second, bogus copy of 30 `.sbss` names 0x10000 higher, for example
   `key_data_top_index` at both 0x003FC46C and 0x0040C46C; Phase 2C removed it (Findings, "Phase 2C"). The
   checker resolves statics by layout because the map's names for them were unreliable.
@@ -183,7 +195,8 @@ resolved the rest of the second group that names a retail item, and the repeated
   `ObjKazeFuncTbl` (0x00375C28) in the map, and its 6 entries match retail. The map's
   `key_data_top_index` is `key_data_top` since Phase 2C, as the demo and `src/nakano/keyfsv.c` spell it.
 - **No asm stand-ins in the sources**: `src/` has no `INCLUDE_ASM` or non-matching markers. Every file
-  is written in C or C++, with 45 inline `__asm__` blocks. Upstream is moving to splat in
+  is written in C or C++, with 45 inline `__asm__` blocks and one `asm("sync")`
+  (`src/vtusr/taro/taro_movie.c`; `grep`, audit). Upstream is moving to splat in
   entriphy/kl2_lv (docs/research.md).
 - **Phase 1, clean-room SDK headers** (2026-12-03): `include/sdk/` grew from 8 near-empty files to 15:
   7 new (`libcdvd.h`, `sifdev.h`, `sif.h`, `sifrpc.h`, `libdev.h`, `libsdr.h`, `deci2.h`) and 7 extended
@@ -213,7 +226,8 @@ resolved the rest of the second group that names a retail item, and the repeated
   `kitInitAlphaPlane` (from 26 differing words) and `nkGsInitFF` (from 2) EXACT, took `DrawClipZone` from 120
   to 2 differing words and `EffBuffClear` from 135 to 2, and changed no other function
   (`check --all --json` before and after, compared per function; the same in an LF clone).
-- **`qword` is signed** (measured): with `unsigned int` instead of `int` in `include/sdk/eetypes.h`, 6 EXACT
+- **`qword` is signed** (measured in Phase 1; the audit found more functions depend on it now, and the
+  conclusion holds): with `unsigned int` instead of `int` in `include/sdk/eetypes.h`, 6 EXACT
   functions differ (`hr_mv_onvram`, `hr_pmes_waku_draw`, `hr_skip_drawM`, `hr_pfade_drawN`, `nkDecodeData`,
   `hr_pmes_kas_drawS`), `nkStageInit1` (ERROR either way) goes from 0 to 178 differing words, and nothing improves
   (`check --all --json` both ways, compared per function).
@@ -390,16 +404,59 @@ resolved the rest of the second group that names a retail item, and the repeated
   - `hr_initclut2`: the CLUT case is the `else` of `if (psm != SCE_GS_PSMCT32 || rrw > 16)`, which gives
     retail's rolled loop and the order of its tests.
   - `hr_clutsp2`: with its colour bytes written as byte loads, `((u8 *)rgba)[k]`, the instructions were
-    retail's and 22 words differed in register allocation; written as `*rgba & 0xFF`,
+    retail's and 20 words differed in register allocation; written as `*rgba & 0xFF`,
     `(*rgba >> 8) & 0xFF` and so on, it matches (docs/toolchain.md, "Compiler"). Its packet header is the
     demo's `ATR_CLUTSP2`, 0x30 bytes, added to `hr_mapv.h`.
   - `hrPtMain` (2,636 bytes) is EXACT only with every placeholder at its real size: with `pt_camera_menu`
     decompiled and the other two still 8 bytes, it was 2,640 bytes and 297 words differed, from one more
-    `nop` (docs/toolchain.md, "Compiler").
+    `nop` (docs/toolchain.md, "Compiler"; the audit found it depends on the assembler's input before
+    the function, not only on the function's offset).
 - **Phase 2C, map names from the C# port** (inference): some map names look like the Phantasy Reverie
   Series port's, not the original's, for example `key_data_top_index` (an index where the C code has a
   pointer, now `key_data_top`) and class-qualified names the demo defines as free functions. Such names
   among the 58 remaining disagreements need that evidence (Phase 2B).
+- **Independent audit of Phases 0 to 2C** (2026-12-04, `526f144` to `dc530f1`): baseline reproduced in a
+  clean worktree (every number of the Phase 2C column, 86 tests). No critical finding and no false EXACT:
+  the ledger equals the EXACT functions without inline asm, address by address. Fixed, each in its own
+  commit, with a test where the tools changed:
+  - checker (`f6c1518`): padding after a function must be shorter than 8 bytes, not 16; two functions of
+    one TU resolving to one address are ERROR; a reference to a section the object does not load is
+    ERROR; `--record` refuses an address the map does not name for the function, or one another source
+    holds; the ledger rejects a function listed twice; `verify` fails an entry the map no longer names;
+    `check --all` reports what a link would reject (docs/matching.md). None changed a function's status;
+  - `src/nakano/objklo0.c` (`33bb8ae`): `SetKlonoaMode` was `static`, but retail calls it from
+    `hr_ptback_klo` (0x0010FA94) and from 0x00153680; the link report found it;
+  - `include/sdk/` (`0842b06`, `abf325e`): `libdma.h`, `libipu.h` and `eekernel.h` declare C linkage under
+    C++ (the demo's symbol table names those functions unmangled), and `libpad.h` uses neutral parameter
+    names;
+  - map (`de0725a`, `2ed608b`): 75 function starts retail's bytes show (22 targets of `.data` function
+    tables after a `jr ra`, 53 after a `j` thunk followed by code), none inside a ledger function; and
+    0x001CF990, named `OkEXId`, reads `OkDebKLcnt` (`jr ra; lw v0, -0x24FC(gp)`), so it is
+    `func_001CF990` again;
+  - repository (`d9d19dd`, `dc530f1`): Python, TSV and map files are LF on every platform, the disc's
+    other files are ignored, and `check` now writes the `.i`/`.ii` files it reports.
+
+  Recorded, not fixed (Open decisions, docs/matching.md "Known limits"):
+  - 113 ledger entries rest on placements proven only by distances (for example the `.sbss` of
+    `hr_pread.c`, `hr_preak.c` and `hr_pream.c`); `nkSetMatrix` is confirmed only through items a DIFFER
+    sibling uses;
+  - about 110 more function-start candidates, after tail calls (for example in `kzWM_Draw_VpmModel` at
+    0x00189A08), each needing a manual check;
+  - 7 function names have two map addresses within one source file, against the demo (for example
+    `OkKloDistCheckY`), and 28 names recovered in Phase 2C rest on position or order alone;
+  - `hrPtMain`'s extra `nop` (Phase 2C above) depends on the assembler input before the function: with
+    `.p2align 2` directives that move no code, it appears for 9 of 161 counts, in a pattern that repeats
+    every 59, and two offsets that are both multiples of 32 give different sizes
+    (`local/audit/src-mapv/`, not committed);
+  - `h_init.c` compiles only with `-DRETAIL`: its other branch uses `IOP_IMAGE_file`, which
+    `include/sdk/sifdev.h` does not define (it defines `IOP_IMAGE_FILE`);
+  - the sizes of `PsfxWorkBuff` and `texdeb` do not fit retail's spacing, and the map has a malformed
+    `pi/2 = 0x00520000` entry (data only; no function metric changes);
+  - `demo-align` stays auxiliary: its masking also clears `li` constants and load/store offsets, its
+    "agree" count includes spelling variants, and its "order" pairs are often wrong. After the audit it
+    pairs 4,472 of 8,037 functions;
+  - two commits of Phase 1 carry a personal author identity (`f963b33`, `764977e`); history is not
+    rewritten.
 
 ## Blockers
 
@@ -428,14 +485,15 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   ambiguous identity or relocation (below). The TU is not fully matching: `ObjIki` is 0x40 bytes too
   long, so the 3 entries before it place `.text` at 0x001A5CA0 and the 3 after it at 0x001A5C60.
   - `DrawKazdMir`, `DrawKazd`, `ObjModoWait`, `ObjWait` and `ObjKazd` each have one map entry.
-  - `ObjInit` has 29, but the map lists the one at 0x001A5CB0 right after `DrawKazd`, where `verify`
+  - `ObjInit` has 28, but the map lists the one at 0x001A5CB0 right after `DrawKazd`, where `verify`
     pins it, and nothing between them depends on `ObjIki`.
   - The checker makes a function ERROR when a callee or global it references is ambiguous, so EXACT
     already excludes ambiguous relocations; the static function table is checked by layout.
 - **C++ names**: verify mangled names and `extern "C"` linkage once evidence allows it, for example the
   demo's debug symbols. Until then they are an open limit (docs/matching.md), never filled in by
-  guessing. Ambiguous names stay ERROR. For example, the 23 `src/nakano/nkpad.cc` entries are declared
-  `extern "C"` by the source; nothing here confirms that linkage.
+  guessing. Ambiguous names stay ERROR. For example, the 22 `src/nakano/nkpad.cc` entries are declared
+  `extern "C"` by the source; the demo's symbol table names 21 of them unmangled (audit), which is
+  auxiliary evidence only.
 - **Inline asm** never counts toward matched functions or bytes. It may get a separate status of its own
   later, reported apart from progress.
 - **Sony SDK**: anyone who owns a legally obtained copy may use it locally, outside Git (`local/` or
@@ -450,7 +508,7 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
 - **Line endings** (2026-12-04, Phase 2 request): `.gitattributes` checks out `*.c`, `*.cc` and `*.h`
   with `eol=lf` on every platform (Findings).
 - **The last three TUs** (2026-12-04, Phase 2C request): `ab_util.cc`, `h_init.c` and `cpad.cc` compile
-  without fictitious stubs. That closed the Phase 1 open decisions on `<cmath>` and `IOP_IMAGE_file`: both
+  without fictitious stubs. That closed the Phase 1 open decisions on `<cmath>` and `IOP_IMAGE_FILE`: both
   are clean-room stand-ins in `include/sdk/`, under the SDK-header rule (Findings, "Phase 2C").
 
 ## Open decisions for the maintainer
@@ -486,6 +544,18 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   headers, names and layouts, so taking them into `include/sdk/` would bring SDK content into the
   repository. Phase 1 took none: what only the stabs could name stays padding or opaque. Whether names or
   layouts that the stabs confirm may be used is the maintainer's call.
+
+- **Ledger entries proven only by distances** (audit): 113 entries rest on a section placement that
+  distances alone prove; the checker ignores map names there even when they contradict it. Whether the
+  checker should consult them is a checker rule change.
+- **Handler tables declared `[2]`** (audit): the 13 tables listed in Findings sit in `.sdata`, where
+  retail has them in `.data` (`src/harada/hrfunc.c`, `hr_vpov.c` and others). The per-function check
+  cannot see it, but after a link `hrInit` (0x0011FC50) and `VPOvInit` (0x0011F398) would encode their
+  string address 8 bytes off. Declaring them unsized, as for `hr_mapv.c`, is the likely fix.
+- **`const` in `cpad.cc`** (audit): the qualifiers the demo shows would rename 2 ledger entries' mangled
+  names; nothing in retail decides it (Maintainer decisions, "C++ names").
+- **SDK-like parameter names** (audit): other `include/sdk/` headers keep names such as `centerx`,
+  `centery` and `halfoff` (`sceGsSetHalfOffset`); whether to neutralize them all is the maintainer's call.
 
 ## Near misses
 
@@ -567,3 +637,6 @@ the function matches.
     (`tools/kl2.py demo-align`), many of them thunks, trivial functions or repeated sequences that the
     demo alone cannot tell apart;
   - the zero-word DIFFER files (Near misses) and the open decisions above.
+- **Independent audit of Phases 0, 1, 2.0, 2A and 2C** (done, 2026-12-04): baseline reproduced, checker
+  and ledger rules tightened, map and source fixes, no false EXACT found (Findings, "Independent audit").
+  Phase 2B stays pending; Phases 3 and 4 were not started.

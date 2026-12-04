@@ -45,7 +45,7 @@ inferences, hypotheses and unknowns apart, and give the command behind each fact
 | `iop/`, `vu/` | IOP module and VU microcode sources; the tools do not cover them yet |
 | `tools/kl2.py`, `tools/kl2lib/` | Setup, compile, compare, ledger and progress. Their tests are in `tools/tests/` |
 | `tools/matched.tsv` | Ledger of EXACT functions. Only `check --record` adds to it; `verify` re-proves it (rules in docs/matching.md) |
-| `tools/symbol_addrs_all.txt` | Map of every function (named, or `func_XXXXXXXX`) and of known data. `symbol_addrs.txt` is its named subset |
+| `tools/symbol_addrs_all.txt` | Map of the known functions (named, or `func_XXXXXXXX`) and data; some boundaries are still missing. `symbol_addrs.txt` holds the named ones and a few `func_XXXXXXXX` |
 | `CMakeLists.txt`, `cmake/`, `.github/`, `tools/cabbiter.py` | Upstream's full build and progress reporter. They need the proprietary SDK; leave them unchanged |
 | `game/` | Your disc image and the extracted executable. Ignored by Git except `game/README.md`; nothing else from it is ever committed |
 
@@ -65,7 +65,7 @@ python3 tools/kl2.py check --all                # every TU: summary and the clos
 python3 tools/kl2.py verify                     # regression gate: re-prove every ledger entry
 python3 tools/kl2.py progress                   # matched functions and bytes, with their denominators
 python3 tools/kl2.py demo-align                 # pair Demo Disc 2.3 functions with retail's (needs local/demo/)
-~/.cache/kl2/venv/bin/python -m pytest tools/tests   # tool tests (Linux/WSL)
+~/.cache/kl2/venv/bin/python -m pytest tools/tests -rs   # tool tests (Linux/WSL); after setup, none skipped
 ```
 
 `check --json` gives the same results to scripts. `check` prints where it keeps the compiler output
@@ -87,8 +87,9 @@ Follow every step for every matching task. If a step cannot run, say so in your 
 8. **Iterate** on the differences you observe, one hypothesis per change. Stop by the rules below.
 9. **Validate**: EXACT, no inline asm, at the expected address.
 10. **Check for regressions**: `verify` passes, and the totals `check --all` prints are no worse than the
-    "Now" column of docs/status.md. It exits 1 while any TU fails to compile, so read the totals, not the
-    exit status. Headers are shared.
+    "Now" column of docs/status.md. It exits 1 while any function is not EXACT, uses inline asm or does not
+    compile, so read the totals, not the exit status, and check that its link report names nothing you
+    added. Headers are shared.
 11. **Audit** your diff: no artificial matching (see "Integrity"), no unrelated edits, plausible code.
 12. **Record**: run `check SRC --record`, then add findings, near misses and blockers to docs/status.md.
 13. **Prepare integration**: one coherent change per TU or batch, with a commit subject like

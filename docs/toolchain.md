@@ -53,9 +53,11 @@ auxiliary evidence only: its identification and how it was read are in docs/stat
    Running it again is safe.
 3. Run `python3 tools/kl2.py verify`. It should print `verified N of N ledger entries`.
 
-Tests: `~/.cache/kl2/venv/bin/python -m pytest tools/tests` on Linux/WSL runs all of them. Integration
-tests need setup and are skipped without it. The unit tests need only the three Python packages, so on
-Windows `pip install -r tools/requirements.txt` followed by `python -m pytest tools/tests` also works.
+Tests: `~/.cache/kl2/venv/bin/python -m pytest tools/tests -rs` on Linux/WSL runs all of them. Integration
+tests need setup and are skipped without it, so after setup the run must report none skipped (`-rs`
+lists any skip with its reason). The unit tests need only the three Python packages, so on
+Windows `pip install -r tools/requirements.txt` followed by `python -m pytest tools/tests` runs them;
+the integration tests are always skipped there.
 
 ## Environment
 
@@ -75,7 +77,8 @@ Windows `pip install -r tools/requirements.txt` followed by `python -m pytest to
   checkout on a Linux filesystem is compiled in place.
 - **Cache**: `~/.cache/kl2`, or `$KL2_CACHE`, holds downloads, the toolchain, the virtualenv, the mirror
   and the objects. It is keyed by checkout, so Git worktrees do not collide. `check` prints where it keeps
-  each TU's compiler output (`.s`, and `.i`/`.ii` for m2c or permuter context).
+  each TU's compiler output (`.s`, and `.i`/`.ii` for m2c or permuter context). `cc1` preprocesses
+  internally, so `-save-temps` keeps no `.i`; `check` writes it with a second, `-E` run of the compiler.
 - **No direct internet**: set `HTTPS_PROXY` for the downloads and pip, or work offline (measured on a WSL
   without DNS):
   - copy the three archives below into `~/.cache/kl2/downloads/`; setup checks every archive by SHA-256
@@ -130,10 +133,12 @@ What is established about the compiler:
   REG_EQUAL note. So two source forms that combine turns into the same instructions can get different
   registers. When only the allocation differs, try forms that combine collapses (`hr_clutsp2`,
   docs/status.md, Phase 2C).
-- **Measured.** The object code depends on where a function sits in its object. In `hrPtMain` the
-  compiler emits two `nop`s before a `bne`, and the assembler adds a third at some offsets and not at
-  others; it matched at offsets congruent to retail's modulo 32 in the cases tried, but the exact rule
-  is not established. So a placeholder of the wrong size can change a later function of the same TU
+- **Measured.** The object code can depend on what precedes a function in its object. In `hrPtMain` the
+  compiler emits the same code in every case tried, with two `nop`s before a `bne`, and the assembler
+  adds a third depending on its own input before the function, not only on the function's offset: inserting
+  `.p2align 2` directives that move no code adds it for 9 of 161 counts, in a pattern that repeats every
+  59, and two offsets that are both multiples of 32 give different sizes (audit, 2026-12-04). The exact
+  rule is not established. So a placeholder of the wrong size can change a later function of the same TU
   (docs/status.md, Phase 2C).
 - **Inference.** It is the game's compiler, or one that generates the same code, for those TUs. It is
   **not proven** for every TU. Reference projects found that Sony's libraries were built with other
