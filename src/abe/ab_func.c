@@ -11,7 +11,7 @@ static FUNCTBL MainFuncTbl[5] = {
     {abSampleFuncTbl,   -1}
 };
 
-s32 (*abFuncTbl[2])() = {
+s32 (*abFuncTbl[])() = {
     abInit,
     abMain
 };

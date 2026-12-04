@@ -3,7 +3,7 @@
 
 #include "nakano.h"
 
-extern s32 (*MapVFuncTbl[2])();
+extern s32 (*MapVFuncTbl[])();
 
 extern void nkMapFileRead();
 extern void MapConfFileWrite();

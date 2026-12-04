@@ -110,7 +110,7 @@ static s32 SampleMain() {
     return 0;
 }
 
-s32 (*abSampleFuncTbl[2])() = {
+s32 (*abSampleFuncTbl[])() = {
     SampleInit,
     SampleMain
 };

@@ -5,7 +5,7 @@
 
 extern s32 hTestBGMskip;
 extern s32 TestMode;
-extern s32 (*hTestFuncTbl[2])();
+extern s32 (*hTestFuncTbl[])();
 extern s32 TestWork;
 
 extern void hTestInit();

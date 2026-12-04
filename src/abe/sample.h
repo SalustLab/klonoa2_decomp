@@ -3,6 +3,6 @@
 
 #include "abe.h"
 
-extern s32 (*abSampleFuncTbl[2])();
+extern s32 (*abSampleFuncTbl[])();
 
 #endif

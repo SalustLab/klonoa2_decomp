@@ -4,7 +4,7 @@
 static s32 hMenuInit();
 static s32 hMenuMain();
 
-s32 (*hMenuFuncTbl[2])() = {
+s32 (*hMenuFuncTbl[])() = {
     hMenuInit,
     hMenuMain
 };

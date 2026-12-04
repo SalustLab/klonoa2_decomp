@@ -105,7 +105,7 @@ static s32 templist[26] = {
     19, 20, 21, 22,
     23, 0
 };
-s32 (*hTestFuncTbl[2])() = { // don't ask
+s32 (*hTestFuncTbl[])() = { // don't ask
     (s32 (*)())hTestInit,
     (s32 (*)())hTestMain
 };

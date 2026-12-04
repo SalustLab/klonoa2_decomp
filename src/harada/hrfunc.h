@@ -3,7 +3,7 @@
 
 #include "harada.h"
 
-extern s32 (*hrFuncTbl[2])();
+extern s32 (*hrFuncTbl[])();
 
 extern s32 hrInit();
 extern s32 hrMain();

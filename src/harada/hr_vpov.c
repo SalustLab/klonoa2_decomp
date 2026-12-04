@@ -15,7 +15,7 @@
 static s32 VPOvInit();
 static s32 VPOvMain();
 
-s32 (*hrVpoVFuncTbl[2])() = {
+s32 (*hrVpoVFuncTbl[])() = {
     VPOvInit,
     VPOvMain
 };

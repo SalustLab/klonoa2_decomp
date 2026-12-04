@@ -127,7 +127,7 @@ static s32 FiretestMain() {
     return 0;
 }
 
-s32 (*abFiretestFuncTbl[2])() = {
+s32 (*abFiretestFuncTbl[])() = {
     FiretestInit,
     FiretestMain
 };

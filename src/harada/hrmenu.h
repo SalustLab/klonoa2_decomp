@@ -10,6 +10,6 @@ typedef struct { // 0x10
     /* 0xc */ s32 vscnt;
 } MENU_WORK;
 
-extern s32 (*hrMenuFuncTbl[2])();
+extern s32 (*hrMenuFuncTbl[])();
 
 #endif

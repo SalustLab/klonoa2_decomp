@@ -9,7 +9,7 @@ static FUNCTBL MainFuncTbl[3] = {
     {hTestFuncTbl, -1},
     {NULL,         -1}
 };
-s32 (*HFuncTbl[2])() = {
+s32 (*HFuncTbl[])() = {
     hInit,
     hMain
 };

@@ -3,6 +3,6 @@
 
 #include "abe.h"
 
-extern s32 (*abFiretestFuncTbl[2])();
+extern s32 (*abFiretestFuncTbl[])();
 
 #endif

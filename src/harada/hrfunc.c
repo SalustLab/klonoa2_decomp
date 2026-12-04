@@ -11,7 +11,7 @@ static FUNCTBL MainFuncTbl[5] = {
     { hrVpoVFuncTbl, -1 }
 };
 
-s32 (*hrFuncTbl[2])() = {
+s32 (*hrFuncTbl[])() = {
     hrInit,
     hrMain
 };

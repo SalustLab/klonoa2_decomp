@@ -337,7 +337,7 @@ static s32 MapvMain() {
     return 0;
 }
 
-s32 (*MapVFuncTbl[2])() = {
+s32 (*MapVFuncTbl[])() = {
     MapvInit,
     MapvMain
 };

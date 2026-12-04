@@ -17,6 +17,6 @@ typedef struct { // 0x90
     /* 0x88 */ s32 objmax;
 } HRVPOV;
 
-extern s32 (*hrVpoVFuncTbl[2])();
+extern s32 (*hrVpoVFuncTbl[])();
 
 #endif

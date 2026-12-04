@@ -23,7 +23,7 @@ typedef struct { // 0x5d0
     /* 0x5bc */ u8 light_col[4][4];
 } hGLOBAL;
 
-extern s32 (*hMenuFuncTbl[2])();
+extern s32 (*hMenuFuncTbl[])();
 extern hGLOBAL hG;
 extern s32 RpcArg[16];
 extern s128 hPacketArea[2048];

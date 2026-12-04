@@ -22,7 +22,7 @@ static FVECTOR theta;
 static FVECTOR trans;
 static FVECTOR dtheta;
 
-s32 (*MenuFuncTbl[2])() = {
+s32 (*MenuFuncTbl[])() = {
     MenuInit,
     MenuMain
 };

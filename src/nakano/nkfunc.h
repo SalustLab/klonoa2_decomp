@@ -3,7 +3,7 @@
 
 #include "nakano.h"
 
-extern s32 (*nkFuncTbl[2])();
+extern s32 (*nkFuncTbl[])();
 
 extern s32 nkInit();
 extern s32 nkMain();

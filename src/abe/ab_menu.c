@@ -3,7 +3,7 @@
 #include "nakano/nkpad.h"
 
 static MENU_WORK MenuGbl;
-s32 (*abMenuFuncTbl[2])() = {
+s32 (*abMenuFuncTbl[])() = {
     abMenuInit,
     abMenuMain
 };

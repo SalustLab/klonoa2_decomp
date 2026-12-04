@@ -10,7 +10,7 @@ static FUNCTBL MainFuncTbl[5] = {
     {NULL, 0}
 };
 
-s32 (*nkFuncTbl[2])() = {
+s32 (*nkFuncTbl[])() = {
     nkInit,
     nkMain
 };
