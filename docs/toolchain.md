@@ -35,6 +35,10 @@ disc: IOP modules in `M/` (`LIBSD`, `MCMAN`, `MCSERV`, `PADMAN`, `SDRDRV`, `SIFC
 network modules, `IOPRP*.IMG`), and data (`KLDATA.BIN`, `BGMPACK.BIN`, `PPTPACK.BIN`,
 `HEADPACK.BIN`, `BGM*.AC3`, `SR.SMV`).
 
+Demo Disc 2.3's Klonoa 2 build (`/KLONOA2/MAIN.ELF`, SHA-1 `a3bb363a7b97f4f0bb4059b0d55dd38ca2a27082`) is
+auxiliary evidence only: its identification and how it was read are in docs/status.md (Findings, "Phase
+2"). Keep what you extract from it in the ignored `local/`.
+
 ## Setup
 
 1. Put your own disc image in `game/` (see game/README.md). Nothing in `game/` is committed.
