@@ -15,6 +15,8 @@
  * Return values: int where the function leaves a result in $v0 for its caller; void where $v0 holds only a
  * temporary when it returns (sceGsResetGraph 0x12001000, sceGsResetPath 0x10003C10, sceGsSetHalfOffset an
  * offset).
+ * C linkage: the demo's symbol table names these functions unmangled, and src/abe/ab_mfifo.cc (C++)
+ * calls sceGsSyncPath and sceGsSwapDBuffDc.
  */
 #ifndef KL2_SDK_LIBGRAPH_H
 #define KL2_SDK_LIBGRAPH_H
@@ -255,6 +257,10 @@ typedef struct {
     sceGsClear clear1;
 } sceGsDBuffDc;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* nkInitPS2 passes 0, SCE_GS_INTERLACE, SCE_GS_NTSC and SCE_GS_FRAME. */
 void sceGsResetGraph(short mode, short interlace, short video, short field);
 void sceGsResetPath(void);
@@ -286,5 +292,9 @@ int sceGsSetDefStoreImage(sceGsStoreImage *sp, short sbp, short sbw, short spsm,
 /* Both callers pass a u128 pointer (src/take/sfxbios.c, src/nakano/capture.c). */
 int sceGsExecLoadImage(sceGsLoadImage *lp, u_long128 *src);
 int sceGsExecStoreImage(sceGsStoreImage *sp, u_long128 *dst);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

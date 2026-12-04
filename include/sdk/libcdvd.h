@@ -8,6 +8,8 @@
  * (tools/kl2.py asm NAME). h_cdvd.c names SCECdErNO and SCECdErABRT only as adjacent cases, so which of the
  * two is 0 is an inference. The library takes no argument narrower than a word. Every function returns
  * int: the game tests each result it uses, and the rest return through $v0 too.
+ * C linkage: the demo's symbol table names these functions unmangled, and src/hoshino/h_movie.cc (C++)
+ * calls sceCdDiskReady and sceCdSearchFile.
  */
 #ifndef KL2_SDK_LIBCDVD_H
 #define KL2_SDK_LIBCDVD_H
@@ -39,6 +41,10 @@ typedef struct {
     unsigned char pad;
 } sceCdRMode;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 int sceCdInit(int mode);
 int sceCdMmode(int media);
 int sceCdDiskReady(int mode);
@@ -50,5 +56,9 @@ int sceCdBreak(void);
 int sceCdGetError(void);
 int sceCdGetDiskType(void);
 int sceCdInitEeCB(int priority, void *stack, int size);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
