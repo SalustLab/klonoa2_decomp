@@ -652,7 +652,7 @@ static void ObjMain(OBJWORK *objw) {
         return;
     }
 
-    if (OkGetKeyDorOpen() != -1) {
+    if (OkGetKeyDoorOpen() != -1) {
         objw->bun0 = 30;
         herow->count = 0;
         OkSetKeyDoorOpen(-1);
