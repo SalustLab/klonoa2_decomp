@@ -227,7 +227,7 @@ static s32 GameMain() {
         SetObjAllPause(1);
     }
     if (GameGbl.playdemo_flag) {
-        nkKeyframePlay();
+        nkKeyFramePlay();
         GameGbl.playdemo_time--;
         if (GameGbl.playdemo_time > 60 && PAD_TRG_START(GameGbl.kpd[0])) {
             GameGbl.playdemo_time = 60;
