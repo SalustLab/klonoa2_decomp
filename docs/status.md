@@ -49,8 +49,8 @@ The checker as first written in Phase 0 called 196 functions EXACT on the same c
 removed from the ledger and appear in the lists below. The rules added after the second audit changed no
 function's status (`check --all` before and after).
 
-Tool tests: 78. All pass on WSL (re-run at the end of Phase 2: 78 passed); on Windows, 71 pass and the 7
-integration tests are skipped (re-run at the end of Phase 2 with pytest 9.2.0; run from a sandbox that
+Tool tests: 83 (5 for `demo-align`'s alignment, added after Phase 2). All pass on WSL (83 passed); on
+Windows, 76 pass and the 7 integration tests are skipped (re-run at the end of Phase 2 with pytest 9.2.0; run from a sandbox that
 denies pytest's default temporary directory, it needs `--basetemp`). The 78th, added in the final Phase 0 audit, checks that an executable with
 another SHA-1 is refused; that check guarded every measurement but had no test.
 
@@ -248,13 +248,16 @@ Phase 2 resolved all of the first and third groups and 29 of the second (Finding
   globals, with types, statics, locals and each file's command-line path. Everything extracted stays in
   the ignored `local/demo/`. The disc was made after retail's, but nothing here shows whether its build is
   older or newer; it is treated as a separate build, not as retail.
-- **Phase 2, demo-to-retail function alignment** (script in the session's scratch space, not committed;
-  measured before the Phase 2 renames): unique names in both, kept in address order (longest increasing
+- **Phase 2, demo-to-retail function alignment** (`tools/kl2.py demo-align`, `tools/kl2lib/demo.py`;
+  measured with the map at `980779e`, before the Phase 2 renames): unique names in both, kept in address order (longest increasing
   run), then gaps filled by unique names, then by unique masked code (jump targets and 16-bit address
   immediates cleared), then by equal gap sizes. 4,423 of retail's 7,962 functions pair with a demo
   function: 3,778 by name, 86 by name in a gap, 372 by code, 187 by order. 2,950 of the pairs have the same
   masked code. 3,875 agree on the name, 104 disagree, and 444 are `func_XXXXXXXX` in the map (327 of them
-  with the same masked code). A pairing is only a lead: every map change in Phase 2 was decided on
+  with the same masked code). With the current map: 4,429 pairs, 2,951 with the same masked code, 91
+  disagreements, 449 `func_XXXXXXXX` (330 with the same masked code). The tool writes one row per retail
+  function to the ignored `local/demo/corr.tsv`; it reproduced the session's first table byte for byte
+  with that map. A pairing is only a lead: every map change in Phase 2 was decided on
   retail bytes (callers' `jal` targets, data references) and measured with `check --all --json`.
 - **Phase 2, tail-call thunks** (measured): of `freemem`'s 132 map entries, `sceVu0OuterProduct`'s 8,
   `sceVu0CopyVector`'s 4 and `sceVu0UnitMatrix`'s 3, one each is the body (0x001D3560, 0x00304B78,
@@ -402,7 +405,8 @@ the function matches.
   `pDma` ERROR functions resolved, 51 missing names down to 22, the 119 placement-only DIFFER functions
   replaced by a different set of 126 (Findings). Open leads, each needing retail evidence before a map or
   source change:
-  - 444 `func_XXXXXXXX` with a demo name (327 with the same masked code) and 104 name disagreements;
+  - 449 `func_XXXXXXXX` with a demo name (330 with the same masked code) and 91 name disagreements
+    (`tools/kl2.py demo-align`, current map);
   - the static and data names the demo's stabs give per file, for the 126 placement-only DIFFER functions;
   - the near misses above.
 - **Phase 2B, Phantasy Reverie Series** (pending: the files are not available on this machine; not a
@@ -410,8 +414,8 @@ the function matches.
   1. record the build (Steam build id, `Assembly-CSharp.dll` size and SHA-1) in docs/research.md;
   2. dump its types and method names with a public .NET metadata reader, outside the repository;
   3. compare the names with the map's retail-only names (in the map, not in the demo: for example
-     `OkDebEXId`, `OkDPSTcnt`, `hrse_pack`, `hr_resFg`, `hr_resSV`, `profileFlag`) and with the 104
-     demo/map disagreements;
+     `OkDebEXId`, `OkDPSTcnt`, `hrse_pack`, `hr_resFg`, `hr_resSV`, `profileFlag`) and with the
+     demo/map disagreements `tools/kl2.py demo-align` lists;
   4. look there for the evidence the open items need: the defining TU of the 0x003FA830 block, the
      `D_3FBB70`/`D_3FBB74` and `func_001CF988` names, `KZOFFX`'s meaning, the `hrPtFuncTbl` table, the VU
      symbols (`hr_vu1m_*`, `p_vu1*`, `My_param`), `klposb` and `klspd`, and struct fields that the headers

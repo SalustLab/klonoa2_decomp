@@ -7,6 +7,7 @@
   verify                     re-prove every function in tools/matched.tsv (regression gate)
   progress                   matched functions and bytes, from tools/matched.tsv
   asm NAME|0xADDR            disassemble a retail function
+  demo-align                 pair Demo Disc 2.3 functions with retail's (local files, see docs/status.md)
 
 On Windows the command runs itself inside WSL (the compiler is a Linux binary).
 Exit status: 0 success, 1 something was not proven or did not verify, 2 usage or environment error.
@@ -25,6 +26,7 @@ REPO = Path(__file__).resolve().parents[1]
 ELF = REPO / "game" / "SLUS_201.51"
 SYMBOLS = REPO / "tools" / "symbol_addrs_all.txt"  # named functions plus every func_XXXXXXXX boundary
 LEDGER = REPO / "tools" / "matched.tsv"
+DEMO = REPO / "local" / "demo"  # ignored by Git: the demo's MAIN.ELF and what is extracted from it
 REQUIREMENTS = REPO / "tools" / "requirements.txt"
 RELOC_NAMES = {2: "R_MIPS_32", 4: "R_MIPS_26", 5: "R_MIPS_HI16", 6: "R_MIPS_LO16", 7: "R_MIPS_GPREL16",
                8: "R_MIPS_LITERAL"}
@@ -308,6 +310,24 @@ def cmd_asm(args) -> int:
     return 0
 
 
+def cmd_demo_align(args) -> int:
+    from kl2lib import demo
+    for path in (args.demo_json, args.demo_elf):
+        if not path.exists():
+            raise Fail(f"{path} not found: copy /KLONOA2/MAIN.ELF from Demo Disc 2.3 to {DEMO}, then run "
+                       f"ccc's `stdump json MAIN.ELF -o demo.json` there (docs/research.md, ccc)")
+    rows, stats = demo.correlate(load_retail(), demo.load_demo(args.demo_json, args.demo_elf))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with open(args.output, "w", encoding="utf-8", newline="\n") as out:
+        for row in [demo.COLUMNS, *rows]:
+            out.write("\t".join(map(str, row)) + "\n")
+    paired = len(rows) - stats["none", "", ""]
+    print(f"{paired} of {len(rows)} retail functions paired with a demo function -> {args.output}")
+    for (how, code, agree), n in sorted(stats.items()):
+        print(f"  {n:5}  {how:<8} {code:<8} {agree}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if os.name == "nt":
         try:
@@ -338,6 +358,11 @@ def main(argv: list[str]) -> int:
     p = sub.add_parser("asm", help="disassemble a retail function")
     p.add_argument("function", help="name from tools/symbol_addrs_all.txt, or 0xADDR")
     p.set_defaults(run=cmd_asm)
+    p = sub.add_parser("demo-align", help="pair Demo Disc 2.3 functions with retail's, into a TSV")
+    p.add_argument("--demo-json", type=Path, default=DEMO / "demo.json", help="ccc's `stdump json` output")
+    p.add_argument("--demo-elf", type=Path, default=DEMO / "MAIN.ELF", help="the demo's MAIN.ELF")
+    p.add_argument("-o", "--output", type=Path, default=DEMO / "corr.tsv", help="keep it out of Git")
+    p.set_defaults(run=cmd_demo_align)
     args = parser.parse_args(argv)
     try:
         _enter_venv(argv)

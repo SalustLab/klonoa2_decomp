@@ -64,6 +64,7 @@ python3 tools/kl2.py check SRC --record         # add the TU's EXACT functions t
 python3 tools/kl2.py check --all                # every TU: summary and the closest non-matching functions
 python3 tools/kl2.py verify                     # regression gate: re-prove every ledger entry
 python3 tools/kl2.py progress                   # matched functions and bytes, with their denominators
+python3 tools/kl2.py demo-align                 # pair Demo Disc 2.3 functions with retail's (needs local/demo/)
 ~/.cache/kl2/venv/bin/python -m pytest tools/tests   # tool tests (Linux/WSL)
 ```
 
