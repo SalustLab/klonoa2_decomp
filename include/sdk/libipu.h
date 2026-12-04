@@ -61,10 +61,17 @@ typedef struct {
     unsigned int opaque[9];
 } sceIpuDmaEnv;
 
+/* C linkage under C++: the demo's symbol table names these functions unmangled (sceIpuSync 0x002BE870). */
+#ifdef __cplusplus
+extern "C" {
+#endif
 void sceIpuInit(void);
 /* sceIpuSync reads only its first argument and returns a value in $v0 (tools/kl2.py asm sceIpuSync). */
 int sceIpuSync(int mode, int timeout);
 void sceIpuStopDMA(sceIpuDmaEnv *env);
 void sceIpuRestartDMA(sceIpuDmaEnv *env);
+#ifdef __cplusplus
+}
+#endif
 
 #endif

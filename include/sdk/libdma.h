@@ -50,12 +50,20 @@ typedef struct {
 } sceDmaEnv;
 
 /* sceDmaReset and sceDmaSync leave a result in $v0 (a saved value; 0). sceDmaSend and sceDmaSendN leave only the
- * CHCR word they store last (0x00301D40 ori 0x105, 0x00301E20 ori 0x101), so they are void (inference). */
+ * CHCR word they store last (0x00301D40 ori 0x105, 0x00301E20 ori 0x101), so they are void (inference).
+ * C linkage under C++: retail's abJigenDraw (ab_jigen_a.cc) calls sceDmaSync, and the demo's symbol table
+ * names these functions unmangled (sceDmaSync 0x002BAEC8). */
+#ifdef __cplusplus
+extern "C" {
+#endif
 int sceDmaReset(int mode);
 sceDmaChan *sceDmaGetChan(int id);
 void sceDmaSend(sceDmaChan *d, void *tag);
 void sceDmaSendN(sceDmaChan *d, void *addr, int size);
 int sceDmaSync(sceDmaChan *d, int mode, int timeout);
+#ifdef __cplusplus
+}
+#endif
 
 /* Not in the map: retail has them inlined (MapVDrawBG), in this store order. */
 static __inline__ void sceDmaAddRef(sceDmaTag **tag, int qwc, void *addr) {

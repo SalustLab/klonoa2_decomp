@@ -19,8 +19,15 @@
 #define DMAC_FROM_SPR 8
 #define DMAC_TO_SPR   9
 
-/* Kernel calls (syscall stubs in retail: FlushCache is `addiu $v1, 0x64; syscall`). */
+/* Kernel calls (syscall stubs in retail: FlushCache is `addiu $v1, 0x64; syscall`). C linkage under C++:
+ * the demo's symbol table names them unmangled (FlushCache 0x002DA8A0, DisableDmac 0x002DB178). */
+#ifdef __cplusplus
+extern "C" {
+#endif
 void FlushCache(int mode);
 int DisableDmac(int channel);
+#ifdef __cplusplus
+}
+#endif
 
 #endif
