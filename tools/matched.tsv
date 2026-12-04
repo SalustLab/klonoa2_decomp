@@ -937,6 +937,7 @@ address	symbol	source	size
 0x00170C80	hMngInit	src/hoshino/h_wkmng.c	140
 0x00170D10	hWorkGet	src/hoshino/h_wkmng.c	60
 0x00170D50	hWorkDel	src/hoshino/h_wkmng.c	56
+0x00170D88	kz_Set_Line	src/kazuya/bios.c	268
 0x00170E98	kz_Set_SprtUV	src/kazuya/bios.c	376
 0x00171010	kz_Set_SprtUV_Eff	src/kazuya/bios.c	444
 0x001711D0	kz_Set_TileF4	src/kazuya/bios.c	312

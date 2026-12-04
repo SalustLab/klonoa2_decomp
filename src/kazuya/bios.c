@@ -39,8 +39,8 @@ void kz_Set_Line(DVECTOR *sxy0, DVECTOR *sxy1, u32 sz, KZCOLOR *col) {
 
     pp->p[0].x0 = KZOFFX.vx + (sxy0->vx << 4);
     pp->p[1].x0 = KZOFFX.vx + (sxy1->vx << 4);
-    pp->p[0].y0 = KZOFFX.vx + (sxy0->vy << 3);
-    pp->p[1].y0 = KZOFFX.vx + (sxy1->vy << 3);
+    pp->p[0].y0 = KZOFFY.vx + (sxy0->vy << 3);
+    pp->p[1].y0 = KZOFFY.vx + (sxy1->vy << 3);
     pp->p[0].z0 = pp->p[1].z0 = sz;
     pp->p[0].r0 = pp->p[1].r0 = col->r;
     pp->p[0].g0 = pp->p[1].g0 = col->g;
