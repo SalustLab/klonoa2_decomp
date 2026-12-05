@@ -15,4 +15,11 @@ extern HITTBL2 *okkldmhit;
 extern HITTBL2 *okkzathit;
 extern HITTBL2 *okitgthit;
 
+// Return types: retail leaves each result in $f0 (OkGetDistanceXYZ 0x001DE030, NoriHitCheck4X
+// 0x001DF628, OkZakoDefScale 0x001DF920, OkBallonDefScale 0x001DFED0)
+extern f32 OkGetDistanceXYZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1);
+extern f32 NoriHitCheck4X(sceVu0FVECTOR posi, OBJWORK *teki);
+extern f32 OkZakoDefScale(s16 tekipic);
+extern f32 OkBallonDefScale(s16 tekipic);
+
 #endif

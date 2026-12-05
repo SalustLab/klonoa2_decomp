@@ -4,6 +4,12 @@
 #include "nakano/gmiss.h"
 #include "nakano/herosub.h"
 #include "hoshino/h_gamesnd.h"
+#include "nakano/raycrs.h"
+#include "okanoyo/okzbios.h"
+
+// Defined in nakano/gimmick/hpobj.c (demo); retail returns the distance in $f0 (0x00223160)
+extern f32 nkObjPolyHit(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK **movebox);
+
 
 void HeroKabeCheck(OBJWORK *objw, HERO_WORK *herow) {
     f32 work;

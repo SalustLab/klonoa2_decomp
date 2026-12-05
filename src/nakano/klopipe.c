@@ -6,6 +6,7 @@
 #include "nakano/k_math.h"
 #include "hoshino/h_gamesnd.h"
 #include "harada/hr_pall.h"
+#include "nakano/raycrs.h"
 
 static sceVu0FVECTOR klpJyuVec;
 

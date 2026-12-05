@@ -247,8 +247,8 @@ void hCdInit() {
     cD->DiscType = sceCdGetDiskType();
     buff = hCdReadFileRet("\\HEADPACK.BIN;1");
     FileData = (KLTABLE *)(GetFHMAddress(buff, 0) + 1);
-    PptTable = (PPTTABLE *)(GetFHMAddress(buff, 1) + 1);
-    BgmTable = (BGMTABLE *)(GetFHMAddress(buff, 2) + 1);
+    BgmTable = (BGMTABLE *)(GetFHMAddress(buff, 1) + 1);
+    PptTable = (PPTTABLE *)(GetFHMAddress(buff, 2) + 1);
 
     sceCdDiskReady(0);
     while (!sceCdSearchFile(&cD->file, "\\KLDATA.BIN;1"));

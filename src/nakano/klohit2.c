@@ -1,6 +1,7 @@
 #include "nakano/klohit2.h"
 #include "nakano/vu0mac.h"
 #include "nakano/k_math.h"
+#include "nakano/raycrs.h"
 
 void sbHeroKabeCheck2(OBJWORK *objw, HERO_WORK *herow) {
     // Empty function

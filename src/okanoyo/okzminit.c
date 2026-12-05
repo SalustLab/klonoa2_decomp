@@ -1,5 +1,6 @@
 #include "okanoyo/okzminit.h"
 #include "okanoyo/okio.h"
+#include "okanoyo/okzbios.h"
 #include "take/object.h"
 
 void OkTObjScaleSet(tOBJECT2 *hOp, f32 scale) {

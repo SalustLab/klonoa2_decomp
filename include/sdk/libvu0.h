@@ -17,4 +17,25 @@ typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
 typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
 typedef int sceVu0IVECTOR[4] __attribute__((aligned(16)));
 
+/*
+ * Functions whose arguments include a float. Without a prototype a float argument is promoted to
+ * double; retail's bodies read single floats from $f12 (and ViewScreenMatrix from $f12-$f19 and the
+ * stack), and none of them sets $v0 before returning: sceVu0DivVector 0x00304CB0, DivVectorXYZ
+ * 0x00304CD0, ScaleVector 0x00304D60, RotMatrixZ 0x00304EC0, RotMatrixX 0x00304F68, RotMatrixY
+ * 0x00305010, ViewScreenMatrix 0x00305308 (called by CamCalMatrix at 0x0018AE24), ScaleVectorXYZ
+ * 0x00305690. The pointer parameters follow the callers in src/.
+ */
+void sceVu0DivVector(sceVu0FVECTOR a0, sceVu0FVECTOR a1, float a2);
+void sceVu0DivVectorXYZ(sceVu0FVECTOR a0, sceVu0FVECTOR a1, float a2);
+void sceVu0ScaleVector(sceVu0FVECTOR a0, sceVu0FVECTOR a1, float a2);
+void sceVu0ScaleVectorXYZ(sceVu0FVECTOR a0, sceVu0FVECTOR a1, float a2);
+void sceVu0RotMatrixX(sceVu0FMATRIX a0, sceVu0FMATRIX a1, float a2);
+void sceVu0RotMatrixY(sceVu0FMATRIX a0, sceVu0FMATRIX a1, float a2);
+void sceVu0RotMatrixZ(sceVu0FMATRIX a0, sceVu0FMATRIX a1, float a2);
+void sceVu0ViewScreenMatrix(sceVu0FMATRIX a0, float a1, float a2, float a3, float a4, float a5, float a6,
+                            float a7, float a8, float a9);
+
+/* Returns a float: retail's sceVu0InnerProduct (0x00304B98) ends with mtc1 $v0, $f0. */
+float sceVu0InnerProduct(sceVu0FVECTOR a0, sceVu0FVECTOR a1);
+
 #endif

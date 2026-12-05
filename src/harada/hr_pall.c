@@ -12,37 +12,6 @@
 #include "okanoyo/okio.h"
 #include "hoshino/h_game.h"
 
-PCAMS ppcam = {};
-PCAMS *hrpcam = NULL;
-HRPMOJI ppmes = {};
-HRPMWAKU ppwaku = {};
-s32 ptflag_buff[4] = {};
-s32 ptflag_st[4] = {};
-s32 ptflag_ar[4] = {};
-s32 ptflag_th[4] = {};
-sceVu0FMATRIX hrpum = {};
-sceVu0FMATRIX hrpm = {};
-sceVu0FVECTOR hrvi = {};
-sceVu0FVECTOR hrvo = {};
-s32 *hrpt_addr = NULL;
-s32 *hrptm_addr = NULL;
-s16 hrpt_flag = 0;
-s16 hrpt_scene = 0;
-s16 hrpt_view = 0;
-s16 hrpt_th = 0;
-s16 hrpt_vt = 0;
-s16 hrpt_deb = 0;
-PCAMSC *hrpcc = NULL;
-u32 *hrpt_pack = NULL;
-u32 *hrpt_gms = NULL; // ?
-s16 hrpt_patch = 0;
-s16 hrpt_patcnt = 0;
-s16 hrpt_stnk = 0;
-HR_PSYS ppsys = {};
-HR_CALL *hrpt_call = NULL;
-s32 hrpt_mini = 0;
-s32 *hrpt_mini_addr = NULL;
-
 f32 hr_pall_atan2(f32 y, f32 x) {
     if (x == 0.0f) {
         if (y >= 0.0f) {
@@ -161,7 +130,7 @@ void hrPtDataLoad() {
     strcat(FileName, "s");
     strcat(FileName, hex[hrpt_scene & 0xF]);
     strcpy(Name, FileName);
-    strcat(FileName, ".bin");
+    strcat(FileName, "u.bin");
     strcat(Name, ".fhm");
     strcat(FontName, "/f");
     hr_stage_no(FontName, 0);
@@ -385,3 +354,36 @@ void hr_pall_aftdraw() {
     }
     hr_pt_skipdraw(&ppsys);
 }
+
+PCAMS ppcam = {};
+PCAMS *hrpcam = NULL;
+HRPMOJI ppmes = {};
+HRPMWAKU ppwaku = {};
+s32 ptflag_buff[4] = {};
+s32 ptflag_st[4] = {};
+s32 ptflag_ar[4] = {};
+s32 ptflag_th[4] = {};
+sceVu0FMATRIX hrpum = {};
+sceVu0FMATRIX hrpm = {};
+sceVu0FVECTOR hrvi = {};
+sceVu0FVECTOR hrvo = {};
+s32 *hrpt_addr = NULL;
+s32 *hrptm_addr = NULL;
+s16 hrpt_flag = 0;
+s16 hrpt_scene = 0;
+s16 hrpt_view = 0;
+s16 hrpt_th = 0;
+s16 hrpt_vt = 0;
+s16 hrpt_deb = 0;
+s32 hrpt_id = 0;
+s16 hrptm_res = 0;
+s16 hrpt_patch = 0;
+s16 hrpt_patcnt = 0;
+s16 hrpt_stnk = 0;
+PCAMSC *hrpcc = NULL;
+u32 *hrpt_pack = NULL;
+u32 *hrpt_gms = NULL; // ?
+HR_PSYS ppsys = {};
+HR_CALL *hrpt_call = NULL;
+s32 hrpt_mini = 0;
+s32 *hrpt_mini_addr = NULL;

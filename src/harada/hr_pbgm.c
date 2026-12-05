@@ -5,8 +5,6 @@
 
 static PTBGM ptbgm_table[82] = {}; // TODO
 static PTBGM *ptb;
-s32 hrpt_id = 0;
-s16 hrptm_res = 0;
 s32 hrpt_sbgm = 0;
 
 s32 hr_ptchk_45(s32 id) {

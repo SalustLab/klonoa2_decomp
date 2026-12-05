@@ -25,4 +25,13 @@ typedef struct { // 0x140
     /* 0x208 */ s32 OkExId;
 } RESTARTDATA;
 
+extern s32 OkReStartFlag();
+extern s32 OkReStartKloRouteNo();
+extern s64 OkReStartKloMichinori();
+extern f32 OkReStartKloYposition();
+extern s32 OkKloMode();
+extern s32 OkReStartVision();
+extern s32 OkReStartKloDir();
+extern void OkSaveforReStart(s32 rno, s32 mcn, f32 ypos, s32 bun1, s32 dir);
+
 #endif

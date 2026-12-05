@@ -4,6 +4,7 @@
 #include "nakano/wipe.h"
 #include "hoshino/h_game.h"
 #include "take/object.h"
+#include "okanoyo/init.h"
 
 static void nkSetReStartParam() {
     GameGbl.Re_st_rtn = OkReStartKloRouteNo();

@@ -35,6 +35,6 @@ s32 bgm_list_no = 0;
 s32 bgm_index = 0;
 u8 *D_3FAD70 = NULL;
 s32 kz_colsys_mode = 0;
-DVECTOR KZOFFX = {0x6C00, 0x0000 }; // TODO: Should this just be an s32?
-DVECTOR KZOFFY = {0x7900, 0x0000 };
+DVECTOR KZOFFX = {0x0000, 0x0000 }; // TODO: Should this just be an s32? Retail holds 0; func_00175AD0 sets 0x6C00 at run time
+DVECTOR KZOFFY = {0x0000, 0x0000 }; // retail holds 0; func_00175AD0 sets 0x7900 or 0x7A00 at run time
 

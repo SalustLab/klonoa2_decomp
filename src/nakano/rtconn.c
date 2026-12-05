@@ -1,6 +1,7 @@
 #include "nakano/rtconn.h"
 #include "nakano/main.h"
 #include "nakano/route.h"
+#include "okanoyo/init.h"
 
 static RT_CONN *rt_start;
 static RT_CONN *rt_conn[128];

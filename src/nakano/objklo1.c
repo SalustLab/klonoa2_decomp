@@ -9,6 +9,7 @@
 #include "nakano/main.h"
 #include "nakano/gmiss.h"
 #include "nakano/route.h"
+#include "nakano/raycrs.h"
 #include "harada/hr_pall.h"
 #include "hoshino/h_gamesnd.h"
 #include "taka/tk_effect.h"

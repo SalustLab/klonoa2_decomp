@@ -3,7 +3,7 @@
 
 #include "nakano.h"
 
-typedef struct { // 0x30
+typedef struct { // 0x34
     /* 0x00 */ f32 stx;
     /* 0x04 */ f32 stz;
     /* 0x08 */ s32 gdx;
@@ -16,6 +16,7 @@ typedef struct { // 0x30
     /* 0x24 */ s32 p1;
     /* 0x28 */ s32 p2;
     /* 0x2c */ u32 *prim_top;
+    /* 0x30 */ u32 *index_top;
 } HITMAPINFO;
 
 extern s32 GdCheck(f32 rd, f32 v0, f32 bmin, f32 bmax);

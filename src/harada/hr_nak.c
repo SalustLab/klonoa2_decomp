@@ -3,6 +3,8 @@
 #include "harada/hr_pcam.h"
 #include "nakano/objfunc.h"
 #include "okanoyo/okio.h"
+#include "nakano/camera.h"
+#include "nakano/objklo0.h"
 
 void hr_nak_init_allobj() {
     InitAllObjWork(SysGbl.objwork, SysGbl.n_objw);

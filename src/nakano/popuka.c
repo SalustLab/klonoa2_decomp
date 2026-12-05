@@ -11,6 +11,7 @@
 #include "take/object.h"
 #include "take/motsys.h"
 #include "okanoyo/okio.h"
+#include "nakano/raycrs.h"
 
 static void DrawObjMir(OBJWORK *objw) {
     OBJWORK *objklo = GameGbl.klonoa;

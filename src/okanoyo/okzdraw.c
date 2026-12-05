@@ -2,6 +2,7 @@
 #include "harada/hr_mapdr.h"
 #include "okanoyo.h"
 #include "okanoyo/okzminit.h"
+#include "okanoyo/okzbios.h"
 #include "nakano/k_math.h"
 #include "nakano/light.h"
 #include "nakano/vu0mac.h"

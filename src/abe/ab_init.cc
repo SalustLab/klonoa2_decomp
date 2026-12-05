@@ -1,6 +1,8 @@
 #include "ab_init.h"
 #include "ab_tex.h"
 
+extern s32 MfifoOn;
+
 extern "C" {
     void abGimInit() {
         // TODO
@@ -8,7 +10,7 @@ extern "C" {
     }
 
     void abStageInitA() {
-        // TODO
+        MfifoOn = 0;
         abGimInit();
     }
 }
