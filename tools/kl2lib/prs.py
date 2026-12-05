@@ -28,6 +28,7 @@ class Decl:
     name: str
     type: str  # field type; for a method "RET (PARAMS)"; for a type its keyword
     value: str  # initializer or enum value written on the declaration's line, else ''
+    static: bool = False  # declared static or const: the port's functions and globals; struct fields are not
 
 
 def parse_cs(text: str, path: str) -> list[Decl]:
@@ -46,17 +47,17 @@ def parse_cs(text: str, path: str) -> list[Decl]:
                 name, _, value = code.rstrip(",").partition("=")
                 out.append(Decl(path, n, container, "enumval", name.strip(), "", value.strip()))
             elif inside and (m := _MEMBER.match(code)):
-                rest = m["rest"]
+                rest, static = m["rest"], bool(re.match(r"(?:\w+\s+)*(?:static|const)\s", code))
                 if rest.startswith("("):
                     params = rest[1:rest.rfind(")")]
                     kind = "delegate" if m["delegate"] else "method"
-                    out.append(Decl(path, n, container, kind, m["name"], f"{m['type']} ({params})", ""))
+                    out.append(Decl(path, n, container, kind, m["name"], f"{m['type']} ({params})", "", static))
                 elif rest.startswith(("=>", "{")) or not rest:
-                    out.append(Decl(path, n, container, "property", m["name"], m["type"], ""))
+                    out.append(Decl(path, n, container, "property", m["name"], m["type"], "", static))
                 else:
                     value = rest[1:].strip().rstrip(";").strip() if rest.startswith("=") else ""
                     kind = "const" if re.match(r"(?:\w+\s+)*const\s", code) else "field"
-                    out.append(Decl(path, n, container, kind, m["name"], m["type"], value))
+                    out.append(Decl(path, n, container, kind, m["name"], m["type"], value, static))
         for ch in code:
             if ch == "{":
                 depth += 1
@@ -77,8 +78,10 @@ _GROUP = {"field": "data", "const": "data", "method": "code", "property": "code"
 def index(decls: list[Decl], demo_file_of: dict[str, set[str]], map_of: dict[str, list[int]]) -> list[tuple]:
     """One row per declaration (COLUMNS). `near_file` is the demo file of the nearest members with one demo
     file before and after it, among the same container's data, code, types or enum values, when both
-    sides agree: an inference from the port's order, which follows the original files (docs/research.md)."""
-    files = [sorted(demo_file_of.get(d.name, ())) for d in decls]
+    sides agree: an inference from the port's order, which follows the original files (docs/research.md).
+    Only static members take a demo file by name: the demo names functions and globals, so a struct field,
+    enum value or type that shares a global's name is not that global."""
+    files = [sorted(demo_file_of.get(d.name, ())) if d.static else [] for d in decls]
     near = [""] * len(decls)
     seqs = {}
     for i, d in enumerate(decls):

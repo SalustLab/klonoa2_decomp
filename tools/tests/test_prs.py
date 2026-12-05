@@ -100,3 +100,33 @@ def test_demo_names_map_to_their_files_under_src(tmp_path):
     (tmp_path / "demo.json").write_text(json.dumps(db), encoding="utf-8")
     assert demo_files(tmp_path / "demo.json") == {"hPptGetFrame": {"hoshino/h_str.c"}, "PptTable": {"hoshino/h_str.c"},
                                                   "_start": {"/home/hoshino/lib/sce/ee/lib/crt0.s"}}
+
+
+def test_only_static_members_take_a_demo_file_by_name():
+    # The demo names functions and globals; a struct's instance field, an enum value or a type that shares
+    # such a name is not that global (the index once gave hEvTBODY.Rot take/view.c's global Rot).
+    source = """public static class Game
+{
+\tpublic enum MODE
+\t{
+\t\tRot
+\t}
+
+\tpublic class hEvTBODY
+\t{
+\t\tpublic float[] Rot = new float[4];
+\t}
+
+\tpublic class HR_PREAD
+\t{
+\t\tpublic static int p128c;
+\t}
+
+\tpublic static float[] Rot = new float[4];
+}
+"""
+    demo = {"Rot": {"take/view.c"}, "p128c": {"harada/hr_pread.c"}}
+    got = [(r[3], r[5], r[8]) for r in index(parse_cs(source, "Game.cs"), demo, {})]
+    assert got == [("", "Game", ""), ("Game", "MODE", ""), ("Game.MODE", "Rot", ""), ("Game", "hEvTBODY", ""),
+                   ("Game.hEvTBODY", "Rot", ""), ("Game", "HR_PREAD", ""), ("Game.HR_PREAD", "p128c", "harada/hr_pread.c"),
+                   ("Game", "Rot", "take/view.c")]
