@@ -8,6 +8,7 @@
   progress                   matched functions and bytes, from tools/matched.tsv
   asm NAME|0xADDR            disassemble a retail function
   demo-align                 pair Demo Disc 2.3 functions with retail's (local files, see docs/status.md)
+  prs-align                  index the Phantasy Reverie Series port's declarations (local files, docs/research.md)
 
 On Windows the command runs itself inside WSL (the compiler is a Linux binary).
 Exit status: 0 success, 1 something was not proven or did not verify, 2 usage or environment error.
@@ -27,6 +28,7 @@ ELF = REPO / "game" / "SLUS_201.51"
 SYMBOLS = REPO / "tools" / "symbol_addrs_all.txt"  # named functions plus every func_XXXXXXXX boundary
 LEDGER = REPO / "tools" / "matched.tsv"
 DEMO = REPO / "local" / "demo"  # ignored by Git: the demo's MAIN.ELF and what is extracted from it
+PRS = REPO / "local" / "prs"  # ignored by Git: the port's Assembly-CSharp.dll and ILSpy's output of it
 REQUIREMENTS = REPO / "tools" / "requirements.txt"
 RELOC_NAMES = {2: "R_MIPS_32", 4: "R_MIPS_26", 5: "R_MIPS_HI16", 6: "R_MIPS_LO16", 7: "R_MIPS_GPREL16",
                8: "R_MIPS_LITERAL"}
@@ -340,6 +342,31 @@ def cmd_demo_align(args) -> int:
     return 0
 
 
+def cmd_prs_align(args) -> int:
+    import hashlib
+    from kl2lib import binary, prs
+    if not args.src.is_dir():
+        raise Fail(f"{args.src} not found: decompile Assembly-CSharp.dll there with ilspycmd "
+                   f"(docs/research.md, Phantasy Reverie Series)")
+    if args.dll.exists() and (sha1 := hashlib.sha1(args.dll.read_bytes()).hexdigest()) != prs.PRS_DLL_SHA1:
+        print(f"note: {args.dll} has SHA-1 {sha1}, not the build docs/research.md records ({prs.PRS_DLL_SHA1})")
+    demo_of = prs.demo_files(args.demo_json) if args.demo_json.exists() else {}
+    map_of = {}
+    for s in binary.load_symbols(SYMBOLS):
+        map_of.setdefault(s.name, []).append(s.address)
+    rows = prs.index(prs.scan(args.src), demo_of, map_of)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with open(args.output, "w", encoding="utf-8", newline="\n") as out:
+        for row in [prs.COLUMNS, *rows]:
+            out.write("\t".join(map(str, row)) + "\n")
+    kinds = Counter(r[4] for r in rows)
+    print(f"{len(rows)} declarations -> {args.output}: " + ", ".join(f"{n} {k}" for k, n in kinds.most_common()))
+    print(f"  {sum(1 for r in rows if r[8])} named in the demo, {sum(1 for r in rows if r[9])} in the map, "
+          f"{sum(1 for r in rows if r[10])} with a file inferred from their neighbours"
+          + ("" if demo_of else f" (no {args.demo_json}: demo columns empty)"))
+    return 0
+
+
 def result_changes(old: list, new: list) -> list[tuple]:
     """Functions of two `check --all --json` reports whose status, address, distance or inline asm differ."""
     def results(report):
@@ -393,6 +420,12 @@ def main(argv: list[str]) -> int:
     p.add_argument("--demo-elf", type=Path, default=DEMO / "MAIN.ELF", help="the demo's MAIN.ELF")
     p.add_argument("-o", "--output", type=Path, default=DEMO / "corr.tsv", help="keep it out of Git")
     p.set_defaults(run=cmd_demo_align)
+    p = sub.add_parser("prs-align", help="index the Phantasy Reverie Series port's declarations, into a TSV")
+    p.add_argument("--src", type=Path, default=PRS / "src", help="ilspycmd's project output")
+    p.add_argument("--dll", type=Path, default=PRS / "bin" / "Assembly-CSharp.dll", help="checked against the recorded build")
+    p.add_argument("--demo-json", type=Path, default=DEMO / "demo.json", help="ccc's `stdump json` output (optional)")
+    p.add_argument("-o", "--output", type=Path, default=PRS / "index.tsv", help="keep it out of Git")
+    p.set_defaults(run=cmd_prs_align)
     p = sub.add_parser("compare", help="per function, what changed between two `check --all --json` reports")
     p.add_argument("old", type=Path)
     p.add_argument("new", type=Path)

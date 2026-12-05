@@ -66,6 +66,7 @@ python3 tools/kl2.py compare OLD.json NEW.json  # per function, what changed bet
 python3 tools/kl2.py verify                     # regression gate: re-prove every ledger entry
 python3 tools/kl2.py progress                   # matched functions and bytes, with their denominators
 python3 tools/kl2.py demo-align                 # pair Demo Disc 2.3 functions with retail's (needs local/demo/)
+python3 tools/kl2.py prs-align                  # index the PC port's ILSpy output (needs local/prs/; docs/research.md)
 ~/.cache/kl2/venv/bin/python -m pytest tools/tests -rs   # tool tests (Linux/WSL); after setup, none skipped
 ```
 
