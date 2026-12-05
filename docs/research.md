@@ -45,7 +45,9 @@ other), plus `Assembly-CSharp-firstpass.dll` (75,776 bytes, SHA-1
 3. `python3 tools/kl2.py prs-align` writes `local/prs/index.tsv`: one row per declaration of the
    `App.Klonoa2*` folders (type, enum value, field, constant, property, method, delegate) with its
    container, type and initializer, the demo file that defines the name (`local/demo/demo.json`, when
-   present), its map addresses, and `near_file`, the demo file its nearest attributed neighbours share.
+   present; static members only, as the demo names functions and globals), its map addresses, and
+   `near_file`, the demo file its nearest attributed neighbours share: an inference from order, a lead
+   and never an attribution.
 
 The index is derived from proprietary code, so it stays in `local/`. Query it with ordinary tools, for
 example `grep -P '	method	OkHTcnt	' local/prs/index.tsv`, or `awk -F'	' '$9 == "" && $10 != ""'`
@@ -61,6 +63,12 @@ with a throwaway script). Fields come before methods, so order relates data to d
 field names (the port adds none the demo lacks: 106 padding fields keep their demo names), enum values
 and constants, and delegate tables whose slots line up with retail's `.data` handler tables (75 tables,
 1,019 slots agree).
+
+**Names taken from it** (maintainer decision, 2026-12-05): a port name enters the map only when retail
+confirms the function or datum independently (a delegate-table slot, a retail caller, a complete callee
+sequence, or the body), and docs/status.md records it as *port, confirmed*, apart from the demo's
+*original* names; order, textual likeness or partial callee agreement leave it a hypothesis. The port's
+C# declarations are never taken as the original C functions, signatures or structs.
 
 **Where it diverges** (port_divergent, never evidence of retail):
 
