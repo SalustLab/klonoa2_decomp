@@ -15,22 +15,22 @@ baseline and Phase 0 on 2026-12-03, Phase 1 on 2026-12-04. "Baseline" is upstrea
 in `src/hoshino/h_event.c`, and upstream's version of that file was checked in a private copy of the tree.
 "Phase 1" adds the clean-room SDK headers in `include/sdk/` (Findings) and the ledger entries they made
 provable; no file in `src/` or `tools/` other than `tools/matched.tsv` changed in it. "Phase 2",
-measured on 2026-12-04 at commit `eaa152b`, adds the line-ending policy, map corrections drawn from the
+measured on 2026-12-04 at commit `80dae9d`, adds the line-ending policy, map corrections drawn from the
 Demo Disc 2.3 debug symbols and checked on retail, five source fixes, and the ledger entries they made
 provable (Findings, "Phase 2"); no tool changed in it. "Phase 2C", measured on 2026-12-04 at
-commit `c5d1520`: the last three TUs compile, one checker rule (statics resolved by layout), map names
+commit `e5e700f`: the last three TUs compile, one checker rule (statics resolved by layout), map names
 recovered from the demo and checked on retail, source and data-layout fixes, `hr_mapv.c`'s three
 placeholders decompiled, and the ledger entries they made provable (Findings, "Phase 2C"). "Audit" is
-the independent audit of Phases 0 to 2C, measured on 2026-12-04 at commit `dc530f1`: stricter ledger and
+the independent audit of Phases 0 to 2C, measured on 2026-12-04 at commit `0370e8e`: stricter ledger and
 checker rules, 75 function starts added to the map, one map name removed, SDK linkage and naming fixes,
 and one source fix (Findings, "Independent audit"). "Now (closing)" applies the maintainer's decisions on the
-audit, measured on 2026-12-04 at commit `f80bb46`: a stricter data-placement rule and the six ledger
+audit, measured on 2026-12-04 at commit `435cbc3`: a stricter data-placement rule and the six ledger
 entries it no longer proves, 248 function starts added to the map, 28 position-only names unnamed, the
 13 handler tables unsized, `cpad.cc`'s `const`, neutral SDK parameter names and `tools/kl2.py compare`
-(Findings, "Closing the audit"). "Phase 2B", measured on 2026-12-05 and committed as `2f4d40d` to
-`2f33c52`: the Phantasy Reverie Series investigation, `tools/kl2.py prs-align`, clean-room `libvu0`
+(Findings, "Closing the audit"). "Phase 2B", measured on 2026-12-05 and committed as `efb58cb` to
+`d3277b3`: the Phantasy Reverie Series investigation, `tools/kl2.py prs-align`, clean-room `libvu0`
 prototypes, missing declarations, four source fixes, 21 map renames, and the ledger entries they made
-provable (Findings, "Phase 2B"). "Now (audit 2B)", measured on 2026-12-05 on the tree over `2f33c52`: the
+provable (Findings, "Phase 2B"). "Now (audit 2B)", measured on 2026-12-05 on the tree over `d3277b3`: the
 independent audit of Phase 2B and the maintainer's decisions on it (Findings, "Audit of Phase 2B").
 
 | Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Now (audit 2B) |
@@ -44,7 +44,7 @@ independent audit of Phase 2B and the maintainer's decisions on it (Findings, "A
 | Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) |
 | Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same |
 
-Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `aa40a15`,
+Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `94207fa`,
 kept in `local/baseline/`, and on the final tree): 139 results changed, none for the worse: no EXACT
 function was lost and no DIFFER function differs in more words. EXACT without inline asm went from
 1,635 to 1,739 (+104) at 1,739 addresses, equal to the ledger. Inline-asm EXACT went from 51 to 66 (15
@@ -56,26 +56,26 @@ declared; its 4 words had been an alignment coincidence, EXACT once all of `init
 reverted, as the source records that the original file called it undeclared. The denominators lost 2
 `func_XXXXXXXX` to names (3 named, 1 unnamed); no boundary moved. The link report is empty.
 
-The audit of Phase 2B against Phase 2B, per function (`compare` on `check --all --json` at `2f33c52` and
+The audit of Phase 2B against Phase 2B, per function (`compare` on `check --all --json` at `d3277b3` and
 on the final tree; both reports and the audit's scripts are kept in the ignored `local/audit2b/`): 6
 results changed, none for the worse. `func_00103508` became `hrStageDecode` (EXACT, same address and
 size), `hMovInit` went from ERROR to EXACT once `h_movie.cc` called its global `mV` as the map does, and
 `hSndFadeInAll` from 12 words (size) to EXACT once the map had the starts at 0x0016CFB0 and 0x0016CFD0
 (their evidence is below, not this result). `func_002DA2B0` became `hMovRunTest`, still a placeholder
-(DIFFER, 52 words). Against `aa40a15`, 145 results changed and none got worse. The ledger changed in
+(DIFFER, 52 words). Against `94207fa`, 145 results changed and none got worse. The ledger changed in
 three lines, all through `check --record`: the renamed `hrStageDecode` (its line replaced in place) and
 the new `hSndFadeInAll` and `hMovInit`. The function denominator grew by the 5 starts (8,285 to 8,290);
 the byte denominator did not change, as a new start only splits a span. The link report is empty.
 
-The closing against the audit, per function (`tools/kl2.py compare` on `check --all --json` at `545fde4`
-and `f80bb46`): 11 results changed. Six ledger functions went from EXACT to ERROR under the placement rule
+The closing against the audit, per function (`tools/kl2.py compare` on `check --all --json` at `de90378`
+and `435cbc3`): 11 results changed. Six ledger functions went from EXACT to ERROR under the placement rule
 (`hrMapFileRead`, `hrPtMain`, `nkGsDrawFF`, `nkGsInitFF`, `nkDrawHitModel`, `nkSetMatrix`) and left the
 ledger; `SfxDrawOutLine`, EXACT only through inline asm and never counted, is ERROR too; and two `cpad.cc`
 functions changed only their mangled names. EXACT without inline asm is 1,635 at 1,635 addresses, equal
 to the ledger; the link report is empty before and after. The function denominator grew by the 248 starts;
 the byte denominator did not change, and the matched bytes fell by the six entries' spans.
 
-The audit against Phase 2C, per function (`check --all --json` at `526f144` and at the audit's last
+The audit against Phase 2C, per function (`check --all --json` at `55017db` and at the audit's last
 commit, compared by script): no function changed status, address or differing words. EXACT without
 inline asm is 1,641 at 1,641 addresses, equal to the ledger, and no ledger entry was a false positive.
 The function denominator grew by the 75 starts added to the map; the matched bytes did not change, as no
@@ -277,7 +277,7 @@ resolved the rest of the second group that names a retail item, and the repeated
 - **One address, two TUs, resolved in Phase 2C**: `kitInitEffectBufAll` was defined in both
   `src/hoshino/kit/kitoutlinefunc.c` and `kitoutlineprog.c`, both EXACT at 0x0021E768. The map places it
   right after `kitPacketDump` and before `kitoutlineprog.c`'s other functions, in that file's order, while
-  `kitoutlinefunc.c` defined its copy before `kitPacketDump`; Phase 2C removed that copy (`24cdc64`).
+  `kitoutlinefunc.c` defined its copy before `kitPacketDump`; Phase 2C removed that copy (`a40f144`).
 - **Line endings, resolved in Phase 2** (measured): with `core.autocrlf=true` a Windows checkout got CRLF,
   and GCC 2.9 rejects a backslash before CRLF ("stray '\' in program"), so the 8 sources with such
   continuations failed there: `src/harada/hr_mapdr.c`, `src/kazuya/bios.c`, `src/nakano/map00.c`,
@@ -300,7 +300,7 @@ resolved the rest of the second group that names a retail item, and the repeated
   the ignored `local/demo/`. The disc was made after retail's, but nothing here shows whether its build is
   older or newer; it is treated as a separate build, not as retail.
 - **Phase 2, demo-to-retail function alignment** (`tools/kl2.py demo-align`, `tools/kl2lib/demo.py`;
-  measured with the map at `980779e`, before the Phase 2 renames): unique names in both, kept in address order (longest increasing
+  measured with the map at `165dea2`, before the Phase 2 renames): unique names in both, kept in address order (longest increasing
   run), then gaps filled by unique names, then by unique masked code (jump targets and 16-bit address
   immediates cleared), then by equal gap sizes. 4,423 of retail's 7,962 functions pair with a demo
   function: 3,778 by name, 86 by name in a gap, 372 by code, 187 by order. 2,950 of the pairs have the same
@@ -365,7 +365,7 @@ resolved the rest of the second group that names a retail item, and the repeated
   give the exact float pi (0x40490FDB) and 2 pi that retail's `.lit4` holds, where `M_PIf` is 0x40490FD8.
   A `const int &` parameter of an inline member, as the demo's stabs give `CBasicPad::Setup`, keeps the
   caller's loop from being strength-reduced, as in retail.
-- **Phase 2C, statics resolved by layout** (checker, `63dd4e0`, 3 tests; docs/matching.md): where no
+- **Phase 2C, statics resolved by layout** (checker, `a8c419e`, 3 tests; docs/matching.md): where no
   function of a section has a unique name, the placement that keeps most of them at their distances in
   the object gives the section's base. The two static `SampleInit`/`SampleMain` pairs are EXACT in
   `check --all` now, not only through `verify`'s pins.
@@ -406,11 +406,11 @@ resolved the rest of the second group that names a retail item, and the repeated
   `h_movie.cc`'s placeholder `hMov_002da2b0` is `func_002DA2B0`; `OkZakoInitArea` clears `OkDebKLcnt` and
   `OkDebHTcnt`, and `src/okanoyo/okmain.c` defines its counters in retail's order (it has no function, so
   the checker does not verify that data). `include/sdk/libgraph.h` and `libcdvd.h` now give their
-  functions C linkage under C++ (`d8766cb`): `ab_mfifo.cc` and `h_movie.cc` referenced four mangled names
+  functions C linkage under C++ (`a00e31c`): `ab_mfifo.cc` and `h_movie.cc` referenced four mangled names
   that no library defines and the demo's symbol table gives unmangled. The checker demangles names, so it
   could not see this (Maintainer decisions, "C++ names"); `check --all` did not change. `kz_Set_Line`
   (`bios.c`) adds `KZOFFY`, not `KZOFFX`, to its y coordinates, as retail loads 0x003FAD7C for both and
-  every other y coordinate in the file does (EXACT, `3d7aaf5`). In `src/harada/hr_mapv.c` (`c5d1520`):
+  every other y coordinate in the file does (EXACT, `e881f14`). In `src/harada/hr_mapv.c` (`e5e700f`):
   `MapVConf` points `avt_tbl` at `&hr_avt_tbl[avtcnt - 1]`, not `[avtcnt]`, as retail builds
   `hr_avt_tbl - 0x10` (0x00334B70) at `MapVConf`+0xC00 and takes that branch only with `avtcnt` 1 or 2
   on a two-entry table (the old index read past it); `MapConfFileWrite`'s first message ends in
@@ -423,19 +423,19 @@ resolved the rest of the second group that names a retail item, and the repeated
     with the C flags). The map places all 15 `{Init, Main}` tables that `src/` declared `[2]` in
     retail's `.data` (0x00331900 to 0x003DBC14). Declared unsized in `hr_mapv.c` and `hr_mapv.h`, as
     `src/take` already writes its tables, `hrMapVFuncTbl` and `HrPtFuncTbl` moved there: `hrGetMapBuf`
-    and `pri_chk_vecmat` are EXACT and `MapvInit` differs in 1 word instead of 4 (`4cf3e8b`); it is
-    EXACT since `c5d1520` (below). The other 13 are still declared `[2]` (`abFuncTbl`, `abMenuFuncTbl`,
+    and `pri_chk_vecmat` are EXACT and `MapvInit` differs in 1 word instead of 4 (`4b257e6`); it is
+    EXACT since `e5e700f` (below). The other 13 are still declared `[2]` (`abFuncTbl`, `abMenuFuncTbl`,
     `abFiretestFuncTbl`, `abSampleFuncTbl`, `hrFuncTbl`, `hrMenuFuncTbl`, `hrVpoVFuncTbl`, `HFuncTbl`,
     `hMenuFuncTbl`, `hTestFuncTbl`, `MapVFuncTbl`, `MenuFuncTbl`, `nkFuncTbl`): unsizing them all moved
     no checked function, so they were left for when their files are worked on.
-  - **`h_gamesnd.c` defines its SE tables after its functions** (`363faef`): the demo's stabs list `SeGrp`,
+  - **`h_gamesnd.c` defines its SE tables after its functions** (`3bb1bb2`): the demo's stabs list `SeGrp`,
     `seGrp`, `SeObj`, `seObj`, `SeVoice` and `seVo` after the file's last function, and retail's 0x40
     bytes between `EnvSE` and `SeGrp` are `hSeInitGrp`'s static `list` (0x00346DE0, the map's
     `hSeInitGrp__list`), which GCC emits with its function. With the six moved to the end of the file and
     declared in `h_gamesnd.h`, `hSeInitGrp`, `hSeEnvKeyOn` and `hSeEnvStart` are EXACT.
-- **Phase 2C, `hr_mapv.c`'s placeholders decompiled** (`c5d1520`; code from retail, locals and types from
+- **Phase 2C, `hr_mapv.c`'s placeholders decompiled** (`e5e700f`; code from retail, locals and types from
   the demo's stabs): `pt_camera_menu` (976 bytes), `hr_initclut2` (336) and `hr_clutsp2` (440) had 8-byte
-  `// TODO` bodies. With them and the source fixes above, the file is 48 of 48 EXACT (34 at `363faef`).
+  `// TODO` bodies. With them and the source fixes above, the file is 48 of 48 EXACT (34 at `3bb1bb2`).
   - `pt_camera_menu`: its `name[]` initializer (`.rodata` 0x003EA5F8, pointers to the `.sdata` strings
     "PIA", "IPA", "PAI" and "IAP") and its three jump tables are the 0xB0 bytes that made the later
     functions place `.rodata` elsewhere. The demo's line table puts all of `mv` on one line; of the forms
@@ -455,25 +455,25 @@ resolved the rest of the second group that names a retail item, and the repeated
   Series port's, not the original's, for example `key_data_top_index` (an index where the C code has a
   pointer, now `key_data_top`) and class-qualified names the demo defines as free functions. Such names
   among the 58 remaining disagreements need that evidence (Phase 2B).
-- **Independent audit of Phases 0 to 2C** (2026-12-04, `526f144` to `dc530f1`): baseline reproduced in a
+- **Independent audit of Phases 0 to 2C** (2026-12-04, `55017db` to `0370e8e`): baseline reproduced in a
   clean worktree (every number of the Phase 2C column, 86 tests). No critical finding and no false EXACT:
   the ledger equals the EXACT functions without inline asm, address by address. Fixed, each in its own
   commit, with a test where the tools changed:
-  - checker (`f6c1518`): padding after a function must be shorter than 8 bytes, not 16; two functions of
+  - checker (`e4dd05e`): padding after a function must be shorter than 8 bytes, not 16; two functions of
     one TU resolving to one address are ERROR; a reference to a section the object does not load is
     ERROR; `--record` refuses an address the map does not name for the function, or one another source
     holds; the ledger rejects a function listed twice; `verify` fails an entry the map no longer names;
     `check --all` reports what a link would reject (docs/matching.md). None changed a function's status;
-  - `src/nakano/objklo0.c` (`33bb8ae`): `SetKlonoaMode` was `static`, but retail calls it from
+  - `src/nakano/objklo0.c` (`2020bce`): `SetKlonoaMode` was `static`, but retail calls it from
     `hr_ptback_klo` (0x0010FA94) and from 0x00153680; the link report found it;
-  - `include/sdk/` (`0842b06`, `abf325e`): `libdma.h`, `libipu.h` and `eekernel.h` declare C linkage under
+  - `include/sdk/` (`b9ae501`, `27a422e`): `libdma.h`, `libipu.h` and `eekernel.h` declare C linkage under
     C++ (the demo's symbol table names those functions unmangled), and `libpad.h` uses neutral parameter
     names;
-  - map (`de0725a`, `2ed608b`): 75 function starts retail's bytes show (22 targets of `.data` function
+  - map (`77d3cd5`, `0a44c8d`): 75 function starts retail's bytes show (22 targets of `.data` function
     tables after a `jr ra`, 53 after a `j` thunk followed by code), none inside a ledger function; and
     0x001CF990, named `OkEXId`, reads `OkDebKLcnt` (`jr ra; lw v0, -0x24FC(gp)`), so it is
     `func_001CF990` again;
-  - repository (`d9d19dd`, `dc530f1`): Python, TSV and map files are LF on every platform, the disc's
+  - repository (`4e705dc`, `0370e8e`): Python, TSV and map files are LF on every platform, the disc's
     other files are ignored, and `check` now writes the `.i`/`.ii` files it reports.
 
   Recorded, not fixed (Open decisions, docs/matching.md "Known limits"):
@@ -495,11 +495,11 @@ resolved the rest of the second group that names a retail item, and the repeated
   - `demo-align` stays auxiliary: its masking also clears `li` constants and load/store offsets, its
     "agree" count includes spelling variants, and its "order" pairs are often wrong. After the audit it
     pairs 4,472 of 8,037 functions;
-  - two commits of Phase 1 carry a personal author identity (`f963b33`, `764977e`); history is not
+  - two commits of Phase 1 carry a personal author identity (`73be313`, `2d67e6e`); history is not
     rewritten.
 
-- **Closing the audit** (2026-12-04, `545fde4` to `f80bb46`; Maintainer decisions, "Audit decisions"):
-  - **Data placement** (`fc1861f`): a TU section none of whose items is confirmed by a non-zero byte or a
+- **Closing the audit** (2026-12-04, `de90378` to `435cbc3`; Maintainer decisions, "Audit decisions"):
+  - **Data placement** (`bc4d88e`): a TU section none of whose items is confirmed by a non-zero byte or a
     pointer makes its EXACT functions ERROR, whatever the number of items, unless the map names one of the
     items there or, for two or more items, a map symbol of exactly the section's size starts there
     (docs/matching.md). Of the audit's 113 distances-only entries, the 107 of `hr_pread.c`, `hr_preak.c` and
@@ -514,28 +514,28 @@ resolved the rest of the second group that names a retail item, and the repeated
     (0x003FCD20), and `map01.c`'s the gap between `lgtLwd` and `MapVMenu`. A first version that let any
     covering map symbol confirm a single item made `hMovInit` (`mV`) and `ReadFile` (`sim_fname`) EXACT;
     it was rejected, as those names are the open decisions below;
-  - **Map** (`e12b5b7`, `f80bb46`): the audit's 28 position-only names (13 `CObjwork<...>::CopyToSPAD`,
+  - **Map** (`af07057`, `435cbc3`): the audit's 28 position-only names (13 `CObjwork<...>::CopyToSPAD`,
     5 `CGifPacket::SendFromSPAD`, 6 `CObjectManager<...>::DrEff`, `abEraseObjwork<_objwork>`,
     `CObjwork<CParticlePoolA::CMonitor>::Search`, `OkVpoInit` and `GimDraw`) are `func_XXXXXXXX` again: no
     data word points at any of them, 16 have no caller, and the others are called only by unnamed
     functions or, for `Search`, by a caller whose demo copy never calls it. 248 function starts were
-    added by a criterion stated in `f80bb46` (aligned; after `jr ra` or `j` and its delay slot; no branch
+    added by a criterion stated in `435cbc3` (aligned; after `jr ra` or `j` and its delay slot; no branch
     of the container crossing it; a prologue, or reached from outside by `jal`, `j`, a `.data` word, or a
     `lui`/`addiu` address that is then stored, called or passed). 8 candidates stay out, unresolved
     (listed there). No added start falls inside a ledger function. `demo-align` now pairs 4,626 of 8,285
     functions;
-  - **Sources**: the 13 handler tables are declared unsized (`dfa625b`), so they leave `.sdata` as retail
+  - **Sources**: the 13 handler tables are declared unsized (`901d4ea`), so they leave `.sdata` as retail
     has them in `.data`; no function changed. `CBasicPad::Open` and `SetPressureMode` take `const` as the
-    demo's symbol table spells them (`e5651fd`), and their ledger lines were re-recorded;
-  - **SDK headers** (`61dca6e`): parameters are named by position, as in `libpad.h` (docs/toolchain.md);
-  - **Tools** (`203bb3e`): `tools/kl2.py compare OLD NEW` lists, per function, what changed between two
+    demo's symbol table spells them (`9466ba8`), and their ledger lines were re-recorded;
+  - **SDK headers** (`5ab65d0`): parameters are named by position, as in `libpad.h` (docs/toolchain.md);
+  - **Tools** (`4bf7cd6`): `tools/kl2.py compare OLD NEW` lists, per function, what changed between two
     `check --all --json` reports. The audit's `run_all.sh` is only the documented command sequence, so it
     stays local;
   - **History**: the 9 audit commits were pushed after a check of identities and content; the two Phase 1
-    commits with a personal identity stay as published. The repository's local Git config now sets the
-    SalustLab identity.
+    commits with a personal identity stayed as published until the identity rewrite of 2026-12-05
+    (Maintainer decisions).
 
-- **Phase 2B, Phantasy Reverie Series** (2026-12-05, uncommitted over `aa40a15`; build and procedure in
+- **Phase 2B, Phantasy Reverie Series** (2026-12-05, uncommitted over `94207fa`; build and procedure in
   docs/research.md). Classes: *retail* (retail bytes prove it), *probable* (demo or port plus retail
   structure), *hypothesis*, *port-divergent*, *insufficient*. Every change below was measured with
   `check --all --json` and `compare`:
@@ -596,8 +596,8 @@ resolved the rest of the second group that names a retail item, and the repeated
     unnamed, has the size of the demo's `randMT::generateMT`; `randmt.cc` matches 0x002FD518); `htB7BitAttack2`..`5` and
     the `htHitCheckReflect2`/`htDeleteHtZako` pair look shifted by one (order and callees, probable).
 
-- **Audit of Phase 2B** (2026-12-05, over `2f33c52`; scripts, reports and the port-name selection in the
-  ignored `local/audit2b/`). Every Phase 2B number was reproduced at `2f33c52` (`verify` 1,739 of 1,739;
+- **Audit of Phase 2B** (2026-12-05, over `d3277b3`; scripts, reports and the port-name selection in the
+  ignored `local/audit2b/`). Every Phase 2B number was reproduced at `d3277b3` (`verify` 1,739 of 1,739;
   `progress` 330,648 bytes; 188 of 188 TUs; 236 DIFFER, 14 ERROR; 106 tests), and its 104 new ledger
   lines agree with `check --all --json` (EXACT, no inline asm, same name, address and size). Checked on
   retail (`tools/kl2.py asm`): the `libvu0` functions read `$f12` (`ViewScreenMatrix` `$f12`-`$f19` and the
@@ -637,7 +637,7 @@ resolved the rest of the second group that names a retail item, and the repeated
   - **Original names applied**: `hrStageDecode` (0x00103508, the demo's name; the ledger line replaced by
     `check --record`, which already keeps one line when a function of the same file is renamed; no tool
     change), `profileflag` (0x003FBC90, demo and port agree), `hSndMute` (0x0016CFD0, below);
-  - **Function starts without references**: the closing's criterion (`f80bb46`, applied by hand, no tool
+  - **Function starts without references**: the closing's criterion (`435cbc3`, applied by hand, no tool
     encodes it) asked for a prologue or an outside reference. Revised: a start that nothing reaches is
     accepted when the code before it ends with `jr ra` or `j` and its delay slot (plus alignment padding),
     it is 8-byte aligned, no control flow crosses it, its body is complete (ends in `jr ra` or a tail `j`
@@ -722,7 +722,10 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   retail shows otherwise. Function starts enter the map only when retail's bytes prove them, and the
   denominators follow. The 13 handler tables are unsized, `cpad.cc` takes the demo's `const`, and SDK
   parameter names are neutral. Published history is not rewritten; commits use only the SalustLab
-  identity. Phase 2B stays pending; Phases 3 and 4 have not started.
+  identity. (2026-12-05, maintainer request: the six commits published with a personal identity,
+  two of Phase 1 and the four of Phase 2B, were rewritten to SalustLab, from the first of them onward; the
+  75 commits from there got new hashes, cited here by their new values; upstream's commits are unchanged.
+  The repository's local Git config sets the SalustLab identity.) Phase 2B stays pending; Phases 3 and 4 have not started.
 - **Phase 2B decisions** (2026-12-05, after its audit): Phantasy Reverie Series names may enter the map
   when retail confirms the function or datum independently, recorded as *port, confirmed*, never as
   original; a function start that nothing reaches is accepted on structural evidence plus one
