@@ -11,7 +11,7 @@ void okProfileInit() {
     for (i = 0; i < sizeof(okProfile) / sizeof(s32); i++) {
         ptr[i] = 0;
     }
-    profileFlag = 0;
+    profileflag = 0;
 }
 
 s32 OkGetStrMember(char *ptr, char *member, char *type) {
@@ -67,7 +67,7 @@ void OkSetStrMemberBIN(char *ptr, int *sptr, char *member, char *type, s32 cnt) 
                     } else {
                         sptr[i] = stoi(wbuf);
                     }
-                    profileFlag |= 1 << i;
+                    profileflag |= 1 << i;
                 }
             }
         }
@@ -203,4 +203,4 @@ void OkWriteProfileChk() {
 }
 
 OKPROFILE okProfile = {};
-s64 profileFlag = 0;
+s64 profileflag = 0;

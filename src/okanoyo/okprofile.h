@@ -12,7 +12,7 @@ typedef struct {
 } OKPROFILE;
 
 extern OKPROFILE okProfile;
-extern s64 profileFlag;
+extern s64 profileflag;
 
 extern void okProfileInit();
 extern s32 OkGetStrMember(char *ptr, char *member, char *type);

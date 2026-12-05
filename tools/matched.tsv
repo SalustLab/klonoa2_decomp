@@ -56,7 +56,7 @@ address	symbol	source	size
 0x001031D0	hr_stage_no	src/harada/hr_main.c	396
 0x00103360	hr_check_dmy	src/harada/hr_main.c	52
 0x00103398	func_00103398	src/harada/hr_main.c	368
-0x00103508	func_00103508	src/harada/hr_main.c	424
+0x00103508	hrStageDecode	src/harada/hr_main.c	424
 0x001036B0	hrPtSeLoad	src/harada/hr_main.c	112
 0x00103720	hrStageDataLoad	src/harada/hr_main.c	416
 0x001038C0	hrAreaGmsSet	src/harada/hr_main.c	228
@@ -965,6 +965,7 @@ address	symbol	source	size
 0x0016CEC8	hSndPkGetSize	src/hoshino/h_sound.c	52
 0x0016CF00	hSndReset	src/hoshino/h_sound.c	80
 0x0016CF50	hSndFadeOutAll	src/hoshino/h_sound.c	64
+0x0016CF90	hSndFadeInAll	src/hoshino/h_sound.c	32
 0x0016CFE0	hSndSetMVol	src/hoshino/h_sound.c	36
 0x0016D008	hSndFader	src/hoshino/h_sound.c	172
 0x0016D0B8	hSndFader2	src/hoshino/h_sound.c	124
@@ -1697,6 +1698,7 @@ address	symbol	source	size
 0x00294AE8	abMfifoBegin	src/abe/ab_mfifo.cc	100
 0x00294B50	abMfifoEnd	src/abe/ab_mfifo.cc	112
 0x00294BC0	abMfifoSync	src/abe/ab_mfifo.cc	68
+0x002DA268	hMovInit	src/hoshino/h_movie.cc	72
 0x002DA380	Makeup__10CAnalogPadii	src/nakano/cpad.cc	556
 0x002DA5B0	AttachFrom__10CAnalogPadi	src/nakano/cpad.cc	64
 0x002DA5F0	Open__9CBasicPadPCv	src/nakano/cpad.cc	124

@@ -411,7 +411,7 @@ def global_then_anonymous_item(item_address):
 
 
 def test_a_global_the_map_places_also_places_the_rest_of_its_section():
-    # okprofile.c: the map puts profileFlag (.sdata+0) at one place, the strings after it imply another
+    # okprofile.c: the map puts profileflag (.sdata+0) at one place, the strings after it imply another
     assert global_then_anonymous_item(SBSS + 0x88).status == EXACT
     assert global_then_anonymous_item(SBSS + 0x40).status == DIFFER
 

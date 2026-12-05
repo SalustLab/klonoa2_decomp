@@ -20,16 +20,16 @@ void OkMainInit(s32 argc, char *argv[]) {
     okDebData.debp = &testdb;
     okDebData.debp->okzcom_mode = 0;
 
-    if (profileFlag & 1 != 0) {
+    if (profileflag & 1 != 0) {
         fontDispID = profile.fontID;
     }
-    if (profileFlag & 2 != 0) {
+    if (profileflag & 2 != 0) {
         GameGbl.vision = (profile.menuID & 0xFF00U) + (profile.menuID & 0xFF00U) >> 0xC * -0x6000 + (profile.menuID & 0xFFU);
     }
-    if (profileFlag & 8U != 0) {
+    if (profileflag & 8U != 0) {
         nkDG.opflag = okProfile.kloDmg;
     }
-    if (profileFlag & 16U != 0) {
+    if (profileflag & 16U != 0) {
         nkDG.map_draw_flag = okProfile.plnMod;
     }
 

@@ -2,17 +2,17 @@
 #include "hoshino/h_movie.h"
 
 hMOVDATA MovData = {};
-hMOVDATA *mD = NULL;
+hMOVDATA *mV = NULL;
 
 extern "C" {
 
 void hMovInit() {
-    mD = &MovData;
+    mV = &MovData;
     sceCdDiskReady(0);
-    while (!sceCdSearchFile(&mD->file, "\\SR.SMV;1"));
+    while (!sceCdSearchFile(&mV->file, "\\SR.SMV;1"));
 }
 
-s32 func_002DA2B0() {
+s32 hMovRunTest() {
     // TODO
 }
 

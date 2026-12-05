@@ -193,7 +193,7 @@ s32 func_00103398(u32 *pack, s32 param_2, s32 param_3) {
     }
 }
 
-void func_00103508() {
+void hrStageDecode() {
     u32 vision;
     s32 pack_num;
     u32 *pack;
@@ -309,7 +309,7 @@ void hrStageDataLoad(s32 fg) {
             num = 1;
         case 1:
             hrd_pack = GetFHMAddress(hrd_pack, 0);
-            func_00103508();
+            hrStageDecode();
             break;
         default:
             hrd_pack = (u32 *)-1;
