@@ -16,7 +16,7 @@ Classes:
 | Source | What it gives | Here | License | Class |
 |---|---|---|---|---|
 | Demo Disc 2.3 trial build (redump 33890), read with `ccc` | Debug symbols: functions, types, globals, source file names; `src/` names come from it | On the maintainer's machine, in the ignored `game/`. Parsed in Phase 2 with ccc v2.1 into the ignored `local/demo/`; identification, method and results in docs/status.md (Findings, "Phase 2"). Its code layout differs from retail, so its addresses are not retail's, and every change drawn from it was decided on retail bytes | Game data (proprietary) | 3: auxiliary evidence, never committed or distributed |
-| Phantasy Reverie Series `Assembly-CSharp.dll` (Steam) | Functions and structs missing from the demo (per upstream README) | Not available on this machine: Phase 2B is pending, with a resume plan (docs/status.md, Roadmap). May be investigated locally in `local/` (maintainer decision) | Proprietary | 3: never committed or distributed |
+| Phantasy Reverie Series `Assembly-CSharp.dll` (Steam app 1730680) | Names of functions, globals, enums, constants and struct fields in the port's C#, including some the demo lacks; their order follows the original files | Read in Phase 2B (below) from build 20629963, copies and ILSpy output in the ignored `local/prs/`; `tools/kl2.py prs-align` indexes it | Proprietary | 3: auxiliary evidence, never committed or distributed |
 | `entriphy/kl2_lv`, upstream's new repo (HEAD `518fb31`) | splat and ninja setup targeting the demo's `MAIN.ELF` (SHA-1 `a3bb363a7b97f4f0bb4059b0d55dd38ca2a27082`, `$gp` 0x3784F0); function-to-file map (`paruu.yml`) | Read only | None: all rights reserved, and it bundles compiler binaries | 3, until licensed |
 | ccc (chaoticgd) | Symbol-table dumper, GCC 2 demangler; upstream CI uses v2.0 | Used in Phase 2 as an external tool, not installed by `setup`: release v2.1, `ccc_v2.1_linux-musl.zip` (SHA-256 `ee974cf09aa8ff01b281f699ee5ffee5d849a378061b2498cb07545c65398ef0`), run in WSL from outside the checkout; `stdump` gave the demo's JSON, symbols, files, sections and headers; `tools/kl2.py demo-align` reads its `stdump json MAIN.ELF -o local/demo/demo.json` output. `tools/kl2lib/compare.py` keeps its own small demangler | MIT | 1 |
 | spimdisasm / splat | Disassembly and splitting into an assembly baseline | Not used yet; rabbitizer, by the same author, disassembles in `asm` and `--diff` | MIT | 1 |
@@ -25,6 +25,54 @@ Classes:
 | kl2_pine | Live memory editor over PCSX2's PINE | Not used: runtime checks of fields and behaviour | None | 3 |
 | BinarySerializer.Klonoa | File format definitions | Not used: hints for data structures | MIT | 3 |
 | klonoa2-tools | `KLDATA` unpacker, model extractor (assets) | Not used | None | 4 |
+
+## Phantasy Reverie Series (Phase 2B)
+
+Read on 2026-12-05. Facts come from the commands named; everything taken from the port is auxiliary
+evidence (AGENTS.md), and each change it suggested was decided on retail bytes.
+
+**Build.** Steam app 1730680, `buildid` 20629963 (`steamapps/appmanifest_1730680.acf`). Klonoa 2 is
+managed code in a Unity 2020.3.25 Mono build, not IL2CPP: `Klonoa_Data/Managed/Assembly-CSharp.dll`,
+7,250,432 bytes, SHA-1 `b9ce3deedec1db1dc36c39ff96e8cd4680c66609` (`tools/kl2lib/prs.py` warns on any
+other), plus `Assembly-CSharp-firstpass.dll` (75,776 bytes, SHA-1
+`fc201a5c736bde3f97ddcd227eb4d4cf4a8a774d`), which holds no Klonoa 2 code.
+
+**Procedure** (outside Git, in `local/prs/`, which `.gitignore` covers):
+
+1. copy the two DLLs from the install's `Managed/` folder into `local/prs/bin/`;
+2. decompile with ILSpy's command line, `ilspycmd` 11.0.0.9375 (a .NET global tool):
+   `ilspycmd -p -o local/prs/src -r <Managed folder> local/prs/bin/Assembly-CSharp.dll`;
+3. `python3 tools/kl2.py prs-align` writes `local/prs/index.tsv`: one row per declaration of the
+   `App.Klonoa2*` folders (type, enum value, field, constant, property, method, delegate) with its
+   container, type and initializer, the demo file that defines the name (`local/demo/demo.json`, when
+   present), its map addresses, and `near_file`, the demo file its nearest attributed neighbours share.
+
+The index is derived from proprietary code, so it stays in `local/`. Query it with ordinary tools, for
+example `grep -P '	method	OkHTcnt	' local/prs/index.tsv`, or `awk -F'	' '$9 == "" && $10 != ""'`
+for map names the demo lacks.
+
+**Shape.** ILSpy keeps metadata order, and the port flattens almost all game code into one `static class
+Game` (`App.Klonoa2/Game.cs`, 185,429 lines) with nested classes for structs and some files. Its order follows
+the original files: 93.7% of adjacent data members and 91.3% of adjacent methods that the demo attributes
+share a file, and 190 of 197 demo files form one contiguous run of methods (measured on the index
+with a throwaway script). Fields come before methods, so order relates data to data and code to code.
+
+**What it is good for.** Names for retail-only functions next to attributed ones (`near_file`), struct
+field names (the port adds none the demo lacks: 106 padding fields keep their demo names), enum values
+and constants, and delegate tables whose slots line up with retail's `.data` handler tables (75 tables,
+1,019 slots agree).
+
+**Where it diverges** (port_divergent, never evidence of retail):
+
+- container classes the port added: `AbFunc::`, `WorldMapSys::`, `VIKING::`, `BRIDGE_B7::` and similar
+  qualifiers in the map came from them; C callers in retail and free definitions in the demo show the
+  originals are unqualified;
+- function-local statics became fields named `<function>_<variable>` or `__numArray`, names GCC never
+  emits;
+- PC-only additions such as `OkEXId` and its callers, which retail lacks;
+- data order in `kazuya` and `hr_obcdata` that retail addresses contradict;
+- tables inlined into code (the `HEADPACK.BIN` tables of the 0x003FA830 block) and no C++ mangling, so
+  the port says nothing about TUs or linkage.
 
 ## Reference projects inspected
 

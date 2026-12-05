@@ -27,18 +27,32 @@ and one source fix (Findings, "Independent audit"). "Now (closing)" applies the 
 audit, measured on 2026-12-04 at commit `f80bb46`: a stricter data-placement rule and the six ledger
 entries it no longer proves, 248 function starts added to the map, 28 position-only names unnamed, the
 13 handler tables unsized, `cpad.cc`'s `const`, neutral SDK parameter names and `tools/kl2.py compare`
-(Findings, "Closing the audit").
+(Findings, "Closing the audit"). "Now (Phase 2B)", measured on 2026-12-05 on the uncommitted tree
+over `aa40a15`: the Phantasy Reverie Series investigation, `tools/kl2.py prs-align`, clean-room `libvu0`
+prototypes, missing declarations, four source fixes, 21 map renames, and the ledger entries they made
+provable (Findings, "Phase 2B").
 
-| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Now (closing) |
-|---|---|---|---|---|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 |
-| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) |
-| Progress, functions (of 7,962; 8,037 after the audit, 8,285 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same |
+| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Now (Phase 2B) |
+|---|---|---|---|---|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 |
+| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) |
+| Progress, functions (of 7,962; 8,037 after the audit, 8,285 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same |
+
+Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `aa40a15`,
+kept in `local/baseline/`, and on the final tree): 139 results changed, none for the worse: no EXACT
+function was lost and no DIFFER function differs in more words. EXACT without inline asm went from
+1,635 to 1,739 (+104) at 1,739 addresses, equal to the ledger. Inline-asm EXACT went from 51 to 66 and
+stays uncounted; `--record` refused its 24 cases. Between batches, two correct declarations made a
+function worse until the next one: `nkSetReStartParam` (4 to 16 words with only `OkReStartKloYposition`
+declared; its 4 words had been an alignment coincidence, EXACT once all of `init.h`'s getters were), and
+`InterPolateMatrix`, which lost EXACT when `motip.h` declared `AxisInterPolate`; that declaration was
+reverted, as the source records that the original file called it undeclared. The denominators lost 2
+`func_XXXXXXXX` to names (3 named, 1 unnamed); no boundary moved. The link report is empty.
 
 The closing against the audit, per function (`tools/kl2.py compare` on `check --all --json` at `545fde4`
 and `f80bb46`): 11 results changed. Six ledger functions went from EXACT to ERROR under the placement rule
@@ -83,9 +97,9 @@ The checker as first written in Phase 0 called 196 functions EXACT on the same c
 removed from the ledger and appear in the lists below. The rules added after the second audit changed no
 function's status (`check --all` before and after).
 
-Tool tests: 103 (86 at Phase 2C; 5 for `demo-align`'s alignment, added after Phase 2; 3 for the layout
-rule of Phase 2C; 14 from the audit; 3 from the closing). All pass on WSL after `setup`, none skipped (103
-passed, 2026-12-04); on Windows, 92 pass and the 11 integration tests are skipped (run from a sandbox that denies
+Tool tests: 106 (3 for `prs-align`, Phase 2B; 103 at the closing; 86 at Phase 2C; 5 for `demo-align`'s alignment, added after Phase 2; 3 for the layout
+rule of Phase 2C; 14 from the audit; 3 from the closing). All pass on WSL after `setup`, none skipped (106
+passed, 2026-12-05); on Windows, 92 pass and the 11 integration tests are skipped (run from a sandbox that denies
 pytest's default temporary directory, it needs `--basetemp`). The 78th, added in
 the final Phase 0 audit, checks that an executable with another SHA-1 is refused; that check guarded every
 measurement but had no test.
@@ -508,6 +522,66 @@ resolved the rest of the second group that names a retail item, and the repeated
     commits with a personal identity stay as published. The repository's local Git config now sets the
     SalustLab identity.
 
+- **Phase 2B, Phantasy Reverie Series** (2026-12-05, uncommitted over `aa40a15`; build and procedure in
+  docs/research.md). Classes: *retail* (retail bytes prove it), *probable* (demo or port plus retail
+  structure), *hypothesis*, *port-divergent*, *insufficient*. Every change below was measured with
+  `check --all --json` and `compare`:
+  - **Tool**: `tools/kl2.py prs-align` (`tools/kl2lib/prs.py`, 3 tests) indexes ILSpy's C# output
+    into the ignored `local/prs/index.tsv`: 41,858 declarations, 4,929 named in the demo, 5,253 in the
+    map, 3,795 attributed to a demo file by their neighbours (`near_file`);
+  - **Missing float prototypes** (retail; the largest gain): without a prototype, C passes a `float`
+    argument as `double` and reads a result as `int`. Retail's `sceVu0DivVector`, `DivVectorXYZ`,
+    `ScaleVector`, `ScaleVectorXYZ`, `RotMatrixX/Y/Z` and `ViewScreenMatrix` read single floats from
+    `$f12` (and `$f13`-`$f19` and the stack) and set no `$v0`; `sceVu0InnerProduct` returns in `$f0`.
+    Prototypes in `include/sdk/libvu0.h` took EXACT without inline asm from 1,654 to 1,727 and lost none. A scan of all C TUs
+    with `-Wimplicit-function-declaration` (191 undeclared names) against retail's float registers
+    found the game functions with the same fault: `raycrs.h`, `camera.h`, `objklo0.h` and
+    `okanoyo/init.h` were not included where they are used, and `OkGetDistanceXYZ`, `NoriHitCheck4X`,
+    `OkZakoDefScale`, `OkBallonDefScale` (now in `okzbios.h`, return types from retail's `$f0`) and
+    `nkObjPolyHit` (local `extern`, as its file `hpobj.c` has no TU) had no declaration: 12 more EXACT.
+    `AxisInterPolate` stays undeclared in `motsys.c`, where the source records that the original file
+    called it undeclared (declaring it loses `InterPolateMatrix`);
+  - **`hr_pall.c`** (retail): `hrPtDataLoad` appends `"u.bin"` (retail's 8-byte `.sdata` string at
+    0x003FA690), and the data definitions follow the last function in retail's `.sdata` order, with
+    `hrpt_id` and `hrptm_res` moved here from `hr_pbgm.c`: 13 to 27 of 27 EXACT;
+  - **`HITMAPINFO`** (retail; name probable): 0x34 bytes with `u32 *index_top` at 0x30 (the port's name;
+    `HitBlocksList` at `HitMapInfo` + 0x38 and the `.bss` fit give the size). With the prototypes above,
+    `raycrs.c` went from 8 to 20 EXACT, 10 of them through inline asm;
+  - **`abStageInitA`** (retail): stores 0 to `MfifoOn` before `abGimInit()`. EXACT;
+  - **`hCdInit`** (retail): `HEADPACK.BIN`'s entry 1 is the 86 x 12-byte BGM table and entry 2 the
+    1,060 x 8-byte PPT table, so `BgmTable` takes `GetFHMAddress(buff, 1) + 1` and `PptTable` entry 2;
+    the source had them swapped. 3 to 1 differing word; the last is `FileData`'s place (Blockers);
+  - **`KZOFFX`, `KZOFFY`** (retail): retail holds 0; `func_00175AD0`, the only writer (the port's
+    `kzSetColorSystem`, probable), sets 0x6C00 and 0x7900 or 0x7A00 at run time (GS 12.4 origins:
+    2048 - 320, - 112, - 96). The initializers are now 0; no function changed;
+  - **Map** (21 renames in both files, no metric change): demo names on retail evidence for duplicates
+    and misplacements: `OkDistCheckY`/`XZ` (0x001DE0B8/0x001DE0F8, 3-argument bodies; the 2-argument
+    `OkKloDistCheck*` follow), `OkInitBalloonHitDead2` (0x001E0020), `htZObakeNull` (0x0015F950, slot 0
+    of `ObjZObakeTbl`, spelled `ObjZObakaTbl` before), `htB2_EffWaveAttack` (0x001225A8, slot 0 of
+    `ObjB2_EffTbl`), `htCheckNormal` (0x0012A000, where the map had the port's `htNormalVectorFromPos3`),
+    `OkHTcnt` and `OkKLcnt` (0x001CF988/0x001CF990 return `OkDebHTcnt` and `OkDebKLcnt`), `KumoDraw`
+    (0x002182E0, by callees), and `func_001D3E00` (the map's `_okDraw2DLine` is 0x270 bytes in the demo
+    and cannot fit this 24-byte body). Port qualifiers dropped where retail has C callers and the demo a
+    free function: 7 `AbFunc::` names, `VIKING::nkBalloonHit`, and `BRIDGE_B7::ObjMain`/`ObjDraw`
+    (`bridge_b7.c`'s statics `ObjMain`/`DrawObj`);
+  - **Answered from the brief** (no change): `OkDebEXId`, `OkDPSTcnt` and the counter family are
+    `okmain.c`'s, in the current order (probable); `OkDebEXId` is a bitmask of up to 7 items; retail has
+    no `OkEXId` getter (port-divergent). `hrse_pack`, `hr_resFg` and `hr_resSV` are `hr_main.c`'s, already
+    matched (probable). `profileFlag` is spelled `profileflag` by both the demo and the port (probable).
+    The port adds no struct field names: the 106 padding fields are the demo's; `TEXINFO`, `HR_ECONT`,
+    `HR_CALL` + 0x390, `tOBJECT2` + 4 and `HR_OBJW` + 0xDC are already as retail shows. The port has no
+    C++ mangling and inlines the 0x003FA830 tables, so it answers neither linkage nor that block's TU;
+    the demo's linkage supports the existing `extern "C"` blocks (probable). `mV` at 0x003FC0C8 is the
+    port's name and the map's likely came from it (Open decisions). Port order for `kazuya` data and
+    `hr_obcdata` contradicts retail addresses (port-divergent);
+  - **Retail structure found, not applied** (Open decisions): unreached function starts at 0x0016CFB0
+    and 0x0016CFD0 (the demo's `hSndMute`) inside `hSndFadeInAll`'s span, and at 0x0027AEC0, 0x0027AEE0
+    and 0x0027AEE8 in `ab_init.cc`'s tail (byte-identical to mapped copies); the retail constructor list
+    at 0x00331918 shows that 0x0025DC88 (`CObjEbWaveA::Initialize`, a duplicate name), 0x0026E480,
+    0x002840B8, 0x002AAEE8 and 0x002FCE58 are static initializers; `randMT` exists twice (0x002DB760,
+    unmapped, is the demo's `okanoyo` copy; `randmt.cc` matches 0x002FD518); `htB7BitAttack2`..`5` and
+    the `htHitCheckReflect2`/`htDeleteHtZako` pair look shifted by one (order and callees, probable).
+
 ## Blockers
 
 1. **Whole-executable build and match.** It needs the SDK's `crt0.s`, `app.cmd`, libraries and
@@ -516,10 +590,10 @@ resolved the rest of the second group that names a retail item, and the repeated
 2. **The data block at retail 0x003FA830 to 0x003FA838** (Near misses, `h_str.c` and `h_cdvd.c`): which TU
    defines the `KlTable`/`FileData`, `PptTable` and `BgmTable` pointers decides about 53 functions. Since
    Phase 2C the link order narrows it to `h_menu.c`, `h_packet.c`, `h_pad.c`, `h_rpc.c` or a file `src/`
-   lacks (Findings), but nothing here names the file (Open decisions).
-3. **Phantasy Reverie Series `Assembly-CSharp.dll`** is not available on this machine (Phase 2B, Roadmap).
-   This is a temporary limit of the environment, not a blocker of the project.
-4. **IOP (`iop/`) and VU (`vu/`) code** are not covered by the tools.
+   lacks (Findings), but nothing here names the file (Open decisions). Phase 2B established the order the
+   defining file must give them (`FileData`, `BgmTable`, `PptTable`, the `HEADPACK.BIN` entries 0, 1, 2);
+   the port inlines the tables and does not answer.
+3. **IOP (`iop/`) and VU (`vu/`) code** are not covered by the tools.
 
 ## Maintainer decisions
 
@@ -579,8 +653,6 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   link order rules both files out; the map calls the first `kldataSectors`. Moving the definitions
   changes about 53 functions (Near misses). The demo has `FileData` as a 1,600-byte array in `h_cdvd.c`
   and `PptTable` and `BgmTable` as static arrays in `h_str.c`, so it does not answer for retail.
-- **`KZOFFX` and `KZOFFY` initializers** (Phase 2): retail holds 0 where `src/kazuya/cvar.c` writes 0x6C00
-  and 0x7900 (Findings). Changing them is a source change that no checked function proves yet.
 - **Where `bios.c`'s sound tables are defined** (Phase 2C): most functions of `src/kazuya/bios.c` place
   its `.data` at 0x00350760, but `kz_Init_SoundEffect` places it at 0x0034BFD0 and
   `kz_Get_Ptr_BgmListInfo` at 0x00361910 (`check --all --json`). Retail keeps `SeInfo_Mono`,
@@ -597,7 +669,30 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   places `TmpIVector.18`: the map's `TmpIVector` is at 0x00648780, and only the checker's own placement
   points at 0x0064F490, which cannot be the evidence for it.
 - **`mD` or `mV` at 0x003FC0C8** (Phase 2C): `hMovInit` stores to it as `mD`, the map calls it `mV`, and the
-  demo has no movie code; until one name is proven, `hMovInit` stays ERROR.
+  demo has no movie code; until one name is proven, `hMovInit` stays ERROR. Phase 2B: the port names it
+  `mV` (its only source, from which the map's name probably came), with `hMOVDATA`'s s32 at + 0x20 as
+  `cdStat` (retail-consistent), and names the neighbours `hMovSync` (0x002DA058), `hMovRun` (0x002DA1B0)
+  and `hMovRunTest` (0x002DA2B0). Whether the port may serve as a name source is the next item.
+- **The port as a name source** (Phase 2B): names that only the port gives, each placed by retail
+  structure (callees, the globals read, table slots): `mV` and the three `hMov*` above, `kzSetColorSystem`
+  (0x00175AD0), `OkSetKeyUsedID` (0x001D3E00), `htNormalVectorFromPos3` (0x00129E70), `kzClearEventTbl`
+  (0x0034C2C8) and about 60 handler names from delegate tables (`local/prs/scratch/order-sweep/`, local).
+  Phase 2B applied only demo names. `func_00103508` is the demo's `hrStageDecode` too, but it is a ledger
+  entry, and the ledger is changed only by `--record`.
+- **Function starts that nothing reaches** (Phase 2B): the closing's start criterion (`f80bb46`) rejects
+  code that no `jal`, `j`, `.data` word or address reaches unless it has a prologue. Retail has complete
+  leaf bodies after `jr ra` at 0x0016CFB0 and 0x0016CFD0 (inside `hSndFadeInAll`, whose source is the
+  first 8 words; with both starts added, measured and reverted, `hSndFadeInAll` is EXACT) and at
+  0x0027AEC0, 0x0027AEE0 and 0x0027AEE8 (`ab_init.cc`'s tail, byte-identical to the mapped
+  0x0025E0B8, 0x0025E0D8 and an `abVu0OuterProduct` copy). Accepting them is a change to that criterion.
+- **Names for static initializers and weak copies** (Phase 2B): retail's constructor list (0x00331918)
+  shows five static initializers that the map names as members (`CObjEbWaveA::Initialize` twice,
+  `CGateManager::ctor`, `randMT::ctor`, `AbJigenA::__static`, `PtEffectManager::__static`); GCC 2 would
+  call them `_GLOBAL_$I$...`, which no map entry uses yet. `randMT`'s two retail copies need an
+  attribution (Findings, "Phase 2B"), and the other 10 `AbFunc::` and 8 `WorldMapSys::` qualifiers have
+  no retail caller that decides linkage.
+- **`profileFlag` or `profileflag`** (Phase 2B): the demo and the port agree on the lower case; the rename
+  touches the map, `okprofile.c`, `okprofile.h` and `okinit.c` and changes no byte.
 - **Demo debug symbols and `include/sdk/`** (Phase 1): the demo's stabs also record the types of Sony's own
   headers, names and layouts, so taking them into `include/sdk/` would bring SDK content into the
   repository. Phase 1 took none: what only the stabs could name stays padding or opaque. Whether names or
@@ -619,25 +714,29 @@ the function matches.
   three bases (0x003FA82C, 0x003FA834, 0x003FA838); with its table definitions commented out and
   `pD = NULL`, 48 EXACT instead of 9 (reverted) | the table pointers belong to the 0x003FA830 block,
   defined in one other file (Open decisions) | 2026-12-04
-- `h_cdvd.c`, 15 functions DIFFER in 0 words | from 0x00165D38 | 0 | `FileData` sits at `.sdata+0` here,
-  retail has it at 0x003FA830; with `extern KLTABLE *FileData;`, 18 EXACT instead of 4 (reverted); it
-  stores the tables in an order `h_str.c` reads differently | same block as `h_str.c` | 2026-12-04
-- `hr_pall.c`, `object.c` | - | - | moving the globals after the last function, as for `hr_main.c`, left
-  13 and 26 EXACT unchanged (reverted) | another data item is out of place; not found | 2026-12-04
+- `h_cdvd.c`, 18 functions DIFFER, 16 in 0 words | from 0x00165D38 | 0 | `FileData` sits at `.sdata+0` here,
+  retail has it at 0x003FA830; with `extern KLTABLE *FileData;`, 18 EXACT instead of 4 (reverted);
+  `hCdInit`'s table order was fixed in Phase 2B | same block as `h_str.c` | 2026-12-05
+- `object.c` | - | - | moving the globals after the last function, as for `hr_main.c`, left 26 EXACT
+  unchanged (reverted); the same move fixed `hr_pall.c` once its missing `"u.bin"` string and two misplaced
+  definitions were found (Phase 2B) | another data item is out of place; not found | 2026-12-05
 - `bios.c` (`src/kazuya/`), 9 functions DIFFER in 0 words and `kz_Get_Ptr_BgmListInfo` in 1 | from
   0x00173420 | 0 | with `SeInfo_Mono`, `SeInfo_StereoL`, `SeInfo_StereoR`, `SoundEffects`,
   `BgmListInfo_Half`, `BgmListInfo_All` and `BgmLists[]` declared `extern` instead of defined, all 55
   functions are EXACT instead of 45 (reverted) | the file defines tables that retail keeps outside its
   `.data` (Open decisions) | 2026-12-04
 - `hr_Envelope1vert` | 0x00111FB8 | 6 (size) | renamed in the map; not attempted further | - | 2026-12-04
-- `camera.c` (`src/nakano/`), 12 functions DIFFER in 0 words, none with inline asm | from 0x0018ABE8 | 0 |
-  not attempted | `CamInit` places `.lit4` at 0x003F6E08 and the file's other functions at 0x003F6E18, so
-  retail has 4 more literal words after `CamInit`'s, probably `CamCalMatrix`'s (106w, the next function;
-  retail's is 48 bytes shorter) | 2026-12-04
-- `raycrs.c`, 10 functions DIFFER in 0 words, 7 of them with inline asm | from 0x001AF438 | 0 | located
-  the gap, not padded | retail's `HitBlocksList` is at 0x00641B88, `HitMapInfo` + 0x38, where the source
-  and the demo have + 0x30 (the source's `HITMAPINFO` is 0x30 bytes, the map gives `HitMapInfo` 0x34);
-  what fills the 8 bytes is not established | 2026-12-04
+- `CamInitNml`, `CamFollow` (`src/nakano/camera.c`, both with inline asm) | 0x0018B638, 0x0018BF20 | 1 |
+  the `libvu0` prototypes made the other 29 functions EXACT (Phase 2B) | not attempted | 2026-12-05
+- `ChkHitPol2`, `TestHitPoly` (`raycrs.c`) | 0x001B0B80, 0x001B1D20 | 25, 43 | `HITMAPINFO` fixed in Phase 2B,
+  which made the other 20 functions EXACT (10 through inline asm) | not attempted | 2026-12-05
+- `hr_fmir_workM`, `hr_cmir_workM`, `hr_mir_work`, `hr_cmir_hokan` (`hr_mirr.c`) | from 0x0010CCE8 | 1-2 |
+  the `sceVu0InnerProduct` prototype took the first two from about 75 words to 2 | not attempted |
+  2026-12-05
+- `KloSlidePipe` (`klopipe.c`, inline asm) | 0x0019FFC8 | 1 | `libvu0` prototypes and `raycrs.h` (785 to
+  1 word) | not attempted | 2026-12-05
+- `hSndFadeInAll` | 0x0016CF90 | 12 (size) | EXACT with two map starts the criterion does not accept
+  (Open decisions) | - | 2026-12-05
 - `CBasicPad::Update` | 0x002DA798 | 153 (12 bytes short) | the fixes that matched the other 14 `cpad.cc`
   functions (Findings, "Phase 2C") | one condition is built differently: retail sets `$s1 = 1` in a later
   block and has `addiu $v0, $zero, 0x300` in a `bne` delay slot, where the candidate has a `bnel` | 2026-12-04
@@ -665,20 +764,16 @@ the function matches.
     (`tools/kl2.py demo-align` on the Phase 2 map; Phase 2C took them up);
   - the static and data names the demo's stabs give per file, for the 126 placement-only DIFFER functions;
   - the near misses above.
-- **Phase 2B, Phantasy Reverie Series** (pending: the files are not available on this machine; not a
-  project blocker). To resume, with a legally obtained copy kept in `local/` and never committed:
-  1. record the build (Steam build id, `Assembly-CSharp.dll` size and SHA-1) in docs/research.md;
-  2. dump its types and method names with a public .NET metadata reader, outside the repository;
-  3. compare the names with the map's retail-only names (in the map, not in the demo: for example
-     `OkDebEXId`, `OkDPSTcnt`, `hrse_pack`, `hr_resFg`, `hr_resSV`, `profileFlag`) and with the
-     demo/map disagreements `tools/kl2.py demo-align` lists;
-  4. look there for the evidence the open items need: the defining TU and names of the 0x003FA830 block,
-     `mD` or `mV`, the `func_001CF988` name, `KZOFFX`'s meaning, and struct fields that the headers still
-     leave as padding (Phase 2C settled `D_3FBB70`/`D_3FBB74`, `hrPtFuncTbl`, the VU symbols, `klposb`
-     and `klspd` from retail and demo evidence);
-  5. check C++ names and `extern "C"` linkage (Maintainer decisions, "C++ names");
-  6. apply nothing on that evidence alone: each change needs retail bytes and a `check --all --json`
-     measurement, as in Phase 2A.
+- **Phase 2B, Phantasy Reverie Series** (done for this pass, 2026-12-05): build 20629963 identified,
+  decompiled locally with `ilspycmd`, indexed by `tools/kl2.py prs-align` (docs/research.md), and
+  correlated three ways with retail and the demo. The brief's targets were answered or turned into open
+  decisions; the search for float arguments it started gave most of the 104 new ledger entries
+  (Findings, "Phase 2B"). Open leads, each needing retail evidence:
+  - the open decisions above (port names, unreached starts, static initializers, the 0x003FA830 block);
+  - the remaining undeclared functions in C TUs (`-Wimplicit-function-declaration`); a scan of their
+    retail bodies for float argument registers and `$f0` results found no other case, so declaring them
+    should not change code;
+  - `near_file` attributions for the `func_XXXXXXXX` the port places among one demo file's functions.
 - **Phase 2C, compilation and retail symbols** (done, 2026-12-04): the last three TUs compile, the checker
   resolves repeated static names by layout, 233 `func_XXXXXXXX` and 38 wrong function names were
   corrected from the demo and checked on retail, data names were recovered, the 0x003FA830 block was
@@ -691,6 +786,6 @@ the function matches.
   - the zero-word DIFFER files (Near misses) and the open decisions above.
 - **Independent audit of Phases 0, 1, 2.0, 2A and 2C** (done, 2026-12-04): baseline reproduced, checker
   and ledger rules tightened, map and source fixes, no false EXACT found (Findings, "Independent audit").
-  Phase 2B stays pending; Phases 3 and 4 were not started.
+  Phase 2B stayed pending; Phases 3 and 4 were not started.
 - **Closing the audit** (done, 2026-12-04): the maintainer's decisions applied (Findings, "Closing the
-  audit"). Phase 2B stays pending; Phases 3 and 4 were not started.
+  audit"). Phase 2B was done after it (above); Phases 3 and 4 have not started.
