@@ -110,7 +110,11 @@ The checker as first written in Phase 0 called 196 functions EXACT on the same c
 removed from the ledger and appear in the lists below. The rules added after the second audit changed no
 function's status (`check --all` before and after).
 
-Tool tests: 107 (1 for `prs-align`'s demo attribution, audit 2B; 3 for `prs-align`, Phase 2B; 103 at the closing; 86 at Phase 2C; 5 for `demo-align`'s alignment, added after Phase 2; 3 for the layout
+Phase 3A (2026-12-11, working tree over `4eb701f`) retains every function result in the last column.
+The separate assembly build reaches both A and B (Findings). The CMake row describes upstream only.
+Tool tests now total 123, all passed on WSL with no skips, including 16 in `test_rebuild.py`.
+
+Tool tests through audit 2B: 107 (1 for `prs-align`'s demo attribution, audit 2B; 3 for `prs-align`, Phase 2B; 103 at the closing; 86 at Phase 2C; 5 for `demo-align`'s alignment, added after Phase 2; 3 for the layout
 rule of Phase 2C; 14 from the audit; 3 from the closing). All pass on WSL after `setup`, none skipped (107
 passed, 2026-12-05); on Windows (last run at the closing, with 103 tests), 92 pass and the 11 integration tests are skipped (run from a sandbox that denies
 pytest's default temporary directory, it needs `--basetemp`). The 78th, added in
@@ -663,18 +667,38 @@ resolved the rest of the second group that names a retail item, and the repeated
     which does not attribute it, so it stays unnamed;
   - **Blockers re-read** (0x003FA830 block, `bios.c` tables): no new evidence; unchanged.
 
+- **Phase 3A, local assembly baseline** (2026-12-11, commands and measured layout in docs/toolchain.md).
+  - `python3 tools/kl2build.py extract`, `clean`, `build`, `validate` on WSL. A passes. GNU ld's
+    0x2FC188 stored bytes equal retail's at offset 0x1000 (`cmp -i 4096 -n $((0x2fc188))`,
+    SHA-1 `e7c47daca9d3adcfcdcf35939958e3257d110109` on both slices). The same 0x565A44 bytes
+    of memory start at 0x100000. B passes after serializing the stripped ELF metadata.
+    `cmp`, `readelf -WhlS`, `wc -c` and `sha1sum` agree on both files, 3,208,684 bytes,
+    `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. Two clean runs give identical SHA-256 lists
+    for the 62 split inputs and five outputs (`local/phase3a/run{1,2}.sha256`).
+  - 571,329 words assembled, including nops, plus a 16-byte opaque range in .text.
+    `readelf -Wr` on text.o counts 41,342 relocations. VU sections, DVP overlays and data
+    remain local opaque inputs. No src/ TU participates and no function or byte enters the ledger.
+  - `python3 tools/kl2.py verify` re-proves 1,741 of 1,741. `progress` reports 1,741 of 8,290
+    and 330,752 of 2,285,324 bytes. `check --all` gives 188 of 188 TUs, 1,807 EXACT (66 inline),
+    235 DIFFER, 13 ERROR and no link diagnostics. `compare` on `check --all --json` before and
+    after gives 0 changes, and `cmp` agrees. Reports in `local/phase3a/{baseline,final}/`.
+    `~/.cache/kl2/venv/bin/python -m pytest tools/tests -rs` went from 107 to 123 passed.
+    Tests change real assembly and data inputs, the linker script, raw link, section headers,
+    relocation fields, padding and metadata, and reject a reference with a different SHA-1.
+
 ## Blockers
 
-1. **Whole-executable build and match.** It needs the SDK's `crt0.s`, `app.cmd`, libraries and
-   compiler (proprietary), or an assembly baseline for code not yet decompiled (splat, as upstream
-   plans). Until then, matches are proven per function, not by linking.
+1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
+   for the entire object's code and data placement, including local literals, alignment, names
+   and cross-object references. The present linker script accepts only the split input sections.
+   Per-function EXACT alone cannot establish the layout (see `objkazd.c` below).
 2. **The data block at retail 0x003FA830 to 0x003FA838** (Near misses, `h_str.c` and `h_cdvd.c`): which TU
    defines the `KlTable`/`FileData`, `PptTable` and `BgmTable` pointers decides about 53 functions. Since
    Phase 2C the link order narrows it to `h_menu.c`, `h_packet.c`, `h_pad.c`, `h_rpc.c` or a file `src/`
    lacks (Findings), but nothing here names the file (Open decisions). Phase 2B established the order the
    defining file must give them (`FileData`, `BgmTable`, `PptTable`, the `HEADPACK.BIN` entries 0, 1, 2);
    the port inlines the tables and does not answer.
-3. **IOP (`iop/`) and VU (`vu/`) code** are not covered by the tools.
+3. **IOP (`iop/`) and VU (`vu/`) sources** remain outside the build. Phase 3A preserves VU bytes.
 
 ## Maintainer decisions
 
@@ -861,4 +885,6 @@ the function matches.
 - **Audit of Phase 2B** (done, 2026-12-05): numbers reproduced, one tool fix, the maintainer's decisions
   applied: in the map, 77 `func_XXXXXXXX` named, 6 names corrected, 5 initializers unnamed, 5 function
   starts and 1 data name added; 2 new ledger entries and 1 renamed (Findings, "Audit of
-  Phase 2B"). Phase 3 has not started.
+  Phase 2B").
+- **Phase 3A** (done, 2026-12-11): reproducible local assembly and data build, A and B verified
+  (Findings). Phase 3B starts with one C/C++ object and is still pending.

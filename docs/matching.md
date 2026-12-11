@@ -15,7 +15,7 @@ Read this before you claim, count or record a match, interpret a DIFFER or ERROR
 | Matching | EXACT and recorded in `tools/matched.tsv` | `check SRC --record` |
 | Integrated and validated | Matching, committed, and `verify` passes on that commit | `verify` |
 | TU match | Every function and every data item of the TU match, and they imply one place per section, code included | not reported by any tool yet; a recorded layout inconsistency rules it out (docs/status.md) |
-| Whole-executable match | A linked executable identical to retail (SHA-1) | blocked; see docs/status.md |
+| Whole-executable match | A linked executable identical to retail (SHA-1) | Assembly baseline verified by `tools/kl2build.py validate` (Phase 3A, docs/toolchain.md) |
 
 Only **Matching** counts toward progress, and progress counts functions, never TUs or the executable. Code is never assumed to match because it exists or compiles.
 Changing these definitions is a policy change for the maintainer (see AGENTS.md).
