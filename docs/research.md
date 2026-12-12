@@ -103,6 +103,23 @@ three things matter more than the agents themselves:
 None of the decompilation repositories uses Claude Code hooks or skills. rac1 and rac4 have one worker
 subagent definition, and rac2 had to delete a 1.5 GB system of agent-written ledgers.
 
+## Xenosaga and Project Zohar
+
+Read on 2026-12-11. See [the dedicated investigation](research-xenosaga.md) for evidence,
+limitations and Phase 3B considerations.
+
+| Repository | Commit | License found |
+|---|---|---|
+| [OpokXeno/xsg-i-decomp](https://github.com/OpokXeno/xsg-i-decomp/blob/5c0dc1cc877a11e797464171b2ce85fbcf2f174d/README.md) | `5c0dc1cc877a11e797464171b2ce85fbcf2f174d` | None identified |
+| [OpokXeno/xsg-ii-decomp](https://github.com/OpokXeno/xsg-ii-decomp/blob/21e2528bf6760adc8f5d8758574dd5cb5555b365/README.md) | `21e2528bf6760adc8f5d8758574dd5cb5555b365` | None identified |
+| [OpokXeno/xsg-iii-decomp](https://github.com/OpokXeno/xsg-iii-decomp/blob/fe75d7773452fd98b2fc33e472b08d970c2f7a03/README.md) | `fe75d7773452fd98b2fc33e472b08d970c2f7a03` | None identified |
+| [OpokXeno/project-zohar](https://github.com/OpokXeno/project-zohar/blob/71f78e2e27ef9a10a53ca9a973032be17c48897a/README.md) | `71f78e2e27ef9a10a53ca9a973032be17c48897a` | MIT, separate third-party notices |
+
+The three 100% reports cover selected functions. For Phase 3B, consider a control build,
+explicit code and data ownership and an independent check of actual linker inputs (class 2).
+Keep both Phase 3A validation levels and the existing ledger rules. Zohar's behavioral tests
+are a future reference only (class 3). No external code was run or imported.
+
 ## keepvaibin/nebula (Nebula v2)
 
 Read on 2026-12-03 at commit `24b90c700f591da38f7d39ebd2c3ce7a4a1bc172`, sampling the plan documents,

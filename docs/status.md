@@ -183,6 +183,8 @@ resolved the rest of the second group that names a retail item, and the repeated
 
 ## Findings
 
+- **Xenosaga and Project Zohar** (2026-12-11, [research note](research-xenosaga.md)): reviewed
+  public sources and CI reports for object ownership and validation before Phase 3B, still pending.
 - **Pilot, `hEvObjMukiChange` (`src/hoshino/h_event.c`)**: its two `.lit4` constants differed. Retail
   holds `0x40490FD8`, which is `3.141592f`, the value of `M_PIf` in `include/defines.h`. The same file
   already uses `M_PIf` elsewhere. Writing `M_PIf` instead of `3.14f` made it EXACT (no other `3.14f` is
