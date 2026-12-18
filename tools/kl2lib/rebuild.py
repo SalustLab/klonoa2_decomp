@@ -197,6 +197,7 @@ def extract(elf, symbols, dest):
             with path.open("xb") as f:
                 f.write(content)
     print(f"{dest}: {(layout[1].size - 16) // 4} instruction slots, 16 embedded data bytes")
+    return files
 
 
 def check_link(raw, layout):
@@ -255,7 +256,7 @@ def clean(dest):
         (dest / name).unlink(missing_ok=True)
 
 
-def build(src, dest):
+def build(src, dest, *, observe=None):
     """No reference ELF argument. All code and allocated data must pass through as and ld."""
     for path, expected in PINS.items():
         if hashlib.sha256(Path(path).read_bytes()).hexdigest() != expected:
@@ -267,13 +268,26 @@ def build(src, dest):
         for part in ("text", "data"):
             subprocess.run([AS, "-EL", "-march=r5900", "-mabi=eabi", "-mgp64", "-mno-fix-r5900",
                             "--fatal-warnings", "-o", work / (part + ".o"), part + ".s"], cwd=src, check=True)
+            if observe:
+                observe(work / (part + ".o"))
         subprocess.run([LD, "-m", "elf32ltsmip", "-EL", "-z", "max-page-size=4096", "--fatal-warnings",
                         "-T", src.resolve() / "retail.ld", "-Map=link.map", "-o", "linked.elf", "text.o", "data.o"],
                        cwd=work, check=True)
+        if observe:
+            observe(work / "linked.elf", work / "link.map")
         result = package(src, (work / "linked.elf").read_bytes(), layout)
-        (work / binary.RETAIL_NAME).write_bytes(result)
+        try:
+            with (work / binary.RETAIL_NAME).open("xb") as package_file:
+                package_file.write(result)
+        except FileExistsError as exc:
+            raise LayoutError(f"pre-existing package: {exc.filename}") from exc
+        if observe:
+            observe(work / binary.RETAIL_NAME, expected=result)
         for name in OUTPUTS:
-            (work / name).replace(dest / name)
+            target = dest / name
+            if observe and (target.exists() or target.is_symlink()):
+                raise LayoutError(f"pre-existing control product: {target}")
+            (work / name).replace(target)
     print(f"{dest / binary.RETAIL_NAME}: {len(result)} bytes, SHA-1 {hashlib.sha1(result).hexdigest()}")
 
 

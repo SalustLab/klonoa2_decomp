@@ -1,0 +1,1120 @@
+# Phase 3B investigation and architecture plan
+
+2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 rejected admission.**
+
+> **Stage 4 reopened (2026-12-18).** [Evidence correction verified](#stage-4-evidence-correction).
+> The stage 5 rejection stands. Wait for authorization for a new independent audit.
+> No pilot admitted. Earlier stops below record the decisions at the time.
+
+> **Stage 3 reopened (2026-12-18).** [Evidence correction verified](#stage-3-evidence-correction).
+> Stop before stage 4. The stage 5 rejection still stands. No pilot admission.
+
+> **Stage 5 decision (2026-12-18).** [Evidence publication failed the audit](#stage-5-independent-audit).
+> `drawof.o` remains unadmitted. Phase 3A with BFD remains operational.
+> Earlier milestones below record their results at the time. Stop before further work.
+
+> **Stage 4 update (2026-12-18).** [Admission and causal tests passed](#stage-4-negative-admission-and-causality).
+> Mixed packages are private test artifacts. Earlier stops below are historical.
+> **Stop before stage 5.** The maintainer has not admitted the pilot.
+
+> **Stage 3 update (2026-12-18).** [The direct mixed link passed](#stage-3-experimental-mixed-link).
+> Only the explicit stage 3 command uses the corrected Gold. Phase 3A still uses BFD.
+> Earlier stops and initial recommendations below record the investigation history.
+> **Stop before stage 4.** Pilot admission requires separate authorization.
+
+> **Stage 2 update (2026-12-18).** [Static ownership passed for drawof.o](#stage-2-static-ownership).
+> The maintainer accepted the isolated stage 1 result and authorized stage 2 alone.
+> This supersedes earlier stage 2 stops. Phase 3A remains the only operational build.
+> Stop before Gold adoption, stage 3, a mixed build or a pilot.
+
+> **Stage 1 update (2026-12-18).** [Gold qualified for four isolated links](#gold-qualification-for-one-original-at-a-time).
+> This supersedes the stage 1 stop for those experiments only. BFD remains blocked.
+> No operational adoption, stage 2 or pilot is authorized.
+
+> **Stage 1 blocked (2026-12-17/18).** [Reader qualification](#stage-1-reader-qualification)
+> supersedes the original stage 0 recommendation below. The diagnostic is complete.
+> Keep 3A operational and stop before stage 2 or the pilot.
+
+## Executive summary
+
+The following summary records the original 2026-12-12 investigation. See the dated updates above.
+
+**Stop before substituting any range.** Phase 3A reproduced twice. Its pinned GNU ld rejected
+**188 of 188** historical checker objects while reading symbols, before placement. Assembling
+the compiler's unedited `.s` files with 3A GAS also failed to yield a usable replacement in the
+25-object C shortlist. No intact pilot is link-qualified.
+
+**Recommendation.** Authorize a read-only compatibility diagnostic first. Keep `drawof.c` as the
+first *layout* candidate. Four nontrivial functions fill exactly 448 bytes, with 15 incoming calls
+and no owned data or outgoing relocations. Once the original-object requirement can be met,
+use a small ownership record to drive whole-section replacement and explicit linker selectors.
+Require a fresh control, positive contribution evidence, a rejection test and a separate
+post-link causality test. No mixed game image, admission tool or new test was built here.
+
+**Evidence convention.** *Code* describes this checkout. *Measured* means executed here.
+*Historical* covers [status](status.md), [prior research](research.md) and the
+[Xenosaga study](research-xenosaga.md#implications-for-phase-3b). *Inference* ranks risks.
+*Hypothesis* needs a specified experiment. *Open* marks missing evidence or authorization.
+The design and milestones below are proposals. Retail is authoritative for bytes, the map
+is supporting evidence, and [function and TU claims](matching.md) remain separate.
+
+## Verified baseline
+
+**Measured.** Clean Windows `main` at the handoff commit, no later commits. WSL Git's apparent
+changes vanished with `git diff --ignore-cr-at-eol` and `git -c core.autocrlf=true status`.
+No checkout or configuration change. The default distro was PSBBN. Ubuntu 24.04 had the
+checker venv and compiler, but lacked the [3A package](toolchain.md#phase-3a-assembly-build).
+
+| Check | This run compared with the historical 3A report |
+|---|---|
+| Checker | `verify` 1,741/1,741. `progress` 1,741/8,290 (21.00%), 330,752/2,285,324 span bytes (14.47%). Eight initial bytes outside spans. Same. |
+| Two `check --all --json` runs | 188/188 compile, 2,055 functions, 1,807 EXACT including 66 inline, 235 DIFFER, 13 ERROR. Expected exit 1, both stderr files empty. `compare` zero changes, JSON identical. Same totals. |
+| Host discrepancy | Initially 120 passed, 3 skipped. Extraction succeeded, build failed on missing `/usr/bin/mips-linux-gnu-as`, validation failed on the missing output. No old 3A tree was present. |
+| Isolated reproduction | Official Ubuntu `binutils-mips-linux-gnu_2.42-2ubuntu1cross5_amd64.deb` verified against the documented SHA-256. Exposed only the pinned tools/libraries via read-only overlays in a private WSL mount namespace. All five `rebuild.PINS` and Rabbitizer matched. No installation, tool substitution or flag change. **123 passed, zero skipped.** The ordinary host still lacks this package. |
+| Control, twice | Empty build directory, then `clean` between runs. A and B passed twice. Identical SHA-256 lists for 62 split files and five outputs. 571,329 words plus 16 opaque bytes. `text.o` has 29,067 R_MIPS_26 and 12,275 R_MIPS_GPREL16. Same. |
+| Independent | `readelf -WhlS`, `cmp` and SHA-1 agree. Raw and final load at file 0x1000, VA 0x100000, filesz 0x2FC188, memsz 0x565A44. Stored SHA-1 `e7c47daca9d3adcfcdcf35939958e3257d110109`. Final and retail both 3,208,684 bytes, `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. Raw ELF retains symbols and is 4,130,044 bytes. |
+
+One **historical interpretation changed** despite stable totals. See the negative control below.
+The historical upstream CMake/SDK result concerns a separate build.
+
+## Toolchain compatibility and experimental findings
+
+**Code.** [compile_source](../tools/kl2lib/toolchain.py) uses ee-gcc 2.9-ee-991111-01 and its
+assembler, C `-O1 -gstabs`, C++ `-O2 -gstabs -fno-exceptions`, default G8, SCE/RETAIL and the
+project include order. [read_object](../tools/kl2lib/compare.py) reads symbols individually,
+allocated PROGBITS/NOBITS and REL. It collapses undefined and common storage into an absent
+section. It checks no local/global ordering. [3A](../tools/kl2lib/rebuild.py)
+uses a separate assembler and ld.bfd 2.42. Its script selects `.part.*` and discards regular
+`.text .data .bss` plus specific metadata. `diff` alone has no raw link to check.
+
+**Measured on checker outputs.** ELF32 little-endian ET_REL, System V ABI version 0, EM_MIPS
+(8, shown as MIPS R3000). Processor flags indicate MIPS III/R5900 EABI64, independent of ELF
+class. 169 objects have `0x20924001` (noreorder), 19 `0x20924000`. Retail, raw 3A and 3A
+`text.o` use `0x20924001`. The 3A input `.part.text` aligns to 1, the output to 64.
+
+### Blocking result
+
+* Each unchanged object was supplied separately alongside a tiny valid `.part.text` input to
+  the actual 3A script and pinned ld. **All 188 exited 1** with `.symtab local symbol at index …`.
+  The first offending local was `gcc2_compiled.` every time. This happens even with no functions.
+  A direct, single-input link of `drawof.o` with an explicit selector failed identically.
+* In all top three, `.symtab.sh_info = 6`, local NOTYPE markers `gcc2_compiled.` and
+  `__gnu_compiled_c` occupy 6 and 7, and the first global is 8. Across 188, **96** have a
+  contiguous local prefix ending later than declared. **92** also interleave locals after
+  nonlocals, e.g. `hr_bgwk.o` global 16 and local 20. Changing a single index could not cover
+  that group. Moving symbols would also affect relocation indices. No object was edited.
+* **Isolation.** The historical assembler produced a linkable two-instruction fixture. Adding
+  one local label preserved all eight code bytes but left a local at `sh_info = 6`. ld rejected it. Modern
+  GAS linked both variants. The direct old-as fixture has flags `0x20920001` in both cases,
+  so it isolates the symbol issue only. It does not establish mixed EABI compatibility.
+* **Inference.** This is an input-format barrier before layout, independent of TU choice or
+  the discard policy. Subsequent diagnostics, including old `.mdebug` handling, remain **open**.
+
+### Stage 1 reader qualification
+
+**Blocked on 2026-12-17/18.** On Windows `main` at `ada41f5` with the local stage 0 work,
+Ubuntu-24.04 reproduced the [pinned toolchain](toolchain.md#phase-3b-stage-1-reader-check).
+The original 188 cache objects matched the stage 0 hashes before and after the probes.
+A separate checker run with private temporary mounts over the object and source mirror
+caches reproduced every hash. The links used the original paths outside those mounts.
+
+**Measured controls.** Assemble a synthetic eight-byte global FUNC `example` at offset 0
+(`jr $31`, `nop`, noreorder) and a separate `jal example`, `nop` caller. Select the caller's
+`.text` at 0x200000 and the provider's at 0x200100, discarding generated metadata only.
+Hold the assembler, caller, flags and script fixed within each family. Move just the
+`ordinary_local:` line from before the global declaration to after the global label.
+
+| Provider and prediction | Exit | Observed evidence |
+|---|---:|---|
+| Historical as, no extra local, valid boundary | 0 | `sh_info` and first global 6. Map attributes eight bytes to the provider. Section-backed global FUNC at +0, size 8, words 0x03E00008 and 0. R_MIPS_26 at caller +0 becomes 0x0C080040. |
+| Add the local before the global, testing an understated boundary | 1 | Local 6, first global 7, `sh_info = 6`. Rejected at 6. |
+| Add the local after the global, testing interleaving alone | 1 | First global 6 equals `sh_info`. Rejected at local 7. Same eight bytes in all three inputs. |
+| Pinned 3A GAS, same three synthetic sources | 0 each | With the local, index 4 precedes the first global at 9, matching the declared boundary of 9. All three contribute the full 16 bytes including padding, preserve the FUNC and resolve the same call. |
+| Remove the provider in each family | 1 each | Undefined `example`. No output. |
+
+The historical fixtures use 0x20920001, the 3A fixtures 0x20924001. These are separate
+controls. Neither reassembles a checker TU. An ordinary local is legal in the accepted
+control. A correct first-global index alone cannot describe interleaved bindings.
+
+**Measured originals.** The [minimal 3A probe](#evidence-and-reproducible-commands)
+repeated over 188 inputs failed 188 times at `gcc2_compiled.` with exit 1. The stage 0
+diagnostic matched byte for byte (96 contiguous, including two all-local, 92 interleaved).
+Without any script or other input `drawof.o` failed twice at index 6. Separate synthetic
+callers requested `DrawObjFunc`, `abGetKlonoa`, `htInitRand` and `hr_bg_onoff`. With their
+original providers, ld failed at 6, 6, 6 and 9 respectively. Without each provider the
+corresponding name was undefined (all eight exits 1). In `hr_bgwk.o` the first nonlocal
+is 11, the first global function is 16 and later locals are 20 and 24. The rejection at
+9 precedes both later locals. The synthetic interleaving case isolates that second fault.
+
+**Reader search.** The 45 invocations per representative (`drawof.o`, `hr_bgwk.o`, including
+controls and one repeated default-script case) all exited 1. The same modes rejected both
+historical local-label fixtures. The table groups commands by the prediction tested.
+
+| Change from the native link | Result |
+|---|---|
+| Explicit `-b elf32-tradlittlemips`, script `TARGET`, `-b elf32-ntradlittlemips`, `-b elf32-little`, target mismatch options | 88 of 90 runs across the entire search stopped at the original local index. The two exceptions were generic ELF input on `hr_bgwk.o`, with and without `--no-warn-mismatch`, rejected for MIPS relocations. |
+| All six advertised emulations with `-EL`, explicit ELF output, traditional format, static/shared/PIE, partial links, emitted relocations | No accepted reader. Partial tests sent output to a sink and never supplied a derived input. Some modes also fail on valid controls. |
+| Default or explicit script, input order, group, forced inclusion or demand, GC, symbol retention, discard, stripping and memory options | No original section reached placement. No export, offset, word or call witness was available. |
+| Bare LE emulation, warning, mismatch, recovery and section-check switches | The failure persists without `--fatal-warnings`. Even `--noinhibit-exec` gave no product. |
+| False positives, synthetic only for raw formats | `--just-symbols` on the valid fixture exits 0 with `LOAD`, ABS `example` at zero, no provider bytes and a call to zero. `-s` loses the export. Generic ELF output loses FUNC type. Raw input leaves `example` undefined. |
+
+**Inference and stop.** The available ELF readers cannot admit these exact inputs under
+the current criteria. No conclusion follows about later ABI, debug, relocation or layout
+compatibility. Keep original identity and 3A unchanged. A different reader needs a separate
+maintainer decision and fresh qualification. Rewriting metadata would break the identity
+requirement and could invalidate relocation indices. No stage 2 or pilot work is authorized.
+
+**Reproduction and regressions.** Private `local/phase3b-research/stage1.WarsnB/README.md`
+indexes the commands, SHA-256 lists, maps, diagnostics and per-command `acceptance.tsv`.
+Use a new directory for repeats. The unchanged suite passed 140 tests with no skips,
+`verify` passed 1,741/1,741 and `check --all --json` returned the expected 1 with zero
+function changes against stage 0. Existing 3A products passed A/B and independent load
+and whole-file comparisons. These checks grant no mixed-build credit.
+
+### Gold qualification for one original at a time
+
+**2026-12-18, stage 1 only.** The authenticated [Gold executable](toolchain.md#isolated-gold-experiment)
+qualified experimentally for the four individual original-object links below. The BFD
+finding above stands. Neither linker is qualified for the entire corpus. Keep 3A as the
+only operational build. Adoption, stage 2 and a pilot each require a maintainer decision.
+
+**What changed the result.** With the same caller, script and flags as BFD, Gold linked
+the modern positive control twice. It also emitted code for both defective historical
+fixtures and for the original `drawof.o`. Those three default products failed the ELF
+check despite exit 0. In each historical fixture `.symtab.sh_info` was 1 with a local at
+1. In the original-object link it was 1 with locals at 4 and 5. Reversing inputs,
+omitting the script, `-b elf`, `-static`, `-S`, `-x`, `-X` and `--discard-none` left
+late locals. `--retain-symbols-file` could omit them. The stronger result below retains
+them by naming the existing locals in an anonymous `--version-script`. Gold writes the
+local prefix and boundary in the executable. The checker files remain byte-identical.
+
+| Experiment and prediction | Gold 1.16 | BFD 2.42 |
+|---|---|---|
+| Prior modern base and both legal local placements should bind `example` | 0 each, full 16 bytes, size 8 FUNC | Same |
+| Prior legacy base should contribute eight bytes | 0, correct call | Same |
+| Legacy prefix and interleaved labels with explicit local scope | 0 each, local 1, boundary 2, size 8 global FUNC at +0 and all eight bytes | 1 each at input index 6 and 7 |
+| EABI64 caller with those same two historical providers | 0 each, flags 0x20924001 and same witnesses | 1 each at 6 and 7 |
+| Omit `example` or any of the four original providers, retaining any helper sections | 1 for each required name, no product | Same |
+| Four original links with explicit scope and required synthetic imports | 0 each, witnesses below | 1 at 6, 6, 6 and 9 before placement |
+
+The legacy-only controls have flags 0x20920001. The EABI64 controls and all four
+qualified products are ELF32 little-endian EM_MIPS System V v0 ET_EXEC, flags
+0x20924001 (MIPS III, R5900, EABI64, noreorder). One PT_LOAD covers the allocated
+bytes at file offset 0x1000, VMA 0x200000. Gold also emits PT_NULL. No unresolved
+relocations remain. These are isolated test addresses. No retail layout is claimed.
+
+**Contribution checks.** Each original came directly from its checker path. For each
+link the map identifies the input path, section, VMA and extent. The independent check
+compared the file and load bytes, every defined named symbol's binding, type, size,
+visibility, section and offset, the local partition, and every instruction word against
+the input and its REL records. At caller +0 the sole R_MIPS_26 changed 0x0C000000 to
+0x0C080040. Decoding the opcode and index with PC+4 gives `jal 0x200100`, the required
+provider export, with the delay slot unchanged. The four repeats matched by SHA-256.
+
+| Original and required target | Original .text bytes / output tail padding | Verified provider evidence |
+|---|---:|---|
+| `drawof.o` / `DrawObjFunc` | 448 / 0 | Four global FUNCs, 112 bytes each at 0, 0x70, 0xE0, 0x150. Every word unchanged. No helper. |
+| `ab_access.o` / `abGetKlonoa` | 36 / 12 | Two FUNCs. Two HI16/LO16 pairs resolve section-backed `GameGbl` at 0x206450 plus 0x38C to 0x2067DC. |
+| `ht_bcommon.o` / `htInitRand` | 68 / 12 | Two FUNCs. Four GPREL16 fields become 0xC794 for `ht_g_rand` at 0x20A804 and GP 0x20E070. |
+| `hr_bgwk.o` / `hr_bg_onoff` | 888 / 8 | Three global and two local FUNCs, five exported objects. All 40 relocations verified, including local GP and LITERAL with input gp0 0x4000. Original .data, .sdata, .rodata and .lit4 bytes preserved. Its multiple retail bases still exclude it as a whole TU. |
+
+The first three output boundaries were 3, the last 5. The extra zeros follow the
+input contribution and come from alignment of the helper's empty .text. With the
+prior toy script, orphan data in `hr_bgwk.o` crossed the fixed provider address.
+Explicit data placement after code removed the backwards moves. The last three
+objects still needed imports. Real synthetic data and function sections supplied
+only these dependencies. Their addresses and return stubs test relocation, with no
+claim about runtime semantics. Keeping .mdebug instead of discarding it preserved its
+bytes and passed the same checks. Debugger interpretation remains untested.
+
+**Coverage and limits.** For admission, link each original separately beside the same
+tiny anchor with a script retaining ordinary code and data. BFD again rejected 188/188
+at the recorded indices (96 contiguous, 92 interleaved). Gold got past that check.
+Without an explicit GP two links failed solely on overflow. With GP set near small
+data the mutually exclusive groups were as follows.
+
+* 27 exited 0. All 27 had bad output partitions by default. The four-case local list
+  fixed 19. Naming the remaining locals in a second list fixed the other eight.
+  This screen alone checks no caller or complete relocation set.
+* 156 exited 1 with pending imports, 72 also with overflows against undefined names.
+  The separate helper experiments above resolve three such cases.
+* Five exited 1 with `unsupported symbol section 0xff03` (MIPS SCOMMON) in
+  `h_str.o`, `disp.o`, `interfac.o`, `init.o` and `title.o`. Four also lacked imports.
+  A historical `.comm probe,4,4` assembled with `-G0` (COM) linked in both. With
+  `-G8` (SCOMMON), BFD allocated four bytes and Gold failed even alone without a
+  script. Explicit common allocation, sorting, static mode, mismatch suppression,
+  debug stripping, ELF input and keeping locals did not help Gold.
+
+**Inference.** Output scoping does not isolate malformed input names during resolution.
+Two purely synthetic providers with distinct exports and the same late local failed
+with `invalid STB_LOCAL symbol in external symbols` and a multiple definition, even
+with explicit scope. Giving the second synthetic local a distinct name passed.
+A caller demanding the local itself also failed. Repeated compiler markers therefore
+pose a collision risk. No pair of checker objects was linked. Broader compatibility,
+retail placement and the separate 3A raw-header contract remain open.
+
+**Evidence.** Private `local/phase3b-research/gold.gWe9w1/` contains the reproduction
+notes, `acceptance.tsv` (946 recorded commands), `audit-final.log` and `regression.log`.
+The isolated rerun passed 140 tests without skips, verified 1,741/1,741 entries,
+reproduced all 188 hashes and showed zero function changes. Existing 3A outputs passed
+A/B and both independent comparisons. No new build input or matching credit follows.
+
+### Why the modern assembler is no shortcut
+
+**Measured.** Diagnostic reassembly of unchanged checker `.s` files with the exact 3A command
+succeeded for 24/25 shortlisted C objects (`filter2.c` failed on an opcode). Nine retained the
+historical text as a byte prefix. None combined that prefix with compatible alignment and an
+extent fitting before the next start. Prefix equality alone ignores symbols and relocations.
+
+| Diagnostic only | Observed consequence |
+|---|---|
+| `drawof` | 448 bytes again, but eight changed words. Each function's two `move` expansions at +0x14/+0x18 changed from `daddu` to `or`. Alignment 16 moves the input to 0x18DE90 behind eight bytes of fill even though the output starts at 0x18DE88. |
+| `ab_access` and `ht_bcommon` | 36→48 and 68→80 bytes, alignment 8→16. Each now overruns the next mapped start by eight bytes. Undefined symbol sizes also changed to zero. Modern debug output includes `.stab`, `.rel.stab` and `.pdr` instead of old `.mdebug`. |
+| Synthetic caller and providers, modern inputs | ld succeeded. `GameGbl` bound to 0x366450 and the two pairs encoded 0x3667DC. Removing that provider failed with undefined references. A 16-aligned `.sdata` placed `ht_g_rand` at 0x3FA810 despite output VMA 0x3FA804. Encoded displacement `0xC7A0` instead of `0xC794`. |
+| Synthetic discard, actual 3A script | `LOAD spare.o` appeared, its 16-byte `.text` was discarded, and the entire toy ELF equalled the no-spare control by `cmp`. With modern `drawof` the load stayed identical while orphan debug records changed the raw file. This reproduces the false-positive mechanism separately from the old-object rejection. |
+
+### Storage and relocation evidence
+
+* **Measured.** All 188 have `.reginfo` and `.mdebug`. Historical `.reginfo` is 24 bytes,
+  align 4, non-ALLOC in the three finalists. Signed word at +20 (`gp0`) is 0 in 96 objects,
+  0x4000 in 92. Retail's non-ALLOC record ends in 0x003FE070, consistent with entry code and
+  `_gp`. Modern 3A inputs instead have allocated `.reginfo` and `.MIPS.abiflags`, discarded by 3A.
+* REL addends are in the words. Allocated targets had **7,484** R_MIPS_26 (field × 4 with
+  the high nibble of (PC + 4)), **4,928** R_MIPS_32 (word), **2,974/2,997** HI16/LO16 (high shifted plus signed
+  low), **2,918/931** GPREL16/LITERAL. Preserve relocation order and symbol identity across
+  functions. Do not zip unequal HI/LO counts. For local GP references add `gp0` to the signed
+  input field. In `hr_bgwk.o` at +0x148/+0x16C, `0xC000/0xC004` become offsets 0/4.
+  Retail GP plus signed `0x8058/0x805C` gives 0x3F60C8 and 0x3F60CC. Both words are `0x40490FD8`.
+* Nonempty section counts were 86 `.data`, 63 `.rodata`, 66 `.lit4`, 56 `.sdata`, 28 `.sbss`
+  and 34 `.bss`. Twelve TUs also have 21 COMMON and 13 MIPS SCOMMON symbols. Even
+  `disp.c` (two recorded EXACT, empty data sections) defines `disp_mask_flag` as SCOMMON,
+  size/alignment 4, while the map puts it in stored `.sdata` at 0x3FAF2C. Exclude it.
+* In a modern fixture, 9 reserved bytes occupied a 16-byte `.bss` input, then COMMON
+  (size 48, align 16) landed at 0x3FC910. Explicit NOBITS `.sbss` kept `p_filesz` at 0x10,
+  `p_memsz` at 0x2940. Shorthand `.sbss` produced a warning and PROGBITS, `p_filesz` 0x2210
+  with the same memory size. Inspect types and diagnostics even after exit 0.
+* **C++ gap.** None of 11 C++ objects emitted `.gcc_except_table`. Retail has 0x94 bytes
+  at 0x3F5F80. `randmt.cc` has five recorded methods, eight undefined helpers, 8 bytes of
+  `.sdata` and 16 of `.rodata`. `ab_mfifo.cc` emits `.bss` 0x8000 and `.sbss` 12 bytes.
+  Require raw mangled names (e.g. `srand__6randMTUi`), linkage, constructors, weak/duplicate
+  definitions, runtime providers and exception-table ownership before any C++ claim.
+  A demangled map name loses signature information. Keep current flags and policies.
+
+## Pilot candidate qualification
+
+**Measured screen.** Joined every emitted function to `matched.tsv` by source, raw symbol,
+address and size, requiring nonempty, all EXACT and no inline assembly. Of 188 TUs, 12 had
+no functions. **90** met the function gate and had no `#APP`. **89** implied one aligned
+`VA − st_value` fitting the last span. **87** were C. **25** of these had neither non-text
+payload nor COMMON/SCOMMON. No TU match or progress is inferred.
+
+**Ranking by inference, conditional on compatibility.** Prefer strong boundaries, meaningful
+incoming witnesses and no data. Next minimize dependencies, ambiguous labels and padding,
+then prefer a distinct relocation experiment. All six have unique global function names,
+8-byte text alignment, no local functions, no owned data or literal pool and one base.
+I/T counts internal zero bytes emitted / terminal bytes left to the split. Calls count
+external direct J/JAL sites in retail, excluding indirect dispatch.
+
+| Rank | Source under `src/` | Functions · base · emitted bytes · I/T | Calls | Risk and experimental value |
+|---|---|---|---:|---|
+| 1 | `nakano/drawof.c` | 4 · 0x18DE88 · 448 · 0/0 | 15 | Lowest layout risk. Four distinct callbacks, complete interval, no imports. |
+| 2 | `abe/ab_access.c` | 2 · 0x100130 · 36 · 4/4 | 19 | Small HI/LO trial. Needs a proven retained data symbol and both padding decisions. |
+| 3 | `hato/ht_bcommon.c` | 2 · 0x1227B0 · 68 · 0/4 | 139 | Strong caller evidence, GP-sensitive external zero and wider caller audit. |
+| 4 | `hoshino/kit/kitoutlineprog.c` | 10 · 0x21E768 · 1,620 · 24/4 | 17 | No imports or relocations, six internal gaps, one entry without a direct caller. Good scale check. |
+| 5 | `nakano/gimmick/gimsys.c` | 2 · 0x221428 · 116 · 4/4 | 19 | Two R_MIPS_26 calls. `getmem` has a source provider, `memset` only a retained target among these inputs. |
+| 6 | `hoshino/kit/packet.c` | 1 · 0x21EDC0 · 148 · 0/4 | 0 | No imports or relocations, weak incoming evidence. More discriminating than an empty stub. |
+
+### Three original objects
+
+**Measured.** Each is `.text` AX with empty `.data/.bss` (align 1), `gp0 = 0` and the two
+local markers described above. No unassigned allocatable data or alias required for an export. Non-ALLOC `.mdebug` sizes
+in rank order are 0x5D7C, 0x595C and 0x5B18. Each full retail slice occurs once in retail
+text. All incoming calls below are `jal` with R_MIPS_26 in 3A `text.o`. No outside direct
+branch to an interior label or aligned pointer into these spans in the five stored ordinary
+data sections was found. The scan cannot rule out constructed pointers or indirect callers.
+
+| VA · file intervals in hex, exclusive ends | Global FUNC in object order, offset/size in hex · incoming counts | Placement evidence and remaining obligation |
+|---|---|---|
+| `[18DE88,18E048)` · `[8EE88,8F048)` | `DrawObjFunc` 0/70, `DrMirObjFunc` 70/70, `DrMirEffObjFunc` E0/70, `DrEffObjFunc` 150/70 · 8/1/1/5 | Between `nkPathBlock` and `nkInitEvRt`. Entire unrelocated section equals retail. No UND imports or relocations. Different callback offsets 4/8/12/16 distinguish the loops. Retire four entry labels and eight internal labels. Rebind retained callers to the four exports. |
+| `[100130,100154)` · `[1130,1154)` | `abGetKlonoa` 0/C, `abGetMochifuku` 10/14 · 15/4 | After `dereg_frame`. Object owns zero at +C. Preserve `[100154,100158)` before `ObjDraw`. Only differing words are two HI/LO pairs at 0/8 and 10/14. Global UND `GameGbl` size 0x650, addend 0x38C, retail 0x3667DC. `game.o` defines it at `.data+0x10`. Require a section-backed retained label at 0x366450 while `game.c` remains out. |
+| `[1227B0,1227F4)` · `[237B0,237F4)` | `htInitRand` 0/18, `htGetRand` 18/2C · 2/137 | After `htB2_EffSub`. Preserve four bytes before `HtDeb2PTblInit`. Only differences are GPREL16 at C/14/18/38, addend 0, global UND `ht_g_rand` size 4. GP − 0x386C = 0x3FA804. `ht_gblpara.o` defines it at `.sdata+0`, has no functions. The zero value alone cannot identify the provider. |
+
+**Control that fails today.** All five `src/harada/hr_bgwk.c` functions are recorded EXACT.
+The first three imply 0x102490. Global `hr_bg_workclip` at object +0x188 maps to 0x1027C0
+(base 0x102638), local `hr_bg_workclipM` at +0x1D0 to 0x102618 (base 0x102448). Their order
+is reversed. Reject the whole TU independently of ld. Also `hrbgbin` at `.data+0xD80`
+has 24 zero bytes and no direct item in the checker's referenced-variable set. Equality to
+map-named zeros at 0x332A90 cannot prove ownership.
+
+**Historical correction.** The six-entry, two-base `objkazd.c` example predates
+[16d10f7](https://github.com/SalustLab/klonoa2_decomp/commit/16d10f71059170f4907b787a91428cc025bb916f),
+which added declarations and recorded `ObjIki`. Today **10/10** are recorded EXACT, one
+base 0x1A5CA0, `ObjIki` 2,500 bytes in a 2,504-byte span. Still defer it. Eight locals,
+two globals, 29 imports, 80 bytes of `.lit4` and a 24-byte table require more proof.
+The six R_MIPS_32 `.text` addends (hex 10, 70, A38, C80, C88, CB8) resolve to the six retail
+pointers at 0x375C28. No ledger or policy change follows.
+
+## Stage 2 static ownership
+
+**2026-12-18 · PASS for the proposed interval only.** On the working tree over
+`ada41f5`, WSL Ubuntu-24.04, the [single JSON record](../tools/drawof.json) agrees
+with the authenticated NTSC-U executable and the original checker object. JSON keeps
+ordered ELF indices, half-open intervals and unknown targets explicit, with no new
+dependency or ledger change. The [validator](../tools/kl2lib/ownership.py) reads the
+record only after measuring its evidence. No build consumes it. Historical sections
+below describe the original plan and its gates.
+
+### Reading the record
+
+* **Measured input.** `sections` gives index, name, ELF type, numeric flags, byte
+  alignment, object file offset, size and proposed disposition. `symbols` gives index,
+  raw name, binding, type, section index, value and size. Blank names are literal.
+  Visibility is DEFAULT. The ELF32 little-endian MIPS ET_REL has nine sections.
+  Only AX section 1 owns payload, file [0x38,0x1f8), section-relative `input`
+  [0,0x1c0). Both writable sections have size zero, including memory-only .bss.
+  No common storage, import, relocation, orphan or other allocated payload.
+  Read gp0 from .reginfo. Debug, strings, symbol metadata and register records
+  contribute no game bytes. The null symbol, section symbols and local zero-size
+  compiler markers at +0 own no bytes and cannot supply a function. The two late
+  locals remain at 6 and 7. No input was repaired.
+* **Observed retail.** `va` and `file` locate the only occurrence of the whole input.
+  Each body also occurs exactly once, independently searched. The retail .text
+  header and PT_LOAD both give file = VA − 0xff000. `neighbors` lists corroborating
+  map/ledger names and start/end VAs. `control` lists instruction VA, transfer kind,
+  target VA and slot VA. Null means register-dependent. Direct branches are
+  PC-relative within the same provider, without relocation or relocation addend.
+* **Calls.** Each `incoming` row gives the retail site VA, decoded destination VA,
+  proposed object symbol index, 3A relocation offset and in-place byte addend.
+  Every row is a JAL with a single R_MIPS_26 against local SECTION symbol 4,
+  .part.text (section 7 in 3A text.o). There is no relocation partner. Its
+  address plus the field shifted left two equals the retail destination.
+  The proposed provider is the corresponding section-backed global FUNC.
+  Retail itself is stripped and contains no relocation records.
+* **Expected only.** `expected_functions` lists symbol index and start/end VAs.
+  The proposed compiled extent is exactly 448 bytes in .text. No explicit fill,
+  gap, duplicated owner or tail. Preserve everything outside, including the mask,
+  data, NOBITS and non-load records. `linked_extent` stays null. Historical
+  authorship of the retail TU and retail binding cannot be recovered from this
+  evidence. Static placement grants no participation, TU score or matching credit.
+
+### Evidence for the partition
+
+The checker path for `src/nakano/drawof.c` and its SHA-256 matched the preserved
+originals list and fresh isolated compilations. The object SHA-256 is
+`dbd98d8ab3f2730f6f1ff553731bc0b020d5596391594fce8b8beabced13e747`.
+The SHA-256 of its .text and the retail slice is
+`1910f095f3325a0d0329faa65a03456d03f1a661de310af25bbf0ab65cb90a84`.
+Each unique retail start minus st_value independently yields 0x18de88,
+aligned to eight bytes. All intervals below are half-open and hexadecimal.
+
+| Index and name | Input | Retail VA | Retail file | Direct callers (sites) | Callback field |
+|---|---|---|---|---:|---|
+| 8 DrawObjFunc | 0–70 | 18de88–18def8 | 8ee88–8eef8 | 8 | +4 |
+| 9 DrMirObjFunc | 70–e0 | 18def8–18df68 | 8eef8–8ef68 | 1 | +8 |
+| 10 DrMirEffObjFunc | e0–150 | 18df68–18dfd8 | 8ef68–8efd8 | 1 | +c |
+| 11 DrEffObjFunc | 150–1c0 | 18dfd8–18e048 | 8efd8–8f048 | 5 | +10 |
+
+**Edges.** Three JAL sites (0x190708, 0x190828, 0x1a6cb4) target
+`nkPathBlock` at 0x18de80. Its tail jump to 0x3289f8 and argument-setting
+delay slot end at the first prologue. A JAL at 0x1678d0 targets `nkInitEvRt`
+at 0x18e048, immediately after the last return slot at 0x18e044. Its own
+return and slot finish at 0x18e0d0. The map, verified ledger, checker results
+(8 and 136 bytes), 3A labels and decoded words agree. No alias or separate
+entry in the four bodies appears in those sources.
+
+**Inside.** All 112 words decode. Relative to each entry, +0x30 and +0x3c
+branch to +0x4c, +0x44 calls through r3 loaded at +0x2c, +0x50 branches
+back to +0x28 on the likely path and +0x68 returns through ra. The five
+slots increment the index, do nothing twice, multiply on the taken path
+and restore the stack. The other nop at +0x24 sits between multiply and
+use. All three zero words per body are instructions inside the FUNC extent.
+Four entries plus eight internal targets account for the twelve 3A labels.
+The record has 20 transfers and their slots, including four indirect calls.
+The different callback loads agree with the four OBJWORK fields. No outgoing
+direct reference, external symbol resolution or GP dependency is required.
+
+**Search limits.** Scan every R5900 word of retail .text except the known
+16-byte mask for direct jumps and PC-relative branches. Independently check
+all 29,067 J/JAL sites against 3A REL offsets, providers and addends. The
+15 incoming sites have unchanged delay words, all at entry targets. No
+outside branch reaches an interior label. No aligned little-endian 32-bit
+word anywhere in the file points into the interval. The private second
+pass also slid the window by single bytes. All 118 unaligned hits straddle
+instructions, 117 starting inside an ld and one inside a blez followed by
+a nop. These are byte coincidences by inference. A separate screen for LUI
+followed within 16 instructions by same-register-base ADDI(U), DADDI(U),
+ORI or memory operands found no candidate. These scans cannot exclude
+longer or computed sequences, encoded or relative tables, dynamically
+loaded pointers or indirect callers. Callback targets depend on runtime
+data. Their call sites have owners and require no static provider.
+
+### Validation and stop
+
+Run from the repository root with existing 3A products. Use the original
+checker path and digest from an independent trusted inventory. Verify the
+checker report, tool pins and freshness separately. The CLI neither compiles
+nor opens paths from the JSON record.
+
+```sh
+p=~/.cache/kl2/venv/bin/python
+r=local/phase3b-research/stage2.Kqd4CX
+read -r digest obj < <(grep '/src/nakano/drawof.o$' "$r/originals.sha256")
+PYTHONPATH=tools "$p" -B -m kl2lib.ownership "$obj" "$digest"
+"$p" -B -m pytest -p no:cacheprovider tools/tests/test_ownership.py
+```
+
+The [synthetic suite](../tools/tests/test_ownership.py) passed 68 tests.
+Failures reproduced first, including a surplus relocation on a non-jump,
+an explicit map size reaching into the next function and malformed 3A
+sections. The real negative control `hr_bgwk.o` failed the shared base test
+before section admission. Three functions imply 0x102490, hr_bg_workclip
+0x102638 and hr_bg_workclipM 0x102448. No second record was made.
+
+Private `local/phase3b-research/stage2.Kqd4CX/README.md` indexes both
+measurements, independent scans, readelf reports and preservation checks.
+The previous Gold audit and 946-row results were authenticated and reused.
+No linker qualification was rerun. Before and after, existing 3A A/B and
+independent comparisons passed. Tests rose from 140 to 208 with zero skips.
+Verify passed 1,741/1,741. Progress stayed 1,741/8,290 and 330,752/2,285,324
+span bytes. All 188 object hashes reproduced. Both check reports equal the
+stage 1 JSON byte for byte, including 2,055 functions, 1,807 EXACT (66 inline),
+235 DIFFER and 13 ERROR, exit 1 with empty stderr.
+
+**Stop here.** Gold remains experimental for the four isolated stage 1 cases.
+Local-name collisions and SCOMMON remain unresolved. Operational adoption,
+stage 3, mixed placement and the pilot need explicit maintainer authorization.
+
+## Stage 3 experimental mixed link
+
+**2026-12-18 · Technical gate passed. Stop before stage 4.** The maintainer authorized
+the qualified MIPS Gold correction for this command only. Two clean builds and
+two direct invocations of `stage3` passed on the working tree over `ada41f5`.
+Both used the intact [stage 2 object](#stage-2-static-ownership). Pilot admission,
+causality, additional TUs and packaging the mixed output remain outside this gate.
+
+**Original failure.** The [Ubuntu Gold](#gold-qualification-for-one-original-at-a-time)
+returned 0 without diagnostics, and the contribution checks passed. The original
+`stage3` returned 1 at `e_phnum=2, expected 1`. The fresh baseline reproduced
+the earlier 4,129,820-byte raw file, including the extra all-zero PT_NULL at 0x54.
+The [2006 proposal](https://sourceware.org/legacy-ml/binutils/2006-10/msg00174.html)
+reserved space for a prelinker to add a LOAD without displacing read-only `.dynamic`.
+The [2012 Gold discussion](https://ecos.sourceware.org/ml/binutils/2012-01/msg00268.html)
+confirms that intent. The [2014 backend patch](https://ecos.sourceware.org/ml/binutils/2014-06/msg00045.html)
+applies a broader condition. The reason for extending it to static output is unknown.
+
+**Correction.** In the 2.42 orig archive, `gold/gold.cc:606–609` classifies the link
+after reading its inputs. Without dynamic input or position-independent output,
+even an implicit link is static. In `Target_mips::do_finalize_sections` the
+[patch](../tools/gold-mips.patch) changes the automatic reservation guard to
+`!relocatable && !parameters->doing_static_link()`. Layout and serialization stay
+unchanged. A PHDRS script alone cannot cancel the backend reservation.
+The guard applies to all static MIPS links. It preserves explicit script requests.
+
+### Reproduce on the qualified checkout
+
+Follow [Stage 3 Gold](toolchain.md#stage-3-gold) for the clean builds and approved
+input requirements. Below, `work` holds those builds. This WSL Ubuntu-24.04 host
+uses the existing private, read-only overlay because its standard paths lack the
+pinned 3A tools. On a host with the pins installed, run the commands directly.
+Keep the original checker cache visible for `stage3`. The isolated regression
+mounts cover only checker runs. Use a new run directory every time.
+
+```bash
+set -euo pipefail
+export LC_ALL=C PYTHONDONTWRITEBYTECODE=1
+r=local/phase3b-research
+report="$r/stage3.cWKeEw/pre/check.json"
+d=$(mktemp -d "$r/stage3.XXXXXX")
+for build in a other; do
+  KL2_TEST_GOLD="$work/$build/ld.gold" KL2_TEST_STOCK_GOLD="$PWD/$r/gold.gWe9w1/usr/bin/mips-linux-gnu-ld.gold" \
+    unshare --mount --propagation private bash "$r/private.sh" \
+    ~/.cache/kl2/venv/bin/python -m pytest -p no:cacheprovider -q tools/tests/gold_matrix.py
+done
+for build in a other; do
+  unshare --mount --propagation private bash "$r/private.sh" \
+    python3 tools/kl2build.py stage3 --gold "$work/$build/ld.gold" --check "$report" --out "$d/$build"
+  readelf -WhlS "$d/$build/mixed/mixed.elf"
+  cmp -i 52 -n $((0x2fd188-52)) "$d/$build/mixed/mixed.elf" game/SLUS_201.51
+  cmp "$d/$build/control/SLUS_201.51" game/SLUS_201.51
+done
+for file in mixed.elf mixed.map edges.tsv; do
+  cmp "$d/a/mixed/$file" "$d/other/mixed/$file"
+done
+```
+
+**Isolation and identity.** [stage3](../tools/kl2build.py) alone imports
+[mixed.py](../tools/kl2lib/mixed.py). Each invocation requires a new run directory.
+It verifies the explicit linker path before creating outputs and reopens and
+authenticates the executable immediately before invoking that descriptor through
+`/proc/self/fd`. The post-link manifest check covers its path too.
+It authenticates the unchanged record, the exact checker JSON and its
+original object. The JSON and saved compiler output contain paths. The input
+digest covers sources, headers, checker code and flags, ledger, map, compiler
+tree and saved .i/.s. This intentionally binds the experiment to the reproduced
+snapshot. A moved checkout or new inputs require fresh evidence. No recompilation
+at the original path. The isolated checker runs reproduced all 188 object hashes.
+The tool generates a fresh split and standard BFD control with the unchanged 3A
+APIs, requires A and B, and repeats the stage 2 derivation against that text.o.
+Omitting the command leaves the operational build independent of Gold.
+
+**Placement.** One derived GAS file has two input sections. This keeps surviving
+labels local across both cuts. The 12 removed labels are four entries and eight
+branch destinations. The 15 retained JAL operands now name external functions.
+Gold gets only retained.o, the original checker path and the fresh control's
+data.o. Exact selectors, size and address assertions, one scripted RWE PT_LOAD
+and the existing GP and alignments determine placement. The anonymous version
+script scopes just the two compiler markers. Ten empty defaults appear in the
+discard list. Generated ABI records, attributes, .reginfo and .mdebug are excluded.
+The checker object's gp0 is zero. No fallback, monolithic input, new code fill,
+mixed packaging or editing of a linked file.
+
+| Map input in output .text | VA interval | Bytes (hex) |
+|---|---|---:|
+| retained.o(.pre) | [100000,18de88) | 8de88 |
+| drawof.o(.text), index 1, align 8 | [18de88,18e048) | 1c0 |
+| retained.o(.post) | [18e048,32df14) | 19fecc |
+
+The intact object and .text SHA-256 values equal the two stage 2 hashes above.
+The interval at file [8ee88,8f048) also equals retail. The two named locals are
+at output indices 38259 and 38260, sh_info 38261. The four GLOBAL DEFAULT FUNC
+definitions in section 1 are 112 bytes each. In input order 8–11 their output
+indices are 38273, 38270, 38269 and 38272, at the four stage 2 addresses.
+Every incoming R_MIPS_26 has a zero addend against the corresponding undefined
+global in retained.o. Decoding the linked JALs gives those definitions with the
+same 8/1/1/5 counts, six calls from the prefix and nine from the suffix.
+
+| Preserved path | J | JAL | PC-relative branches |
+|---|---:|---:|---:|
+| Prefix to suffix | 229 | 4,063 | 0 |
+| Suffix to prefix | 37 | 567 | 0 |
+
+Both an assembly scan and independent instruction decoding found **zero**
+cross-cut PC-relative branches here. A separate synthetic link checks R_MIPS_PC16
+in both directions. All 29,067 R_MIPS_26 and 12,275 GPREL16 sites survived at
+the same VAs, with no remaining REL or RELA in the executable. All 4,896
+crossings, 15 calls and 20 internal transfers (12 branches, four jalr and four
+returns) and slots were checked individually. Both neighbors, the mask at
+0x3154a0, HI/LO values, all stored gaps and VU sections agree. The [stage 2
+search limits](#evidence-for-the-partition) on computed pointers and indirect
+destinations still apply.
+
+### Raw comparison and stop
+
+| Observed | Retail | 3A raw control | Gold raw |
+|---|---|---|---|
+| ELF32 LE MIPS ET_EXEC, flags, entry | 0x20924001, 0x100008 | same | same |
+| Program headers | LOAD | LOAD | LOAD |
+| LOAD offset / VA / filesz / memsz | 1000 / 100000 / 2fc188 / 565a44 | same | same |
+| Stored SHA-1 | e7c47daca9d3adcfcdcf35939958e3257d110109 | same | same |
+| Nonempty allocated sections | 10 | 10, raw .bss align 0x100 | identical to 3A raw |
+| Section table offset / count / string index | 30ec14 / 63 / 62 | 3f02cc / 14 / 13 | 3f01c4 / 15 / 14 |
+| File bytes | 3,208,684 | 4,130,044 | 4,129,820 |
+
+**Direct raw gate.** The [original check_link](../tools/kl2lib/rebuild.py)
+and [check_raw](../tools/kl2lib/mixed.py) pass without changes. The full range
+[0x34,0x2fd188) equals retail, including leading padding. EHDR size and PHDR
+offset are 0x34, PHDR size 0x20, SHDR size 0x28. VA and PA are 0x100000.
+The sole LOAD is RWE, aligned to 0x1000. Across the entire mixed file the only
+change from the unmodified Gold is byte 0x2c (2 to 1). The zeros at
+[0x54,0x74) are now padding. The linker writes the final header directly.
+
+**Other differences.** Compared with BFD, header bytes 0x20–21, 0x30 and 0x32
+describe the different non-load tables. Gold adds a 28-byte version note,
+omits BFD's FILE and ten SECTION symbols, removes 12 labels and gains two
+markers and four functions. Strings, indices and table sizes change. Both raw
+links reserve .sbss and .bss without payload. As in 3A, historical NOBITS
+offsets, .bss alignment 0x8000, empty .vubss and non-load records belong to
+retail serialization. All 50 non-load blocks including 47 overlays were preserved
+in the fresh split and verified in the packaged control. No mixed final file exists.
+Historical unpatched Gold raw SHA-256 was `1e4ebb1fe829a34fec84485c09e16bed90d620eea5393a2fafcd54f60a799814`.
+
+**Tests before the Gold integration.** [85 synthetic cases](../tools/tests/test_mixed.py)
+exercise cuts, providers, map and ELF disagreement, metadata, isolation, identities,
+diagnostics and the extra descriptor. A private synthetic discard produced an
+identical full ELF with and without the spare. The map check rejected it. Omitting
+the synthetic required provider failed at link time. Full tests went from 208 to
+293, zero skips. Verify 1,741/1,741, progress 1,741/8,290 and 330,752/2,285,324.
+Both checker reports match stage 2 byte for byte, 188 compiled, 2,055 compared,
+1,807 EXACT including 66 inline, 235 DIFFER, 13 ERROR. Existing products and caches
+were preserved. Private `local/phase3b-research/stage3.DnuiU4/README.md` indexes
+the two runs, exact commands, independent checks, matrices and hashes.
+
+**Measurements with the corrected pin.** Both CLI runs exited 0. Each fresh
+BFD control passed A and B. Independent GNU readelf, byte comparisons, struct
+fields and a separate word decoder confirmed placement and transfers. Both
+splits, controls, mixed products and crossing reports matched the authenticated
+experimental repeats. The command logs differ only in the verified Gold path.
+
+| Repeated file | SHA-256 |
+|---|---|
+| mixed.elf | `65c3120b02645eaef7e20188ebdde61de6932e592b138f12383cc91523f58a6c` |
+| mixed.map | `44ffeaf971c4c33f8910b0b45fdd9a9f7a296c481e1d85303e7cfc1ba121e490` |
+| edges.tsv | `2d25097c91272307b2a023935f737427b9721aab9479b6c14e4e83d31dbb5c5f` |
+
+**Synthetic regression.** The three-way comparison ran 33 links, all with
+exit 0 and empty diagnostics. The original Ubuntu and unmodified rebuilt Gold
+produced byte-identical ELFs and maps in every row. The corrected results also
+matched the experimental references. The [opt-in tests](../tools/tests/gold_matrix.py)
+ran against both clean builds, 12 passes each including cache reuse and refusal
+of the stock executable.
+
+| Synthetic case | Ubuntu / rebuilt / corrected e_phnum | Observation |
+|---|---|---|
+| Static with PHDRS | 2 / 2 / 1 | One RWE LOAD |
+| Explicit `-static` | 2 / 2 / 1 | Same as main |
+| Script requests PT_NULL | 3 / 3 / 2 | One requested spare |
+| No PHDRS | 3 / 3 / 2 | Both LOADs retained, first extent 0x94 to 0x74 |
+| MIPS ABI metadata | 4 / 4 / 3 | REGINFO and ABIFLAGS preserved |
+| `--gc-sections` | 2 / 2 / 1 | Text retained |
+| `--relax` | 2 / 2 / 1 | Text retained |
+| Relocatable | 0 / 0 / 0 | Identical ET_REL |
+| Dynamic executable | 9 / 9 / 9 | Identical, including NEEDED and spare |
+| Shared library | 8 / 8 / 8 | Identical, including SONAME and spare |
+| PIE | 9 / 9 / 9 | Identical, including spare |
+
+In the synthetic static cases a symbol records SIZEOF_HEADERS. It falls by
+0x20. Only the implicit map changes, with the table extent falling from 0x60
+to 0x40. Other static consumers may depend on the spare or on header size.
+Coverage excludes general big-endian, N32/N64, SGI, NaCl, compressed modes,
+unusual FILEHDR scripts and actual prelinker or runtime behavior.
+
+**Evidence and boundary.** Private `local/phase3b-research/stage3.cWKeEw/README.md`
+indexes the integrated runs and controls. The historical blocker remains in
+`stage3.DnuiU4/` and the experimental qualification in `fix.Pm8drj/`.
+Stage 3 establishes positive contribution and the direct raw contract only.
+The pilot remained unaccepted at that gate.
+
+## Stage 4 negative admission and causality
+
+**2026-12-18 · Technical tests passed for the qualified snapshot. Stop before stage 5.**
+The [test driver](../tools/tests/stage4.py) is separate from the build CLI. See
+[the private run procedure](toolchain.md#stage-4-private-tests). The authenticated
+stage 3 execution above supplies the positive raw reference and an independently
+assembled BFD control. No pilot admission, new game product or matching credit.
+
+### Normal admission
+
+The test invokes the real `stage3` command five times in new directories. The first
+reads the original checker cache. The next two see empty private cache mounts with
+only the approved .i and .s restored from the clean replay, plus the candidate if
+present. These three runs share the same 491 checker inputs. The object has its own pin.
+The test makes the object tree read-only before each negative invocation.
+
+| Input at the exact report path | Exit | Observed |
+|---|---:|---|
+| Original | 0 | BFD A/B, ownership, retained REL, map, provider and raw identity pass |
+| Recompiled mutant | 1 | `drawof.o: SHA-256 mismatch` |
+| Absent | 1 | `missing required provider` |
+
+Both failures require the specific stderr line, empty stdout and an empty mixed
+directory with no split, control, linker products or success manifest. The command
+cannot choose another object. It now checks the provider's identity and contents
+again, checks generated scripts and retained input, refuses existing outputs and
+rechecks files through validation. An interruption at map validation used to leave
+`after.sha256`. The command now publishes it by rename only after raw validation,
+including the transfer report. A nonzero exit always invalidates the attempt.
+File hashes and device, inode and time checks detect substitutions during the
+measured windows. These checks assume a trusted local workspace and kernel.
+
+**Two more CLI controls.** Keep the approved object and present the checker
+report with one extra newline. Its JSON meaning is unchanged but its SHA-256
+fails. Separately keep the approved report and present the mutant .i with
+the clean .s. Only the .i row changes in the 491-input manifest. The manifest
+pin fails. Both exit 1 before the BFD build with the exact failed path in
+stderr. The driver records each validated artifact and checks the complete set
+and file identities before publishing `complete.sha256`. Missing, replaced or
+unexpected evidence fails the test even after successful byte comparisons.
+
+**Link dependency.** Separately omit just the object argument with the provider
+absent from the private namespace. Gold exits 1 and produces no ELF. The diagnostic
+map shows .text shrinking from 0x22df14 to 0x22dd54 and .post starting at 0x18de88.
+All four address assertions fail. Ten undefined call sites appear in stderr.
+Gold 2.42 increments a per-symbol counter before testing `>= 5` in
+`gold/errors.cc:183` and `gold/errors.h:123`. The diagnostics thus cover 4/1/1/4
+sites. The unchanged retained object has all 8/1/1/5 references. The test checks
+the exact diagnostic sequence, including size and address errors.
+
+### Source to packed byte
+
+The first `DrawObjFunc` loop increments `$s0` in the delay slot at 0x18debc.
+The signed comparison at +0x4c controls the back edge at 0x18ded8. Changing only
+the first `i < 128` to `i < 127` removes index 127. The clean compile reproduced
+the entire 25,163-byte object, preprocessed source and assembly. The private
+mutant changed that one immediate in the assembly and one byte in the object.
+Absolute paths stayed fixed. Both objects have identical ELF32 LE MIPS ET_REL
+headers, flags 0x20924001, nine section headers, .text alignment 8, twelve
+symbols including both late locals, empty .data and .bss, zero relocations,
+identical .reginfo, .mdebug, strings and padding.
+
+| Observation | Offset | Control | Mutant |
+|---|---|---|---|
+| .text in drawof.o | +0x4c, object file 0x84 | 0x2a020080 | 0x2a02007f |
+| Raw Gold, VA 0x18ded4 | file 0x8eed4 | `80 00 02 2a` | `7f 00 02 2a` |
+| Private package | file 0x8eed4 | `80 00 02 2a` | `7f 00 02 2a` |
+
+The test checks the entire object delta before invoking Gold. Only the test
+replays the fixed Gold arguments with that measured candidate in a fresh
+private mount. It copies the successful retained.o, data.o, mixed.ld and
+local.ver and authenticates Gold again. Both maps and both `edges.tsv` files
+equal the stage 3 hashes above, with the same paths. Input manifests identify
+the distinct objects. The single 448-byte .text contribution, four GLOBAL
+DEFAULT FUNCs, neighboring bytes, compiler locals, discarded inputs, fills,
+15 calls, 4,896 crossings, 20 internal transfers and all delay slots agree.
+Separate `readelf` and `struct` readers checked the maps, symbols, 29,067
+R_MIPS_26 and 12,275 GPREL16 sites and all 529,879 plain retained words.
+
+Both 4,129,820-byte raw files pass `rebuild.check_link` and have the same ten
+nonempty allocated headers as BFD. The single byte above is the **entire**
+raw delta, including non-load metadata in the comparison. The unmodified
+`mixed.check_raw` rejects the mutant's stored bytes. The test uses the fresh
+split and `rebuild.package`, checks every byte of [0x34,0x2fd188) against its
+own raw file and compares the full 3,208,684-byte results with `rebuild.compare`.
+
+| Product | A | B | File SHA-1 |
+|---|---|---|---|
+| BFD control | PASS | PASS | `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745` |
+| Positive mixed | PASS | PASS | `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745` |
+| Mutant mixed | FAIL | FAIL | `2e574e765fd68eff28d21d01980350ff70898264` |
+
+Both raw and packaged identity diagnostics identify exactly one code byte at
+0x8eed4. The mutant stored LOAD SHA-1 is `70c0b712f1672398f9a2f7a4f2ccd523ce97b288`.
+
+| Mutant | SHA-256 |
+|---|---|
+| drawof.o | `805df6079adc20726f5110e69131819d09f0979263e684b83c3d14785c4e0f56` |
+| Object .text | `be97241da224a2cd17ed016405553ec70fc7d9c7bc37c5cc56f1dd7a2de2520d` |
+| Raw | `b72716c24f115c26fd85bfa4fb17a4f7349c17d5d8f53f136d866758a6065ccc` |
+| Packaged | `14557d5f60e282f848e095eabb877cf641c5e5cc9449120196ad167c3cbcddb6` |
+
+[Fast tests](../tools/tests/test_stage4.py) exercise stale reports and manifests,
+provider replacement, interrupted validation, old or swapped products, assembly
+substitution, false negative verdicts, layout and byte preservation. Existing
+ownership and mixed fixtures cover aliases, duplicates, discarded contributors
+and wrong placement. Private `local/phase3b-research/stage4.cFMpDb/README.md`
+indexes commands, independent readers, failed attempts and preservation checks.
+These results cover the named snapshot and direct references only. Historical
+authorship, computed targets and runtime behavior remain open.
+
+## Architecture alternatives and recommendation
+
+**Inference.** All options below face the same original-object blocker. Costs are relative.
+External precedents are historical observations from [Sly and rac1](research.md) and
+[Xenosaga](research-xenosaga.md), with no external project code or tooling imported.
+
+| Design | Participation proof / false-positive risk | 3A fit / reversal | Cost / diagnosis | Hundreds of TUs / C++ / upkeep / dependencies |
+|---|---|---|---|---|
+| Whole intervals cut by hand, C among assembly as in Sly/rac1 | Weak alone, stale assembly can survive a correct hash | Good if separate, undo each cut | Low initially, difficult to attribute gaps | Manual cuts drift, poor multi-section support, high upkeep, current tools |
+| Explicit per-object/section ownership driving whole cuts | Strong with independent observed contributors and causality, low residual risk | Separate derived split, remove one record to return to control in a new run | Medium, localizes provider and extent errors | Sorted intervals scale, supports future C++ evidence, one schema, current Python and ld |
+| Native linker script only, selectors, KEEP and ASSERT | Size and presence checks, weak on provenance, equal aliases and leftover bytes | Needs separate script and real cuts, easily reverted | Low to medium, good overlaps, poor silent discards | Handwritten rules drift, fragile C++ names and COMMON, existing ld |
+| Full Xenosaga-style inventories, carve pipeline and multiple build/report paths | Strong if mandatory and cross-checked, derived-object and stale-report risks | Parallel control possible, more generated state to unwind | High, detailed diagnostics across many stages | Scales campaigns and complex data, C++ still needs ABI proof, high upkeep and new infrastructure |
+
+**Choose the second design with the first's granularity and the third's mechanics.** A single
+reviewed record suffices. Generate exact file/section selectors and address/size assertions,
+retain the existing PHDR and output sections. No scheduler, general splitter, port framework,
+object patcher or second reporting system. Revisit automation only after a second real case.
+
+```mermaid
+flowchart LR
+    S[Authenticated 3A split] --> C[Unchanged 3A control]
+    S --> R[Derived retained ranges]
+    O[Checked original object] --> G{Compatibility and ownership}
+    M[Reviewed record] --> G
+    G -->|pass| R
+    G -->|fail| X[Stop]
+    R --> L[Explicit mixed link and map]
+    G -->|pass original object| L
+    L --> P[Contributions and raw load]
+    P --> F[Package and verify full file]
+    C --> V[Independent comparison]
+    F --> V
+```
+
+For `drawof` derive a prefix and suffix from the trusted split, omitting exactly the four
+bodies and their internal labels. Place prefix, original `.text` and suffix in the single
+output `.text`. Replace incoming address-label references with the raw external names
+in the derived assembly. Keep unrelated targets and GP bases intact. Check every edge
+across both cuts, including branches between retained pieces that previously resolved
+within one assembly section. Reject a new range overflow, unresolved interior label,
+unexpected fill or changed instruction. Never link the original monolithic text alongside it.
+
+## Code and data ownership model
+
+**Pilot minimum.** One reviewed, versioned record outside `matched.tsv`. Identify revision,
+target hash, TU path and expected object identity. For each contribution record input section
+index/name, type, flags, alignment and half-open input offsets, output section, expected
+half-open VA and file intervals (null file interval for NOBITS), generated extent, explicit
+padding owner/value and evidence for both edges. Distinguish expected, measured input and
+observed link extents. Keep symbol index, raw name, binding, type, offset, size, expected VA,
+inbound/outbound site, relocation type, in-place addend, partner, provider and target.
+Record supporting retail observations separately from map hints and unresolved assumptions.
+
+Partition each output into **compiled**, **preserved** or **explicit fill** exactly once.
+Track original authorship independently as evidenced or unknown. Unknown bytes remain
+preserved. Unknown ownership inside a proposed contribution blocks it. Empty sections and
+metadata get explicit dispositions. An alias consumes no bytes and must resolve to a real
+section-backed definition. Only documented constants such as `_gp` may be absolute.
+
+| Section | First pilot | Deferred admission evidence |
+|---|---|---|
+| `.text` | Only the full `drawof.o(.text)` interval above. Preserve all other assembly and the 16-byte mask at 0x3154A0. | Check every function, local target, delay slot, alignment gap and tail. Preserve any unowned tail. |
+| `.data` | Preserve stored bytes. | Whole initialized block including unused items, table entries, pointer relocations and boundaries. |
+| `.rodata` | Preserve. | Prove strings, jump tables, constants and alignment independently of equal values. |
+| `.lit4` | Preserve ordered pool. | Show one contiguous block and all GP references, including duplicates. No pooling by value. |
+| `.sdata` | Preserve storage and `base_sdata`. | Check stored zeros, GP reach, actual input alignment and non-duplicated providers. |
+| `.sbss` | Preserve memory-only reservation. | Require NOBITS, GP offsets, zero-fill extent and separate treatment of SCOMMON. |
+| `.bss` | Preserve 0x3FC900, raw alignment 0x100, serialized 0x8000. | Prove every local and COMMON allocation, alignment and memory end. No file payload. |
+| `.gcc_except_table` | Preserve the whole retail section. | Require independent runtime references, ownership and order. Absence from a TU grants no ownership. |
+| `.reginfo` | Read each input's gp0 before explicit metadata discard. Preserve retail non-load record. | Validate ABI and register metadata separately from a future synthesis policy. |
+
+Keep `.vutext`, `.vudata`, empty `.vubss`, DVP overlays/tables, opaque blocks and non-load
+serialization unchanged. No IOP or VU source integration. Defer multi-object scheduling,
+unresolved 0x3FA830–0x3FA838 and `bios.c` data, shared literals and C++.
+
+## Integrity guarantees and failure modes
+
+**Positive participation requires all of the following in the same run.** First rebuild and validate the unchanged 3A control.
+
+| Failure to exclude | Mandatory witness |
+|---|---|
+| Stale input, map, report or previous success | Fresh private run directory, ordered commands, exit codes and hashes of revision/dirty inputs, sources, headers, preprocessed TU, compiler components, flags, tools, maps, ledger, split, record, scripts, exact objects, map, raw and final products. Recheck before accepting. Missing, changed or interrupted evidence fails. |
+| Discarded object or original assembly still present | Hash the exact checked input passed to ld. Check actual contributing map rows and discarded list against the approved cuts. Verify no original provider covers the cut. Independently read raw section-backed FUNC definitions and compare all four bodies. A `LOAD` line earns nothing. |
+| Duplicate data, orphan sections, padding hiding gaps, misplaced NOBITS | Inventory every section and symbol including common, empty, unused and debug inputs. Allow only named metadata dispositions. Reconcile the complete file and memory partitions, bytes, flags, extent, alignment and explicit fills against raw headers and map. Reject unplanned storage anywhere. |
+| Absolute substitute, wrong binding or relocation | Match input symbol indices, binding, provider section and raw output symbols. Decode relocated words against retail and intended definitions in both directions. Check all 15 calls, internal branches, embedded pointers and retained HI/LO values even without relocations. Reject unresolved identity even at an equal VA. |
+| Final-only check or packaging masking errors | Validate raw layout, segment and all stored load bytes against authenticated retail. Require byte preservation from the program header through file 0x2FD188 exclusive during packaging. Then require whole-file equality, SHA-1 and independent checks. Failure at either level is terminal. |
+
+**Negative 1 — admission.** Normal mode must refuse a changed candidate and, separately,
+a missing required provider. Fail closed without a mixed success, cached result or assembly
+retry. The observed synthetic undefined reference is diagnostic evidence only.
+
+**Negative 2 — causality after linking.** In an isolated experiment change only the first
+`DrawObjFunc` loop bound from 128 to 127 in a private source copy. **Hypothesis** based on
+the observed `slti` at +0x4C, expect `0x2A020080 → 0x2A02007F` at VA 0x18DED4, file 0x8EED4.
+First confirm the newly compiled object has the same layout and precisely that code delta.
+If it differs elsewhere, stop and qualify another mutation. Use a test-only invocation of
+the same linker and packager, same selectors, order and placement rules, with the mutant
+in the same role. Keep normal admission strict. Require an actual raw link and packaged
+product, identical contributions apart from the mutant identity, exactly the predicted
+one-byte delta in the raw load and full mixed file, A/B failures and byte-identical control.
+Account separately for raw non-load debug differences. A pre-link rejection proves no causality.
+
+## Testing strategy
+
+Original test plan. See the dated results above and the existing [tests](../tools/tests/) where indicated.
+
+| Layer | Reuse | New evidence required |
+|---|---|---|
+| Public synthetic, no game | `test_compare.py` handcrafted objects, `test_binary.py`, `test_progress.py` | Small ELF fixtures for both symbol-order failures, valid locals, GP0/addends, malformed indices and REL pairs. Interval overlaps, orphans, unused data, COMMON, NOBITS, tail and fill faults. |
+| Linker fixtures without retail | Existing pinned commands | Accepted contributor versus discard with identical output, duplicate input, wrong alias or provider, shifted section, bad GP and absent provider. Separate pinned-tool requirements from pure Python. |
+| Private integration | `test_integration.py` real checker and wrong-field mutation, `test_rebuild.py` extraction, raw, metadata and packaging faults | Original-object hash through link, ownership audit, negative 1 and negative 2 in independent runs. Reject `hr_bgwk` even before ld. |
+| Provenance and clean reproduction | 3A clean builds, split/output hash lists | Invalidate each artifact, header and report in turn. Interrupt after link. Build twice from fresh inputs, compare deterministic artifacts and record path-dependent debug differences separately. |
+| Independent acceptance | `verify`, `progress`, `check --all --json`, `compare`, full pytest | Second reader checks map contributions, `readelf -WhlSsr`, raw and full `cmp` and SHA-1 on both paths. Compare individual statuses, addresses, differing words, asm, sizes, notes and stderr. No regressions, skips or integration credit. |
+
+## Stage 5 independent audit
+
+**2026-12-18. Rejected. No pilot admitted.** The review covered the NTSC-U
+working tree over `ada41f5` and the original [stage 2 object](#stage-2-static-ownership).
+The initial stock Gold run failed the single-header contract. The two qualified
+Gold executables each emitted one `PT_LOAD` directly. The independent reader,
+`readelf` and `cmp` confirmed the raw layout and bytes through file 0x2fd188
+(exclusive). Two fresh BFD-only builds also passed with both Gold builds and
+the checker object directory hidden.
+
+Across both runs the original object supplied all 448 bytes at
+[0x18de88, 0x18e048). All four 112-byte functions, 15 incoming calls, 4,896
+cross-cut transfers, 20 transfers within the pilot and 41,342 retained
+relocations agreed. The four normal refusals preceded linking. Omitting the
+provider failed in Gold. A clean recompile matched the original object.
+Changing the first loop bound changed only file byte 0x84 in the object
+and 0x8eed4 in both raw and packed images. BFD and positive mixed packages
+passed A/B. Both mutants failed A/B. These results cover static evidence only.
+
+**Blocking finding.** The [five additional fault tests](toolchain.md#stage-5-evidence-failure)
+demonstrated false success with missing or substituted evidence. A control
+package failing both validation levels could appear in a verified success
+manifest. This violates the stage 4 requirement to reject any missing witness.
+Admission criteria 16 (implementation integrity) and 20 (concordant evidence)
+failed. The other 18 passed for the specified reproductions. The measured
+link and causal results stand. The success manifests cannot establish admission.
+
+## Stage 3 evidence correction
+
+**2026-12-18. Stage 3 passed on the working tree over `ada41f5`.** Stage 2
+was the last unaffected gate at rejection. Reopening covered stage 3 only.
+The audited tool selected surviving control files after validation and
+opened the growing command log in append/create mode. Those choices let
+lost evidence disappear or replacement bytes become the reference.
+The [new checks](toolchain.md#reopened-stage-3-evidence) bind the expected
+outputs to production and retain the transcript independently in memory.
+
+| Single fault after A/B | Synthetic CLI before | Synthetic and direct CLI after |
+|---|---|---|
+| Remove BFD package | 0, published | 1, missing evidence |
+| Replace BFD package | 0, published | 1, changed file |
+| Remove BFD map | 0, published | 1, missing evidence |
+| Remove GAS record | 0, published | 1, missing evidence |
+
+Each corrected run stopped before `before.sha256` and `after.sha256`.
+The real substitution used an authenticated copy of the earlier mutant.
+Independent `diff` failed A and B at the sole changed byte, 0x8eed4.
+SIGTERM immediately before publication left only the temporary success
+manifest. Both interrupted and successful directories rejected reuse with
+exit 2. The 26 new synthetic cases also cover promotion, redirection,
+same-size changes, log edits and substitutions during final checks.
+
+Both qualified Gold paths reproduced the earlier raw, map and edge hashes.
+Separate readers confirmed all [raw and contribution measurements](#raw-comparison-and-stop),
+including the 448 bytes, four functions, 15 calls, 4,896 crossings, 20
+internal transfers and 41,342 relocations. Against the corresponding
+audited direct run, 79 of 81 files matched. Only the two absolute-path
+manifests changed. All corresponding digests matched. Across Gold paths
+the command log also differs by linker path, changing its output digest.
+A fresh 3A build with both Gold paths and the checker objects hidden passed.
+
+These are checks in a trusted workspace. Process completion and the first
+file observation are separate, as are the last checks and publication.
+Transient or privileged interference remains possible. Standalone raw
+validation still does not establish every non-load byte, including changes
+to the version note or appended bytes. No such drift occurred here.
+
+Private `local/phase3b-research/stage3.reopen.KMmMuHAH/README.md` indexes
+the regression, independent comparisons, review, commands and raw logs.
+
+## Stage 4 evidence correction
+
+**2026-12-18. Verified on the NTSC-U working tree over `ada41f5`.** The
+[stage 5 rejection](#stage-5-independent-audit) identified two consumer defects.
+SPEC-1 let the surviving tree define the required set and trusted the transcript
+digest without checking the two commands. SPEC-2 first inventoried archived
+compiler files after both compilations. A substituted source could become the
+reference while its mirror and object still described the original.
+
+The [revised driver](toolchain.md#reopened-stage-4-evidence) checks the delivery
+against independent build results, known inputs and the exact ordered manifests.
+Stage 3 was unchanged. In each real trial it exited 0 with 81 files and verified
+491/86/5-entry manifests **before** the intervention. For the first four cases
+the observer updated the corresponding manifest to agree with the damaged
+delivery, reproducing what the former consumer saw. Only the fifth case changed
+a file after the clean compiler returned. The original TU, clean mirror and
+checker object stayed intact.
+
+| Single fault | Old exit / completion entries | New exit / failed check |
+|---|---|---|
+| Lost BFD package | 0 / 125 | 1 / required file |
+| Causal package in its place | 0 / 126 | 1 / independent BFD identity |
+| Lost BFD map | 0 / 125 | 1 / required file |
+| Gold row alone | 0 / 126 | 1 / expected GAS then Gold |
+| Archived clean source replaced by mutant | 0 / 126 | 1 / clean source identity |
+
+None published `complete.sha256` after correction. A stale command digest
+already failed on the old driver. Removing GAS and updating its digest
+demonstrated the missing semantic check. The final synthetic suite for stage 4
+gave 44 failures and 57 passes against the original driver, then 101 passes.
+Review also exposed an unverified retained object tail, extra mirror inputs,
+a truncated omission map and missing evidence reported as environment errors.
+Additional real probes rejected a partial map and late losses of the control
+map and clean .i with exit 1. SIGTERM at promotion left only the temporary
+manifest. Both interrupted and complete roots refused reuse.
+
+Both qualified Gold executables repeated the [raw results](#raw-comparison-and-stop)
+and [causal measurements](#source-to-packed-byte). Each stage 4 run returned 0
+and published 126 entries. The four admission refusals and direct omission
+returned 1 for their original reasons. The causal link succeeded. Raw identity
+and packaged A/B rejected the sole 0x80 to 0x7f delta at 0x8eed4, as required
+for stage 4 to pass. Independent readers, readelf, cmp and SHA checks confirmed
+the headers, ten allocated sections, symbol partition, 448-byte contribution,
+15 calls, 4,896 crossings, 20 internal transfers and 41,342 relocation sites.
+Two fresh BFD-only builds passed without access to Gold or checker objects.
+
+All 2,055 checker rows matched individually. Full pytest passed 379 before and
+434 after, plus 12 per Gold each time, zero skips. The private evidence index
+is `local/phase3b-research/stage4.reopen.B3XZfvIc/README.md`.
+These checks assume trusted tools, filesystem and process. There is no atomic
+snapshot across processes. The [raw metadata limitation](#stage-3-evidence-correction)
+and the bounds on indirect references remain. Stage 5 was not repeated.
+
+## Incremental milestones and acceptance criteria
+
+Stop before stage 5. A fresh independent audit of both paths, rejection
+evidence, causality and regressions requires explicit authorization.
+The previous stage 5 rejection stands. No object has been admitted.
+No matching credit changed. Stage 6 remains unauthorized.
+Preserve the checker, ledger and 3A control throughout. Cost is engineering complexity. Each row depends on the previous gate.
+
+| Stage / cost | Objective, prerequisite and likely files | Invariant, test and acceptance | Stop and reverse |
+|---|---|---|---|
+| 0 · low | **Initial increment.** With current pins, add a read-only symbol/ABI diagnostic in a small `tools/kl2lib/` module and `tools/tests/`. | Synthetic good/bad symbol layouts first. Report hash, flags, `sh_info`, first nonlocal and offending indices. Reproduce the pinned rejection on all three without writing objects. | Stop on drift or disagreement. Remove diagnostic change independently. No mixed build or manifest. |
+| 1 · high uncertainty | After maintainer decision, qualify an original-object reader path on isolated fixtures. Likely `tools/tests/`, `docs/toolchain.md`. | Require the very same checked object, correct section, exports, offsets, unchanged words and working caller. Exercise missing provider and local-label repro. | **BFD blocked. Ubuntu Gold qualified for four isolated links.** If this needs a policy or tool change, stop for explicit review. Keep only 3A operational. |
+| 2 · medium | After compatibility, review one `drawof` record and validate it in `tools/kl2lib/` and `tools/tests/`. | Derive intervals, symbols and references independently. Reject multi-base, data, alias and padding faults. Accept only complete coverage. | Any unknown owner or edge blocks the cut. Withdraw the record. |
+| 3 · medium | With an approved record, derive separate inputs and an opt-in link in `tools/kl2build.py` and `tools/kl2lib/`. | Keep 3A paths intact. Require contributor and raw ELF checks from the first link, synthetic discard and missing-object failures. No acceptance yet. | Stop on changed neighbors, warnings, old provider or layout drift. Disable mixed invocation, retain evidence. |
+| 4 · medium | On a real link, complete the evidence and two independent negatives in `tools/kl2lib/` and `tools/tests/`. | Require the positive witnesses, rejection and post-link mutant delta above. Test stale reports and packaging faults. | Any missing witness fails the run. Quarantine outputs, resume from the last proven stage. |
+| 5 · medium | Independently reproduce, review and record in `docs/status.md` and `docs/toolchain.md` only after proof. | Both paths twice, A/B, external map/image checks and per-function regression matrix. Accept one object only on agreement. | Withhold the claim on any difference. Return to control and reopen the failed stage. |
+| 6 · high | After pilot acceptance, extend the record and `tools/tests/` to `ab_access`, GP references and then one data owner. | First prove retained imports, then exact stored and memory-only replacement. Test unreferenced zeros and repeated literals. | Defer any disputed section or C++ requirement. Remove only the new record and keep the proven pilot. |
+
+## Risks, limitations and open maintainer decisions
+
+| Decision | Options and recommendation |
+|---|---|
+| Object identity | Keep original bytes and stop, separately qualify a compatible linker reader, or explicitly reconsider a derived metadata representation. **Keep the original requirement.** Stage 3 preserved the object. A compatible reader would need fresh qualification. A derived object breaks same-object identity and conflicts with the current no-edit rule. No silent normalization or new assembler path. |
+| Pilot scope | `drawof` first, `ab_access` first or a data owner. **Prefer `drawof` after compatibility** to separate caller substitution from preservation of external data. Follow with `ab_access` for HI/LO, then `ht_bcommon` for GP. |
+| Record and review | Manual script, small tracked record or campaign database. **One reviewed record** with evidence references, local run hashes and independent map review by the maintainer or delegate. Reapprove on changed inputs. Keep private bytes out of Git. |
+| Environment | Use a host with the documented pins or reproduce the isolated package view. **Require verified pins either way.** No implicit download, installation, default-distro change or CI claim. |
+
+Open limits include historical compiler identity beyond the measured set, stripped retail
+bindings, unknown original TU boundaries and indirect references. The positive mixed package passed only as a private stage 4 test.
+Runtime behavior, emulator, hardware and external project results remain unverified.
+
+## Evidence and reproducible commands
+
+Run from the root on Linux/WSL with the [documented pins](toolchain.md). For this machine
+use `wsl.exe -d Ubuntu-24.04 --cd F:\Projects\klonoa2_decomp`. Local evidence is ignored
+and private. For a repeat, use a fresh subdirectory under the research directory. `clean` applies only to the five
+normal generated outputs. The recorded first build started empty. The private README gives the isolated invocation.
+
+```bash
+set -eu
+mkdir -p local/phase3b-research
+d=$(mktemp -d local/phase3b-research/repeat.XXXXXX)
+py=~/.cache/kl2/venv/bin/python
+python3 tools/kl2.py verify
+python3 tools/kl2.py progress
+python3 tools/kl2.py check --all --json > "$d/check.json" 2> "$d/check.err" || test "$?" = 1
+"$py" -m pytest tools/tests -rs
+b=local/phase3a/build
+for i in 1 2; do
+    python3 tools/kl2build.py extract
+    python3 tools/kl2build.py clean
+    python3 tools/kl2build.py build
+    python3 tools/kl2build.py validate
+    sha256sum local/phase3a/split/* "$b"/* > "$d/$i.sha256"
+    cmp -i 4096 -n $((0x2fc188)) "$b/linked.elf" game/SLUS_201.51
+    cmp "$b/SLUS_201.51" game/SLUS_201.51
+    for f in game/SLUS_201.51 "$b/linked.elf" "$b/SLUS_201.51"; do
+        readelf -WhlS "$f"
+        head -c $((0x2fd188)) "$f" | tail -c +4097 | sha1sum
+        sha1sum "$f"
+    done
+done
+cmp "$d/1.sha256" "$d/2.sha256"
+python3 tools/kl2.py check --all --json > "$d/recheck.json" 2> "$d/recheck.err" || test "$?" = 1
+python3 tools/kl2.py compare "$d/check.json" "$d/recheck.json"
+cmp "$d/check.json" "$d/recheck.json"
+wc -c "$d/"*.err
+```
+
+Minimal reproduction after the checker, independent of the private analysis scripts.
+Expect the final command to fail at local index 6. The tiny assembly is synthetic.
+
+```bash
+o=$("$py" -c 'import json,sys; print(next(r["object"] for r in json.load(open(sys.argv[1])) if r["source"]=="src/nakano/drawof.c"))' "$d/check.json")
+readelf -WhSsr -x .reginfo "$o"
+printf '%s\n' '.section .part.text,"ax"' '.globl L00100008' '.space 8' 'L00100008:' '.space 8' > "$d/tiny.s"
+/usr/bin/mips-linux-gnu-as -EL -march=r5900 -mabi=eabi -mgp64 -mno-fix-r5900 --fatal-warnings -o "$d/tiny.o" "$d/tiny.s"
+/usr/bin/mips-linux-gnu-ld.bfd -m elf32ltsmip -EL -z max-page-size=4096 --fatal-warnings \
+    -T local/phase3a/split/retail.ld -Map="$d/tiny.map" -o "$d/tiny.elf" "$d/tiny.o" "$o"
+```
+
+Private `local/phase3b-research/README.md` indexes the environment and exact reruns.
+`baseline.log` and `*.readelf` cover 3A. `inventory.py`, `objects.json` and `summary.tsv`
+cover all TUs. `detail.py`, `extra.py` and `samples/` capture actual objects, callers
+and addends. `sweep.py` produces `bfd.tsv` and `modern.tsv`. `probes.sh`, `variants.sh`
+and `ascompare.sh` retain diagnostic maps and ELF reports in `bench/`. See `one-label.log` for the single-line control. None is a build dependency.

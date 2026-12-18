@@ -10,3 +10,5 @@ include/sdk/cmath text eol=lf
 *.py  text eol=lf
 *.tsv text eol=lf
 tools/symbol_addrs*.txt text eol=lf
+tools/gold-mips.patch text eol=lf
+tools/drawof.json text eol=lf

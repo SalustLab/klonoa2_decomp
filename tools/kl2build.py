@@ -26,6 +26,13 @@ def main(argv):
     diff = commands.add_parser("diff", help="compare a final ELF alone against retail")
     diff.add_argument("candidate", type=Path, nargs="?", default=BUILD / ELF.name)
     commands.add_parser("clean", help="remove only the five build outputs, keeping split and reports")
+    prepare = commands.add_parser("prepare-gold", help="build or verify the pinned stage 3 linker")
+    prepare.add_argument("--out", required=True, type=Path, help="new build directory or verified cache")
+    prepare.add_argument("--archive", type=Path, help="local binutils_2.42.orig.tar.xz instead of HTTPS")
+    stage = commands.add_parser("stage3", help="experimental drawof Gold link, raw validation only")
+    stage.add_argument("--gold", required=True, type=Path, help="ld.gold from prepare-gold")
+    stage.add_argument("--check", required=True, type=Path, help="approved check --all --json report")
+    stage.add_argument("--out", required=True, type=Path, help="fresh local/phase3b-research/stage3.*/run")
     args = parser.parse_args(argv)
     venv = cache_dir() / "venv"
     if Path(sys.prefix).resolve() != venv.resolve():
@@ -35,6 +42,14 @@ def main(argv):
         os.execv(python, [str(python), __file__, *argv])
     from kl2lib import binary, rebuild
     try:
+        if args.command == "prepare-gold":
+            from kl2lib import gold
+            gold.prepare(args.out, args.archive)
+            return 0
+        if args.command == "stage3":
+            from kl2lib import mixed
+            mixed.run(REPO, args.gold, args.check, args.out)
+            return 0
         for folder in (SPLIT, BUILD):
             if folder.resolve() != folder:
                 raise Fail(f"refusing redirected working directory {folder}")

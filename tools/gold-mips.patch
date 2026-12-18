@@ -1,0 +1,13 @@
+--- a/gold/mips.cc
++++ b/gold/mips.cc
+@@ -9855,8 +9855,8 @@
+   symtab->for_all_symbols<size, Symbol_visitor>(Symbol_visitor(this, layout,
+                                                                symtab));
+ 
+-  // Add NULL segment.
+-  if (!relocatable)
++  // Reserve a spare program header for the MIPS prelinker on dynamic links.
++  if (!relocatable && !parameters->doing_static_link())
+     layout->make_output_segment(elfcpp::PT_NULL, 0);
+ 
+   // Fill in some more dynamic tags.

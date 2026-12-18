@@ -294,6 +294,376 @@ cmp "$d/build/SLUS_201.51" game/SLUS_201.51
 readelf -WhlS "$d/build/SLUS_201.51"
 ```
 
+### Phase 3B stage 1 reader check
+
+**Blocked, 2026-12-17/18.** The pinned 2.42 `ld.bfd` rejected all 188 unchanged
+checker objects while adding symbols. For example, run the following inside the
+verified tool environment from the repository root, using the checker-reported
+path to `drawof.o` as `o` and a fresh private evidence directory as `d`.
+
+```sh
+sha256sum "$o"
+~/.cache/kl2/venv/bin/python tools/kl2lib/elf_symbols.py "$o"  # expected exit 1
+/usr/bin/mips-linux-gnu-ld.bfd -m elf32ltsmip -EL -z max-page-size=4096 --fatal-warnings -o "$d/direct.elf" "$o"
+echo "ld exit=$?"
+sha256sum "$o"
+```
+
+Both hashes were `dbd98d8ab3f2730f6f1ff553731bc0b020d5596391594fce8b8beabced13e747`.
+The read-only diagnostic found locals 6 and 7 at or above `sh_info = 6`. The first
+nonlocal was 8. ld exited 1 with `.symtab local symbol at index 6 (>= sh_info of 6)`.
+No output followed. Successful ELF inspection carries no evidence of linked bytes.
+
+The compiler archive has no linker. The verified Ubuntu archive also lists `ld.gold`,
+but the executable pins select only `ld.bfd` and the package's `ld` points to it.
+Gold was neither extracted nor run for this check. Using another reader would require
+separate approval and validation. See the [stage 1 experiments](phase3b-plan.md#stage-1-reader-qualification)
+for the controls, input formats, failure modes and limits. Phase 3A commands and pins stand.
+
+### Isolated Gold experiment
+
+**2026-12-18.** The separately authorized [stage 1 investigation](phase3b-plan.md#gold-qualification-for-one-original-at-a-time)
+qualified four individual test links. The Ubuntu Gold remains a historical control.
+Use only the authenticated Ubuntu amd64 archive in the table above. The member
+`./usr/bin/mips-linux-gnu-ld.gold` is GNU gold 1.16 (Ubuntu Binutils 2.42), ELF64
+x86-64, SHA-256 `d78fe0a14376e9f38e31f7e8554045f19a1496d42211938468670d503107bcaf`.
+The extracted file matched the streamed member by `cmp`. Its host dependencies
+resolved locally (`libz.so.1`, `libzstd.so.1`, `libjansson.so.4`, `libgcc_s.so.1`,
+`libc.so.6`, `ld-linux-x86-64.so.2`). No installation or PATH change.
+
+`-V` lists big and little MIPS ELF32/64, including `elf32-tradlittlemips` and
+`elf32ltsmip`, plus a repeated NaCl entry. Only the test products establish
+R5900 EABI64 here. Gold accepts the same emulation, endian, page size, warning,
+map and script switches used in the BFD probes. Its explicit input option is
+`-b elf`. BFD requires a specific target there. Neither needs it for these links.
+
+For a private repeat on the same checkout, use a fresh directory and the verified
+executable path. Below, `e` names the private evidence directory, `d` a fresh output
+directory, `g` the authenticated Gold path and `o` the unchanged checker path for
+`drawof.o`. The other cases and negative controls are indexed in the private README.
+
+```sh
+s=local/phase3b-research/stage1.WarsnB
+sha256sum "$g" "$o"
+"$g" -m elf32ltsmip -EL -z max-page-size=4096 --fatal-warnings \
+    --version-script "$e/local.ver" -T "$e/demo.ld" -Map="$d/draw.map" \
+    -o "$d/draw.elf" "$s/links/drawof-caller.o" "$o"
+readelf -WhlSsrA -x .call -x .provider "$d/draw.elf"
+sha256sum "$o"
+```
+
+The anonymous version script names only existing local bindings for these cases.
+It controls the output symbol table. Without it the original link returned 0 with
+two locals past the declared boundary. Explicit scope preserved both at indices
+1 and 2 with boundary 3. The required map, symbol, machine word and call checks
+are in the plan. Duplicate late local names and SCOMMON remain separate risks.
+
+### Stage 3 Gold
+
+The [mixed link](phase3b-plan.md#stage-3-experimental-mixed-link) and its private tests use this build.
+The checker and all five Phase 3A commands keep their existing dependencies and pins.
+`prepare-gold` builds an external tool. `stage3` requires an explicit `--gold` and never
+builds, downloads, searches PATH or substitutes another linker.
+
+#### Inputs and identity
+
+[gold.py](../tools/kl2lib/gold.py) pins the approved experiment independently of the
+build and cache. All three binaries report Gold 1.16. Version text cannot identify them.
+
+| Input or tool | SHA-256 |
+|---|---|
+| [Ubuntu Binutils 2.42 orig archive](https://archive.ubuntu.com/ubuntu/pool/main/b/binutils/binutils_2.42.orig.tar.xz), 27,567,160 bytes | `f6e4d41fd5fc778b06b7891457b3620da5ecea1006c6a4a41ae998109f85a800` |
+| [MIPS patch](../tools/gold-mips.patch), LF | `d95f645beb207f95d704a03b559d1b25616937bb59477c738a485abc91a3caf9` |
+| Ubuntu cross package Gold, historical control | `d78fe0a14376e9f38e31f7e8554045f19a1496d42211938468670d503107bcaf` |
+| Unmodified source build, historical control | `76bcf5047adb83cd8e9059c8d0d9136a6e7e41a0dca67eff8f458b3e42d9eac2` |
+| **Stage 3 executable**, 15,131,408 bytes | `123bc33a797754dc72894f3f974176f994d1ccefae8fc2d3e45cc9a03b9370cf` |
+
+Git keeps the patch and `tools/drawof.json` at LF even with Windows autocrlf.
+Both hashes cover the exact bytes, including line endings.
+
+The source hash also appears in the [Ubuntu source record](https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/binutils/2.42-2ubuntu1/binutils_2.42-2ubuntu1.dsc).
+Use the original archive without packaging patches. The selected binary has GNU Build ID
+`adba3f5944926be7ebe6823776b04ef0bc5e4bd9`. SHA-256 of the entire file is authoritative.
+
+#### Reproduce the linker
+
+Start in the repository root in WSL Ubuntu-24.04 (from PowerShell run
+`wsl.exe -d Ubuntu-24.04 --cd F:\Projects\klonoa2_decomp`). Keep the existing setup venv.
+The measured amd64 host ran Ubuntu 24.04.5, Python 3.12.3, GCC/G++ 13.3.0
+(`13.3.0-6ubuntu2~24.04.1`), GNU Make 4.3, patch 2.7.6, native ld/ar/readelf 2.42,
+libc6 `2.39-0ubuntu8.9`, libstdc++6 `14.2.0-4ubuntu2~24.04.1` and zlib1g-dev
+`1:1.3.dfsg-3.1ubuntu2.2`. Use the standard Ubuntu build tools, dpkg-query, system
+zlib headers and libraries, Python xz support, HTTPS CA certificates for online use
+and a private executable Linux filesystem supporting hard links and `/proc/self/fd`.
+The build uses 16 jobs (19 GiB RAM available here). No installation step.
+
+```bash
+set -euo pipefail
+export LC_ALL=C PYTHONDONTWRITEBYTECODE=1
+work=$(mktemp -d "$HOME/kl2-gold.XXXXXXXX")
+python3 tools/kl2build.py prepare-gold --out "$work/a" >"$work/a.log" 2>&1
+python3 tools/kl2build.py prepare-gold --out "$work/other" >"$work/b.log" 2>&1
+cmp "$work/a/ld.gold" "$work/other/ld.gold"
+sha256sum "$work"/{a,other}/ld.gold
+readelf -n "$work"/{a,other}/ld.gold | grep 'Build ID'
+python3 tools/kl2build.py prepare-gold --out "$work/a"
+```
+
+For offline builds add `--archive /absolute/path/to/binutils_2.42.orig.tar.xz`.
+The output directory must be new or contain the pinned executable. Use an existing
+trusted parent outside the checkout, without spaces, symlinks or shell metacharacters.
+An existing directory is checked for reuse only. Its source, objects and logs are
+never reused. The archive option applies only to fresh builds. Keep failed directories
+for diagnosis and choose a new path. A pin mismatch requires investigation.
+
+The builder authenticates the patch and the exact bytes to extract before unpacking.
+It selects 2,112 regular files with Python's data filter, including the Gold and
+libiberty testsuite Makefile templates. It checks `gold/mips.cc` before and after
+`patch --batch --forward --fuzz=0 -p1`. It runs the following commands in a fresh
+`obj` directory, with private HOME and TMPDIR, `LC_ALL=C` and `PATH=/usr/bin:/bin`.
+
+```bash
+export CFLAGS='-O1 -g0' CXXFLAGS='-O0 -g0'
+../binutils-2.42/configure --target=mips-linux-gnu --enable-gold --disable-ld \
+  --disable-gas --disable-binutils --disable-gprof --disable-gprofng --disable-sim \
+  --disable-gdb --disable-nls --disable-werror --without-zstd --with-system-zlib \
+  --enable-64-bit-bfd
+make -j16 MAKEINFO=true all-gold
+```
+
+The log records versions, arguments, Build ID, dynamic dependencies and supported
+targets. Only an authenticated `obj/gold/ld-new` gets the `ld.gold` hard link.
+Two clean builds (HTTPS and local archive, different paths and times) matched the
+qualified executable byte for byte. All 61 Gold objects and `config.h` matched too.
+Keep this recipe and the trusted host libraries together. Other compilers, target
+sets or library versions can yield a different binary.
+
+#### Synthetic verification and positive run
+
+The optional [matrix](../tools/tests/gold_matrix.py) needs pinned 3A GAS and the
+historical Ubuntu Gold for the refusal test. It uses synthetic assembly only.
+With the pinned package available at its standard paths, continue in the same shell.
+Set `KL2_TEST_STOCK_GOLD` to the authenticated Ubuntu executable if extracted elsewhere.
+
+```bash
+KL2_TEST_GOLD="$work/a/ld.gold" ~/.cache/kl2/venv/bin/python -m pytest -q tools/tests/gold_matrix.py
+```
+
+For a positive run, use the approved, already saved `check --all --json` report
+(SHA-256 `6b444d1f7cfffadad51b7ab9cbe048657b85254d57507fac9ce71b392f12b780`).
+The exact object path, saved compiler output and 491 checker inputs bind this step
+to the qualified checkout and cache. Never overwrite the originals to regenerate
+evidence. On the measurement host, the following report is an example input.
+Any copy with the same digest works. For a fresh checkout obtain separate input
+qualification before using the pilot. The linker build has no such dependency.
+
+```bash
+r=local/phase3b-research
+report="$r/stage3.cWKeEw/pre/check.json"
+d=$(mktemp -d "$r/stage3.XXXXXX")
+python3 tools/kl2build.py stage3 --gold "$work/a/ld.gold" --check "$report" --out "$d/run"
+readelf -WhlS "$d/run/mixed/mixed.elf"
+cmp -i 52 -n $((0x2fd188-52)) "$d/run/mixed/mixed.elf" game/SLUS_201.51
+cmp "$d/run/control/SLUS_201.51" game/SLUS_201.51
+sha256sum "$d/run/mixed/"{mixed.elf,mixed.map,edges.tsv}
+```
+
+The measurement host used a private read-only mount of the existing package
+for GAS, BFD and its libraries. See the [stage 3 commands](phase3b-plan.md#reproduce-on-the-qualified-checkout).
+Exit 2 covers usage and unavailable or unauthenticated tools. A failed build command
+or raw contract violation returns 1. Both successful stages return 0.
+The `stage3` command stops at the raw mixed file and packages only its BFD control.
+
+#### Attribution and redistribution
+
+The separate MIPS patch (2026-12-18) changes the automatic spare header condition
+in GNU Gold. `gold/mips.cc` credits Sasa Stankovic and Aleksandar Simeonov,
+copyright 2011–2024 Free Software Foundation, Inc., with work adapted from BFD.
+Treat the patch and modified Gold as [GPL-3.0-or-later](https://spdx.org/licenses/GPL-3.0-or-later.html),
+without warranty. See the archive's `COPYING3`, especially sections 1, 2 and 4–6.
+For redistribution preserve copyright, license and warranty notices, identify the
+change and date, provide the license text and retain the applicable GPL terms.
+Conveying binaries also requires a compliant route to complete Corresponding Source,
+including the modifications and scripts controlling compilation and installation.
+A hash or upstream URL alone is insufficient. Review distribution separately.
+This local procedure grants no new license over the project, SDK or game.
+Keep external sources, binaries and generated files out of Git.
+
+### Stage 4 private tests
+
+Run only on the qualified checkout described above. The [negative and causal
+tests](phase3b-plan.md#stage-4-negative-admission-and-causality) use the existing
+WSL Ubuntu-24.04 Python 3.12 environment, approved compiler, checker cache and
+Gold. The host must already support private mount namespaces and tmpfs mounts.
+The local `private.sh` exposes the verified 3A package read-only. It is specific
+to this machine. No tool installation or new cache is needed.
+
+From PowerShell open `wsl.exe -d Ubuntu-24.04 --cd F:\Projects\klonoa2_decomp`.
+Run from the repository root in that shell.
+
+```bash
+set -euo pipefail
+unset KL2_CACHE
+export LC_ALL=C PYTHONDONTWRITEBYTECODE=1
+r=local/phase3b-research
+v=$HOME/.cache/kl2/venv/bin/python
+g=/root/kl2-gold.L3r97fNQ/final/one/ld.gold
+report="$r/stage4.cFMpDb/pre/check.json"
+"$v" -m pytest -q -p no:cacheprovider tools/tests/test_stage4.py
+PYTHONPATH=tools unshare --mount --propagation private bash "$r/private.sh" \
+  "$v" -u tools/tests/stage4.py --gold "$g" --check "$report"
+```
+
+The driver creates `local/phase3b-research/stage3.stage4.*/` to satisfy the
+normal stage 3 directory check. Never publish that tree. The positive run reads
+the real object. Each private compiler run gets fresh tmpfs mounts over obj and
+mirror, retaining the absolute paths used by STABS. Both use the same
+`toolchain.compile_source` flags, headers and tools. Each admission and Gold
+replay gets a fresh cache view, with obj remounted read-only. Process exit
+discards these views. The driver accepts only `--gold` and `--check`, without
+an alternate object, placement policy or pin. It has no build CLI entry.
+
+[Stage 5 found false positives](#stage-5-evidence-failure). Treat exit 0 and
+`complete.sha256` as a record of the driver's checks only. These cover the two provider refusals,
+both stale evidence rejections, the Gold failure without the provider, a successful causal link
+and the predicted A/B results. Each expected rejection is recorded with exit
+1. The driver returns 1 for a failed assertion and 2 for usage or environment
+errors. Keep failed directories for diagnosis. Never consume partial outputs
+as approvals. Check `sha256sum -c --quiet PATH/complete.sha256` from the root.
+Individual input manifests refer to the views visible at execution time.
+For the mutant, compare the provider digest with `mutant/drawof.o` inside that
+run. Outside the namespace the same absolute cache path again names the original.
+
+### Stage 5 evidence failure
+
+**2026-12-18. Admission rejected.** On the qualified working tree the ordinary
+runs reproduced [the link and causal result](phase3b-plan.md#stage-5-independent-audit).
+In five separate private runs, one external change to a newly generated witness
+per run escaped detection. All five published `after.sha256` and `complete.sha256`.
+Both processes returned 0. Every listed digest still verified.
+
+| Window and single fault | Observed success with invalid evidence |
+|---|---|
+| After `mixed/retained.s` appeared, before `before.sha256`, set aside `control/SLUS_201.51` | Package absent. Input and completion lists fell from 86 and 126 entries to 85 and 125. |
+| Same window, substitute the archived causal package for that BFD package | Both lists included the replacement. Repeating `kl2build.py diff` returned 1, A FAIL and B FAIL at file 0x8eed4. |
+| Same window, set aside `control/link.map` | BFD map absent from both lists. |
+| Set aside `mixed/commands.jsonl` after the assembler entry | Gold recreated the file with only its own command. |
+| During the second compilation, substitute the private mutant source for archived `clean/drawof.c` | Both archived sources matched each other while the two archived objects differed. |
+
+In the audited `tools/kl2lib/mixed.py`, `experiment` validated the control before enumerating
+the files to hash. Its later checks used that inventory. The command log was
+excluded while still growing. In the audited `tools/tests/stage4.py`, `experiment` accepted the
+surviving positive tree and recorded the archived sources only after `compile_pair`.
+`publish` checks for changes since those snapshots. It cannot recover an earlier
+loss or prove that the listed bytes were the ones checked or compiled.
+
+Keep these fault runs quarantined. The stage 5 decision stands.
+
+### Reopened stage 3 evidence
+
+**2026-12-18.** The [stage 3 commands](#synthetic-verification-and-positive-run)
+and tool pins are unchanged. `rebuild.extract` supplies the generated split
+contents. For stage 3 only, an observer in `rebuild.build` records the two
+GAS objects, both BFD outputs and the package as they are produced. Both
+linker files receive identity stamps before either is hashed. Promotion
+must preserve SHA-256, device, inode and mtime. Rename can change ctime,
+so subsequent checks use its post-rename value. The temporary package
+requires exclusive creation. Operational 3A still uses BFD without Gold.
+
+The new run checks exact directory membership and regular, unredirected,
+single-link files. It checks the control before and after A/B validation
+and through the mixed link. GAS creates `commands.jsonl` exclusively.
+Gold can only extend the same file with its intact GAS record. The process
+arguments and exit status determine each expected row. The final checks
+cover content, membership and identities again before renaming `after.tmp`.
+
+Read `checker.sha256` as 491 logical inputs. Resolve `cc/` under the qualified
+compiler and `drawof.i` and `drawof.s` next to the checker object. Verify the
+86 absolute paths in `before.sha256` inside the pinned tool view. The five
+`after.sha256` paths remain the map, raw ELF, Gold diagnostics, command log
+and transfer report in that order. Require exit 0 and a fresh directory.
+A partial directory, including one with a temporary manifest, cannot be reused.
+
+Run `~/.cache/kl2/venv/bin/python -m pytest -p no:cacheprovider tools/tests/test_mixed.py -k stage3_evidence`
+in the qualified WSL environment. See the [results and limits](phase3b-plan.md#stage-3-evidence-correction).
+The stage 4 archive checks were a separate follow-up.
+
+### Reopened stage 4 evidence
+
+**2026-12-18.** Use the same [private test commands](#stage-4-private-tests).
+The driver needs space for a temporary split, BFD control and retained GAS
+assembly. It builds this independent reference **before** invoking the
+unchanged stage 3 CLI. These files never replace missing outputs. No pin,
+linker, build CLI or operational Phase 3A input changed.
+
+* Reconstruct the canonical 491-entry checker list and the 86 ordered input
+  and five ordered output rows. Derive paths from the qualified checkout,
+  reference and fixed command arguments. Check the 62 split files, five BFD
+  products and six retained inputs against the reference. Compare the raw,
+  map and edge pins, empty diagnostics and exact GAS and Gold records.
+  An omitted, duplicate or unexpected entry fails even with consistent
+  hashes elsewhere. The 81 original files precede private packaging.
+* Bind each mirror file to its intended input, including the one loop edit.
+  Recheck the mirror after compilation. Archive the expected source and the
+  measured .i, .s and .o with exclusive creation and identity checks. The
+  414-entry source lists name the private mirrors. The .i is a separate
+  preprocessing pass, as in the checker. Compare all compiler outputs with
+  their clean references or exact predicted deltas.
+* Keep the witnessed digests and identities of transcripts, selected inputs,
+  links, packages and reports. Check the failed omission map against the
+  predicted changes to the pinned positive map. Verify directory membership,
+  file contents and the temporary manifest, then check membership and file
+  identities again before promotion. Only exit 0 with all 126 entries is
+  a successful test. Interruption or a validation failure invalidates the run.
+  Actual environment errors remain exit 2.
+
+On this snapshot the two runs agreed on 110 of 127 files including the
+completion manifest in the count. Only paths in logs and manifests and
+dependent hashes differed. Coherent substitutions of deterministic inputs
+are checked against a separate invocation of the same trusted tools. This
+cannot detect a common tool failure or guarantee that another process did
+not interfere between observations. See [results and the stage 5 stop](phase3b-plan.md#stage-4-evidence-correction).
+
+### Stage 5 independent recheck
+
+**2026-12-18. Rejected again. No pilot admitted.** On the working tree over
+`ada41f5`, two fresh BFD-only runs and direct and private links with each
+qualified Gold reproduced the [raw and causal results](phase3b-plan.md#stage-5-independent-audit).
+The original 448-byte contribution, four 112-byte functions, 15 calls, 4,896
+crossings, 20 internal transfers and 41,342 relocation sites all agreed.
+The [five historical failures](#stage-5-evidence-failure) now stop correctly.
+The consumer also rejected damaged deliveries with updated manifests and
+the post-compile source substitution. Both interrupted roots refused reuse.
+
+**New blocking finding.** In a fresh Linux directory use two byte-identical
+copies of the approved report. Name the first `check.json` and append a literal
+LF and `#extra` to that name for the second. Pass the second to the normal
+`stage3 --check` option with the qualified linker and a fresh output.
+[The producer](../tools/kl2lib/mixed.py) writes resolved paths verbatim.
+With either Gold it returned 0 and promoted `after.sha256`. Input row five
+split across two lines. GNU `sha256sum --strict -c` verified 86 files even
+when the actual report was set aside. It failed with only the actual report
+present. A plain embedded LF also broke verification with both builds.
+[Stage 4](../tools/tests/stage4.py) refused the multiline path at receipt.
+No timing assumption or tool change was needed for the producer failure.
+
+Criteria 16 and 20 failed under the [evidence rules](phase3b-plan.md#integrity-guarantees-and-failure-modes).
+Revisit single-line path identity for every stage 3 manifest path and verify
+the producer and consumer agree. Stage 2 is the last unaffected gate.
+Phase 3A with BFD remains operational. No further stage is authorized.
+
+Two other late losses stopped with exit 2 and no final marker. Changes to
+private copies of a checker intermediate or header after their last observation
+could still leave a published digest list stale. Keep the documented stable
+workspace assumption. Standalone raw validation still accepts changes outside
+the load such as an altered version note or appended bytes. The full stage 4
+pin rejected both. Neither occurred in the ordinary runs.
+
+The private report, commands, comparison by function and verified inventory
+are under `local/phase3b-research/stage5.reaudit.53ZdoBuL/`. See `README.md`,
+`comment.sh`, `name.sh`, `faults.tsv`, `functions.jsonl` and `evidence.sha256`.
+Keep this area and its associated trials out of Git.
+
 ## SDK headers
 
 The sources include Sony SDK headers such as `eetypes.h`, `libgraph.h`, `libcdvd.h` and `sifdev.h`. The

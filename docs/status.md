@@ -112,7 +112,7 @@ function's status (`check --all` before and after).
 
 Phase 3A (2026-12-11, working tree over `4eb701f`) retains every function result in the last column.
 The separate assembly build reaches both A and B (Findings). The CMake row describes upstream only.
-Tool tests now total 123, all passed on WSL with no skips, including 16 in `test_rebuild.py`.
+At that point tool tests totaled 123, all passed on WSL with no skips, including 16 in `test_rebuild.py`.
 
 Tool tests through audit 2B: 107 (1 for `prs-align`'s demo attribution, audit 2B; 3 for `prs-align`, Phase 2B; 103 at the closing; 86 at Phase 2C; 5 for `demo-align`'s alignment, added after Phase 2; 3 for the layout
 rule of Phase 2C; 14 from the audit; 3 from the closing). All pass on WSL after `setup`, none skipped (107
@@ -184,7 +184,7 @@ resolved the rest of the second group that names a retail item, and the repeated
 ## Findings
 
 - **Xenosaga and Project Zohar** (2026-12-11, [research note](research-xenosaga.md)): reviewed
-  public sources and CI reports for object ownership and validation before Phase 3B, still pending.
+  public sources and CI reports for object ownership and validation ahead of Phase 3B.
 - **Pilot, `hEvObjMukiChange` (`src/hoshino/h_event.c`)**: its two `.lit4` constants differed. Retail
   holds `0x40490FD8`, which is `3.141592f`, the value of `M_PIf` in `include/defines.h`. The same file
   already uses `M_PIf` elsewhere. Writing `M_PIf` instead of `3.14f` made it EXACT (no other `3.14f` is
@@ -688,12 +688,69 @@ resolved the rest of the second group that names a retail item, and the repeated
     Tests change real assembly and data inputs, the linker script, raw link, section headers,
     relocation fields, padding and metadata, and reject a reference with a different SHA-1.
 
+- **Phase 3B, stage 3** (2026-12-18, working tree over `ada41f5`). Two clean
+  [Gold builds](toolchain.md#stage-3-gold) reproduced the qualified binary. Two
+  [stage3 runs](phase3b-plan.md#stage-3-experimental-mixed-link) passed the raw gate
+  with the original `drawof.o` providing all 448 bytes. Only byte 0x2c differs from
+  stock Gold's mixed ELF (header count 2 to 1). Both independent BFD controls passed A/B.
+  `pytest tools/tests -rs` went from 293 to 307 passed, no skips. Both opt-in matrices
+  passed. `verify`, `progress` and all 188 objects matched the Phase 3B baseline.
+  `compare` found zero changes and `cmp` confirmed identical `check --all --json` reports.
+
+- **Phase 3B, stage 4** (2026-12-18, working tree over `ada41f5`). The
+  [private test](toolchain.md#stage-4-private-tests) proved both admission failures
+  and the [one-byte causal delta](phase3b-plan.md#stage-4-negative-admission-and-causality)
+  at file 0x8eed4. BFD and positive mixed packages passed A/B. The structurally
+  valid mutant failed both levels at that byte. The full suite went from 307 to
+  353 passes with no skips, plus 12 per corrected Gold executable. Both checker
+  modes and all 188 object hashes reproduced. `compare` found zero changes.
+  Phase 3A remains operational. No ledger, metric or pilot status changed.
+
+- **Phase 3B, stage 5** (2026-12-18, working tree over `ada41f5`).
+  **Rejected. No pilot admitted.** The [independent audit](phase3b-plan.md#stage-5-independent-audit)
+  reproduced both build paths twice, all four functions, the two negative
+  experiments and the one-byte change. All 2,055 checker rows stayed identical.
+  Both suites passed before and after (353 tests and 12 per Gold, zero skips).
+  In separate fault tests, stages 3 and 4 reported success even with a missing
+  or invalid BFD control package. The [evidence checks](toolchain.md#stage-5-evidence-failure)
+  failed at stages 3 and 4. Phase 3A remains the only operational build.
+
+- **Phase 3B, stage 3 reopened** (2026-12-18, working tree over `ada41f5`).
+  [Evidence correction](phase3b-plan.md#stage-3-evidence-correction) verified.
+  The four stage 3 faults now exit 1 before either link manifest. Both direct
+  links and their BFD controls reproduced. `pytest` went from 353 to 379
+  passes, plus 12 per Gold, zero skips. Both checker reports, 2,055 results,
+  188 objects and 564 saved compiler files including those objects matched.
+
+- **Phase 3B, stage 4 reopened** (2026-12-18, working tree over `ada41f5`).
+  [Consumer and archive checks](phase3b-plan.md#stage-4-evidence-correction) passed.
+  After a successful stage 3, the old driver accepted four damaged deliveries
+  and a substituted clean source. All five now exit 1 without a completion manifest.
+  Each qualified Gold reproduced the positive link, normal refusals and causal
+  A/B failures. The suite grew from 379 to 434 passes, plus 12 per Gold, zero
+  skips. All 2,055 checker results, 188 objects and 564 compiler files matched.
+
+- **Phase 3B, stage 5 repeated** (2026-12-18, working tree over `ada41f5`).
+  **Rejected again, 18/20.** The [independent audit](toolchain.md#stage-5-independent-recheck)
+  reproduced the link, the one-byte experiment and the five corrected refusals.
+  Both qualified Gold builds exposed a stage 3 success manifest that can name
+  the wrong checker report. Criteria 16 and 20 failed. The stage 4 path check
+  caught the line break. Both suites passed (434 plus 12 per Gold, no skips).
+  All 2,055 checker rows were unchanged. No pilot admitted or matching credit.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
    for the entire object's code and data placement, including local literals, alignment, names
    and cross-object references. The present linker script accepts only the split input sections.
-   Per-function EXACT alone cannot establish the layout (see `objkazd.c` below).
+   [Investigation completed](phase3b-plan.md) (2026-12-12). Pinned ld rejected all 188 checker
+   objects at `.symtab`. `hr_bgwk.c` shows three text bases despite five recorded EXACT functions.
+   The `objkazd.c` example below is historical. Stage 3 resolved one positive link
+   with a separate Gold pin. Stage 4 proved causality for that interval. Stage 5
+   blocked admission because the manifests could certify incomplete or changed evidence.
+   Stages 3 and 4 passed their reopened checks. The second audit independently
+   blocked admission on stage 3 manifest identity. Stage 2 remains the last
+   unaffected gate. Revisit the producer's path encoding before another audit.
 2. **The data block at retail 0x003FA830 to 0x003FA838** (Near misses, `h_str.c` and `h_cdvd.c`): which TU
    defines the `KlTable`/`FileData`, `PptTable` and `BgmTable` pointers decides about 53 functions. Since
    Phase 2C the link order narrows it to `h_menu.c`, `h_packet.c`, `h_pad.c`, `h_rpc.c` or a file `src/`
@@ -889,4 +946,9 @@ the function matches.
   starts and 1 data name added; 2 new ledger entries and 1 renamed (Findings, "Audit of
   Phase 2B").
 - **Phase 3A** (done, 2026-12-11): reproducible local assembly and data build, A and B verified
-  (Findings). Phase 3B starts with one C/C++ object and is still pending.
+  (Findings).
+- **Phase 3B** (2026-12-18). Stage 5 rejected admission of `drawof.o`.
+  The reopened stages 3 and 4 passed their separate integrity checks.
+  The second stage 5 audit rejected admission again. Stop pending maintainer
+  authorization to revisit stage 3. Stage 6 remains unauthorized.
+  Phase 3A with BFD remains the only operational build. Stage 6 has not started.
