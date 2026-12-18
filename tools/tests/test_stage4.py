@@ -232,8 +232,6 @@ def change_receipt(positive, fault):
         path = stage4.OBJ if fault == "provider" else positive / "mixed/retained.o"
         replace(path, b"bad" if fault == "short-object" else path.read_bytes() + b"!", before)
         return path.name
-    if fault == "newline":
-        return "manifest path"
     if fault in ("coherent-map", "coherent-data", "coherent-split", "coherent-script"):
         name = {"coherent-map": "control/link.map", "coherent-data": "control/data.o",
                 "coherent-split": "split/text.s", "coherent-script": "mixed/mixed.ld"}[fault]
@@ -303,7 +301,8 @@ def test_stage4_receipt(stage3, tmp_path, monkeypatch, capsys, fault):
     monkeypatch.setattr(stage4, "EDGES", hashlib.sha256(edges).hexdigest())
     if fault == "newline":
         report = tmp_path / "untrusted\nreport.json"
-        report.write_bytes(Path(args[4]).read_bytes())
+        original = Path(args[4])
+        report.write_bytes(original.read_bytes())
         args[4] = str(report)
     monkeypatch.setattr(sys, "argv", ["stage4.py", *args[1:5]])
     tool = subprocess.run
@@ -314,12 +313,25 @@ def test_stage4_receipt(stage3, tmp_path, monkeypatch, capsys, fault):
             return tool(cmd, cwd, **kwargs)
         assert cmd[2] == "stage3"
         positive = cmd[-1]
-        status = kl2build.main(list(map(str, cmd[2:])))
+        producer = list(map(str, cmd[2:]))
+        if fault == "newline":
+            # Reconstruct a legacy delivery so the receiver still has to reject it independently.
+            assert producer[4] == str(report)
+            producer[4] = str(original)
+        status = kl2build.main(producer)
         stdout, stderr = capsys.readouterr()
         assert status == 0 and not stderr and stdout.endswith("Stage 3 raw ELF PASS\n")
         rows = (positive / "mixed/commands.jsonl").read_bytes().splitlines()
         assert [json.loads(line)["argv"] for line in rows] == calls[-2:]
-        events.append((cwd, change_receipt(positive, fault)))
+        if fault == "newline":
+            before = positive / "before.sha256"
+            rows = before.read_bytes()
+            assert rows.count(bytes(original)) == 1
+            before.write_bytes(rows.replace(bytes(original), bytes(report)))
+            expected = f"invalid manifest path: {report!r}"
+        else:
+            expected = change_receipt(positive, fault)
+        events.append((cwd, expected))
         return subprocess.CompletedProcess(cmd, status, stdout, stderr)
 
     monkeypatch.setattr(subprocess, "run", execute)

@@ -1,6 +1,21 @@
 # Phase 3B investigation and architecture plan
 
-2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 rejected admission.**
+2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
+
+> **Stage 5 after STD-3 (2026-12-18).** [Independent audit, 20/20](#stage-5-after-std-3).
+> This decision supersedes the two rejections for the working tree over `5434598`
+> only. The earlier results and stops below describe their respective snapshots.
+> Phase 3A with BFD remains the only operational build. Stop before stage 6.
+
+> **Stage 4 after STD-3 (2026-12-18).** [Real integration passed](#stage-4-integration-after-std-3)
+> with both qualified linkers. The earlier stops below record the scope at the time.
+> The 18/20 decision stands. No pilot admission. Stop before stages 5 and 6.
+
+> **Stage 3 path validation (2026-12-18).** [STD-3 passed](toolchain.md#stage-3-manifest-paths).
+> The producer now checks each serialized name against the single-line receipt rule.
+> Both qualified links retained the reference bytes and ordered manifest digests.
+> Stage 2 remains the last fully validated stage. The second audit rejection stands.
+> No pilot admission or authorization for stages 4–6.
 
 > **Stage 4 reopened (2026-12-18).** [Evidence correction verified](#stage-4-evidence-correction).
 > The stage 5 rejection stands. Wait for authorization for a new independent audit.
@@ -1032,8 +1047,69 @@ These checks assume trusted tools, filesystem and process. There is no atomic
 snapshot across processes. The [raw metadata limitation](#stage-3-evidence-correction)
 and the bounds on indirect references remain. Stage 5 was not repeated.
 
+## Stage 4 integration after STD-3
+
+**2026-12-18, working tree over `5434598`.** The unchanged stage 4 driver
+consumed a fresh stage 3 delivery from each qualified Gold build. Against
+each corresponding post-STD-3 direct link, 79 of 81 files matched byte for
+byte. Only the two absolute-path manifests differed. All 491, 86 and 5
+ordered digests matched. Against each earlier corrected stage 4 run, 111 of
+127 files matched. The remaining differences came from paths in logs and
+manifests and the resulting completion digests.
+
+Each clean build reproduced the 25,163-byte object. The four admission
+checks and direct omission failed as expected. Changing the first bound
+from 128 to 127 changed only byte 0x84 in the object and 0x8eed4 in the
+raw and packaged images. The positive packages passed A and B. Each causal
+package failed both. Both drivers exited 0 with 126 verified entries.
+See [commands and controls](toolchain.md#stage-4-after-std-3).
+
+The prior audit remains at 18/20. A new independent assessment of criteria
+16 and 20 requires separate authorization. STD-4, SPEC-3 and SPEC-4 remain
+outside this recheck. Phase 3A remains the operational build.
+
+## Stage 5 after STD-3
+
+**2026-12-18. PASS on the working tree over `5434598`.** The scope is the
+original checker object for `src/nakano/drawof.c` and the two qualified Gold
+executables. The review used the existing admission order from the two
+private audits to apply the [integrity rules](#integrity-guarantees-and-failure-modes)
+and [test strategy](#testing-strategy). See the [reproduction](toolchain.md#stage-5-after-std-3).
+All twenty checks passed. No operational substitution, matching credit or
+authorization for a further object follows.
+
+| # | Check | Independent observation |
+|---:|---|---|
+| 1 | Input provenance | Both Gold inodes, pins, authenticated retail, checker JSON, original object and 491 inputs agreed. |
+| 2 | Preservation | All 188 original objects and all 564 saved compiler files including those objects reproduced. |
+| 3 | Independent Phase 3A twice | Both empty builds passed A/B with Gold and checker objects hidden. All 67 files matched. |
+| 4 | Mixed twice | One direct link and one fresh private driver per Gold passed. |
+| 5 | Determinism | Maps, reports and binaries agreed. Only recorded paths and dependent digests varied. |
+| 6 | Exclusive provider | Exactly 448 bytes at [0x18de88, 0x18e048), with the old assembly removed. |
+| 7 | Definitions | Four section-backed GLOBAL DEFAULT FUNCs of 112 bytes each. |
+| 8 | Edges and relocations | 15 entry calls, 4,896 crossings, 20 internal transfers, slots, neighbors and 41,342 REL sites agreed. |
+| 9 | Raw contract | One RWE LOAD, ten nonempty allocated sections and identical bytes from 0x34 to 0x2fd188 exclusive. |
+| 10 | Link integrity | Exact input order, original provider and verified Gold. No fallback or raw repair. |
+| 11 | Admission refusals | Changed or absent provider, stale JSON and stale .i each stopped before linking for the expected reason. |
+| 12 | Dependency | Gold failed without the provider. The diagnostic map lost exactly 448 bytes. No ELF. |
+| 13 | Causality | Changing the first bound from 128 to 127 changed only byte 0x84 in the object and 0x8eed4 in both images. |
+| 14 | Packaging | Each package preserved the full required range of its own link. |
+| 15 | A/B | BFD and positive packages passed both levels. Each mutant failed both. |
+| 16 | Implementation integrity | The producer refused both ambiguous names with each Gold. Control, transcript and archive faults stopped publication. |
+| 17 | Suites | Before and after, 448 passes plus 12 per Gold, zero skips. |
+| 18 | Functions | All fields of 2,055 records agreed, including the comparison to the previous integration. |
+| 19 | Metrics and prior state | Ledger 1,741/1,741, progress and previous cache and build contents unchanged. |
+| 20 | Concordant evidence | Ordered 491/86/5 and 126 rows matched their intended files in each view, including the report path at row five. |
+
+The earlier failures of 16 and 20 no longer reproduce. Late loss can still
+report an environment error while withholding success. Standalone raw
+validation can miss non-load changes that the full receipt rejects. Inputs
+must remain stable across observations. The [static search limits](#evidence-for-the-partition)
+remain in force. No runtime, broader linker or multi-object claim.
+
 ## Incremental milestones and acceptance criteria
 
+**Historical stop after stage 4, superseded by the decision above.**
 Stop before stage 5. A fresh independent audit of both paths, rejection
 evidence, causality and regressions requires explicit authorization.
 The previous stage 5 rejection stands. No object has been admitted.

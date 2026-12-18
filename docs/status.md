@@ -738,6 +738,28 @@ resolved the rest of the second group that names a retail item, and the repeated
   caught the line break. Both suites passed (434 plus 12 per Gold, no skips).
   All 2,055 checker rows were unchanged. No pilot admitted or matching credit.
 
+- **Phase 3B, stage 3 path validation (STD-3, 2026-12-18).** Both Gold builds
+  rejected both multiline report names before the link. Four positive runs
+  preserved all 491/86/5 ordered digests. Full pytest went from 434 to 448,
+  plus 12 per Gold, no skips. All 2,055 function records and 67 independent
+  BFD files matched. See [reproduction](toolchain.md#stage-3-manifest-paths).
+
+- **Phase 3B, stage 4 after STD-3 (2026-12-18).** Both qualified Gold builds
+  passed the [real integration test](toolchain.md#stage-4-after-std-3). The
+  positive packages and independent BFD controls matched retail. Each mutant
+  failed A and B at the predicted byte. Both runs proved all five refusals.
+  Before and after, 448 tests and 12 per Gold passed without skips. All 2,055
+  checker results matched. The previous stage 5 decision stands.
+
+- **Phase 3B, stage 5 after STD-3** (2026-12-18, working tree over `5434598`).
+  [Independent audit passed 20/20](phase3b-plan.md#stage-5-after-std-3).
+  Both Gold builds rejected both ambiguous report names. The 491/86/5
+  and 126 rows resolved to the intended files. The clean provider, four
+  refusals, direct omission and one-byte causal experiment all reproduced.
+  Two fresh BFD builds passed A/B. Before and after, 448 tests plus 12 per
+  Gold passed without skips. All 2,055 function records were identical.
+  This decision covers the private pilot only. No matching credit changed.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
@@ -749,8 +771,10 @@ resolved the rest of the second group that names a retail item, and the repeated
    with a separate Gold pin. Stage 4 proved causality for that interval. Stage 5
    blocked admission because the manifests could certify incomplete or changed evidence.
    Stages 3 and 4 passed their reopened checks. The second audit independently
-   blocked admission on stage 3 manifest identity. Stage 2 remains the last
-   unaffected gate. Revisit the producer's path encoding before another audit.
+   blocked admission on stage 3 manifest identity. Stage 2 was the last
+   fully validated gate at that point. STD-3 passed its scoped recheck.
+   The subsequent stage 5 audit cleared both failures for the qualified
+   `drawof.o` only. Other objects and operational integration remain open.
 2. **The data block at retail 0x003FA830 to 0x003FA838** (Near misses, `h_str.c` and `h_cdvd.c`): which TU
    defines the `KlTable`/`FileData`, `PptTable` and `BgmTable` pointers decides about 53 functions. Since
    Phase 2C the link order narrows it to `h_menu.c`, `h_packet.c`, `h_pad.c`, `h_rpc.c` or a file `src/`
@@ -949,6 +973,8 @@ the function matches.
   (Findings).
 - **Phase 3B** (2026-12-18). Stage 5 rejected admission of `drawof.o`.
   The reopened stages 3 and 4 passed their separate integrity checks.
-  The second stage 5 audit rejected admission again. Stop pending maintainer
-  authorization to revisit stage 3. Stage 6 remains unauthorized.
+  The second stage 5 audit rejected admission again. The authorized stage 3
+  recheck passed for STD-3 only. The subsequent stage 4 integration passed
+  with both Gold builds. The third audit passed all 20 checks for the
+  qualified object. Stop before stage 6 pending maintainer authorization.
   Phase 3A with BFD remains the only operational build. Stage 6 has not started.

@@ -664,6 +664,94 @@ are under `local/phase3b-research/stage5.reaudit.53ZdoBuL/`. See `README.md`,
 `comment.sh`, `name.sh`, `faults.tsv`, `functions.jsonl` and `evidence.sha256`.
 Keep this area and its associated trials out of Git.
 
+### Stage 3 manifest paths
+
+**2026-12-18, STD-3.** A newline followed by `#extra` could turn the rest of
+a report name into a comment and leave a different, valid filename on disk
+in the first row. A successful strict digest check alone cannot prove identity.
+The producer now requires `name.splitlines() == [name]` for every logical
+checker key and every input and product path before writing its manifest.
+This preserves spaces, tabs, Unicode and the two-space delimiter. A line
+boundary raises `invalid manifest path` with an escaped name. Publication of
+`after.sha256` still requires all inventory and transcript checks.
+
+From the checkout in WSL, run the synthetic producer and receipt checks with
+`~/.cache/kl2/venv/bin/python -m pytest -p no:cacheprovider tools/tests/test_mixed.py tools/tests/test_stage4.py -k "stage3_manifest or stage3_evidence or newline"`.
+The receipt test reconstructs a legacy malformed delivery after a valid run.
+It independently requires the receiver to reject the multiline path and leave
+no completion marker. The real stage 4 driver was outside this recheck.
+
+Private evidence under `local/phase3b-research/stage3.std3.IIe45B2u/` compares
+`5434598` with the working tree. Both Gold builds rejected LF and LF followed
+by a comment with exit 1. All four positive links matched the reference ELF,
+map, transfers and 491/86/5 ordered digests. Independent BFD builds passed
+A and B with Gold and the checker object cache hidden. The stable-input
+assumption and earlier admission decision remain in force.
+
+### Stage 4 after STD-3
+
+**2026-12-18.** On Ubuntu-24.04 the [private driver](#stage-4-private-tests)
+ran once per qualified Gold with the working-tree producer over `5434598`.
+Each private namespace started with an empty tmpfs mirror and a tmpfs copy
+of the 564 verified compiler files, including 188 objects. Both mounts were
+read-only at driver entry. The driver created fresh layers for compilation
+and provider selection. Each 414-row mirror list matched the intended sources.
+The 67 files from each separate BFD build with Gold and checker objects
+hidden matched operational Phase 3A and the corresponding split and control.
+
+The [comparison](phase3b-plan.md#stage-4-integration-after-std-3) checked
+the ordered rows and their targets, raw ELF, map, transfer report and
+packages against the earlier runs. The positive load retained SHA-1
+`e7c47daca9d3adcfcdcf35939958e3257d110109`. Both final manifests verified
+with GNU SHA-256. The prior stage 5 rejection still applies.
+
+From the qualified checkout in WSL, the local commands below check both
+deliveries or repeat the tests in new directories. The private report
+explains the pinned tool overlay needed for the input manifests.
+
+```bash
+d=local/phase3b-research/stage4.std3.y2x0sgMz
+for i in 1 2; do sha256sum --strict -c --quiet "$(cat "$d/root$i")/complete.sha256"; done
+bash "$d/repeat.sh"  # fresh runs only
+```
+
+### Stage 5 after STD-3
+
+**2026-12-18.** The [independent decision](phase3b-plan.md#stage-5-after-std-3)
+covers the uncommitted producer and tests over `5434598` in Ubuntu-24.04.
+Two independent Gold executables with the approved SHA-256 each ran a direct
+link and a full private driver with a new checker report. Two standalone
+BFD builds used fresh bind mounts, with empty obj and mirror mounts and
+the qualified Gold tree hidden. The original Phase 3A tree stayed in place.
+
+Each driver started with a separate read-only tmpfs copy of all 564 compiler
+files and an empty read-only mirror. The two runs used 36 distinct tmpfs
+devices including their internal layers. An external reader reconstructed
+the ordered lists and resolved the temporary paths against the corresponding
+archives. GNU readelf, cmp, SHA checks and a separate ELF32 reader confirmed
+the raw layout, symbols, relocation fields, edges and one-byte difference.
+All positive packages equalled retail. Each causal package failed A and B
+at 0x8eed4. The two report names containing LF, with and without a comment,
+failed before Gold on both paths. Eleven additional single faults on the
+first Gold path stopped the relevant publication. A fresh receipt rejected
+both a changed version note and an appended tail even though the standalone
+raw checks accepted those changes.
+
+Private evidence is under `local/phase3b-research/stage5.std3.v1QE9RYG/`.
+From the qualified checkout in WSL, use the delivered digest as `DIGEST`.
+The first command checks the complete inventory including sibling roots.
+The second creates fresh test directories and leaves the originals intact.
+
+```bash
+d=local/phase3b-research/stage5.std3.v1QE9RYG
+bash "$d/verify.sh" "$DIGEST"
+bash "$d/replay.sh"
+```
+
+The previous stops above are historical. Keep external inputs stable during
+the run. No test establishes an atomic filesystem snapshot. Phase 3A remains
+operational. Stage 6 requires separate authorization.
+
 ## SDK headers
 
 The sources include Sony SDK headers such as `eetypes.h`, `libgraph.h`, `libcdvd.h` and `sifdev.h`. The

@@ -406,6 +406,64 @@ def stage3(tmp_path, monkeypatch):
     return root, calls, ["stage3", "--gold", str(linker), "--check", str(check), "--out", str(root)]
 
 
+@pytest.mark.parametrize("option,name", [
+    ("--check", "check\ncopy.json"), ("--check", "check.json\n#extra"),
+    ("--check", "a\vb"), ("--check", "a\fb"), ("--check", "a\x1cb"),
+    ("--gold", "a\x1db"), ("--out", "a\x1eb"), ("--out", "a\u2029b"),
+    ("--check", "report\r"), ("--gold", "ld\u2028gold"), ("--out", "run\r\ncopy"),
+])
+def test_stage3_manifest_rejects_multiline_paths(stage3, option, name, capsys):
+    _, calls, args = stage3
+    index = args.index(option) + 1
+    original = Path(args[index])
+    path = original.with_name(name)
+    if option != "--out":
+        path.write_bytes(original.read_bytes())
+        path.chmod(0o700)
+    args[index] = str(path)
+    root = Path(args[-1])
+    assert kl2build.main(args) == 1
+    error = capsys.readouterr().err
+    assert "invalid manifest path" in error and repr(name)[1:-1] in error
+    assert not (root / "after.sha256").exists()
+    assert not any(cmd[0] == args[2] for cmd in calls)
+
+
+def test_stage3_manifest_rejects_multiline_checker_key(stage3, tmp_path, capsys):
+    root, _, args = stage3
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/bad\x85name.h").touch()
+    assert kl2build.main(args) == 1
+    assert "invalid manifest path" in capsys.readouterr().err
+    assert not (root / "checker.sha256").exists()
+    assert not (root / "after.sha256").exists()
+
+
+def test_stage3_manifest_preserves_paths(stage3):
+    root, _, args = stage3
+    report = Path(args[4]).with_name("check  #é\tcopy.json")
+    report.write_bytes(Path(args[4]).read_bytes())
+    args[4] = str(report)
+    assert kl2build.main(args) == 0
+    inputs = (root / "before.sha256").read_bytes().splitlines()
+    assert inputs[4] == hashlib.sha256(report.read_bytes()).hexdigest().encode() + b"  " + bytes(report)
+    assert inputs[6][66:] == args[2].encode()
+    outputs = (root / "after.sha256").read_bytes().splitlines()
+    assert [row[66:] for row in outputs] == [
+        bytes(root / "mixed" / name) for name in ("mixed.map", "mixed.elf", "gold.log", "commands.jsonl", "edges.tsv")]
+
+
+def test_stage3_manifest_rejects_multiline_product_directory(tmp_path):
+    work = tmp_path / "bad\noutput"
+    work.mkdir()
+    for name in ("mixed.elf", "mixed.map", "commands.jsonl", "gold.log"):
+        (work / name).touch()
+    with pytest.raises(ValueError, match="invalid manifest path"):
+        with mixed.products(work) as saved:
+            saved[work / "edges.tsv"] = mixed.write_edges(work, [])
+    assert not (tmp_path / "after.sha256").exists()
+
+
 @pytest.mark.parametrize("fault", [
     "ok", "missing", "changed", "map", "log", "other-map", "identical-map", "extra", "symlink",
     "truncate", "argument", "exit", "duplicate", "replace-log", "late-package", "reverse", "interrupt",
