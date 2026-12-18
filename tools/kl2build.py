@@ -33,6 +33,11 @@ def main(argv):
     stage.add_argument("--gold", required=True, type=Path, help="ld.gold from prepare-gold")
     stage.add_argument("--check", required=True, type=Path, help="approved check --all --json report")
     stage.add_argument("--out", required=True, type=Path, help="fresh local/phase3b-research/stage3.*/run")
+    trial = commands.add_parser("stage6", help="private single-object experiment")
+    trial.add_argument("candidate", choices=["ab_access", "ht_bcommon", "ht_gblpara"])
+    trial.add_argument("--gold", required=True, type=Path)
+    trial.add_argument("--check", required=True, type=Path)
+    trial.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     venv = cache_dir() / "venv"
     if Path(sys.prefix).resolve() != venv.resolve():
@@ -46,9 +51,9 @@ def main(argv):
             from kl2lib import gold
             gold.prepare(args.out, args.archive)
             return 0
-        if args.command == "stage3":
+        if args.command in ("stage3", "stage6"):
             from kl2lib import mixed
-            mixed.run(REPO, args.gold, args.check, args.out)
+            mixed.run(REPO, args.gold, args.check, args.out, getattr(args, "candidate", None))
             return 0
         for folder in (SPLIT, BUILD):
             if folder.resolve() != folder:

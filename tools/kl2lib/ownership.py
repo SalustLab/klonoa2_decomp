@@ -70,13 +70,17 @@ SECTIONS = {
 }
 
 
-def inventory(elf, length):
+def inventory(elf, length, *, text_rel=False, data_word=False):
+    allowed = SECTIONS | ({".rel.text": ("SHT_REL", 0, "apply REL")} if text_rel else {})
+    if data_word:
+        allowed.update({".text": ("SHT_PROGBITS", 6, "empty"),
+                        ".sdata": ("SHT_PROGBITS", 0x10000003, "compiled")})
     rows, seen, gp0 = [], set(), None
     for i, s in enumerate(elf.iter_sections()):
         name, size = s.name, s["sh_size"]
-        require(name in SECTIONS and name not in seen, f"orphan or duplicate section {name}")
+        require(name in allowed and name not in seen, f"orphan or duplicate section {name}")
         seen.add(name)
-        kind, flags, disposition = SECTIONS[name]
+        kind, flags, disposition = allowed[name]
         require((s["sh_type"], s["sh_flags"], s["sh_addr"]) == (kind, flags, 0),
                 f"invalid section type, flags or address: {name}")
         if disposition in ("empty", "reserved"):
@@ -90,7 +94,7 @@ def inventory(elf, length):
     return rows, gp0
 
 
-def providers(elf, base):
+def providers(elf, base, *, imported=None):
     index, text = section(elf, ".text")
     _, table = section(elf, ".symtab")
     align = text["sh_addralign"]
@@ -101,6 +105,11 @@ def providers(elf, base):
         bind, kind = s["st_info"]["bind"], s["st_info"]["type"]
         rows.append([i, name, bind, kind, sec, hex(value), hex(size)])
         require(s["st_other"]["visibility"] == "STV_DEFAULT", f"symbol {i}: visibility")
+        if imported and i == imported["index"]:
+            require((name, bind, kind, sec, value, size) ==
+                    (imported["name"], "STB_GLOBAL", "STT_NOTYPE", "SHN_UNDEF", 0, imported["size"]),
+                    "unexpected import")
+            continue
         if kind == "STT_FUNC":
             require(bind == "STB_GLOBAL", f"{name}: wrong binding")
             require(size > 0 and not (size | value) & 3, f"{name}: invalid size or offset")
@@ -119,6 +128,10 @@ def providers(elf, base):
     cursor, spans = 0, []
     for offset, size, i in sorted(functions):
         require(offset >= cursor, f"overlap at symbol {i}")
+        if imported and offset > cursor:
+            require(cursor and offset == (cursor + 7) & ~7 and not any(text.data()[cursor:offset]),
+                    f"unowned padding before symbol {i}")
+            cursor = offset
         require(offset == cursor, f"gap before symbol {i}")
         cursor += size
         spans.append([i, hex(base + offset), hex(base + cursor)])
@@ -158,7 +171,7 @@ def boundaries(ledger, symbols, source, base, end, code, origin):
     return [[e.symbol, hex(e.address), hex(e.address + e.size)] for e in (prev, following)]
 
 
-def scan(code, origin, entries, end):
+def scan(code, origin, entries, end, *, early_return=False):
     base = min(entries)
     calls, control, labels = {}, [], set(entries)
     delay = None
@@ -187,7 +200,8 @@ def scan(code, origin, entries, end):
                 labels.add(target)
                 kind = "likely" if ins.isBranchLikely() else "branch"
             elif ins.isJrRa():
-                require(pc + 8 == limit, f"unowned tail after return at {pc:#x}")
+                require(pc + 8 == limit or (early_return and pc + 8 < limit and pc + 8 in labels),
+                        f"unowned tail after return at {pc:#x}")
                 kind = "return"
             else:
                 require(ins.getOpcodeName() == "jalr", f"unknown indirect transfer at {pc:#x}")
@@ -199,7 +213,7 @@ def scan(code, origin, entries, end):
     return calls, control, labels
 
 
-def phase_edges(phase, code, origin, base, body, calls, labels, entries):
+def phase_edges(phase, code, origin, base, body, calls, labels, entries, *, gp_sites=None):
     elf = ELFFile(io.BytesIO(phase))
     idx, part = section(elf, ".part.text")
     table_idx, table = section(elf, ".symtab")
@@ -209,7 +223,12 @@ def phase_edges(phase, code, origin, base, body, calls, labels, entries):
             and table["sh_type"] == "SHT_SYMTAB" and table["sh_entsize"] == 16, "invalid 3A section or ABI")
     data = part.data()
     pos = base - origin
-    require(len(data) == len(code) and data[pos:pos + len(body)] == body, "3A body mismatch")
+    expected = bytearray(body)
+    gp = dict(gp_sites or {})
+    for site, delta in gp.items():
+        require(0 <= site <= len(body)-4 and not site % 4 and 0 <= delta < 32768, "invalid GP site")
+        struct.pack_into("<H", expected, site, delta)
+    require(len(data) == len(code) and data[pos:pos + len(body)] == expected, "3A body mismatch")
     require(sum(s["sh_type"] in ("SHT_REL", "SHT_RELA") for s in elf.iter_sections()) == 1
             and rel["sh_type"] == "SHT_REL" and rel["sh_link"] == table_idx and rel["sh_info"] == idx
             and rel["sh_entsize"] == 8 and rel["sh_size"] % 8 == 0, "invalid 3A relocation section")
@@ -221,6 +240,14 @@ def phase_edges(phase, code, origin, base, body, calls, labels, entries):
         pc = origin + offset
         require(offset not in seen, f"duplicate relocation at {pc:#x}")
         seen.add(offset)
+        if offset - pos in gp:
+            require(kind == R_MIPS_GPREL16 and 0 < r["r_info_sym"] < table.num_symbols(), "3A GP index")
+            s = table.get_symbol(r["r_info_sym"])
+            require((s.name, s["st_shndx"], s["st_value"], s["st_size"], s["st_info"]["bind"],
+                     s["st_info"]["type"]) == ("base_sdata", "SHN_UNDEF", 0, 0, "STB_GLOBAL", "STT_NOTYPE"),
+                    "3A GP provider")
+            del gp[offset - pos]
+            continue
         require(offset % 4 == 0 and offset + 4 <= len(data) and not pos <= offset < pos + len(body)
                 and pc - 4 not in calls, f"unexpected relocation at {pc:#x}")
         if kind != R_MIPS_26:
@@ -244,7 +271,7 @@ def phase_edges(phase, code, origin, base, body, calls, labels, entries):
             target = calls[pc]
             require(data[offset+4:offset+8] == code[offset+4:offset+8], f"3A delay mismatch at {pc:#x}")
             found[pc] = [hex(pc), hex(target), entries[target][0], hex(offset), hex(addend)]
-    require(not jumps and found.keys() == calls.keys(), "missing 3A call relocation")
+    require(not jumps and not gp and found.keys() == calls.keys(), "missing 3A call relocation")
     actual = [(s.name, origin + s["st_value"]) for s in table.iter_symbols()
               if s["st_shndx"] == idx and pos <= s["st_value"] < pos + len(body)]
     require(sorted(actual) == sorted((f"L{pc:08X}", pc) for pc in labels), "3A label mismatch")

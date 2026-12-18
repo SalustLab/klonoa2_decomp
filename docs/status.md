@@ -760,6 +760,15 @@ resolved the rest of the second group that names a retail item, and the repeated
   Gold passed without skips. All 2,055 function records were identical.
   This decision covers the private pilot only. No matching credit changed.
 
+- **Phase 3B, stage 6** (2026-12-18, working tree over 5d76963).
+  [Three separate links passed 20/20 each](phase3b-plan.md#stage-6).
+  Two HI/LO pairs in ab_access.o use retained GameGbl. Four GP fields in
+  ht_bcommon.o use retained ht_g_rand. In a separate link ht_gblpara.o
+  provides only that word. NOBITS remains preserved. Both Gold paths and
+  independent BFD controls passed. Three single-byte interventions failed
+  A and B as predicted. The suite grew from 448 to 550 plus 12 per Gold
+  without skips. All 2,055 function records and 564 intermediates agreed.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
@@ -774,7 +783,8 @@ resolved the rest of the second group that names a retail item, and the repeated
    blocked admission on stage 3 manifest identity. Stage 2 was the last
    fully validated gate at that point. STD-3 passed its scoped recheck.
    The subsequent stage 5 audit cleared both failures for the qualified
-   `drawof.o` only. Other objects and operational integration remain open.
+   `drawof.o` only. Stage 6 qualified three further inputs separately.
+   Combined inputs and operational integration remain open.
 2. **The data block at retail 0x003FA830 to 0x003FA838** (Near misses, `h_str.c` and `h_cdvd.c`): which TU
    defines the `KlTable`/`FileData`, `PptTable` and `BgmTable` pointers decides about 53 functions. Since
    Phase 2C the link order narrows it to `h_menu.c`, `h_packet.c`, `h_pad.c`, `h_rpc.c` or a file `src/`
@@ -976,5 +986,6 @@ the function matches.
   The second stage 5 audit rejected admission again. The authorized stage 3
   recheck passed for STD-3 only. The subsequent stage 4 integration passed
   with both Gold builds. The third audit passed all 20 checks for the
-  qualified object. Stop before stage 6 pending maintainer authorization.
-  Phase 3A with BFD remains the only operational build. Stage 6 has not started.
+  qualified object. The maintainer then authorized the three stage 6
+  experiments above. Stop before any further integration. Phase 3A with BFD
+  remains the only operational build.

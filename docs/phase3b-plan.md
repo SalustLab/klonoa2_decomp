@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 6](#stage-6) (2026-12-18).** Three separate 20/20 admissions
+> over 5d76963. The earlier stops record their original scope. BFD remains
+> the only operational linker. Combined links remain outside this decision.
+
 > **Stage 5 after STD-3 (2026-12-18).** [Independent audit, 20/20](#stage-5-after-std-3).
 > This decision supersedes the two rejections for the working tree over `5434598`
 > only. The earlier results and stops below describe their respective snapshots.
@@ -1125,6 +1129,135 @@ Preserve the checker, ledger and 3A control throughout. Cost is engineering comp
 | 4 · medium | On a real link, complete the evidence and two independent negatives in `tools/kl2lib/` and `tools/tests/`. | Require the positive witnesses, rejection and post-link mutant delta above. Test stale reports and packaging faults. | Any missing witness fails the run. Quarantine outputs, resume from the last proven stage. |
 | 5 · medium | Independently reproduce, review and record in `docs/status.md` and `docs/toolchain.md` only after proof. | Both paths twice, A/B, external map/image checks and per-function regression matrix. Accept one object only on agreement. | Withhold the claim on any difference. Return to control and reopen the failed stage. |
 | 6 · high | After pilot acceptance, extend the record and `tools/tests/` to `ab_access`, GP references and then one data owner. | First prove retained imports, then exact stored and memory-only replacement. Test unreferenced zeros and repeated literals. | Defer any disputed section or C++ requirement. Remove only the new record and keep the proven pilot. |
+
+## Stage 6
+
+2026-12-18 · NTSC-U · private experiments over 5d76963. The initial checkout
+matched the independently verified stage 5 archive. See
+[reproduction](toolchain.md#stage-6) and the local matrices in
+`local/phase3b-research/stage3.stage6.zJ8eOXP9/`.
+
+### Preserved imports
+
+Measure each input before cutting anything. The two C objects have 8-byte
+text alignment, two global FUNCs at indices 8 and 10, and one global UND
+at index 9. The two compiler markers at indices 6 and 7 still follow the
+declared local boundary. Keep the marker-only version script. The two
+links below each use just one original checker object and one GAS object.
+The latter supplies both retained text pieces and every preserved block.
+Splitting a stored block around a typed label changes no bytes. Check its
+type, flags, storage, alignment, symbol table and output contribution.
+The label must survive as the unique section-backed OBJECT. In an adverse
+link an absolute symbol gave identical loaded bytes for each import. The
+ownership check rejected both.
+
+| Measured | ab_access | ht_bcommon |
+|---|---|---|
+| Compiled VA and file, half-open | [100130,100154) · [1130,1154) | [1227B0,1227F4) · [237B0,237F4) |
+| Entries and calls | abGetKlonoa +0/12 bytes, 15 · abGetMochifuku +10/20 bytes, 4 | htInitRand +0/24 bytes, 2 · htGetRand +18/44 bytes, 137 |
+| Padding | Object +C..+10 zero, retained 100154..100158 zero | No internal gap, retained 1227F4..1227F8 zero |
+| Neighbor bounds | dereg_frame 100100..100130, ObjDraw 100158..100164 | htB2_EffSub 122778..1227B0, HtDeb2PTblInit 1227F8..122800 |
+| Transfers including delay slots | 30 total, 9 crossings, 2 returns | 1,638 total, 1,495 crossings, 1 branch, 3 returns |
+| Remaining assembly fields and plain words | 41,342 and 529,982 | 41,338 and 529,978 |
+| Raw ELF bytes | 4,130,044 | 4,130,016 |
+
+Addresses and offsets are hexadecimal. Only full relocated placements were
+required to be unique. The first getter also occurs elsewhere. A destructor
+pointer corroborates dereg_frame. ObjDraw ends with a tail jump and slot.
+Both GP neighbors lack ledger entries. A return, slot and retained NOP precede
+htInitRand. The next function is an eight-byte return stub. The branch to
+1227C0 explains the early return at 1227B8 and both stores in return slots.
+All three removed labels were internal to the cut or rebound at calls.
+
+**HI16 and LO16.** GameFuncTbl's unique three-pointer sequence at 366440,
+the original game.o OBJECT at .data+10, the next obj_id boundary and both
+retail loads support GameGbl at 366450, size 650. The retained .data offset
+is 34B50. No claim about the size of obj_id or admission of game.o follows.
+Resolve REL in input order by symbol index. A signed LW low completes pending
+LUI highs, including carry. Pairs +0/+8 and +10/+14 use addend 38C and
+reach 3667DC, including the first return slot. The old synthetic base was
+206450. The klonoa to kazd experiment changed only object byte 40 (8C to 90)
+and image byte 1138 (DC to E0), also reflected in that slot.
+
+**GPREL16.** The entry sequence at 100034, 100048 and 10005C builds
+GP 3FE070. All four original fields +C/+14/+18/+38 name ht_g_rand with
+zero addends. Global references exclude input gp0. Both the measured gp0
+and the admitted value are zero. A local addend would include gp0. Check
+signed 16-bit reach, aligned word extent, opcode and base register. Each
+retail field C794 means -386C and reaches 3FA804. Each former Phase 3A
+relocation referenced base_sdata+584. The synthetic 20E070/20A804 pair
+has the same displacement. Those constants cannot identify retail storage.
+The first causal mask 7FFE let GCC eliminate the low-bit computation and
+failed before link. Mask 7FFD kept the layout. Only object byte 54 and
+image byte 237CC changed FF to FD.
+
+The aligned-word scan found no candidate code pointer. At file offset
+209094, 001227C2 is SRL a0,s2,31 in __ieee754_log10 and an unaligned
+target. Only that exact coincidence is allowed. The 24 unaligned getter
+hits and a bounded search of 42,153 candidate HI/LO constructions provide
+additional static checks. No general conclusion about dynamic targets,
+runtime behavior or original source boundaries follows.
+
+### First data owner
+
+**Selection.** ht_gblpara.o contributes exactly one aligned, initialized
+32-bit object and no functions. Among 188 symbol tables only ht_bcommon.o
+imports ht_g_rand and only ht_gblpara.o defines it. The preceding GP trial
+established four independent uses between words at 3FA800 and 3FA808 with
+126 and 79 GP accesses respectively. Neither a stored zero nor a map label
+would distinguish the 954 zero words in .sdata. No pointer or bounded
+HI/LO construction into this word was found.
+
+**Apparent conflict.** Anchoring h_cdvd.o at cD would put FileData on
+3FA804. Its actual four local .sdata+0 references, with gp0 4000, decode
+to 3FA830. Its 41 references to +4 and 13 to +8 reach 3FA808 and 3FA80C.
+The current h_cdvd.o cannot supply that block at a single base. Keep it out
+and leave the disputed 3FA830..3FA838 symbols unresolved.
+
+**Measured link.** Keep all text. Redirect only the four GP accesses from
+base_sdata+584 to ht_g_rand with addend zero. Inspect all 41,342 assembly
+relocations and 529,991 other words. Keep both zero-size compiler markers
+at 100000. The sole nonempty input is section 6, .sdata, PROGBITS,
+flags 10000003, alignment 4, symbol 9 at +0, file [5900,5904).
+The output .sdata at 3FA280 has alignment 128. Preserved prefix 584,
+compiled [3FA804,3FA808) at file [2FB804,2FB808), preserved suffix 1980.
+No fill. Removing the owner shortens .sdata by four bytes and breaks all
+four references. Changing only the initializer to one changes only the
+first byte of those intervals. The positive raw file has 4,130,040 bytes.
+
+**Limits.** The input has no reservation to replace. The complete .sbss
+and .bss remain NOBITS from retained.o, 1,788 and 2,527,556 bytes, with
+the intervening gap and memory end 665A44 preserved. The unchanged .lit4
+pool contains 204 repeated values. A separate synthetic replacement on
+both Gold paths kept an eight-byte reservation with filesz 8 and memsz 48.
+Gold even accepted a wrong PROGBITS input behind a NOBITS prefix with the
+same load and output type. Checking the input type exposed the error.
+This test grants no retail NOBITS ownership.
+
+### Decision and remaining limits
+
+The three single-object experiments passed 20/20 each, in order. Each real
+omission failed without producing an ELF. Both paths produced the predicted
+single-byte raw and packaged deltas and rejected every mutant on A and B.
+The external ELF32 reader, independently assembled reference, GNU tools,
+ordered receipts and unchanged checker results agree. The only absolute
+address provider is the established GP constant. Existing references to
+unclaimed bytes keep their original section bases.
+
+This decision assumes stable private inputs. A late I/O loss can still be
+classified as an environment failure. The standalone raw check covers the
+load contract. Require the full receiver's independent whole-file digests
+for admission, including non-load metadata. Keep the approved pilot
+available separately. No combined link, operational build change, new
+matching credit, emulator or hardware result follows.
+
+**Review follow-up.** Require the exact preceding provider input row even
+when the output and input sections share a name. Authenticate Gold before
+inventorying its path. Reject a misaligned LW or an LW whose base has no
+pending LUI. Reject a record with the padding owners swapped even when
+the bytes agree. The final stale-report test also preserves file size and
+JSON validity to exercise the digest check. The final suite passed 550
+tests and two separate 12-test Gold matrices with no skips.
 
 ## Risks, limitations and open maintainer decisions
 

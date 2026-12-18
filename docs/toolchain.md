@@ -750,7 +750,46 @@ bash "$d/replay.sh"
 
 The previous stops above are historical. Keep external inputs stable during
 the run. No test establishes an atomic filesystem snapshot. Phase 3A remains
-operational. Stage 6 requires separate authorization.
+operational. Stage 6 was authorized separately.
+
+### Stage 6
+
+2026-12-18 · [Three separate one-object checks](phase3b-plan.md#stage-6)
+over 5d76963. Phase 3A remains the operational build. No new compiler or
+linker is required. Use the same Ubuntu-24.04 private mount setup and both
+qualified Gold paths. Each Gold SHA-256 must be
+`123bc33a797754dc72894f3f974176f994d1ccefae8fc2d3e45cc9a03b9370cf`.
+Stable inputs, the pinned compiler cache path and the exact full checker
+JSON are required. Never run a compiler replay over the live cache.
+
+The local launcher creates a separate mount namespace for every job.
+It verifies the original objects, installs read-only copies at the same
+absolute paths and starts the compiler trials with empty private layers.
+The raw command takes one candidate, `--gold`, `--check` and a new `--out`.
+The acceptance driver adds receiver checks, two compiler runs, four
+pre-link refusals, a real omission and a real causal link. Only the driver
+can produce `complete.sha256`. Use the authenticated local replay below
+from the repository root. Supply the separately recorded archive digest.
+
+```bash
+d=local/phase3b-research/stage3.stage6.zJ8eOXP9
+bash "$d/verify.sh" "$DIGEST" && bash "$d/replay.sh"
+```
+
+The replay targets a fresh sibling. It runs ab_access, ht_bcommon and
+ht_gblpara individually, in that order. Each object has a versioned record
+under tools/. The raw receiver requires all 491 checker rows, 86 pre-link
+rows and five outputs. Each completion has 124 rows. The omission and
+mutation use retained.o without a separate data.o. See the private
+README.md for the independent reader, controls and follow-up comparisons.
+
+Both Gold paths reproduced the following complete SHA-256 values.
+
+| Object | Raw ELF | Gold map | Edge table |
+|---|---|---|---|
+| ab_access | ac4a65a7ac5893dc6cf87e0f051321bb41814e81f034162022d6212240bb6e99 | 03a7cbc31b37ffb7c58089153bb473b16174ce99e4c1bd483bd9c416f1746fad | 988f21ef0fe1f9fb7481bfb2b2376bff6ed3a1847cbe68ea8ab0f06d1e7255f6 |
+| ht_bcommon | 3bf8563f703c291efb54db06f9cd78a15b387b927320ca5176ac54726e6ac981 | 4c39b1f002c1629673c555c747ae8a17f5b3d9d77a7b06fa8f8070b9a6ab5f10 | 10a43855cbd620d028e7594b882700ed2243658fa3662e68828650d05145d21c |
+| ht_gblpara | 1d1b9eac58274a4eb259d8da27dd0456f70d4eb9c27419b5b178108c9f84e55c | ee874d688c27ba019bdf36d102917dc1e5877448a42b32687b726a62342f1f96 | 03a3168b22f23dbb4145da0f8f6a6f194c22aba88a6c43f0a2e7a89c0f61800b |
 
 ## SDK headers
 

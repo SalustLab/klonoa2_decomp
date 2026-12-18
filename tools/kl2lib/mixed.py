@@ -1,4 +1,4 @@
-"""Stage 3 only. Link one original checker input, stop at the raw ELF."""
+"""Private stages 3 and 6. Link one original checker input, stop at the raw ELF."""
 import hashlib
 import io
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 from elftools.common.exceptions import ELFError
 from elftools.elf.elffile import ELFFile
 
-from . import binary, ownership, progress, rebuild, toolchain
+from . import binary, ownership, progress, rebuild, stage6, toolchain
 from .compare import COMPILER_MARKERS, R_MIPS_26, R_MIPS_GPREL16
 from .gold import authenticated, unredirected
 from .ownership import require, section
@@ -55,8 +55,12 @@ def cut(source, record):
     require(lines[0] == '.section .part.text,"ax"', "unexpected split")
     result = ['.section .pre,"ax"', *lines[1:5]]
     pc = BASE
-    labels, targets = set(), {BASE + 8, hi}
+    tail = "preserved" in record
+    labels, targets = set(), {BASE + 8, hi + (4 if tail else 0)}
     for line in lines[5:]:
+        if pc == hi and tail:
+            require(line.strip() == "nop", "missing preserved terminal padding")
+            result.append('.section .post,"ax"')
         if line.startswith("L"):
             require(line == f"L{pc:08X}:" and pc not in labels, f"bad label at {pc:#x}")
             labels.add(pc)
@@ -78,35 +82,66 @@ def cut(source, record):
     return "\n".join(result) + "\n"
 
 
+def assembly(split, record):
+    text = (split / "text.s").read_text()
+    if "owned" in record:
+        return stage6.data_assembly(text, (split / "data.s").read_text())
+    source = cut(text, record)
+    if "preserved" in record:
+        source += stage6.data_source((split / "data.s").read_text(), record["preserved"])
+    return source
+
+
 def script(layout, obj, record):
     require(re.fullmatch(r"/[A-Za-z0-9_./+-]+", str(obj)), "unsafe object selector")
+    owned = record.get("owned")
+    item = owned or record.get("preserved")
+    data = "retained.o" if item else DATA
+    extra = "" if item else f' "{DATA}"(.text)'
     lines = ["ENTRY(L00100008)", "PHDRS { retail PT_LOAD FLAGS(7); }", "SECTIONS {",
              f"  _gp = {binary.GP:#x};",
-             f'  /DISCARD/ : {{ retained.o(.text) "{DATA}"(.text)',
+             f'  /DISCARD/ : {{ retained.o(.text){extra}',
              "    *(.data .bss .reginfo .MIPS.abiflags .pdr .gnu.attributes .mdebug) }"]
     for s in layout:
         align = 256 if s.name == ".bss" else s.align
         parts = (f'retained.o(.pre) "{obj}"(.text) retained.o(.post)' if s.name == ".text"
-                 else f'"{DATA}"(.part{s.name})')
+                 else f'"{data}"(.part{s.name})')
+        if owned and s.name == ".text":
+            parts = f'"{obj}"(.text) retained.o(.part.text)'
+        if owned and s.name == ".sdata":
+            parts = f'retained.o(.spre) "{obj}"(.sdata) retained.o(.spost)'
         lines.append(f"  {s.name} {s.addr:#x} : ALIGN({align}) {{ base_{s.name[1:]} = .; {parts} }} :retail")
         lines.append(f'  ASSERT(SIZEOF({s.name}) == {s.size:#x}, "size {s.name}")')
     for name, (addr, _) in exports(record).items():
         lines.append(f'  ASSERT({name} == {addr:#x}, "address {name}")')
+    if item:
+        name = item["name"]
+        require(re.fullmatch(r"[A-Za-z_]\w*", name, re.ASCII), "unsafe data symbol")
+        lines.append(f'  ASSERT({name} == {int(item["address"], 16):#x}, "address {name}")')
     return "\n".join([*lines, "}", ""])
 
 
 def check_map(text, obj, layout, record):
     """Read Gold's actual input rows, including long names on a separate line."""
     lo, hi = (int(x, 16) for x in record["va"])
-    require(lo % record["sections"][1][4] == 0, "provider alignment")
+    index = record["owned"]["input_section"] if "owned" in record else 1
+    require(lo % record["sections"][index][4] == 0, "provider alignment")
+    owned = record.get("owned")
+    item = owned or record.get("preserved")
+    data = "retained.o" if item else DATA
     expected = []
     for s in layout:
         expected.append((s.name, s.addr, s.size, None))
-        if s.name == ".text":
+        if owned and s.name == ".text":
+            expected.extend([(".text", BASE, 0, str(obj)), (".part.text", BASE, s.size, "retained.o")])
+        elif owned and s.name == ".sdata":
+            expected.extend([(".spre", s.addr, lo-s.addr, "retained.o"), (".sdata", lo, hi-lo, str(obj)),
+                             (".spost", hi, s.addr+s.size-hi, "retained.o")])
+        elif s.name == ".text":
             expected.extend([(".pre", BASE, lo-BASE, "retained.o"), (".text", lo, hi-lo, str(obj)),
                              (".post", hi, BASE+s.size-hi, "retained.o")])
         else:
-            expected.append((".part" + s.name, s.addr, s.size, DATA))
+            expected.append((".part" + s.name, s.addr, s.size, data))
     require(text.count("Memory map") == 1, "missing or duplicate memory map")
     discard, body = text.split("Memory map")
     rows = [row.split() for row in discard.splitlines() if row.strip()]
@@ -116,7 +151,7 @@ def check_map(text, obj, layout, record):
         require(len(fields) == 4 and int(fields[1], 16) == int(fields[2], 16) == 0,
                 f"unexpected discard: {fields}")
         unused.add((fields[0], fields[3]))
-    expected_unused = {(n, f) for f in ("retained.o", DATA) for n in (".text", ".data", ".bss", ".pdr")}
+    expected_unused = {(n, f) for f in {"retained.o", data} for n in (".text", ".data", ".bss", ".pdr")}
     expected_unused.update({(".data", str(obj)), (".bss", str(obj))})
     require(unused == expected_unused and len(rows) == len(unused)+1, "wrong discarded sections")
     actual, names = [], {}
@@ -145,40 +180,69 @@ def check_map(text, obj, layout, record):
         if fields[0].startswith("0x") and len(fields) == 2:
             addr, name = int(fields[0], 16), fields[1]
             if name == "L00100008":
-                require(not entry and addr == BASE+8 and actual and actual[-1] == expected[1], "map entry")
+                require(not entry and addr == BASE+8 and actual and actual[-1] == expected[2 if owned else 1], "map entry")
                 entry = True
+            elif item and name == item["name"]:
+                provider = item["section"] if owned else ".part" + item["section"]
+                require(actual and actual[-1] in expected and actual[-1][0] == provider
+                        and actual[-1][3] == (str(obj) if owned else "retained.o") and name not in names
+                        and addr == int(item["address"], 16), "map data provider")
+                names[name] = addr
             else:
-                require(actual and actual[-1] == (".text", lo, hi-lo, str(obj)) and name not in names,
+                require(actual and actual[-1] == expected[1 if owned else 2] and name not in names,
                         f"map provider {name}")
                 names[name] = addr
             continue
         require(fields[0].startswith(".") and len(fields) in (3, 4), f"map: {row}")
         actual.append((fields[0], int(fields[1], 16), int(fields[2], 16), fields[3] if len(fields) == 4 else None))
     require(entry and actual == expected, f"map contributions differ: {actual}")
+    if item:
+        require(names.pop(item["name"], None) == int(item["address"], 16), "missing map data")
     require(names == {name: addr for name, (addr, _) in exports(record).items()} |
-            {s[1]: lo for s in record["symbols"] if s and s[1] in COMPILER_MARKERS},
+            {s[1]: BASE if owned else lo for s in record["symbols"] if s and s[1] in COMPILER_MARKERS},
             f"map exports differ: {names}")
     return sizes
 
 
-def check_retained(data, code, record, layout):
+def check_retained(data, code, record, layout, image=None):
     """Reconcile all REL fields against decoded retail targets and the two real sections."""
     elf = ELFFile(io.BytesIO(data))
     lo, hi = (int(x, 16) for x in record["va"])
-    ranges = {".pre": (BASE, lo), ".post": (hi, BASE + len(code))}
+    owned = record.get("owned")
+    ranges = ({".part.text": (BASE, BASE + len(code))} if owned else
+              {".pre": (BASE, lo), ".post": (hi, BASE + len(code))})
     calls = {int(pc, 16): record["symbols"][i][1] for pc, _, i, *_ in record["incoming"]}
     small = {"base_" + s.name[1:]: s for s in layout if s.flags & 0x10000000}
     tab, table = section(elf, ".symtab")
     syms = list(table.iter_symbols())
     functions = exports(record)
+    parts = set()
+    if item := owned or record.get("preserved"):
+        if owned:
+            imports = [s for s in syms if s.name == item["name"]]
+            require(len(imports) == 1 and imports[0]["st_shndx"] == "SHN_UNDEF"
+                    and imports[0]["st_info"]["type"] == "STT_NOTYPE" and not imports[0]["st_size"],
+                    "retained data fallback")
+        for s in layout[1:]:
+            payload = image[s.offset:s.offset+s.size] if s.stored else None
+            if owned and s.name == item["section"]:
+                parts.update((".spre", ".spost"))
+                stage6.block(elf, ".spre", s.flags, lo-s.addr, payload[:lo-s.addr])
+                stage6.block(elf, ".spost", s.flags, s.addr+s.size-hi, payload[hi-s.addr:])
+                continue
+            name = ".part" + s.name
+            parts.add(name)
+            stage6.block(elf, name, s.flags, s.size, payload)
+            if s.name == item["section"]:
+                stage6.definition(elf, item, s, payload)
     for s in syms:
         if s.name in functions:
             require(s["st_shndx"] == "SHN_UNDEF", "assembly provider")
     for sec in elf.iter_sections():
         if sec["sh_flags"] & 2 and sec["sh_size"]:
-            require(sec.name in (*ranges, ".MIPS.abiflags", ".reginfo"), f"orphan {sec.name}")
+            require(sec.name in (*ranges, *parts, ".MIPS.abiflags", ".reginfo"), f"orphan {sec.name}")
         if sec["sh_type"] in ("SHT_REL", "SHT_RELA"):
-            require(sec.name in (".rel.pre", ".rel.post"), f"unexpected relocation section {sec.name}")
+            require(sec.name in {".rel" + n for n in ranges}, f"unexpected relocation section {sec.name}")
     for name, (start, stop) in ranges.items():
         idx, part = section(elf, name)
         _, rel = section(elf, ".rel" + name)
@@ -206,7 +270,10 @@ def check_retained(data, code, record, layout):
             kind, sym = fields.pop(pc)
             sh = sym["st_shndx"]
             external = sh == "SHN_UNDEF" and sym["st_info"]["bind"] == "STB_GLOBAL" and not sym["st_value"]
-            if gp:
+            if gp and owned and pc in calls:
+                valid = (kind == R_MIPS_GPREL16 and external and sym.name == calls.pop(pc) and not word & 65535
+                         and word >> 16 == final >> 16 and binary.GP + stage6.signed(final) == lo)
+            elif gp:
                 base = small.get(sym.name)
                 offset = word & 0xffff
                 valid = (kind == R_MIPS_GPREL16 and external and base and offset < base.size
@@ -215,7 +282,7 @@ def check_retained(data, code, record, layout):
                 valid = (kind == R_MIPS_26 and external and word == 0x0c000000 and sym.name == calls.pop(pc)
                          and target == functions[sym.name][0])
             else:
-                provider = ".pre" if target < lo else ".post"
+                provider = ".part.text" if owned else (".pre" if target < lo else ".post")
                 addr = ranges[provider][0] + sym["st_value"]
                 valid = sh == elf.get_section_index(provider) and not lo <= target < hi
                 if jump:
@@ -229,15 +296,20 @@ def check_retained(data, code, record, layout):
     require(not calls, "missing calls")
 
 
-def check_provider(raw, retail_code, body, record, labels):
+def check_provider(raw, retail_code, body, record, labels, image=None):
     elf = ELFFile(io.BytesIO(raw))
     idx, text = section(elf, ".text")
     _, table = section(elf, ".symtab")
     lo, hi = (int(x, 16) for x in record["va"])
     start, end = (int(x, 16) for x in record["file"])
     code = text.data()
-    require(text["sh_addr"] == BASE and text["sh_offset"] + lo-BASE == start and end-start == hi-lo
-            and code[lo-BASE:hi-BASE] == body == raw[start:end] == retail_code[lo-BASE:hi-BASE], "body")
+    owned = record.get("owned")
+    require(text["sh_addr"] == BASE and end-start == hi-lo and raw[start:end] == body, "body")
+    if owned:
+        require(code == retail_code and image[start:end] == body, "data body or retained text")
+    else:
+        require(text["sh_offset"] + lo-BASE == start and
+                code[lo-BASE:hi-BASE] == body == retail_code[lo-BASE:hi-BASE], "body")
     sections = rebuild.sections(raw)
     metadata = {".note.gnu.gold-version": 7, ".strtab": 3, ".shstrtab": 3, ".symtab": 2}
     bases = {}
@@ -251,9 +323,13 @@ def check_provider(raw, retail_code, body, record, labels):
     expected = {n: (a, size, "STB_GLOBAL", "STT_FUNC") for n, (a, size) in exports(record).items()}
     for s in record["symbols"]:
         if s and s[1] in COMPILER_MARKERS:
-            expected[s[1]] = (lo, 0, "STB_LOCAL", "STT_NOTYPE")
+            expected[s[1]] = (BASE if owned else lo, 0, "STB_LOCAL", "STT_NOTYPE")
     found, missing = {}, set(labels)
     bases["_gp"] = ("SHN_ABS", binary.GP)
+    if item := owned or record.get("preserved"):
+        index, layout = next((i, s) for i, s in enumerate(sections) if s.name == item["section"])
+        stage6.definition(elf, item, layout, image[layout.offset:layout.offset+layout.size], linked=True)
+        expected[item["name"]] = (int(item["address"], 16), item["size"], "STB_GLOBAL", "STT_OBJECT")
     for i, sym in enumerate(table.iter_symbols()):
         bind, kind = sym["st_info"]["bind"], sym["st_info"]["type"]
         name, addr, size, sh = sym.name, sym["st_value"], sym["st_size"], sym["st_shndx"]
@@ -262,7 +338,8 @@ def check_provider(raw, retail_code, body, record, labels):
         if i == 0:
             require(not name and sh == "SHN_UNDEF" and not addr and not size, "null symbol")
         elif name in expected:
-            require(name not in found and sh == idx, f"wrong or duplicate provider {name}")
+            owner = index if item and name == item["name"] else idx
+            require(name not in found and sh == owner, f"wrong or duplicate provider {name}")
             found[name] = addr, size, bind, kind
         elif name in missing:
             scope = "STB_GLOBAL" if name == "L00100008" else "STB_LOCAL"
@@ -273,11 +350,13 @@ def check_provider(raw, retail_code, body, record, labels):
             require(bases.pop(name, None) == (sh, addr) and (bind, kind, size) == ("STB_GLOBAL", "STT_NOTYPE", 0),
                     f"unexpected symbol or base {name}")
     require(not missing and not bases and found == expected, f"incomplete output symbols: {found}")
+    if owned:
+        return stage6.word_sites(code, lo)
     for name, a, b in record["neighbors"]:
         i, j = int(a, 16)-BASE, int(b, 16)-BASE
         require(code[i:j] == retail_code[i:j] and len(code) >= j, f"neighbor {name}")
     entries = {int(a, 16): (i, int(b, 16)) for i, a, b in record["expected_functions"]}
-    calls, flow, _ = ownership.scan(code, BASE, entries, hi)
+    calls, flow, _ = ownership.scan(code, BASE, entries, hi, early_return=record.get("source") == "src/hato/ht_bcommon.c")
     providers = {int(pc, 16): found[record["symbols"][i][1]][0] for pc, _, i, *_ in record["incoming"]}
     require(calls == providers and flow == record["control"], "call or internal control flow")
     edges = []
@@ -474,10 +553,10 @@ def products(work, inputs=None):
     tmp.rename(dest)
 
 
-def gold_args(gold, obj):
+def gold_args(gold, obj, record=None):
     return [gold, "-m", "elf32ltsmip", "-EL", "-z", "max-page-size=4096",
             "--fatal-warnings", "--version-script", "local.ver", "-T", "mixed.ld",
-            "-Map=mixed.map", "-o", "mixed.elf", "retained.o", obj, DATA]
+            "-Map=mixed.map", "-o", "mixed.elf", "retained.o", obj] + ([] if record and ("preserved" in record or "owned" in record) else [DATA])
 
 
 def execute(work, name, args, previous=None, **options):
@@ -510,44 +589,61 @@ def execute(work, name, args, previous=None, **options):
     return (prefix + row, current), diagnostic
 
 
-def experiment(root, gold, check, out):
+def experiment(root, gold, check, out, candidate=None):
     gold = gold.absolute()
     dest = out.absolute()
     with authenticated(gold):
-        new_run(root, dest)
+        if candidate:
+            research = root / "local/phase3b-research"
+            require(dest == dest.resolve() and dest.parent.parent.parent == research
+                    and dest.parents[1].name.startswith("stage3.stage6."), "expected private stage 6 directory")
+            dest.mkdir()
+        else:
+            new_run(root, dest)
     split, control, work = dest / "split", dest / "control", dest / "mixed"
     work.mkdir()
     tools = root / "tools"
     retail = root / "game" / binary.RETAIL_NAME
     symbols, ledger = tools / "symbol_addrs_all.txt", tools / "matched.tsv"
-    evidence = pin(tools / "drawof.json", RECORD)
+    source_name, record_hash, checker_hash = (stage6.CASES[candidate] if candidate
+                                               else (ownership.SOURCE, RECORD, INPUTS))
+    path = tools / ((candidate or "drawof") + ".json")
+    evidence = pin(path, record_hash)
     record = json.loads(evidence)
-    row, = (t for t in json.loads(pin(check, CHECK)) if t["source"] == ownership.SOURCE)
+    if candidate:
+        stage6.report_path(check)
+    row, = (t for t in json.loads(pin(check, CHECK)) if t["source"] == source_name)
     obj = Path(row["object"])
     require(obj.name == record["object"] and obj.resolve() == obj, "checker path")
     require([(f["symbol"], int(f["address"], 16), f["size"], f["status"], f["inline_asm"])
              for f in row["functions"]] == [(n, a, s, "EXACT", False) for n, (a, s) in exports(record).items()],
             "checker results")
     require(obj.is_file(), f"missing required provider: {obj}")
-    admitted = snapshot([obj, check, tools / "drawof.json"])
+    admitted = snapshot([obj, check, path])
     original = pin(obj, record["object_sha256"])
     checker = dest / "checker.sha256"
     check_stamp = create(checker, checker_inputs(root, obj).encode())
-    pin(checker, INPUTS)
-    inputs = snapshot([retail, symbols, ledger, tools / "drawof.json", check.resolve(), obj, gold])
+    pin(checker, checker_hash)
+    inputs = snapshot([retail, symbols, ledger, path, check.resolve(), obj, gold])
     inputs[checker] = check_stamp
     inputs.update(snapshot(map(Path, rebuild.PINS)))
     inputs.update(control_build(retail, symbols, split, control))
     image = rebuild.reference(retail)
     phase = (control / "text.o").read_bytes()
-    observed = ownership.derive(original, image, phase, progress.read_ledger(ledger),
-                                binary.load_symbols(symbols), ownership.SOURCE)
+    derive = stage6.derive if candidate else ownership.derive
+    observed = derive(original, image, phase, progress.read_ledger(ledger), binary.load_symbols(symbols), source_name)
     ownership.compare_record(evidence, observed)
     print("Static ownership PASS", obj, observed["object_sha256"])
     layout = [s for s in rebuild.sections(image) if s.loaded]
     code = image[layout[0].offset:layout[0].offset + layout[0].size]
-    body = section(ELFFile(io.BytesIO(original)), ".text")[1].data()
-    source = cut((split / "text.s").read_text(), record)
+    elf = ELFFile(io.BytesIO(original))
+    source = assembly(split, record)
+    if "owned" in record:
+        body = stage6.word(elf, record["owned"])
+    elif candidate:
+        body, _ = stage6.relocate(elf, record["preserved"])
+    else:
+        body = section(elf, ".text")[1].data()
     labels = set(re.findall(r"^(L[0-9A-F]{8}):$", source, re.M))
     generated = {"retained.s": source.encode(), "mask.bin": (split / "mask.bin").read_bytes(),
                  "mixed.ld": script(layout, obj, record).encode(),
@@ -560,7 +656,7 @@ def experiment(root, gold, check, out):
     assembled[work / "as.log"] = diagnostic
     retained = (work / "retained.o").read_bytes()
     assembled[work / "retained.o"] = witness(work / "retained.o", retained)
-    check_retained(retained, code, record, layout)
+    check_retained(retained, code, record, layout, image)
     print("Retained assembly and REL PASS")
     log = work / "commands.jsonl"
     inputs.update(sorted(assembled.items()))
@@ -572,12 +668,12 @@ def experiment(root, gold, check, out):
     recheck(admitted)
     pin(obj, record["object_sha256"])
     pin(check, CHECK)
-    pin(tools / "drawof.json", RECORD)
-    require(checker_inputs(root, obj).encode() == pin(checker, INPUTS), "checker inputs changed")
+    pin(path, record_hash)
+    require(checker_inputs(root, obj).encode() == pin(checker, checker_hash), "checker inputs changed")
     with authenticated(gold) as fd:
         inventory(control, inputs)
         inventory(work, inputs | {log: commands[1]})
-        commands, diagnostic = execute(work, "gold", gold_args(gold, obj), commands,
+        commands, diagnostic = execute(work, "gold", gold_args(gold, obj, record), commands,
                                        executable=f"/proc/self/fd/{fd}", pass_fds=(fd,), env={"LC_ALL": "C"})
     with products(work, inputs) as linked:
         require(linked[log] == commands[1], f"changed file: {log}")
@@ -590,16 +686,16 @@ def experiment(root, gold, check, out):
         require([(s.name, s.size) for s in nonload] == list(sizes.items())
                 and all(s.offset >= rebuild.END for s in nonload), "map / raw metadata mismatch")
         print("Map PASS")
-        edges = check_provider(raw, code, body, record, labels)
+        edges = check_provider(raw, code, body, record, labels, image)
         linked[work / "edges.tsv"] = write_edges(work, edges)
         print(f"Provider, neighbors and {len(edges)} transfers PASS")
         check_raw(raw, image, (control / "linked.elf").read_bytes())
-        require(checker_inputs(root, obj).encode() == pin(checker, INPUTS), "checker inputs changed")
-    print("Stage 3 raw ELF PASS")
+        require(checker_inputs(root, obj).encode() == pin(checker, checker_hash), "checker inputs changed")
+    print("Stage 6 raw ELF PASS" if candidate else "Stage 3 raw ELF PASS")
 
 
-def run(*args):
+def run(root, gold, check, out, candidate=None):
     try:
-        experiment(*args)
+        experiment(root, gold, check, out, candidate)
     except (ValueError, ELFError, progress.LedgerError, struct.error) as exc:
-        raise rebuild.LayoutError(f"stage 3: {exc}") from exc
+        raise rebuild.LayoutError(f"stage {6 if candidate else 3}: {exc}") from exc

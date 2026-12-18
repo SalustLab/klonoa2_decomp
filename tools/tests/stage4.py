@@ -77,13 +77,14 @@ def fresh_cache(folder, evidence):
         print(folder.name, path, "fresh device", path.stat().st_dev)
 
 
-def compile_copy(folder, source, evidence):
+def compile_copy(folder, source, evidence, case=None):
+    obj, tu = (case.obj, case.source) if case else (OBJ, ownership.SOURCE)
     folder.mkdir()
     fresh_cache(folder, evidence)
     root = toolchain.build_root(ROOT)
     require(root == MIRROR and root.resolve() == root, "unexpected source mirror")
-    src = root / ownership.SOURCE
-    mixed.witness(src, (ROOT / ownership.SOURCE).read_bytes())
+    src = root / tu
+    mixed.witness(src, (ROOT / tu).read_bytes())
     src.write_bytes(source)
     archive = folder / src.name
     evidence[archive] = mixed.create(archive, source)
@@ -102,18 +103,18 @@ def compile_copy(folder, source, evidence):
     check_mirror()
     manifest = folder / "sources.sha256"
     evidence[manifest] = mixed.create(manifest, mixed.manifest(inputs).encode())
-    result = toolchain.compile_source(ROOT, ownership.SOURCE, root)
+    result = toolchain.compile_source(ROOT, tu, root)
     paths = (result.obj, result.asm, result.preprocessed)
-    require(paths == (OBJ, OBJ.with_suffix(".s"), OBJ.with_suffix(".i")), "unexpected compiler output")
+    require(paths == (obj, obj.with_suffix(".s"), obj.with_suffix(".i")), "unexpected compiler output")
     products = {p: mixed.witness(p) for p in paths}
     check_mirror()
-    mixed.inventory(OBJ.parent, products)
+    mixed.inventory(obj.parent, products)
     for path in paths:
         data = mixed.pin(path, products[path][0])
         evidence[folder / path.name] = mixed.create(folder / path.name, data)
         print(folder.name, path, products[path][0])
     mixed.inventory(folder, evidence)
-    return mixed.pin(OBJ, products[OBJ][0])
+    return mixed.pin(obj, products[obj][0])
 
 
 def compile_pair(base, record, original, retail):
@@ -141,38 +142,48 @@ def compile_pair(base, record, original, retail):
     return mutant, evidence
 
 
-def select(base, folder, candidate, evidence, *, stale_i=False):
+def select(base, folder, candidate, evidence, case=None, *, stale_i=False):
+    obj = case.obj if case else OBJ
     fresh_cache(folder, evidence)
-    OBJ.parent.mkdir(parents=True)
+    obj.parent.mkdir(parents=True)
     files = {}
     if candidate is not None:
-        files[OBJ] = mixed.create(OBJ, candidate)
+        files[obj] = mixed.create(obj, candidate)
     for ext in (".s", ".i"):
-        path = OBJ.with_suffix(ext)
+        path = obj.with_suffix(ext)
         origin = "mutant" if stale_i and ext == ".i" else "clean"
         archive = base / origin / path.name
         files[path] = mixed.create(path, mixed.pin(archive, evidence[archive][0]))
-    mixed.inventory(OBJ.parent, files)
-    approved = mixed.pin(base / "positive/checker.sha256", mixed.INPUTS).decode()
+    mixed.inventory(obj.parent, files)
+    approved = mixed.pin(base / "positive/checker.sha256", case.checker if case else mixed.INPUTS).decode()
     if stale_i:
-        approved = approved.replace(evidence[base / "clean/drawof.i"][0], evidence[base / "mutant/drawof.i"][0])
-    require(mixed.checker_inputs(ROOT, OBJ) == approved, "non-provider admission inputs")
+        name = obj.with_suffix(".i").name
+        approved = approved.replace(evidence[base / "clean" / name][0], evidence[base / "mutant" / name][0])
+    require(mixed.checker_inputs(ROOT, obj) == approved, "non-provider admission inputs")
     run(folder, ["/usr/bin/mount", "-n", "-o", "remount,ro", CACHE / "obj"], evidence).check_returncode()
-    require(os.statvfs(OBJ.parent).f_flag & os.ST_RDONLY, "writable provider view")
-    print(folder, OBJ, mixed.digest(OBJ) if OBJ.exists() else "absent")
+    require(os.statvfs(obj.parent).f_flag & os.ST_RDONLY, "writable provider view")
+    print(folder, obj, mixed.digest(obj) if obj.exists() else "absent")
     return files
 
 
-def admission(base, args, name, candidate, evidence):
+def stale_report(original, same_size):
+    if same_size:
+        require(original.endswith(b"\n"), "unexpected checker report terminator")
+        return original[:-1] + b" "
+    return original + b"\n"
+
+
+def admission(base, args, name, candidate, evidence, case=None):
+    obj = case.obj if case else OBJ
     log = base / (name + "-view")
     log.mkdir()
-    files = select(base, log, candidate, evidence, stale_i=name == "stale-input")
+    files = select(base, log, candidate, evidence, case, stale_i=name == "stale-input")
     dest = base / name
     expected = {dest / "mixed"}
-    reason = f"{OBJ}: SHA-256 mismatch" if candidate is not None else f"missing required provider: {OBJ}"
+    reason = f"{obj}: SHA-256 mismatch" if candidate is not None else f"missing required provider: {obj}"
     if name == "stale-report":
         stale = log / "check.json"
-        evidence[stale] = mixed.create(stale, mixed.pin(args[-1], mixed.CHECK) + b"\n")
+        evidence[stale] = mixed.create(stale, stale_report(mixed.pin(args[-1], mixed.CHECK), case is not None))
         args = [*args[:-1], stale]
         reason = f"{stale}: SHA-256 mismatch"
     elif name == "stale-input":
@@ -181,12 +192,12 @@ def admission(base, args, name, candidate, evidence):
     manifest = log / "inputs.sha256"
     evidence[manifest] = mixed.create(manifest, mixed.manifest(files).encode())
     result = run(log, [*args, "--out", dest], evidence)
-    mixed.inventory(OBJ.parent, files)
-    rejected(result.returncode, result.stdout, result.stderr, "kl2build: stage 3: " + reason)
+    mixed.inventory(obj.parent, files)
+    rejected(result.returncode, result.stdout, result.stderr, f"kl2build: stage {6 if case else 3}: " + reason)
     if name == "stale-input":
         checker = dest / "checker.sha256"
-        evidence[checker] = mixed.witness(checker, mixed.checker_inputs(ROOT, OBJ).encode())
-    require(set(dest.rglob("*")) == expected and OBJ.exists() == (candidate is not None),
+        evidence[checker] = mixed.witness(checker, mixed.checker_inputs(ROOT, obj).encode())
+    require(set(dest.rglob("*")) == expected and obj.exists() == (candidate is not None),
             "unexpected output or provider recovery")
     print("Expected rejection", result.returncode, reason)
 
@@ -195,6 +206,16 @@ def omission(stderr, linker, record):
     # gold/errors.cc increments before comparing with the limit of five.
     # The retained object check still requires every site.
     prefix = f"{linker}: error: "
+    if "owned" in record:
+        expected = [prefix + "size .sdata", prefix + "undefined symbol 'ht_g_rand' referenced in expression",
+                    prefix + "address ht_g_rand"]
+        for _, _, _, offset, _ in record["incoming"]:
+            site = f"retained.o(.part.text+{offset}): error: "
+            expected.extend([prefix + "small-data section too large; lower small-data size limit (see option -G)",
+                             site + "relocation overflow: 7 against 'ht_g_rand'",
+                             site + "undefined reference to 'ht_g_rand'"])
+        require(stderr.splitlines() == expected, f"unexpected omission diagnostics: {stderr}")
+        return
     expected = [prefix + "size .text"]
     for name in mixed.exports(record):
         expected += [prefix + f"undefined symbol '{name}' referenced in expression", prefix + f"address {name}"]
@@ -204,7 +225,8 @@ def omission(stderr, linker, record):
         if seen[index] >= 5:
             continue
         pc = int(site, 16)
-        part, offset = ("pre", pc-0x100000) if pc < 0x18de88 else ("post", pc-0x18e048)
+        lo, hi = (int(x, 16) for x in record.get("va", ("18de88", "18e048")))
+        part, offset = ("pre", pc-0x100000) if pc < lo else ("post", pc-hi)
         name = record["symbols"][index][1]
         expected.append(f"retained.o(.{part}+{offset:#x}): error: undefined reference to '{name}'")
     require(stderr.splitlines() == expected, f"unexpected omission diagnostics: {stderr}")
@@ -221,26 +243,29 @@ def omission_map(positive, record):
             .replace("0x95850", "0x95830").replace("0x5d74f", "0x5d72f"))
 
 
-def link(base, linker, record, candidate, evidence):
+def link(base, linker, record, candidate, evidence, case=None):
     """Replay only the fixed Gold invocation with the measured mutant, or no provider."""
+    obj = case.obj if case else OBJ
     dest = base / ("omitted" if candidate is None else "causal")
     work = dest / "mixed"
     dest.mkdir()
     work.mkdir()
-    (dest / "control").mkdir()
-    files = select(base, dest, candidate, evidence)
+    files = select(base, dest, candidate, evidence, case)
     positive = base / "positive"
-    paths = [work / name for name in ("retained.o", "mixed.ld", "local.ver")] + [dest / "control/data.o"]
+    paths = [work / name for name in ("retained.o", "mixed.ld", "local.ver")]
+    if not case:
+        (dest / "control").mkdir()
+        paths.append(dest / "control/data.o")
     for path in paths:
         src = positive / path.relative_to(dest)
         evidence[path] = mixed.create(path, mixed.pin(src, evidence[src][0]))
-    args = mixed.gold_args(linker, OBJ)
+    args = mixed.gold_args(linker, obj, record)
     if candidate is None:
-        args.remove(OBJ)
+        args.remove(obj)
     else:
-        require(OBJ.read_bytes() == candidate, "selected object")
-        paths.append(OBJ)
-    inputs = {p: files[p] if p == OBJ else evidence[p] for p in paths}
+        require(obj.read_bytes() == candidate, "selected object")
+        paths.append(obj)
+    inputs = {p: files[p] if p == obj else evidence[p] for p in paths}
     inputs.update(mixed.snapshot([linker]))
     manifest = dest / "inputs.sha256"
     evidence[manifest] = mixed.create(manifest, mixed.manifest(inputs).encode())
@@ -251,16 +276,20 @@ def link(base, linker, record, candidate, evidence):
     with gold.authenticated(linker) as fd:
         result = run(work, args, evidence, outputs=outputs, executable=f"/proc/self/fd/{fd}",
                      pass_fds=(fd,), env={"LC_ALL": "C"})
-    mixed.inventory(OBJ.parent, files)
+    mixed.inventory(obj.parent, files)
     mixed.recheck(inputs)
     if candidate is None:
-        require(result.returncode == 1 and not result.stdout and not OBJ.exists() and not (work / "mixed.elf").exists(),
+        require(result.returncode == 1 and not result.stdout and not obj.exists() and not (work / "mixed.elf").exists(),
                 f"wrong omission failure: {result.stderr}")
         omission(result.stderr, linker, record)
+        if case:
+            mixed.pin(work / "mixed.map", case.omitted)
+            print("Expected Gold omission failure", result.returncode)
+            return
         expected = omission_map(mixed.pin(positive / "mixed/mixed.map", MAP).decode(), record)
         mixed.witness(work / "mixed.map", expected.encode())
         mapping = (work / "mixed.map").read_text()
-        require(str(OBJ) not in mapping and ".text 0x00100000 0x22dd54" in " ".join(mapping.split()),
+        require(str(obj) not in mapping and ".text 0x00100000 0x22dd54" in " ".join(mapping.split()),
                 "omission did not remove exactly 448 bytes")
         print("Expected Gold omission failure", result.returncode)
         return
@@ -268,7 +297,7 @@ def link(base, linker, record, candidate, evidence):
     return work
 
 
-def package(folder, split, raw, layout, mutant, evidence):
+def package(folder, split, raw, layout, mutant, evidence, case=None):
     packed = rebuild.package(split, raw, layout)
     preserved(raw, packed)
     path = folder / "experimental.elf"
@@ -281,6 +310,9 @@ def package(folder, split, raw, layout, mutant, evidence):
     evidence[log_path] = mixed.create(log_path, report.encode())
     print(folder, report, sep="\n")
     change = "code .text: 1 bytes, first file offset 0x8eed4, 80 -> 7f\n"
+    if case:
+        off, old, new = case.image_delta
+        change = f"{case.kind} {case.record['expected_output']}: 1 bytes, first file offset {off:#x}, {old:02x} -> {new:02x}\n"
     verdict = "FAIL" if mutant else "PASS"
     expected = ("linked.elf: " + change + change if mutant else "")
     expected += f"A {verdict} (PT_LOAD and allocated sections)\n"
@@ -340,7 +372,7 @@ def inventory(base, evidence, empty=(), *, metadata_only=False):
         mixed.inventory(folder, evidence, children, metadata_only=metadata_only)
 
 
-def control_reference(record, retail, gas):
+def control_reference(record, retail, gas, case=None):
     """Measure the deterministic inputs first. Never rebuild or repair a delivery."""
     print("Building independent split, BFD and retained assembly reference")
     with tempfile.TemporaryDirectory() as tmp:
@@ -353,8 +385,8 @@ def control_reference(record, retail, gas):
         generated = {
             "local.ver": b"{ local: gcc2_compiled.; __gnu_compiled_c; };\n",
             "mask.bin": (split / "mask.bin").read_bytes(),
-            "mixed.ld": mixed.script(layout, OBJ, record).encode(),
-            "retained.s": mixed.cut((split / "text.s").read_text(), record).encode(),
+            "mixed.ld": mixed.script(layout, case.obj if case else OBJ, record).encode(),
+            "retained.s": mixed.assembly(split, record).encode(),
         }
         assembled = {work / name: mixed.create(work / name, data) for name, data in generated.items()}
         _, assembled[work / "as.log"] = mixed.execute(work, "as", gas)
@@ -364,8 +396,9 @@ def control_reference(record, retail, gas):
         return {p.relative_to(root): stamp[0] for p, stamp in files.items()}
 
 
-def receive(positive, linker, external, reference, gas):
+def receive(positive, linker, external, reference, gas, case=None):
     """Reconstruct ordered manifests without interpreting paths from disk."""
+    obj = case.obj if case else OBJ
     work = positive / "mixed"
     checker = positive / "checker.sha256"
     for path in external:
@@ -373,8 +406,8 @@ def receive(positive, linker, external, reference, gas):
         require(str(path).splitlines() == [str(path)],
                 f"invalid manifest path: {path!r}")
     mixed.recheck(external)
-    saved = {checker: mixed.witness(checker, mixed.checker_inputs(ROOT, OBJ).encode())}
-    mixed.pin(checker, mixed.INPUTS)
+    saved = {checker: mixed.witness(checker, mixed.checker_inputs(ROOT, obj).encode())}
+    mixed.pin(checker, case.checker if case else mixed.INPUTS)
     before = external | saved
     for name, digest in rebuild.PINS.items():
         path = Path(name)
@@ -393,10 +426,11 @@ def receive(positive, linker, external, reference, gas):
     path = positive / "after.sha256"
     saved[path] = mixed.witness(path, mixed.manifest(outputs).encode())
     commands = "".join(json.dumps(dict(argv=list(map(str, argv)), exit=0)) + "\n"
-                       for argv in (gas, mixed.gold_args(linker, OBJ)))
+                       for argv in (gas, mixed.gold_args(linker, obj, case.record if case else None)))
     mixed.witness(work / "commands.jsonl", commands.encode())
     mixed.witness(work / "gold.log", b"")
-    for name, digest in (("mixed.elf", RAW), ("mixed.map", MAP), ("edges.tsv", EDGES)):
+    pins = case.products if case else (RAW, MAP, EDGES)
+    for name, digest in zip(("mixed.elf", "mixed.map", "edges.tsv"), pins, strict=True):
         mixed.pin(work / name, digest)
     inventory(positive, saved)
     return saved
