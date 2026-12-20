@@ -35,6 +35,15 @@ void sceVu0RotMatrixZ(sceVu0FMATRIX a0, sceVu0FMATRIX a1, float a2);
 void sceVu0ViewScreenMatrix(sceVu0FMATRIX a0, float a1, float a2, float a3, float a4, float a5, float a6,
                             float a7, float a8, float a9);
 
+/* kzTD_Move_Plate_Crd converts the center and corners (0x00185F90, 0x001860A4) and
+ * converts back at 0x001860D0. The callees at 0x00304E10 and 0x00304DE0 read a1 and
+ * write a0. UnitMatrix (0x0018603C -> 0x00304E20) stores four quadwords to a0.
+ * AddVector (0x001860C4 -> 0x00304D18) adds a1 and a2 into a0. All four leave v0 alone. */
+void sceVu0ITOF0Vector(sceVu0FVECTOR a0, sceVu0IVECTOR a1);
+void sceVu0FTOI4Vector(sceVu0IVECTOR a0, sceVu0FVECTOR a1);
+void sceVu0UnitMatrix(sceVu0FMATRIX a0);
+void sceVu0AddVector(sceVu0FVECTOR a0, sceVu0FVECTOR a1, sceVu0FVECTOR a2);
+
 /* GimMichiBunki (0x002205F0, 0x00220600) transforms two vectors in place. Retail 0x00304B00
  * reads four quadwords from a1 and one from a2, writes one to a0 and leaves v0 untouched. */
 void sceVu0ApplyMatrix(sceVu0FVECTOR a0, sceVu0FMATRIX a1, sceVu0FVECTOR a2);

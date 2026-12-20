@@ -1,5 +1,6 @@
 #include "harada/hr_obcon1.h"
 #include "harada/hr_pcam.h"
+#include "nakano/camera.h"
 #include "okanoyo/okio.h"
 
 static void hr_check_switchTrg(HR_OBJSW *sw, s32 id, s32 on);
@@ -50,14 +51,15 @@ static void hr_sw_0402(HR_OBJSW *sw, s32 id, s32 on) {
         hr_pcam_ang_tmv(0, 0.0f, 27.0f, 0.0f, 120, 100, 100);
         hr_pcam_work();
         sw->reg0++;
-    } else {
-        hr_pcam_work_mae();
-        hr_pcam_work();
-        if (hr_pcam_tmv_end(HRTMV_WP) == 0 || hr_pcam_tmv_end(HRTMV_WA) == 0)
-            return;
-        sw->bun0 = HROBJ_SW_END;
-        CamRelease(60.0f);
+        return;
     }
+
+    hr_pcam_work_mae();
+    hr_pcam_work();
+    if (hr_pcam_tmv_end(HRTMV_WP) == 0 || hr_pcam_tmv_end(HRTMV_WA) == 0)
+        return;
+    sw->bun0 = HROBJ_SW_END;
+    CamRelease(60.0f);
 }
 
 void hr_switch_trg(OBJWORK *objw) {

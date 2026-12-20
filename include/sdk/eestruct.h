@@ -55,11 +55,17 @@ typedef struct {
 } sceGsRgbaq;
 
 /* TEX0: CBP, bits 37-50, which the matched hAddGim reads by name. The game also returns it by value
- * (OkGetTex0 in src/nakano/vtmrg.c), so it stays one 8-byte structure. */
+ * (OkGetTex0 in src/nakano/vtmrg.c), so it stays one 8-byte structure. set_common_data loads
+ * the doubleword at +0x80 and sets bit 34, clears bits 35-36 and replaces bits 56-60 with 5
+ * (0x0022AFC8-0x0022B010). The positions agree with SCE_GS_SET_TEX0 in libgraph.h. */
 typedef struct {
-    unsigned long : 37;
+    unsigned long : 34;
+    unsigned long TCC : 1;
+    unsigned long TFX : 2;
     unsigned long CBP : 14;
-    unsigned long : 13;
+    unsigned long : 5;
+    unsigned long CSA : 5;
+    unsigned long : 3;
 } sceGsTex0;
 
 /* TEST: src/nakano/gssub.h embeds one at 0x18 and names no field. */
