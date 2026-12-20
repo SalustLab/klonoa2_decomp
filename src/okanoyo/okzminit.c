@@ -4,12 +4,11 @@
 #include "take/object.h"
 
 void OkTObjScaleSet(tOBJECT2 *hOp, f32 scale) {
-    SFXOBJ *sfx;
+    SFXOBJ *sfx = hOp->pSfx;
     sceVu0FVECTOR f;
 
-    f[3] = 1.0f;
-    f[0] = f[1] = f[2] = scale;
-    SetObjScale(hOp->pSfx, f);
+    SETVECTOR(f, scale, scale, scale, 1.0f);
+    SetObjScale(sfx, f);
 }
 
 void OkTObjScaleSet2(tOBJECT2 *hOp, sceVu0FVECTOR scale) {
