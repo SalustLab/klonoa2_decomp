@@ -789,6 +789,17 @@ resolved the rest of the second group that names a retail item, and the repeated
   12 + 4 + 40 per reader build, zero skips. All 2,055 function records,
   564 intermediates, 1,741 ledger entries and 67 BFD files agreed.
 
+- **External contributions, step 2** (working tree over `b7850fb`).
+  The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
+  cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)
+  use `tools/ci_checks.py` to scan tracked blobs, validate ledger structure and check pytest skips.
+  The upstream build and matching rules are unchanged. In WSL, `python3 -m pytest tools/tests -rs`
+  passed all 648 tests with retail. A local workflow simulation without retail or the EE compiler
+  passed 623, including all 52 new tests. Only 11 integration and 14 rebuild cases skipped.
+  `verify` passed 1,741/1,741. Comparing `check --all --json` against `b7850fb` showed all 188 TUs
+  compiled and all 2,055 function results were unchanged. A GitHub trial needs the checker on the
+  base branch first. The workflow stops if it is missing.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
@@ -860,7 +871,7 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   placement nothing else proves leave the ledger. Position-only map names become `func_XXXXXXXX` unless
   retail shows otherwise. Function starts enter the map only when retail's bytes prove them, and the
   denominators follow. The 13 handler tables are unsized, `cpad.cc` takes the demo's `const`, and SDK
-  parameter names are neutral. Published history is not rewritten; commits use only the SalustLab
+  parameter names are neutral. Published history is not rewritten; maintainer commits use only the SalustLab
   identity. (2026-12-05, maintainer request: the six commits published with a personal identity,
   two of Phase 1 and the four of Phase 2B, were rewritten to SalustLab, from the first of them onward; the
   75 commits from there got new hashes, cited here by their new values; upstream's commits are unchanged.
@@ -871,11 +882,19 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   independent identification; static initializers take provisional names only; `profileflag` and
   `hrStageDecode` are applied (Findings, "Audit of Phase 2B"). Phase 3 needs its own decision.
 
-## Open decisions for the maintainer
+- **Phase 3B paused at stage 7** (2026-12-19). Preserve the admitted HT pair, tests and private
+  artifacts at the qualified baseline. Phase 3A with BFD remains the only operational build.
+  Resuming Gold work or adding any object requires separate authorization.
+- **External authorship** (2026-12-19). Contributors keep their own authorship. The SalustLab
+  identity rule applies only to maintainer commits. Publication stays under human control.
+- **Work queue** (2026-12-19). Reserve one whole TU per GitHub issue (`ready` → `claimed` → linked PR).
+  The first planned issue covers `src/harada/hr_mapdr.c`. A new TU requires reviewed retail evidence
+  of ownership and at least one newly recorded EXACT function without inline asm.
+- **Public checks** (2026-12-19). The [pilot decisions](contributor-engine-plan.md#pilot-decisions)
+  authorize public onboarding and a separate advisory workflow. Revisit required checks after a fork PR
+  trial. The maintainer still runs `verify` and `check --all` locally against retail before merging.
 
-- **After Phase 3B stage 7**. Stop at the admitted HT pair. Any later
-  addition requires separate authorization. Consider drawof first and
-  ab_access afterward. Keep the operational BFD build unchanged.
+## Open decisions for the maintainer
 
 - **Upstream material**: whether to use the unlicensed entriphy/kl2_lv repository (docs/research.md).
 - **A separate inline-asm status**: its evidence rules, if one is wanted.

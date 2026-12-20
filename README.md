@@ -11,24 +11,31 @@ Upstream's progress badge, kept for reference; it measures upstream, with upstre
 this fork:
 ![Upstream progress](https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.decomp.klonoa.io%2Fbadge%2Flv)
 
-## Working on this fork
+## Contributing to this fork
 
-[AGENTS.md](AGENTS.md) is the guide for contributors, human or agent. In short, with your own disc
-image in `game/` (see [game/README.md](game/README.md)) and Linux or WSL 2:
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[GitHub Issues queue](https://github.com/SalustLab/klonoa2_decomp/issues). Reserve one translation
+unit (TU) before editing. [AGENTS.md](AGENTS.md) is the canonical guide for humans and AI agents.
+See [current counts and blockers](docs/status.md#baseline-and-current-numbers) for this fork.
+
+To try one function on Linux or WSL 2, put [your own NTSC-U image](game/README.md) in `game/`,
+check the [prerequisites](docs/toolchain.md#environment) and run from the repository root.
 
 ```sh
-python3 tools/kl2.py setup                      # compiler, Python environment, executable from game/*.iso
-python3 tools/kl2.py check src/abe/ab_access.c  # compile one TU, compare each function with retail
-python3 tools/kl2.py check SRC -f NAME --diff   # one function, side by side with retail
-python3 tools/kl2.py verify                     # re-prove every recorded match
-python3 tools/kl2.py progress                   # matched functions and bytes
+python3 tools/kl2.py setup
+python3 tools/kl2.py check src/abe/ab_access.c -f abGetKlonoa --diff
+python3 tools/kl2.py verify
+python3 tools/kl2.py progress
 ```
 
-A function counts as matched only when `check` finds it EXACT and it is recorded in
-`tools/matched.tsv`; `verify` re-proves the whole ledger. These tools compile and compare without the
-Sony SDK, but they do not link, so they prove functions, not the executable. Current numbers, blockers
-and decisions are in [docs/status.md](docs/status.md); see also [docs/matching.md](docs/matching.md),
-[docs/toolchain.md](docs/toolchain.md) and [docs/research.md](docs/research.md).
+The [matching tools](docs/matching.md) count functions recorded as EXACT without inline asm
+in `tools/matched.tsv`. `verify` checks every entry against retail. The separate
+[Phase 3A assembly build](docs/toolchain.md#phase-3a-assembly-build) uses BFD to rebuild the
+executable locally from retail assembly and data. Neither workflow needs the Sony SDK.
+
+## Research sources
+
+See [docs/research.md](docs/research.md) for how we use auxiliary evidence.
 
 Information relevant to reverse engineering and decompiling the game was retrieved from the following sources:
 * Debug symbols from the Klonoa 2 executable from [Demo Disc 2.3](http://redump.org/disc/33890/), extracted using [ccc](https://github.com/chaoticgd/ccc). This includes information about functions, structs, classes, local/global variables, and filenames.
@@ -63,8 +70,7 @@ Sony SDK and does not run without it; the fork's matching workflow above does no
     pcsx2 -elf kl2_lv_decomp.elf <disc_image_file>
     ```
 
-## Contributing
-(todo)
+## Upstream progress
 
 [Decompilation Progress](https://decomp.klonoa.io) (upstream)
 

@@ -1,0 +1,58 @@
+name: Contributor checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: trusted
+    steps:
+      - name: Check out the base revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Check out the proposed merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: candidate
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Inspect tracked files before running any PR code
+        run: |
+          if [ ! -f tools/ci_checks.py ]; then
+            echo "::error::The base revision must contain tools/ci_checks.py before this workflow can validate PRs."
+            exit 1
+          fi
+          python3 tools/ci_checks.py --root ../candidate --files
+
+      - name: Install the base revision's dependencies
+        run: python3 -m pip install -r tools/requirements.txt
+
+      - name: Check the ledger against the base revision
+        run: python3 tools/ci_checks.py --root ../candidate --ledger --base-ledger tools/matched.tsv
+
+      - name: Run the proposed tool tests without retail or the EE compiler
+        working-directory: candidate
+        run: |
+          if ! cmp -s tools/requirements.txt ../trusted/tools/requirements.txt; then
+            python3 -m pip install -r tools/requirements.txt
+          fi
+          python3 -m pytest tools/tests -rs --junitxml="$RUNNER_TEMP/pytest.xml"
+
+      - name: Reject unexpected test skips
+        run: python3 tools/ci_checks.py --check-skips "$RUNNER_TEMP/pytest.xml"
