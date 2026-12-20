@@ -514,7 +514,39 @@ static void hr_pmes_waku_draw(HRPMWAKU *waku) {
 static void hr_pmes_sprite(ATR_MMOJI *moji, s32 x, s32 y, s32 w, s32 v0, s32 no, s32 fw, s32 alpha, s32 dx, s32 dy) {
     s32 ws;
 
-    // TODO
+    ws = 512 / w;
+    moji->uv0[0] = (no % ws * w) << 4;
+    moji->uv0[1] = (no / ws * 24 + v0) << 4;
+    moji->uv0[2] = moji->uv0[3] = 0;
+    moji->uv1[0] = moji->uv0[0] + (fw << 4);
+    moji->uv1[1] = moji->uv0[1] + (24 << 4);
+    moji->uv1[2] = moji->uv1[3] = 0;
+    moji->uv0[0] += 8;
+    moji->uv0[1] += 8;
+    moji->uv1[0] += 8;
+    moji->uv1[1] += 8;
+
+    moji->rgb0[0] = 128;
+    moji->rgb0[1] = 128;
+    moji->rgb0[2] = 128;
+    moji->rgb0[3] = alpha;
+    moji->rgb1[0] = 128;
+    moji->rgb1[1] = 128;
+    moji->rgb1[2] = 128;
+    moji->rgb1[3] = alpha;
+
+    moji->xyz0[0] = (x << 4) + 0x6C00;
+    moji->xyz0[1] = (y << 4) + 0x7900;
+    moji->xyz0[2] = -1;
+    moji->xyz0[3] = 0;
+    moji->xyz1[0] = moji->xyz0[0] + (fw << 4);
+    moji->xyz1[1] = moji->xyz0[1] + (12 << 4);
+    moji->xyz1[2] = -1;
+    moji->xyz1[3] = 0;
+    if (dx != 0) {
+        moji->xyz1[0] += dx << 4;
+        moji->xyz1[1] += dy << 4;
+    }
 }
 
 static s32 hr_pmes_mojiAlpha(HRPMOJI *pmes, s32 alpha, s32 count) {

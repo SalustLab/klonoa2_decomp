@@ -152,16 +152,20 @@ void OkFontFlush(/* a0 4 */ s32 personal_id, /* -0xb0(sp) */ u8 *scr) {
         for (j = 0; j < scr_x; j++) {
             envdata_c = scr[i * scr_x + j];
             if (envdata_c) {
+                s32 x;
+                s32 y;
+
                 u = envdata_c & 0xF;
                 v = ((envdata_c - 0x20) >> 4) & 0xF;
                 
                 buf->ul64[0] = SCE_GS_SET_UV(u << 7, v << 7);
-                buf->ul64[1] = SCE_GS_SET_XYZF2(w * j + 0x6C00, h * i + 0x7900, 0xFFFFFE, 0);
+                x = w * j + 0x6C00;
+                y = h * i + 0x7900;
+                buf->ul64[1] = SCE_GS_SET_XYZF2(x, y, 0xFFFFFE, 0);
                 loop++;
                 buf++;
                 buf->ul64[0] = SCE_GS_SET_UV((u + 1) << 7, (v + 1) << 7);
-                // buf->ul64[1] = SCE_GS_SET_XYZF2(w * (j + 1) + 0x6C00, h * (i + 1) + 0x7900, 0xFFFFFE, 0);
-                buf->ul64[1] = SCE_GS_SET_XYZF2(w + w * j + 0x6C00, h + h * i + 0x7900, 0xFFFFFE, 0);
+                buf->ul64[1] = SCE_GS_SET_XYZF2(w + x, h + y, 0xFFFFFE, 0);
                 loop++;
                 buf++;
                 

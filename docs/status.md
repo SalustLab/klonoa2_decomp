@@ -47,16 +47,25 @@ The isolated header and map comparisons changed zero results. No function bounda
 In WSL with pinned binutils, `python3 -m pytest tools/tests -rs` passed 648 tests with zero
 skips. `python3 tools/ci_checks.py` checked 530 paths and 1,862 rows in a temporary index.
 
-| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Now (Wave 4) |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 |
-| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) |
-| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same |
+**Contributor engine, Wave 5** (2026-12-20, base `c9955a5`). Seven TUs, four new.
+`check SRC --record` added 152 non-asm matches (+41,504 mapped bytes).
+`compare` on `check --all --json` found two DIFFER → EXACT and 150 new EXACT.
+The other 2,157 results and 12 empty TUs were unchanged. Both runs exited 1 with
+empty stderr. The isolated map and header comparisons changed no results.
+All 8,290 starts are unchanged. One formerly named start now uses its address.
+`python3 tools/ci_checks.py` checked 534 tracked files and 2,014 rows.
+`python3 -m pytest tools/tests -rs` passed 648 tests with no skips under WSL with pinned binutils.
+
+| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Now (Wave 5) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 |
+| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 | 2,309 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) | 2,080 (66) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 | 216 / 13 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) | 2,014 of 2,014, in 169 TUs (163 C, 6 C++) |
+| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 in Wave 4, 2,337 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) | 2,014 (24.29%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) | 393,808 (17.23%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same | same |
 
 Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `94207fa`,
 kept in `local/baseline/`, and on the final tree): 139 results changed, none for the worse: no EXACT
@@ -928,6 +937,82 @@ resolved the rest of the second group that names a retail item, and the repeated
     and the missing `td_mhjob.c`, including a possible data-only object. Keep all seven
     definitions until the providers are proven. An extern-only probe can hide a missing one.
 
+- **Contributor engine, Wave 5** (2026-12-20, base `c9955a5`). Evidence from
+  `python3 tools/kl2.py asm NAME`, `check SRC -f NAME --diff` and mapped retail spans.
+  - `kazuya/td_mhjob.c` adds all nine menu jobs in [0x00182410, 0x00183840).
+    The dispatcher at 0x00361450 points into this block from 0x00361698. Gallery
+    indexes 0x00361C10 at 0x001834F0 and 0x001837D8. Its 19 pointers lead to eight-byte
+    records starting at 0x003FB180 and ending just before 0x003FB218. The 25 selector
+    entries start at 0x00361C60. Checking four pad triggers together recovers the word
+    load at 0x00183770. Placement of the referenced data agrees across the nine functions.
+  - Two pause graphics use 0x003FB080/0x003FB088 at 0x00181DC0/0x00181DD4 and
+    0x001829F4/0x00182A08. The tile arguments at 0x001829C4/CC and 0x00183560/70
+    locate the origin and full-screen vectors at 0x003FB698/A0. Both maps now name
+    those four vectors. The loads at 0x001825FC and 0x001830EC read `gamdat.clear`
+    at 0x00350788. Both maps retain the field names and add the base at 0x00350760.
+    Retail load and save copy 0x1C0 bytes (0x0017D120/13C and 0x0017D214/25C).
+    That is the transfer size. Both maps leave the size of `gamdat` unspecified.
+    The current `bios.o` symbol is 0x1B8 bytes with the
+    next matrix at +0x1C0 (`readelf -sW`). The trailing layout remains open.
+  - `okanoyo/okisw00.c` 20/20 → 21/21. The eight world map functions already reach
+    the next group at 0x00189E28. `I_Swit00` calls `ItemSwitchHitJob` at 0x001D6934.
+    Both 0x001D6530 and 0x001E51AC use `tekidata` + 0xC0 and 0x40-byte records.
+    The next group starts at 0x001D6A48 and uses +0xC8. Preserve the 0xC0 allocation
+    for a 0x50 stride and the possibly unset hit result passed at 0x001D6954.
+  - `nakano/gimmick/gim_route.c` adds five functions in [0x00220480, 0x00220AF0).
+    `nkObjRouteBunki` calls `GimMichiBunki` at 0x00220AA4. It ranks transformed
+    endpoints. Its two calls at 0x002205F0 and 0x00220600 and the loads and store
+    at 0x00304B00–28 support the shared clean-room `sceVu0ApplyMatrix` declaration.
+    Three vector conversions remain open below.
+  - `harada/hr_pmes.c` 33/34 → 34/34. `hr_pmes_sprite` (0x00115128, 70 → 0 words)
+    builds both UV and screen corners and gates both offsets on dx. `okanoyo/okprint.c`
+    16/17 → 17/17. Computing screen coordinates after the first UV write and reusing
+    them for the opposite corner matches `OkFontFlush` (0x001DA6A0, 118 → 0).
+  - `vtusr/kit/kitwavevuprog.c` adds all 23 starts in [0x00234C28, 0x00237D70).
+    `kitExecWave` calls the packet builder at 0x00234554. The two address pairs at
+    0x002360B0–BC form 0x00330728 and 0x0032F6D0 in `.vutext`. The difference shifted
+    right four gives 0x105 quadwords. Adding address labels to both maps resolved
+    the four relocations in `func_002360B0` without changing the function.
+  - `hato/ht_boss06.c` covers 112 of 147 mapped starts in [0x0014BE20, 0x00152438).
+    Linkage is inferred for 31 of them. The indirect call
+    at 0x00152420 indexes the state table at 0x00337AE0. `htSetBoss06` reads
+    0x00337DF8 at 0x0014D0C0/C4. The nested loops through 0x0014D114 copy 64 integers
+    (42 zeros, 17 ones, five twos) to work +0xB0. Both maps label that attack pattern
+    `ht_g_atk_table`. The former `htFuncTbl` label has no proven replacement address.
+    Leave the main and substate tables at 0x003379E8 and 0x00337AE0 out until the
+    missing states are understood. Preserve the incoming s1 on the no-hit path at
+    0x0014C614/618 and the conflicting bounds in `htBoss06HitPrePre` at 0x0014D7EC
+    and 0x0014D804.
+  - The two `htHitCheckEleKlonoa` calls at 0x0014C100/0x0014C128 use 0x001277E8
+    (`htHitCheckKlonoaBossCmn2`, distance and height). Calls at 0x00131B08,
+    0x00133048 and 0x0015D258 use 0x001278B0 (distance only, `htHitCheckKlonoaBossCmn3`).
+    Auxiliary name and call evidence agree. Both maps leave 0x00127948 unnamed.
+    Its separate height test can return 4 at 0x001279F0. The shared declarations
+    in `ht_bcommon.h` follow `htSearchKlonoa` (0x001501D4, signed comparison and
+    speed negation at 0x00125E00–0C) and `htReviseRot` (0x0014C478, three float
+    arguments and a float result at 0x001261CC).
+  - Object symbols (`readelf -sW`, subtract offsets from checked addresses) give a
+    single text base per group for the nine menu jobs (0x00182410), 21 switches
+    (0x001D5ED0) and 23 wave functions (0x00234C28). Missing route functions split
+    the candidate code into three runs. These checks do not establish whole-TU matches.
+
+- **Wave 5, sound data**. `asm kzTD_Job_Mom_Concert` shows calls to BGM helpers at
+  0x00183204, 0x001832A8 and 0x00183308. The getter at 0x00173870 addresses 0x00361C08.
+  Reading aligned words with `kl2.load_retail()` places 58 records at 0x00361718
+  (stride 16). The 28 pointers at 0x00361AB8 are the exact prefix of the 55 at
+  0x00361B28, which omit zero-based slots 39, 46 and 55. The job table ends at the first
+  record. The music ranges [0x00361718, 0x00361C10) and [0x003FB170, 0x003FB180)
+  end exactly where the gallery pointers and records begin. `GoodNight` accesses
+  0x003FB16C and returns at 0x00182404. The next job starts at 0x00182410.
+  This fits a suffix of the preceding object, a prefix of the menu object or an intervening
+  data-only provider. Calls and adjacency do not establish ownership. No definitions moved.
+  - The zero-filled range [0x00350740, 0x00350A20) includes save data, light matrices
+    and gallery pointers. `kzStageInit1` stores 19 pointers from 0x003509A0 through
+    0x003509E8 (0x0017BAE4–0x0017BBBC). `kz_Load_CompGms` indexes that base at
+    0x00173A20–30. Gallery can select index 18, one past the current
+    `D_3509A0[18]` declaration in `bios.c`. The last store leaves 0x34 bytes before
+    0x00350A20. This observation alone cannot place the sound effects or BGM definitions.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
@@ -1063,6 +1148,11 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
 Add one line per function you stopped working on:
 `name | address | best differing words | what you tried | best hypothesis | date`. Delete the line when
 the function matches.
+
+- `GimMichiPosiXZ` | 0x002207E8 | 30 | scalar conversion, loop and direct expressions | retail VU0 fixed-point conversion at 0x00220864 | 2026-12-20
+- `func_002208A8` | 0x002208A8 | 26 | same conversion trials | VU0 at 0x0022091C, Y result consumed at 0x001C6884 | 2026-12-20
+- `GimGetMichiVec` | 0x002209D0 | 23 | same conversion trials | VU0 at 0x00220A18 | 2026-12-20
+- `htBoss06SuperJumpSetInit` | 0x0014F6D0 | 6 | compared stack frame and saved registers, 0x20 vs retail 0x30 | no evidence for a missing local, avoid speculative padding | 2026-12-20
 
 - `hrMapFileRead`, `hrPtMain` (`hr_mapv.c`), `nkGsDrawFF`, `nkGsInitFF` (`gssub.c`), `nkDrawHitModel`
   (`map01.c`), `nkSetMatrix` (`menu.c`) | 0x001075B8, 0x0010B090, 0x00195E80, 0x00196CC8, 0x001A3A20,
