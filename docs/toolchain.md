@@ -791,6 +791,175 @@ Both Gold paths reproduced the following complete SHA-256 values.
 | ht_bcommon | 3bf8563f703c291efb54db06f9cd78a15b387b927320ca5176ac54726e6ac981 | 4c39b1f002c1629673c555c747ae8a17f5b3d9d77a7b06fa8f8070b9a6ab5f10 | 10a43855cbd620d028e7594b882700ed2243658fa3662e68828650d05145d21c |
 | ht_gblpara | 1d1b9eac58274a4eb259d8da27dd0456f70d4eb9c27419b5b178108c9f84e55c | ee874d688c27ba019bdf36d102917dc1e5877448a42b32687b726a62342f1f96 | 03a3168b22f23dbb4145da0f8f6a6f194c22aba88a6c43f0a2e7a89c0f61800b |
 
+### Stage 7
+
+The first [HT pair](phase3b-plan.md#stage-7) attempt was a blocked diagnostic over
+`dd3802c`. It uses the stage 6 pins, original paths and private mounts.
+The raw driver still reproduces that failure and rechecks its inputs on
+return from Gold. The [reader revision](#stage-7-reader-and-pair-reproduction)
+adds separate positive and admission paths.
+
+Run from the qualified Ubuntu-24.04 repository root with the same private
+launcher as stage 6. Use a new directory for every reproduction. Verify
+the archive first. The command below uses the local stage 6 manifest
+digest measured at the start of this run. It checks consistency with
+that snapshot. Independent provenance requires a trusted earlier copy.
+`pre` mounts empty temporary caches and checks both full compilations
+against the 564 originals. Each `direct-*` job mounts read-only copies.
+
+```bash
+set -eu
+p=$PWD/local/phase3b-research
+d=$p/stage3.stage6.zJ8eOXP9
+bash "$d/verify.sh" 56150274af73e485569009b19924deda5f563cacf7fbbf7efdf116c2c764189b
+t=$(mktemp -d "$p/stage3.stage7.XXXXXXXX")
+cp "$d/launch" "$d/inside" "$d/test.sh" "$t/"
+bash "$t/launch" pre
+for n in one different-path-two; do
+    KL2_TEST_GOLD="/root/kl2-gold.L3r97fNQ/final/$n/ld.gold" \
+        bash "$t/test.sh" "matrix-$n" tools/tests/stage7_gold.py
+    rc=0
+    bash "$t/launch" "direct-$n" "$n" tools/tests/stage7.py --out "$t/$n" || rc=$?
+    test "$rc" = 1
+    test ! -e "$t/$n/mixed/mixed.elf"
+    test ! -e "$t/$n/after.sha256"
+    log="$t/$n/mixed/gold.log"
+    test "$(tail -n 1 "$t/direct-$n.trace")" = "stage 7 blocked: gold exit 1 or diagnostics, see $log"
+    test "$(wc -l < "$log")" = 8
+    test "$(grep -Fc 'invalid STB_LOCAL symbol in external symbols' "$log")" = 4
+    for marker in gcc2_compiled. __gnu_compiled_c; do
+        test "$(grep -Fc "multiple definition of '$marker'" "$log")" = 1
+    done
+done
+```
+
+The synthetic suite needs no private game data when run separately with
+the pinned linker and the project test environment. It varies only
+`.symtab.sh_info` in generated fixtures. Three combinations link.
+The fourth reproduces four binding errors and two multiple definitions.
+
+For the real pair, inspect `mixed/commands.jsonl`, `mixed/gold.log` and
+`mixed/mixed.map` together. The two original objects follow `retained.o`.
+The duplicate names are `gcc2_compiled.` and `__gnu_compiled_c`.
+`ht_bcommon.sha256` and `ht_gblpara.sha256` each cover 491 ordered rows.
+`before.sha256` has 89 rows including both records, objects and receipts.
+The separately assembled `retained.o` has SHA-256
+`e3792c05c6178e521bf70378958d685e0a7f6690cafc072964933c1229ac324b`.
+The map from the failed link has SHA-256
+`0feaf03fcaf9b4fb1ad4fa6413643d3e77db2d549c9c929e3397d30ac2fbe429`.
+The first revision produced no positive pair digest.
+
+### Stage 7 reader and pair reproduction
+
+The 2026-12-19 authorization covered a separate experimental Gold revision
+and the original HT pair. Keep the preceding failure as a negative control.
+The [reader decision and pair gates](phase3b-plan.md#stage-7-reader-qualification)
+apply to NTSC-U on the tested WSL Ubuntu-24.04 host only.
+
+| Input or output | SHA-256 |
+|---|---|
+| Ubuntu Binutils 2.42 orig archive | `f6e4d41fd5fc778b06b7891457b3620da5ecea1006c6a4a41ae998109f85a800` |
+| First patch, unchanged `tools/gold-mips.patch` | `d95f645beb207f95d704a03b559d1b25616937bb59477c738a485abc91a3caf9` |
+| First revision, both controls | `123bc33a797754dc72894f3f974176f994d1ccefae8fc2d3e45cc9a03b9370cf` |
+| Second patch, `tools/gold-reader.patch` | `e2ba88f8e4c0506b1375507f7c1565206a7c417570c0054b5527aeadfacdb90a` |
+| Final `gold/mips.cc` | `d55ad2a1f60b62bae7f0c2afa5494d5c67f63df7c27571feef4e8ed7c307c94e` |
+| Final `gold/fileread.h` | `b7c504126967968a63ba957bab4d4e5b84bf8c23bafbc397b0a326491da8cdbd` |
+| Reader revision, both clean builds | `ef820544a56d157e93a00107a4bc31bda11b578aba125b29c2067b64497a9265` |
+
+Two independent measurements in `alpha` and `beta-two` preceded the pin.
+Two fresh CLI builds in `/root/kl2-reader.9HYIvcdT/final/{one,different-path-two}`
+reproduced the same patched tree, config.h, Gold object files and binary.
+The previous revision has the same config.h. Sixteen compiled units changed,
+including MIPS and users of File_read. Full build logs record patch order
+(zero fuzz), configure flags, GCC/G++ 13.3.0, ld 2.42, Make 4.3,
+CFLAGS `-O1 -g0`, CXXFLAGS `-O0 -g0` and `make -j16 MAKEINFO=true all-gold`.
+The CLI verifies archive, patches, source states and executable independently.
+Do not derive a trusted digest from a first local build. Reuse accepts only
+the selected revision. The full pair driver requires the reader and runs
+the authenticated open descriptor.
+
+Use the existing pinned host packages, historical compiler, original object
+cache and private launchers from this machine. The first directory contains
+the baseline and superseded prototype. The second holds the final runs.
+Check the external inventory digest from the handoff before copying anything.
+The private mount wrapper isolates the checker cache and mirror and uses the
+original paths. Do not run the real drivers in the host mount namespace.
+
+```bash
+set -eu
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$PWD/tools:$PWD/tools/tests"
+p=$PWD/local/phase3b-research
+base=$p/stage3.stage6.reader.wSsrGRig
+saved=$p/stage3.stage6.reader.JPMIVSUc
+echo "19ab7f439c845ee7cdefe312203caf9a28468795d7dfac999c0da9df5029d592  $base/seal.py" | sha256sum -c -
+python3 "$base/seal.py" verify "${READER_INVENTORY_SHA256:?supply independent receipt}"
+export t=$(mktemp -d "$p/stage3.stage6.reader.XXXXXXXX")
+cp "$saved"/{launch,inside,test.sh,singles} "$t/"
+w=$(mktemp -d /root/kl2-reader.XXXXXXXX)
+mkdir "$w/final"
+echo "$w" > "$t/build.root"
+archive=/root/kl2-gold.L3r97fNQ/final/binutils_2.42.orig.tar.xz
+v=/root/.cache/kl2/venv/bin/python
+bash "$t/launch" pre
+bash "$t/launch" bfd-before
+export KL2_TEST_STOCK_GOLD="$p/gold.gWe9w1/usr/bin/mips-linux-gnu-ld.gold"
+for n in one different-path-two; do
+    "$v" tools/kl2build.py prepare-gold --reader --archive "$archive" --out "$w/final/$n" > "$t/build-$n.log" 2>&1
+    export KL2_TEST_GOLD="$w/final/$n/ld.gold"
+    bash "$t/test.sh" "abi-$n" tools/tests/gold_matrix.py
+    bash "$t/test.sh" "synthetic-$n" tools/tests/stage7_gold.py
+    bash "$t/test.sh" "reader-$n" tools/tests/gold_reader.py
+done
+unset KL2_TEST_GOLD
+cmp "$w/final/one/ld.gold" "$w/final/different-path-two/ld.gold"
+bash "$t/singles" before > "$t/singles-before.log"
+bash "$t/singles" new > "$t/singles-new.log"
+```
+
+For the 188-object comparison copy `symbols.json`, `screen.py`,
+`compare-screen.py`, `legacy.py`, `single-check.py`, `reader.py`, `gp.py`
+and `data.py` from `$saved` into the new directory. Each scan checks the
+original digests and uses the earlier private non-retail scripts and fixtures.
+
+```bash
+"$v" "$t/screen.py" /root/kl2-gold.L3r97fNQ/final/one/ld.gold old-screen
+for n in one different-path-two; do
+    "$v" "$t/screen.py" "$w/final/$n/ld.gold" "screen-$n"
+done
+"$v" "$t/compare-screen.py"
+"$v" "$t/legacy.py"
+"$v" "$t/single-check.py" before new
+```
+
+After reviewing those checks, run the two-provider experiment only.
+The raw driver authenticates both records. The full driver repeats the link,
+reconstructs the receipts, archives the predictions, compiles private copies
+and runs the controls before publishing the final local inventory.
+
+```bash
+for n in one different-path-two; do
+    bash "$t/launch" "direct-pair-$n" "$n" tools/tests/stage7.py --out "$t/positive-$n"
+    bash "$t/launch" "direct-pair-admit-$n" "$n" tools/tests/stage7_run.py --out "$t/admit-$n"
+    sha256sum -c --strict --quiet "$t/admit-$n/complete.sha256"
+done
+bash "$t/launch" bfd-after
+bash "$t/launch" post
+```
+
+Every job and output directory must be fresh. Recheck exact membership and
+order as well as digests. The private `faults.py` and `faults.sh` exercise
+the receiver and publication on copies. Copy both into `$t` and run
+`bash "$t/faults.sh" admit`. To repeat the independent ELF reading, also
+copy `reference.py`, `read-retained.py` and `check-pair.py`. Run
+`bash "$t/launch" direct-pair-reference one "$t/reference.py" gp`,
+then `"$v" "$t/read-retained.py"` and `"$v" "$t/check-pair.py"`.
+
+To revert tool selection, omit `--reader` with a fresh build directory or
+select the preserved first revision explicitly. Its stage 7 failure above
+must recur. Keep earlier binaries and evidence separate. BFD remains the
+only operational linker. No retail, compiler or cache restoration is needed.
+
 ## SDK headers
 
 The sources include Sony SDK headers such as `eetypes.h`, `libgraph.h`, `libcdvd.h` and `sifdev.h`. The

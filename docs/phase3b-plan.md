@@ -2,6 +2,12 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **Stage 7 (2026-12-19).** [Reader qualified](#stage-7-reader-qualification).
+> [Original HT pair admitted, 20/20](#stage-7-pair-admission) with direct GP
+> dependency verified. This supersedes the [initial rejection](#stage-7)
+> for the new experimental pin only. Stop before adding another provider.
+> Phase 3A with BFD remains the only operational build.
+
 > **[Stage 6](#stage-6) (2026-12-18).** Three separate 20/20 admissions
 > over 5d76963. The earlier stops record their original scope. BFD remains
 > the only operational linker. Combined links remain outside this decision.
@@ -1259,17 +1265,319 @@ the bytes agree. The final stale-report test also preserves file size and
 JSON validity to exercise the digest check. The final suite passed 550
 tests and two separate 12-test Gold matrices with no skips.
 
+## Stage 7
+
+**2026-12-18, NTSC-U, working tree over `dd3802c`. First revision rejected the pair.**
+The [reproduction](toolchain.md#stage-7) uses the two original historical
+objects in one invocation. The private evidence directory is
+`local/phase3b-research/stage3.stage6.stage7.iWwWSFz4/`. The stage 6 prefix
+lets its unchanged drivers run alongside the pair.
+
+### Combining ownership
+
+The single-provider path chooses either a code cut with a retained label or
+a data cut with retained callers. Its checker receipt, script, expected map,
+compiler-marker dictionary and causal test also describe one provider.
+`tools/tests/stage7.py` keeps those paths and their replay pins intact.
+It authenticates both checker rows, re-derives both records against the same
+BFD control and joins the import to the definition. Each index is local to
+its own object. The stage 6 retained owner describes the earlier experiment.
+Only the stage 6 data record supplies storage in this one.
+
+Remove [0x1227B0, 0x1227F4) and [0x3FA804, 0x3FA808) together. Keep the
+terminal NOP and the empty data TU text selector at 0x100000. The two
+function sizes are 24 and 44. The data TU has one four-byte PROGBITS
+allocation at input offset 0x5900, aligned to four. The 128-aligned output
+`.sdata` needs a 0x584 prefix and a 0x1980 suffix. The independent reader
+checked both pieces, all other retained blocks, 1,788 and 2,527,556 bytes
+of NOBITS, 41,338 REL sites, 529,978 other words and 2 + 137 calls.
+`retained.o` has no `ht_g_rand` symbol. Its full hash matches a separate
+cut and assembly. No other original checker object enters this link.
+
+Among 188 original symbol tables the only import is symbol 9 in
+`ht_bcommon.o`. The only definition is symbol 9, GLOBAL DEFAULT OBJECT in
+section 6 of `ht_gblpara.o`. The startup sequence gives GP 0x3FE070.
+The four REL entries at +0xC, +0x14, +0x18 and +0x38 have zero addends.
+Retail has SW, SW, LW and SW with field 0xC794. Signed displacement
+-0x386C reaches 0x3FA804 in each case. These are input and retail facts.
+The first revision produced no linked ELF to verify final resolution.
+
+### Reproduction and cause
+
+Gold returned 1 without an ELF even with just the two original objects.
+Each contains `gcc2_compiled.` and `__gnu_compiled_c` as zero-size local
+symbols in section 1. The code object declares `sh_info` 6 with first
+nonlocal 8. The data object declares 7 with first nonlocal 9. Both names
+therefore enter external resolution twice. In the qualified Binutils 2.42
+source, `gold/object.cc` reads the boundary from the header.
+`Symbol_table::add_from_relobj` in `gold/symtab.cc` calls `add_from_object`
+before `force_local`. An existing name/version pair goes to `resolve`.
+`symbol_to_bits` in `gold/resolve.cc` diagnoses STB_LOCAL there. Output
+scoping cannot give the input names separate identities.
+
+Reversing the order, grouping and removing the version script reproduced
+the collision. Discarding the empty text section removed the multiple
+definition diagnostics but left all four binding errors. In the synthetic
+two-by-two matrix, changing only the declared local boundaries reproduced
+the failure exactly when both were understated. The other three cases kept
+two copies of each local and produced the expected GP load. No historical
+input was edited. This isolates the blocker in the qualified reader.
+
+### Admission matrix
+
+The stage 5 order applies. Each positive witness needs both providers in
+one ELF. Each omission and intervention keeps the other provider fixed.
+A blocked row lacks required evidence even where an earlier check passed.
+
+| # | Requirement | Result | Private evidence |
+|---:|---|---|---|
+| 1 | Provenance of both inputs | PASS | `before/status`, `direct-reference.log`, two 491-row receipts per attempt. |
+| 2 | Preservation | PASS | `final-originals.tsv` covers all 188 objects and 376 other compiler files. |
+| 3 | Two independent Phase 3A builds | PASS | `bfd-before.log`, `bfd-after.log`, `final-retained.log`. A/B and 67 files agree. |
+| 4 | Direct pair on both Gold paths | FAIL | `final-one/mixed/gold.log` and `final-two/mixed/gold.log`. Exit 1 on both. |
+| 5 | Deterministic products | BLOCKED | `checked.tsv` and the repeated diagnostic maps agree. No positive ELF. |
+| 6 | Exclusive contribution | BLOCKED | `retained.tsv` proves both cuts. A failed link map cannot prove participation. |
+| 7 | Output definitions | BLOCKED | No final FUNCs, OBJECT or local partition to inspect. |
+| 8 | Transfers, slots and four resolved GP fields | BLOCKED | `data-neighbors.tsv` and `retained.tsv` establish inputs only. |
+| 9 | Complete raw contract | BLOCKED | No program headers, allocations or non-load metadata from a successful pair. |
+| 10 | Link integrity | PASS | `mixed/commands.jsonl` records GAS then pinned Gold, retained input and both originals, no fallback. |
+| 11 | Pre-link refusals | PASS | `probe-last1.log` and `probe-last2.log` cover each absent or changed object, each stale .i, stale JSON and a multiline name. |
+| 12 | Separate real omissions | PASS | `controls-*/no-code` loses 0x44 bytes and both functions. `no-data` loses four bytes and fails at all four original sites. |
+| 13 | Two causal deltas | BLOCKED | `predictions.md`, `last*/ht_*-causal`. Both compiler deltas verified. Both links failed. |
+| 14 | Packaging preserves each link | BLOCKED | No eligible raw input. |
+| 15 | A/B for positive and mutants | BLOCKED | Control passes cannot establish pair identity. |
+| 16 | Implementation integrity | BLOCKED | Duplicate and ABS controls rejected. Missing final products prevent the output fault tests. |
+| 17 | Suites | PASS | `pre`, `postfinal`, `final-synthetic-*.log`. 550 to 578, 12 + 4 per Gold at close, zero skips. |
+| 18 | All function results | PASS | `final-functions.jsonl`. 2,055 identical records. |
+| 19 | Ledger, metrics and prior state | PASS | `regression.log`, `before`, `after`. 1,741 entries and 330,752 span bytes unchanged. |
+| 20 | Concordant complete evidence | BLOCKED | `audit-receipts.log` verifies 4,284 ordered input rows across four attempts. No post-link or completion receipt. |
+
+The extra dependency check requires both the four-site agreement and
+a unique section-backed target in the linked image. It remains blocked.
+In `adverse-*/abs` a script supplied the same zeros and an absolute symbol
+without the owner. Gold linked identical bytes from 0x34 to 0x2FD188
+exclusive. The definition check rejected that result. No package followed.
+
+The source interventions changed only object byte 0x54 (FF to FD) or
+0x5900 (00 to 01). File offsets 0x237CC and 0x2FB804 respectively remain
+predictions for the pair. The individual stage 6 runs verified them only
+for their respective single-provider images.
+
+**Decision.** Nine passed, one failed and ten blocked. Keep original-object
+identity. A separately authorized reader qualification should preserve
+distinct local symbols, reject genuine global duplicates and cover the
+older interleaved-local and header controls. Requalify the individual
+links and this pair before adding another input. Then consider `drawof.o`
+first because it has no outgoing relocations. Follow separately with
+`ab_access.o` to isolate its HI/LO pairs, retained GameGbl and padding.
+No further integration or toolchain change was attempted.
+
+### Stage 7 reader qualification
+
+**2026-12-19, NTSC-U, working tree over `dd3802c`. Reader qualified.**
+The maintainer authorized reopening the reader and, conditional on its
+qualification, this pair. The original diagnosis and matrix above describe
+the first revision. See [tool pins and replay](toolchain.md#stage-7-reader-and-pair-reproduction).
+Private paths below use `local/phase3b-research/`. The first attempt's
+`stage3.stage6.stage7.iWwWSFz4/evidence.jsonl` matched the supplied SHA-256
+`681689811f10996546a61d0f67265dd733e53213f9afabc838b1f5735eb6ef51`
+and its exact inventory of 3,670 entries before reuse.
+
+`stage3.stage6.reader.wSsrGRig/` contains the initial state, reruns on both
+older paths, failing tests, review controls and superseded trial builds' logs.
+`stage3.stage6.reader.JPMIVSUc/` contains the qualified results below.
+Minimal links (with and without local.ver, also reversed) and the full pair
+failed on both earlier binaries. Four bad binding diagnostics and both
+multiple definitions recurred. A fresh scan found the boundaries above and
+96 contiguous undercounts plus 92 interleaved tables among 188 originals.
+
+In Binutils 2.42, `gold/object.cc` uses sh_info to split the input buffer,
+allocate local values and assign external slots. `gold/symtab.cc` indexes
+the external tail by name before version-script localization.
+`gold/resolve.cc` therefore sees a local on the external path. The first
+occurrence alone can escape a collision yet yield a wrongly partitioned
+output. `gold/reloc.cc` and the MIPS backend also use the numeric boundary
+to select local values or external symbols. The later local and output
+passes reread symbols. Changing resolution alone would leave inconsistent
+slot ownership.
+
+| Alternative | Assessment |
+|---|---|
+| Advance to the first nonlocal | Covers 96 tables. Fails on locals after globals in 92. |
+| Version script or late resolver filter | Too late for identity. Cannot repair local-value slots and references. |
+| Rewrite checker objects or replace markers | Violates original identity or scope and invalidates provenance. |
+| Carry sparse identities through every generic pass | Possible in principle. Changes the relocation, local-value and output machinery for other targets. |
+| One private input view before object setup | Chosen. Every later reader sees one consistent dense partition. Costs a file copy and index map for a short boundary. |
+
+The second patch runs only for offset-zero little-endian MIPS ELF32 ET_REL.
+It checks the declared prefix, null entry, strings, table structure, section
+references and relocation indices. For a short boundary the reader rejects
+overlapping ranges, unsupported symbol consumers and extended symbol indices.
+It copies complete entries into a stable local/nonlocal partition, preserving
+symbol zero. A bijection maps each old index to its private slot. Every
+linked REL and RELA section, including debug sections, gets the corresponding
+symbol index. Offsets, types, addends, section order, payload and file bytes
+stay intact. The owned view survives cache eviction. Well-partitioned
+tables use the existing representation. No marker or title-specific rule
+enters the linker. The original program-header patch remains first.
+
+The old executable failed 14 of 16 initial behavioral cases. Both correct
+boundary controls passed. Review rejected a prototype that missed truncated
+relocation fields and rejected an unnamed section with an empty string table.
+The final suite checks different local values and sections, literal target
+words in both directions, section symbols, weak selection, undefined symbols,
+genuine duplicates, REL/RELA, debug and malformed inputs. Each new path
+passed 40 reader, 12 ABI/layout and four boundary tests. Additional controls
+passed 30 cases per path, including debug payload, omission and SCOMMON.
+The old control ran 26 with its expected failures.
+
+#### Individual qualification
+
+`coverage.tsv` compares 752 rows by input and mode. The same GP script
+and no version script give the following mutually exclusive results.
+Both new builds agree. The old and new return codes agree in every mode.
+
+| Outcome with GP | First revision | Reader |
+|---|---:|---:|
+| Correct output local partition | 0 | 27 |
+| Linked with invalid partition | 27 | 0 |
+| Imports only | 84 | 84 |
+| Imports and overflow | 72 | 72 |
+| Imports and SCOMMON | 1 | 1 |
+| Imports, SCOMMON and overflow | 3 | 3 |
+| SCOMMON and overflow | 1 | 1 |
+| Other layout or unclassified failures | 0 | 0 |
+
+The 27 successes cover 22 contiguous and five interleaved tables. With the
+existing local.ver the old split was 19 correct and eight invalid. The
+extended script gave 27 correct on the old tool, identical in full to
+the new plain outputs. All comparable allocated bytes agree. Without
+the GP layout, two additional inputs fail solely on overflow on both
+revisions. The 161 failures with GP include 160 with unresolved imports
+and five with SCOMMON, four of them overlapping. No general admission,
+import fix or SCOMMON support follows from this comparison.
+
+Each of the four previous admissions passed all 20 criteria individually on
+both new paths. The old controls also passed separately. `meta.log` and
+`verified-singles.log` compare the entire output, including all symbol rows,
+edges, negative and causal results. No raw byte or symbol moved. The only
+map change removed the two external marker rows. Version-specific pins keep
+both controls reproducible. Command paths, linker and map digests and the
+receipts that include them change accordingly. The ordered inventory stays
+at 126 files for drawof and 124 for each other admission.
+
+| Object | Unchanged raw SHA-256 | Reader map SHA-256 |
+|---|---|---|
+| drawof | `65c3120b02645eaef7e20188ebdde61de6932e592b138f12383cc91523f58a6c` | `f2ac6bc50dea13ac92217c4270e132246e1a501a671383914092d899b8825345` |
+| ab_access | `ac4a65a7ac5893dc6cf87e0f051321bb41814e81f034162022d6212240bb6e99` | `08a5a84651703d948face831793990315af9f63aae3e0d63bf38fa4a9b0deea8` |
+| ht_bcommon | `3bf8563f703c291efb54db06f9cd78a15b387b927320ca5176ac54726e6ac981` | `8b25a78d9c21962e3a5f1ebf25edf4feb21797291aef3caa5c798c194ef12d65` |
+| ht_gblpara | `1d1b9eac58274a4eb259d8da27dd0456f70d4eb9c27419b5b178108c9f84e55c` | `5e57d8a3fb9363ffbe128a5985fbd0947c4ca9c7f800dbc359439f542ab69b8e` |
+
+Qualification covers the tested standalone inputs and pinned environment.
+Archive members, other classes or endianness, compressed debug relocations,
+extended numbering, arbitrary index-bearing formats, hostile ELF files and
+other toolchains remain outside the claim. Keep BFD operational.
+
+### Stage 7 pair admission
+
+The second decision concerns only the HT pair. The earlier two claims and
+their cuts are unchanged. `stage7.py` checks both checker records, derives
+ownership anew and verifies the direct raw result. `stage7_run.py` separately
+rebuilds ordered membership and command expectations, checks 73 control
+inputs against a relative digest, packages and validates the image, then
+runs the adverse and causal trials. Source, header and compiler receipts
+are rechecked against archived clean intermediates after private builds.
+Only a full inventory can promote `complete.tmp` to `complete.sha256`.
+
+| # | Gate | Result | Evidence in the qualified directory |
+|---:|---|---|---|
+| 1 | Provenance | PASS | Both 491-row receipts, authenticated report, two original object pins and independent record derivation. |
+| 2 | Preservation | PASS | 188 original triples and the source and compiler sets agree. Private mounts only. |
+| 3 | Phase 3A | PASS | Separate empty BFD builds before and after. A/B and all 67 files agree. |
+| 4 | Direct link | PASS | `positive-*` and `admit-*` on both paths. Both originals follow retained.o. |
+| 5 | Determinism | PASS | Four direct results and the independent `pair-ref` agree on raw, map, assembly, script and retained object. |
+| 6 | Exclusive contribution | PASS | Only ht_bcommon owns 0x44 text bytes. Only ht_gblpara supplies four initialized bytes. No retained data symbol. |
+| 7 | Definitions | PASS | Two FUNCs, one section-backed OBJECT, four distinct local markers. All 38,287 symbols checked. |
+| 8 | Transfers and GP | PASS | 2 + 137 calls, 1,638 selected transfers and slots, four direct GP accesses. `retained-final.tsv` and `mixed/edges.tsv`. |
+| 9 | Entire ELF | PASS | One RWE LOAD, ten allocations, NOBITS, padding, all 15 section headers, note, strings and symbol rows. `pair-audit.log`. |
+| 10 | Link integrity | PASS | Authenticated descriptor, ordered argv, zero diagnostics, original paths. No fallback or output edit. |
+| 11 | Admission refusals | PASS | Each missing, changed or stale provider rejected before link. Stale report and multiline path also rejected. |
+| 12 | Actual omissions | PASS | No code loses 68 bytes and both FUNCs. No data loses four bytes and leaves all four sites unresolved. Other owner stays present. |
+| 13 | Causality | PASS | Predictions predate the trials. Both private mutations change exactly one byte at each level. |
+| 14 | Packaging | PASS | Full comparisons of the raw and packed positives and mutants. Only the predictable differences survive. |
+| 15 | A/B | PASS | Positive passes both. Each mutant fails both in the expected section and at the expected offset. |
+| 16 | Integrity controls | PASS | Duplicate providers, overlap and byte-identical ABS substitute refused. Edited ELF metadata, forged receipts and interrupted completion rejected. |
+| 17 | Suites | PASS | 578 to 596 general tests. Both previous paths pass 12 + 4 each. Both new paths pass 12 + 4 + 40 each. Zero skips. |
+| 18 | Function records | PASS | Full JSON byte equality and all 2,055 records with every field. `functions.jsonl`. |
+| 19 | Earlier state | PASS | 1,741/1,741 ledger, 330,752 span bytes, unchanged inputs, caches and earlier evidence. |
+| 20 | Complete evidence | PASS | 89 ordered pre-link rows, five post-link rows, 199 final files per path. Independent membership and digest checks. |
+
+#### Direct dependency and integrity
+
+The independent cut reproduced `retained.o` above. It retains 29,067 jump
+and 12,271 GP relocations, 529,978 other words and the terminal NOP. The
+four omitted GP instructions come from the code object. Symbol 9 there
+imports the only definition, symbol 9 in section 6 of the data object.
+Output symbol 38,280 is a four-byte GLOBAL OBJECT in section 8 at
+0x3FA804. With GP 0x3FE070 the zero-addend fields at 0x1227BC, 0x1227C4,
+0x1227C8 and 0x1227E8 become 0xC794. The decoded words are AF84C794,
+AF82C794, 8F82C794 and AF82C794. The two call destinations are 0x1227B0
+and 0x1227C8. No other retained instruction or data byte changed.
+
+The ELF reader in the private verification uses the Python standard library
+and no project parser. It checks every retained label and all globals.
+Entries 38,268 and 38,269 are the code markers at 0x1227B0. Entries 38,270
+and 38,271 are the data TU markers at its empty text base 0x100000. Each
+pair is `gcc2_compiled.` then `__gnu_compiled_c`, local NOTYPE, size zero,
+section 1. The local boundary is 38,272. No relocation section survives.
+The Gold note, string tables, section table, 836 zero gap bytes, 256-byte
+BSS alignment and 0x665A44 memory end agree with the independent reference.
+
+| Product | SHA-256 |
+|---|---|
+| Raw, 4,130,048 bytes | `998397533123d54de89e7a5911b9b6845da506794f2245849a993953bbffe03c` |
+| Map | `cae38cb0e2dd589c4ecd92cc55de2936b383e90c32b59052162966e425b249fa` |
+| Edges | `d6840eebec49b0d2e862b7e9b7a7a886556465e2e9060a66c49d73d843ca69bb` |
+| Package, 3,208,684 bytes | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+| First complete receipt | `57a7e19dad11231f86ff9ccc6e4cbf3c4c5618ac3181dbb98b5369e1308f1845` |
+| Second complete receipt | `7753af26b5f4db5b51062faa0daef2f8a122eff3cd676b010ff8e1e5f4684069` |
+
+The receipts include absolute paths. Both positives reproduce every retail
+byte, SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. Each trial uses
+a fresh view with the other original supplier fixed. `qualification` and
+each `predictions.json` record the expected changes before compilation.
+
+| Private change | Object | Raw and packed | Packed SHA-1 |
+|---|---|---|---|
+| Mask 0x7FFF to 0x7FFD | 0x54 FF to FD | 0x237CC FF to FD | `63c27fae15cbd3701c20cef63c5d31b3ea451104` |
+| Initializer 0 to 1 | 0x5900 00 to 01 | 0x2FB804 00 to 01 | `06b631526b8d95e56b61a228edd2fcd99a27dc17` |
+
+Each ABS control reproduces bytes [0x34, 0x2FD188) yet fails the ownership
+test. No rejected control is packaged. `fault-pair-final-*.log` covers
+truncation, reordering, extra rows, changed paths, forged output receipts,
+header, note, local value, strings, sh_info, trailing data, late loss,
+modification, replacement, extra files and interruption. No such trial
+produces a completion receipt. Verify the external inventory before reuse.
+These checks assume a trusted host and private workspace throughout the run.
+
+**Decision.** The pair passes 20/20 and the cross-object dependency check.
+No further integration is authorized. For a later, separately approved
+extension, add drawof first to isolate its caller changes without outgoing
+relocations. Reprove all existing contributions and omissions. Consider
+ab_access separately afterward to isolate both HI/LO pairs, retained
+GameGbl and padding. Neither extension was attempted.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
 |---|---|
-| Object identity | Keep original bytes and stop, separately qualify a compatible linker reader, or explicitly reconsider a derived metadata representation. **Keep the original requirement.** Stage 3 preserved the object. A compatible reader would need fresh qualification. A derived object breaks same-object identity and conflicts with the current no-edit rule. No silent normalization or new assembler path. |
-| Pilot scope | `drawof` first, `ab_access` first or a data owner. **Prefer `drawof` after compatibility** to separate caller substitution from preservation of external data. Follow with `ab_access` for HI/LO, then `ht_bcommon` for GP. |
+| Object identity | Keep original checker bytes. The private input view is qualified only for the documented scope. A different linker or input set needs its own checks. |
+| Further integration | Stop at the HT pair. If authorized later, test drawof before ab_access to separate caller changes from HI/LO and external storage. |
 | Record and review | Manual script, small tracked record or campaign database. **One reviewed record** with evidence references, local run hashes and independent map review by the maintainer or delegate. Reapprove on changed inputs. Keep private bytes out of Git. |
 | Environment | Use a host with the documented pins or reproduce the isolated package view. **Require verified pins either way.** No implicit download, installation, default-distro change or CI claim. |
 
 Open limits include historical compiler identity beyond the measured set, stripped retail
-bindings, unknown original TU boundaries and indirect references. The positive mixed package passed only as a private stage 4 test.
+bindings, unknown original TU boundaries and indirect references. All mixed packages remain private experiments.
 Runtime behavior, emulator, hardware and external project results remain unverified.
 
 ## Evidence and reproducible commands

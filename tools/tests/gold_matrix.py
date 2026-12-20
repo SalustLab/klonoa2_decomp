@@ -37,6 +37,8 @@ def test_cache_and_stock_refusal(tmp_path):
     shutil.copy(FIXED, tool)
     before = tool.stat().st_mtime_ns
     args = [*cli, "prepare-gold", "--out", tmp_path, "--archive", "unused"]
+    if hashlib.sha256(tool.read_bytes()).hexdigest() == gold.READER:
+        args.append("--reader")
     assert "Reusing" in subprocess.check_output(args, text=True)
     assert tool.stat().st_mtime_ns == before
     with tool.open("ab") as stream:

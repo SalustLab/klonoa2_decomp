@@ -111,3 +111,31 @@ def test_symlink_loop_fails_cleanly(tmp_path):
     loop.symlink_to(loop)
     result = cli("stage3", "--gold", loop, "--check", "unused", "--out", "unused")
     assert result.returncode == 2 and "prepare-gold" in result.stderr and "Traceback" not in result.stderr
+
+
+def test_reader_pin_cannot_reuse_historical_cache(tmp_path, monkeypatch):
+    from kl2lib import gold
+    path = tmp_path / "ld.gold"
+    path.write_bytes(b"old")
+    path.chmod(0o700)
+    monkeypatch.setattr(gold, "GOLD", hashlib.sha256(b"old").hexdigest())
+    with pytest.raises(OSError, match="SHA-256"):
+        with gold.authenticated(path, reader=True):
+            pytest.fail("historical reader accepted")
+    monkeypatch.setattr(gold, "READER", hashlib.sha256(b"new").hexdigest())
+    path.write_bytes(b"new")
+    with gold.authenticated(path, reader=True):
+        pass
+    with pytest.raises(OSError, match="SHA-256"):
+        with gold.authenticated(path, reader=False):
+            pytest.fail("new reader accepted as old")
+
+
+def test_reader_patch_checked_before_archive(tmp_path):
+    tools = tmp_path / "copy/tools"
+    shutil.copytree(TOOLS / "kl2lib", tools / "kl2lib")
+    for filename in ("kl2.py", "kl2build.py", "gold-mips.patch"):
+        shutil.copy(TOOLS / filename, tools)
+    (tools / "gold-reader.patch").write_bytes(b"wrong")
+    result = cli("prepare-gold", "--reader", "--archive", tmp_path / "absent", "--out", tmp_path / "build", tools=tools)
+    assert result.returncode == 2 and "reader patch SHA-256" in result.stderr

@@ -27,6 +27,7 @@ def main(argv):
     diff.add_argument("candidate", type=Path, nargs="?", default=BUILD / ELF.name)
     commands.add_parser("clean", help="remove only the five build outputs, keeping split and reports")
     prepare = commands.add_parser("prepare-gold", help="build or verify the pinned stage 3 linker")
+    prepare.add_argument("--reader", action="store_true", help="use the qualified stage 7 symbol reader")
     prepare.add_argument("--out", required=True, type=Path, help="new build directory or verified cache")
     prepare.add_argument("--archive", type=Path, help="local binutils_2.42.orig.tar.xz instead of HTTPS")
     stage = commands.add_parser("stage3", help="experimental drawof Gold link, raw validation only")
@@ -49,7 +50,7 @@ def main(argv):
     try:
         if args.command == "prepare-gold":
             from kl2lib import gold
-            gold.prepare(args.out, args.archive)
+            gold.prepare(args.out, args.archive, reader=args.reader)
             return 0
         if args.command in ("stage3", "stage6"):
             from kl2lib import mixed

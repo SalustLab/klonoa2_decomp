@@ -17,6 +17,7 @@ from stage4 import ROOT, RETAIL
 
 class Access:
     name = "ab_access"
+    reader_map = "08a5a84651703d948face831793990315af9f63aae3e0d63bf38fa4a9b0deea8"
     source, record_hash, checker = stage6.CASES[name]
     obj = stage4.CACHE / "obj/f1563f3e2748/src/abe/ab_access.o"
     products = ("ac4a65a7ac5893dc6cf87e0f051321bb41814e81f034162022d6212240bb6e99",
@@ -32,6 +33,7 @@ class Access:
 
 class Random:
     name = "ht_bcommon"
+    reader_map = "8b25a78d9c21962e3a5f1ebf25edf4feb21797291aef3caa5c798c194ef12d65"
     source, record_hash, checker = stage6.CASES[name]
     obj = stage4.CACHE / "obj/f1563f3e2748/src/hato/ht_bcommon.o"
     products = ("3bf8563f703c291efb54db06f9cd78a15b387b927320ca5176ac54726e6ac981",
@@ -47,6 +49,7 @@ class Random:
 
 class Seed:
     name = "ht_gblpara"
+    reader_map = "5e57d8a3fb9363ffbe128a5985fbd0947c4ca9c7f800dbc359439f542ab69b8e"
     source, record_hash, checker = stage6.CASES[name]
     obj = stage4.CACHE / "obj/f1563f3e2748/src/hato/ht_gblpara.o"
     products = ("1d1b9eac58274a4eb259d8da27dd0456f70d4eb9c27419b5b178108c9f84e55c",
@@ -85,7 +88,7 @@ def compile_pair(base, case, original, evidence):
     return mutant
 
 
-def verify(base, case, retail, mutant, work, evidence):
+def verify(base, case, retail, mutant, work, evidence, reader):
     good = base / "positive"
     ref = good / "mixed"
     image = mixed.pin(ref / "mixed.elf", case.products[0])
@@ -104,7 +107,8 @@ def verify(base, case, retail, mutant, work, evidence):
         raise ValueError("mutant passed raw identity")
     record = case.record
     loaded = [s for s in layout if s.loaded]
-    mixed.check_map(mixed.pin(work / "mixed.map", case.products[1]).decode(), case.obj, loaded, record)
+    mapping = mixed.pin(work / "mixed.map", case.reader_map if reader else case.products[1])
+    mixed.check_map(mapping.decode(), case.obj, loaded, record, reader=reader)
     code = retail[loaded[0].offset:loaded[0].offset+loaded[0].size]
     elf = ELFFile(io.BytesIO(mutant))
     target = retail
@@ -167,7 +171,7 @@ def experiment(base, case, linker, report):
     stage4.inventory(base, evidence, empty)
     stage4.link(base, linker, case.record, None, evidence, case)
     work = stage4.link(base, linker, case.record, mutant, evidence, case)
-    verify(base, case, retail, mutant, work, evidence)
+    verify(base, case, retail, mutant, work, evidence, external[linker][0] == gold.READER)
     mixed.recheck(stable)
     require(case.obj.read_bytes() == mutant, "changed mutant")
     stage4.publish(base, evidence, empty)

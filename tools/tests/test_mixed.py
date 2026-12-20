@@ -651,3 +651,13 @@ def test_stage3_evidence_during_inventory(stage3, fault, monkeypatch, capsys):
     assert injected == [fault] and unrelated.read_bytes() == b"safe"
     assert status == 1 and not (root / "after.sha256").exists()
     assert {"package-link": "SLUS_201.51", "late-extra": "extra"}.get(fault, "link.map") in capsys.readouterr().err
+
+
+def test_map_matches_authenticated_reader_scope():
+    record = dict(REC, symbols=[*REC["symbols"], [3, "gcc2_compiled."]])
+    legacy = MAP.replace(ROW, ROW + "                0x00100010 gcc2_compiled.\n")
+    mixed.check_map(legacy, PROVIDER, LAYOUT, record)
+    mixed.check_map(MAP, PROVIDER, LAYOUT, record, reader=True)
+    for text, reader in ((legacy, True), (MAP, False)):
+        with pytest.raises(ValueError, match="exports"):
+            mixed.check_map(text, PROVIDER, LAYOUT, record, reader=reader)

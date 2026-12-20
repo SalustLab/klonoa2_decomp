@@ -23,6 +23,7 @@ MIRROR = CACHE / "mirror/4aae0c8e4f86"
 LOOP = b"for (i = 0; i < 128; i++)"
 RAW = "65c3120b02645eaef7e20188ebdde61de6932e592b138f12383cc91523f58a6c"
 MAP = "44ffeaf971c4c33f8910b0b45fdd9a9f7a296c481e1d85303e7cfc1ba121e490"
+READER_MAP = "f2ac6bc50dea13ac92217c4270e132246e1a501a671383914092d899b8825345"
 EDGES = "2d25097c91272307b2a023935f737427b9721aab9479b6c14e4e83d31dbb5c5f"
 
 
@@ -286,7 +287,8 @@ def link(base, linker, record, candidate, evidence, case=None):
             mixed.pin(work / "mixed.map", case.omitted)
             print("Expected Gold omission failure", result.returncode)
             return
-        expected = omission_map(mixed.pin(positive / "mixed/mixed.map", MAP).decode(), record)
+        map_pin = READER_MAP if inputs[linker][0] == gold.READER else MAP
+        expected = omission_map(mixed.pin(positive / "mixed/mixed.map", map_pin).decode(), record)
         mixed.witness(work / "mixed.map", expected.encode())
         mapping = (work / "mixed.map").read_text()
         require(str(obj) not in mapping and ".text 0x00100000 0x22dd54" in " ".join(mapping.split()),
@@ -321,7 +323,7 @@ def package(folder, split, raw, layout, mutant, evidence, case=None):
     return packed
 
 
-def verify_link(base, record, retail, original, candidate, work, evidence):
+def verify_link(base, record, retail, original, candidate, work, evidence, reader):
     positive = base / "positive"
     ref = positive / "mixed"
     split = positive / "split"
@@ -344,8 +346,8 @@ def verify_link(base, record, retail, original, candidate, work, evidence):
         raise ValueError("mutant passed raw identity")
     loaded = [s for s in layout if s.loaded]
     text = loaded[0]
-    mapping = mixed.pin(work / "mixed.map", MAP)
-    mixed.check_map(mapping.decode(), OBJ, loaded, record)
+    mapping = mixed.pin(work / "mixed.map", READER_MAP if reader else MAP)
+    mixed.check_map(mapping.decode(), OBJ, loaded, record, reader=reader)
     code = retail[text.offset:text.offset + text.size]
     mixed.check_retained((work / "retained.o").read_bytes(), code, record, loaded)
     labels = set(re.findall(r"^(L[0-9A-F]{8}):$", (ref / "retained.s").read_text(), re.M))
@@ -430,6 +432,8 @@ def receive(positive, linker, external, reference, gas, case=None):
     mixed.witness(work / "commands.jsonl", commands.encode())
     mixed.witness(work / "gold.log", b"")
     pins = case.products if case else (RAW, MAP, EDGES)
+    if external[linker][0] == gold.READER:
+        pins = pins[0], case.reader_map if case else READER_MAP, pins[2]
     for name, digest in zip(("mixed.elf", "mixed.map", "edges.tsv"), pins, strict=True):
         mixed.pin(work / name, digest)
     inventory(positive, saved)
@@ -472,7 +476,7 @@ def experiment(base, linker, report):
     inventory(base, evidence, empty)
     link(base, linker, record, None, evidence)
     work = link(base, linker, record, candidate, evidence)
-    verify_link(base, record, retail, original, candidate, work, evidence)
+    verify_link(base, record, retail, original, candidate, work, evidence, external[linker][0] == gold.READER)
     mixed.recheck(inputs)
     require(OBJ.read_bytes() == candidate, "provider changed after link")
     publish(base, evidence, empty)

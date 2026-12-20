@@ -1,4 +1,4 @@
-"""Prepare and authenticate the stage 3 MIPS Gold. See docs/toolchain.md."""
+"""Prepare and authenticate the two experimental MIPS Gold revisions. See docs/toolchain.md."""
 import hashlib
 import http.client
 import io
@@ -19,6 +19,11 @@ MIPS = "c7e73f71dcd36add3fc2b337af83d510e57a83fb4344c2c2d6d45bd0a821817b"
 PATCHED = "5cef45cb4216debe44a429225f7c5f70580feef65da1fd8ec53096e37e7ef3a4"
 # Qualified independently of this build. Never derive the pin from the cache.
 GOLD = "123bc33a797754dc72894f3f974176f994d1ccefae8fc2d3e45cc9a03b9370cf"
+READER_PATCH = "e2ba88f8e4c0506b1375507f7c1565206a7c417570c0054b5527aeadfacdb90a"
+FILEREAD = "1fda2e27f6d0eee92318f3542ee05321bd20ba9a4bef7e8119afd7e825f71072"
+READER_HEADER = "b7c504126967968a63ba957bab4d4e5b84bf8c23bafbc397b0a326491da8cdbd"
+READER_MIPS = "d55ad2a1f60b62bae7f0c2afa5494d5c67f63df7c27571feef4e8ed7c307c94e"
+READER = "ef820544a56d157e93a00107a4bc31bda11b578aba125b29c2067b64497a9265"
 CONFIGURE = [
     "../binutils-2.42/configure", "--target=mips-linux-gnu", "--enable-gold", "--disable-ld",
     "--disable-gas", "--disable-binutils", "--disable-gprof", "--disable-gprofng", "--disable-sim",
@@ -41,16 +46,19 @@ def unredirected(path):
 
 
 @contextmanager
-def authenticated(path):
+def authenticated(path, *, reader=None):
     """Keep the verified descriptor open through exec, even if the pathname changes."""
-    hint = "Run python3 tools/kl2build.py prepare-gold --out NEW_DIR and use --gold NEW_DIR/ld.gold"
+    option = "--reader " if reader else ""
+    hint = f"Run python3 tools/kl2build.py prepare-gold {option}--out NEW_DIR and use --gold NEW_DIR/ld.gold"
     if not unredirected(path) or not path.is_file() or not os.access(path, os.X_OK):
         raise FileNotFoundError(f"{path}: need a regular, executable, unredirected file. {hint}")
     with path.open("rb") as stream:
-        try:
-            verify(stream.read(15_131_408 + 1), GOLD, str(path))
-        except OSError as exc:
-            raise OSError(f"{exc}. {hint}") from exc
+        # Historical experiments accept either exact pin. Builds and stage 7
+        # require one specified revision. Bound the read even for a bogus cache.
+        allowed = (GOLD, READER) if reader is None else (READER if reader else GOLD,)
+        actual = hashlib.sha256(stream.read(16 * 1024 * 1024)).hexdigest()
+        if actual not in allowed:
+            raise OSError(f"{path} SHA-256 {actual}, expected {' or '.join(allowed)}. {hint}")
         yield stream.fileno()
 
 
@@ -82,7 +90,7 @@ def sources(member, dest):
     return tarfile.data_filter(member, dest)
 
 
-def prepare(out, archive):
+def prepare(out, archive, *, reader=False):
     out = out.absolute()
     if not unredirected(out) or not re.fullmatch(r"/[A-Za-z0-9_./+-]+", str(out)):
         raise OSError(f"unsafe or redirected Gold build path: {out}")
@@ -90,10 +98,14 @@ def prepare(out, archive):
         raise OSError("choose a private Gold build directory outside the checkout")
     patch = (TOOLS / "gold-mips.patch").read_bytes()
     verify(patch, PATCH, "Gold patch")
+    expected = READER if reader else GOLD
+    if reader:
+        second = (TOOLS / "gold-reader.patch").read_bytes()
+        verify(second, READER_PATCH, "Gold reader patch")
     exe = out / "ld.gold"
     if out.exists():
-        with authenticated(exe):
-            print(f"Reusing {exe} SHA-256 {GOLD}")
+        with authenticated(exe, reader=reader):
+            print(f"Reusing {exe} SHA-256 {expected}")
         return
 
     if archive is None:
@@ -122,15 +134,22 @@ def prepare(out, archive):
     verify(mips.read_bytes(), MIPS, "gold/mips.cc")
     run(["patch", "--batch", "--forward", "--fuzz=0", "-p1"], src, patch)
     verify(mips.read_bytes(), PATCHED, "patched gold/mips.cc")
+    if reader:
+        header = src / "gold/fileread.h"
+        verify(header.read_bytes(), FILEREAD, "gold/fileread.h")
+        print(f"Reader patch {READER_PATCH}", flush=True)
+        run(["patch", "--batch", "--forward", "--fuzz=0", "-p1"], src, second)
+        verify(header.read_bytes(), READER_HEADER, "patched gold/fileread.h")
+        verify(mips.read_bytes(), READER_MIPS, "reader gold/mips.cc")
     for tool in ("gcc", "g++", "ld", "ar", "make", "patch", "python3"):
         run([tool, "--version"])
     run(["dpkg-query", "-W", "libc6", "libstdc++6", "zlib1g-dev"])
     run(CONFIGURE)
     run(["make", "-j16", "MAKEINFO=true", "all-gold"])
     built = obj / "gold/ld-new"
-    with authenticated(built):
+    with authenticated(built, reader=reader):
         run(["readelf", "-Wdn", str(built)])
         run([str(built), "-V"])
         # Publish only the complete, verified output. Never replace an existing tool.
         os.link(built, exe)
-    print(f"{exe} SHA-256 {GOLD}")
+    print(f"{exe} SHA-256 {expected}")

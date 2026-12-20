@@ -769,6 +769,26 @@ resolved the rest of the second group that names a retail item, and the repeated
   A and B as predicted. The suite grew from 448 to 550 plus 12 per Gold
   without skips. All 2,055 function records and 564 intermediates agreed.
 
+- **Phase 3B, stage 7 first attempt** (2026-12-18, working tree over dd3802c).
+  [The direct HT pair failed](phase3b-plan.md#stage-7). Both qualified
+  Gold binaries rejected duplicate late local compiler markers. Separate
+  omissions exposed both functions and all four GP references. No combined
+  ELF or causal image resulted from this attempt. Both independent BFD builds passed A/B.
+  All four individual drivers passed before and after on each path.
+  The suite grew from 550 to 578, plus 12 existing and four synthetic
+  checks per Gold. All 2,055 records and 564 compiler files agreed.
+
+- **Phase 3B, stage 7 reopened** (2026-12-19, working tree over dd3802c).
+  The [experimental reader](toolchain.md#stage-7-reader-and-pair-reproduction)
+  preserved all 188 checker objects. Four individual admissions passed 20/20
+  each on both builds. The [HT pair passed 20/20](phase3b-plan.md#stage-7-pair-admission)
+  with four GP relocations to the original data TU, four distinct local
+  markers, both real omissions and both predicted single-byte mutations.
+  The positive matched all 3,208,684 bytes. Both mutants failed A and B.
+  General tests rose from 578 to 596, plus 12 + 4 per earlier Gold and
+  12 + 4 + 40 per reader build, zero skips. All 2,055 function records,
+  564 intermediates, 1,741 ledger entries and 67 BFD files agreed.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
@@ -784,7 +804,9 @@ resolved the rest of the second group that names a retail item, and the repeated
    fully validated gate at that point. STD-3 passed its scoped recheck.
    The subsequent stage 5 audit cleared both failures for the qualified
    `drawof.o` only. Stage 6 qualified three further inputs separately.
-   Combined inputs and operational integration remain open.
+   Stage 7 resolved the [late-local collision](toolchain.md#stage-7) for
+   the original HT pair on the reader revision. Larger combinations and
+   operational integration remain open.
 2. **The data block at retail 0x003FA830 to 0x003FA838** (Near misses, `h_str.c` and `h_cdvd.c`): which TU
    defines the `KlTable`/`FileData`, `PptTable` and `BgmTable` pointers decides about 53 functions. Since
    Phase 2C the link order narrows it to `h_menu.c`, `h_packet.c`, `h_pad.c`, `h_rpc.c` or a file `src/`
@@ -850,6 +872,10 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   `hrStageDecode` are applied (Findings, "Audit of Phase 2B"). Phase 3 needs its own decision.
 
 ## Open decisions for the maintainer
+
+- **After Phase 3B stage 7**. Stop at the admitted HT pair. Any later
+  addition requires separate authorization. Consider drawof first and
+  ab_access afterward. Keep the operational BFD build unchanged.
 
 - **Upstream material**: whether to use the unlicensed entriphy/kl2_lv repository (docs/research.md).
 - **A separate inline-asm status**: its evidence rules, if one is wanted.
@@ -987,5 +1013,6 @@ the function matches.
   recheck passed for STD-3 only. The subsequent stage 4 integration passed
   with both Gold builds. The third audit passed all 20 checks for the
   qualified object. The maintainer then authorized the three stage 6
-  experiments above. Stop before any further integration. Phase 3A with BFD
-  remains the only operational build.
+  experiments above and subsequently the HT pair alone. A separate
+  authorization reopened the reader and pair. Both passed on 2026-12-19.
+  Phase 3A with BFD remains the only operational build.

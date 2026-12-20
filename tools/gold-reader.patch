@@ -1,0 +1,195 @@
+--- a/gold/fileread.h
++++ b/gold/fileread.h
+@@ -29,2 +29,3 @@
+ #include <map>
++#include <memory>
+ #include <string>
+@@ -456,2 +457,21 @@
+   View* whole_file_view_;
++
++  // Outside the evictable view cache. Old mappings remain valid until
++  // unlock. Every subsequent read of this standalone file uses the copy.
++  std::unique_ptr<unsigned char[]> private_data_;
++  std::unique_ptr<View> private_view_;
++
++ public:
++  unsigned char*
++  private_object_view()
++  {
++    gold_assert(this->private_view_.get() == NULL);
++    this->private_data_.reset(new unsigned char[this->size_]);
++    unsigned char* data = this->private_data_.get();
++    this->read(0, this->size_, data);
++    this->private_view_.reset(new View(0, this->size_, data, 0, false,
++                                       View::DATA_NOT_OWNED));
++    this->whole_file_view_ = this->private_view_.get();
++    return data;
++  }
+ };
+--- a/gold/mips.cc
++++ b/gold/mips.cc
+@@ -9615,2 +9615,158 @@
+
++// Standalone MIPS ELF32 little-endian ET_REL inputs.  A few early producers
++// wrote a short local prefix and even interspersed locals among globals.
++// All readers (including later local-symbol and relocation passes) must see
++// the same indices.  Leave well-partitioned objects on the ordinary path.
++static void
++mips_read_local_partition(File_read* file, unsigned int shoff,
++                          unsigned int count, unsigned int entsize)
++{
++  typedef elfcpp::Elf_sizes<32> Sizes;
++  typedef elfcpp::Shdr<32, false> Shdr;
++  typedef elfcpp::Sym<32, false> Sym;
++  const char* name = file->filename().c_str();
++  const uint64_t length = file->filesize();
++  if (count == 0)
++    return;  // No section headers or extended numbering: native reader.
++  if (entsize != Sizes::shdr_size || shoff % 4 != 0
++      || shoff < Sizes::ehdr_size || shoff + uint64_t(count) * entsize > length)
++    gold_fatal(_("%s: invalid MIPS section table"), name);
++  const unsigned char* headers =
++    file->get_view(0, shoff, count * entsize, true, false);
++  unsigned int table = 0;
++  for (unsigned int i = 1; i < count; ++i)
++    if (Shdr(headers + i * entsize).get_sh_type() == elfcpp::SHT_SYMTAB)
++      {
++        if (table != 0)
++          gold_fatal(_("%s: invalid MIPS duplicate symbol table"), name);
++        table = i;
++      }
++  if (table == 0)
++    return;
++
++  const Shdr tab(headers + table * entsize);
++  const unsigned int first = tab.get_sh_info();
++  const unsigned int n = tab.get_sh_size() / Sizes::sym_size;
++  if (tab.get_sh_entsize() != Sizes::sym_size
++      || tab.get_sh_size() % Sizes::sym_size || tab.get_sh_offset() % 4
++      || first == 0 || first > n || tab.get_sh_link() >= count)
++    gold_fatal(_("%s: invalid MIPS symbol table or local boundary"), name);
++  const Shdr strings(headers + tab.get_sh_link() * entsize);
++  if (strings.get_sh_type() != elfcpp::SHT_STRTAB)
++    gold_fatal(_("%s: invalid MIPS symbol string table"), name);
++  const unsigned char* names = strings.get_sh_size() == 0 ? NULL
++    : file->get_view(0, strings.get_sh_offset(), strings.get_sh_size(), false, true);
++  const unsigned char* syms = file->get_view(0, tab.get_sh_offset(),
++                                             tab.get_sh_size(), true, true);
++  const unsigned char zero[Sizes::sym_size] = {};
++  if ((names != NULL && (names[0] || names[strings.get_sh_size() - 1]))
++      || memcmp(syms, zero, sizeof zero) != 0)
++    gold_fatal(_("%s: invalid MIPS null symbol or string boundary"), name);
++
++  unsigned int locals = 1;
++  for (unsigned int i = 1; i < n; ++i)
++    {
++      const Sym sym(syms + i * Sizes::sym_size);
++      const unsigned int sh = sym.get_st_shndx();
++      const bool local = sym.get_st_bind() == elfcpp::STB_LOCAL;
++      if ((!local && i < first) || (local && sh == elfcpp::SHN_UNDEF)
++          || (sh >= count && sh < elfcpp::SHN_LORESERVE)
++          || (sym.get_st_name() && sym.get_st_name() >= strings.get_sh_size()))
++        gold_fatal(_("%s: invalid MIPS symbol at index %u"), name, i);
++      locals += local;
++    }
++
++  // Refuse ambiguous aliases and consumers we cannot translate. No change
++  // to section order, payloads, symbol attributes or relocation addends.
++  const bool legacy = locals != first;
++  if (legacy && (n > 0x1000000 || length > 0xffffffffU))
++    gold_fatal(_("%s: invalid MIPS legacy object size"), name);
++  typedef std::pair<uint64_t, uint64_t> Range;
++  std::vector<Range> ranges;
++  ranges.push_back(Range(0, uint64_t(Sizes::ehdr_size)));
++  ranges.push_back(Range(shoff, uint64_t(shoff) + count * entsize));
++  for (unsigned int i = 1; i < count; ++i)
++    {
++      const Shdr s(headers + i * entsize);
++      const unsigned int type = s.get_sh_type();
++      const uint64_t off = s.get_sh_offset();
++      if (legacy && type != elfcpp::SHT_NOBITS && s.get_sh_size() != 0)
++        ranges.push_back(Range(off, off + s.get_sh_size()));
++      if (type == elfcpp::SHT_REL || type == elfcpp::SHT_RELA)
++        {
++          const unsigned int step = type == elfcpp::SHT_REL
++            ? Sizes::rel_size : Sizes::rela_size;
++          if (s.get_sh_link() != table || s.get_sh_info() == 0
++              || s.get_sh_info() >= count || s.get_sh_entsize() != step
++              || s.get_sh_size() % step || off % 4)
++            gold_fatal(_("%s: invalid MIPS relocation section %u"), name, i);
++          const Shdr target(headers + s.get_sh_info() * entsize);
++          const unsigned char* rels =
++            file->get_view(0, off, s.get_sh_size(), true, false);
++          for (unsigned int j = 0; j < s.get_sh_size(); j += step)
++            {
++              const elfcpp::Rel<32, false> rel(rels + j);
++              // Check the complete field for ordinary MIPS32 relocations.
++              // Compressed section offsets refer to the unpacked contents.
++              const unsigned int kind = elfcpp::elf_r_type<32>(rel.get_r_info());
++              const unsigned int width =
++                kind == elfcpp::R_MIPS_16 ? 2 : kind == elfcpp::R_MIPS_64 ? 8
++                : kind >= elfcpp::R_MIPS_32 && kind <= elfcpp::R_MIPS_GPREL32
++                ? 4 : 0;
++              if (elfcpp::elf_r_sym<32>(rel.get_r_info()) >= n
++                  || (!(target.get_sh_flags() & elfcpp::SHF_COMPRESSED)
++                      && uint64_t(rel.get_r_offset()) + width > target.get_sh_size()))
++                gold_fatal(_("%s: invalid MIPS relocation in section %u"), name, i);
++            }
++        }
++      else if (legacy && s.get_sh_link() == table)
++        gold_fatal(_("%s: invalid MIPS legacy symbol consumer %u"), name, i);
++    }
++  if (!legacy)
++    return;
++  std::sort(ranges.begin(), ranges.end());
++  for (size_t i = 1; i < ranges.size(); ++i)
++    if (ranges[i].first < ranges[i-1].second || ranges[i].second > length)
++      gold_fatal(_("%s: invalid MIPS overlapping or truncated sections"), name);
++
++  unsigned char* view = file->private_object_view();
++  elfcpp::Shdr_write<32, false>(view + shoff + table * entsize)
++    .put_sh_info(locals);
++  std::vector<unsigned int> index(n);
++  unsigned int l = 0, g = locals;
++  for (unsigned int i = 0; i < n; ++i)
++    {
++      const unsigned char* src = syms + i * Sizes::sym_size;
++      const Sym sym(src);
++      if (sym.get_st_bind() != elfcpp::STB_LOCAL
++          && sym.get_st_bind() != elfcpp::STB_GLOBAL
++          && sym.get_st_bind() != elfcpp::STB_WEAK
++          && sym.get_st_bind() != elfcpp::STB_GNU_UNIQUE)
++        gold_fatal(_("%s: invalid MIPS legacy symbol binding"), name);
++      if (sym.get_st_shndx() == elfcpp::SHN_XINDEX)
++        gold_fatal(_("%s: invalid MIPS legacy extended symbol index"), name);
++      index[i] = sym.get_st_bind() == elfcpp::STB_LOCAL ? l++ : g++;
++      memcpy(view + tab.get_sh_offset() + index[i] * Sizes::sym_size,
++             src, Sizes::sym_size);
++    }
++  for (unsigned int i = 1; i < count; ++i)
++    {
++      const Shdr s(headers + i * entsize);
++      if (s.get_sh_type() != elfcpp::SHT_REL && s.get_sh_type() != elfcpp::SHT_RELA)
++        continue;
++      // The first two words of ELF32 REL and RELA are identical.
++      for (unsigned int j = 0; j < s.get_sh_size(); j += s.get_sh_entsize())
++        {
++          unsigned char* p = view + s.get_sh_offset() + j;
++          const elfcpp::Rel<32, false> rel(p);
++          const unsigned int info = rel.get_r_info();
++          const unsigned int old = elfcpp::elf_r_sym<32>(info);
++          if (old >= n)
++            gold_fatal(_("%s: invalid MIPS relocation symbol %u"), name, old);
++          elfcpp::Rel_write<32, false>(p).put_r_info(
++              elfcpp::elf_r_info<32>(index[old], elfcpp::elf_r_type<32>(info)));
++        }
++    }
++}
++
+ // do_make_elf_object to override the same function in the base class.
+@@ -9633,2 +9789,5 @@
+     {
++      if (size == 32 && !big_endian && offset == 0 && et == elfcpp::ET_REL)
++        mips_read_local_partition(&input_file->file(), ehdr.get_e_shoff(),
++                                  ehdr.get_e_shnum(), ehdr.get_e_shentsize());
+       Mips_relobj<size, big_endian>* obj =
