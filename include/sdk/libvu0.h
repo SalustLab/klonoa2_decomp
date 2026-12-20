@@ -35,6 +35,10 @@ void sceVu0RotMatrixZ(sceVu0FMATRIX a0, sceVu0FMATRIX a1, float a2);
 void sceVu0ViewScreenMatrix(sceVu0FMATRIX a0, float a1, float a2, float a3, float a4, float a5, float a6,
                             float a7, float a8, float a9);
 
+/* GimMichiBunki (0x002205F0, 0x00220600) transforms two vectors in place. Retail 0x00304B00
+ * reads four quadwords from a1 and one from a2, writes one to a0 and leaves v0 untouched. */
+void sceVu0ApplyMatrix(sceVu0FVECTOR a0, sceVu0FMATRIX a1, sceVu0FVECTOR a2);
+
 /* Returns a float: retail's sceVu0InnerProduct (0x00304B98) ends with mtc1 $v0, $f0. */
 float sceVu0InnerProduct(sceVu0FVECTOR a0, sceVu0FVECTOR a1);
 
