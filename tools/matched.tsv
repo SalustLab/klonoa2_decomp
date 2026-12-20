@@ -121,11 +121,16 @@ address	symbol	source	size
 0x00106150	hrDrawBG	src/harada/hr_mapdr.c	32
 0x00106170	hrDrawBack	src/harada/hr_mapdr.c	312
 0x001062A8	hr_setp_fxz	src/harada/hr_mapdr.c	72
+0x001062F0	hr_set_gsclear	src/harada/hr_mapdr.c	128
+0x00106370	hrInitAtrVu1mIvMir0	src/harada/hr_mapdr.c	108
 0x001063E0	hrInitAtrVu1mIvMir1	src/harada/hr_mapdr.c	136
+0x00106468	hrBackAtrVu1mIvMir	src/harada/hr_mapdr.c	140
 0x001064F8	hrSetClipRoadPacketMir	src/harada/hr_mapdr.c	212
+0x001065D0	hr_mirpack_sub3	src/harada/hr_mapdr.c	356
 0x00106738	hr_mir_getS	src/harada/hr_mapdr.c	28
 0x00106758	hr_mir_getT	src/harada/hr_mapdr.c	28
 0x00106778	hr_mirpack_xyzst	src/harada/hr_mapdr.c	224
+0x00106858	hr_setp_mirfan	src/harada/hr_mapdr.c	616
 0x00106AC0	hrSetPacketMirFan3	src/harada/hr_mapdr.c	96
 0x00106B20	hr_make_scaleST	src/harada/hr_mapdr.c	148
 0x00106ED8	hrSetPacketMirS3	src/harada/hr_mapdr.c	92
@@ -202,10 +207,14 @@ address	symbol	source	size
 0x0010C200	hr_mir_cameraC	src/harada/hr_mirr.c	1032
 0x0010C608	hr_mir_clipVPM	src/harada/hr_mirr.c	1040
 0x0010CA18	hr_mir_screenclipC	src/harada/hr_mirr.c	716
+0x0010CCE8	hr_fmir_workM	src/harada/hr_mirr.c	364
 0x0010CE58	hr_fmir_workD	src/harada/hr_mirr.c	440
 0x0010D010	hr_cmir_rtp	src/harada/hr_mirr.c	232
+0x0010D0F8	hr_cmir_hokan	src/harada/hr_mirr.c	956
+0x0010D4B8	hr_cmir_workM	src/harada/hr_mirr.c	500
 0x0010D6B0	hr_make_dum	src/harada/hr_mirr.c	464
 0x0010D880	hr_cmir_workD	src/harada/hr_mirr.c	388
+0x0010DA08	hr_mir_work	src/harada/hr_mirr.c	340
 0x0010DB60	func_0010DB60	src/harada/hr_mirr.c	92
 0x0010DBC0	func_0010DBC0	src/harada/hr_mirr.c	116
 0x0010DC38	hr_nak_init_allobj	src/harada/hr_nak.c	20
@@ -271,6 +280,7 @@ address	symbol	source	size
 0x001103F0	hr_ptefc_erase	src/harada/hr_obcon3.c	44
 0x00110420	hr_ptefc_work	src/harada/hr_obcon3.c	92
 0x00110480	hr_ptefc_searchID	src/harada/hr_obcon3.c	48
+0x001104B0	hr_ptefc_copy	src/harada/hr_obcon3.c	124
 0x00110530	hr_ptes_ON	src/harada/hr_obcon3.c	448
 0x001106F0	hr_ptes_WORK	src/harada/hr_obcon3.c	80
 0x00110740	hr_ptes_DEL	src/harada/hr_obcon3.c	80
@@ -426,8 +436,10 @@ address	symbol	source	size
 0x00116018	comm_p128b_ft	src/harada/hr_pread.c	128
 0x00116098	comm_jigen_spd	src/harada/hr_pread.c	428
 0x00116248	comm_getft_mv	src/harada/hr_pread.c	168
+0x001162F0	comm_getft_mvp	src/harada/hr_pread.c	160
 0x00116390	pt_sys_pos_mv	src/harada/hr_pread.c	32
 0x001163B0	pt_sys_callclr	src/harada/hr_pread.c	112
+0x00116420	pt_sys_rot_mv	src/harada/hr_pread.c	52
 0x00116458	pt_sys_timemp	src/harada/hr_pread.c	128
 0x001164D8	comm_pt_sys_light	src/harada/hr_pread.c	60
 0x00116518	flag_NL	src/harada/hr_pread.c	48
@@ -483,6 +495,7 @@ address	symbol	source	size
 0x001176A8	comm_p160a_read	src/harada/hr_pread.c	52
 0x001176E0	comm_p160a_houb	src/harada/hr_pread.c	124
 0x00117760	comm_getft_mh	src/harada/hr_pread.c	192
+0x00117820	comm_getft_mhp	src/harada/hr_pread.c	184
 0x001178D8	pt_sys_pos_mh	src/harada/hr_pread.c	32
 0x001178F8	pt_sys_rot_mh	src/harada/hr_pread.c	52
 0x00117930	pt_sys_pos_mhp	src/harada/hr_pread.c	32
@@ -526,6 +539,7 @@ address	symbol	source	size
 0x001184A0	pt_clen_acc	src/harada/hr_pread.c	44
 0x001184D0	pt_comm_cam_matg	src/harada/hr_pread.c	396
 0x00118660	pt_cam_matg	src/harada/hr_pread.c	84
+0x001186B8	pt_icam_matg	src/harada/hr_pread.c	84
 0x00118710	pt_cam_mvp	src/harada/hr_pread.c	32
 0x00118730	pt_icam_mvp	src/harada/hr_pread.c	36
 0x00118758	pt_cam_vecg	src/harada/hr_pread.c	84
@@ -807,6 +821,8 @@ address	symbol	source	size
 0x0011FC70	hrMain	src/harada/hrfunc.c	104
 0x001227B0	htInitRand	src/hato/ht_bcommon.c	24
 0x001227C8	htGetRand	src/hato/ht_bcommon.c	44
+0x00139370	htDelBunsinSub	src/hato/ht_boss02.c	48
+0x001393A0	htDelBunsin	src/hato/ht_boss02.c	148
 0x00165D68	hCdCueFlushBGM	src/hoshino/h_cdvd.c	228
 0x00165E50	hCdCueFlushPPT	src/hoshino/h_cdvd.c	228
 0x00165F38	hCdCueFlushBGM2	src/hoshino/h_cdvd.c	228
@@ -1385,6 +1401,7 @@ address	symbol	source	size
 0x001D31A0	memoryStageptrSet	src/okanoyo/okio.c	12
 0x001D31B0	memoryStageFormat	src/okanoyo/okio.c	16
 0x001D31C0	memoryAreaptrSet	src/okanoyo/okio.c	12
+0x001D31D0	memoryAreaFormat	src/okanoyo/okio.c	368
 0x001D3340	OkMemDisp	src/okanoyo/okio.c	124
 0x001D33C0	getmemblksize	src/okanoyo/okio.c	52
 0x001D33F8	getmem	src/okanoyo/okio.c	356

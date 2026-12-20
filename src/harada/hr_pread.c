@@ -289,7 +289,7 @@ static void comm_getft_mvp(HR_CALL *ca, PCAMSC *pcc) {
     if (ca->getft == 0) {
         hr_pcam_spdclr(pcc);
     } else {
-        sceVu0AddVector(pcc->spd, pcc->moku, pcc->p);
+        sceVu0SubVector(pcc->spd, pcc->moku, pcc->p);
         pcc->spd[3] = 0.0f;
         comm_p128b_ft(pcc, ca->getft);
         comm_jigen_spd(pcc->spd, pcc->acc, ca->getft, p128b->uc0, p128b->uc1);
@@ -314,6 +314,7 @@ static s32 pt_sys_callclr(HR_CALL *ca, HR_PSYS *ps) {
 static s32 pt_sys_rot_mv(HR_CALL *ca, HR_PSYS *ps) {
     comm_getft_mv(ca, &ca->rot);
     hr_pall_rot180V(ca->rot.moku);
+    return 1;
 }
 
 static s32 pt_sys_timemp(HR_CALL *ca, HR_PSYS *ps) {
@@ -890,7 +891,7 @@ static void comm_getft_mhp(HR_CALL *ca, PCAMSC *pcc) {
     if (ca->getft == 0) {
         hr_pcam_spdclr(pcc);
     } else {
-        sceVu0AddVector(pcc->spd, pcc->moku, pcc->p);
+        sceVu0SubVector(pcc->spd, pcc->moku, pcc->p);
         pcc->spd[3] = 0.0f;
         sceVu0CopyVector(v, pcc->spd);
         comm_p128b_ft(pcc, ca->getft);
@@ -1307,7 +1308,7 @@ static s32 pt_cam_matg(HR_CALL *ca, HR_PSYS *ps) {
 
 static s32 pt_icam_matg(HR_CALL *ca, HR_PSYS *ps) {
     pt_comm_cam_matg(ca, ps, &ps->cam->inte, &ps->cam->wi, &ps->cam->mi, 'm');
-    pt_comm_posc(ca, ps);
+    pt_comm_intc(ca, ps);
     return 1;
 }
 

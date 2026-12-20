@@ -611,7 +611,7 @@ static u32 hr_fmir_workM(sceVu0IVECTOR *vert, CAM_WORK *cam, u32 maxsz) {
     wkfm = NULL;
     for (i = 0, fmir = hfmirbuf; i < hfmircnt; i++, fmir++) {
         h_vp_init(&cvpo, cam->scr_z, 1.0f, 65536.0f, fmir->clen, fmir->clen, 0.0f, 1);
-        if (h_vpo_vclip(&cvpo, *fmir->center, GameGbl.wvm) == 0) {
+        if (h_vpo_vclip(&cvpo, *fmir->center, GameGbl.d_wvm) == 0) {
             if (!(sceVu0InnerProduct(hfmcam.vn, *fmir->norm) <= 0.0f)) {
                 if (hr_fmir_rtp(fmir, vert, &sz) == 0 && sz > maxsz) {
                     hfmcam.count = i;
@@ -704,7 +704,7 @@ static void hr_cmir_hokan(HCMIR *cmir, CAM_WORK *cam, f32 maxinn) {
     hfmcam.dlt[3] = 1.0f;
     hfmcam.rx = hfmcam.ry = 0.0f;
 
-    if (maxinn >= 0.099989998f) {
+    if (maxinn >= 0.9999f) {
         return;
     }
 
@@ -805,7 +805,7 @@ static void hr_cmir_workM(CAM_WORK *cam, u32 maxsz) {
         hc2 = cmir->hc2;
         for (j = 0; j < cmir->poly; j++, hc2++, n++, c++) {
             h_vp_init(&cvpo, cam->scr_z, 1.0f, 65536.0f, hc2->len, hc2->len, 0.0f, 1);
-            if (h_vpo_vclip(&cvpo, *c, GameGbl.wvm) == 0) {
+            if (h_vpo_vclip(&cvpo, *c, GameGbl.d_wvm) == 0) {
                 inn = sceVu0InnerProduct(hfmcam.vn, *n);
                 if (!(inn <= 0.0f) && inn > maxinn) {
                     maxinn = inn;
@@ -891,7 +891,7 @@ void hr_mir_work() {
     hfmcam.mir = NULL;
     hfmcam.type = 0;
     maxsz = 0;
-    cam = &GameGbl.cam;
+    cam = &GameGbl.d_cam;
     hfmcam.vn[0] = hfmcam.vn[1] = 0.0f;
     hfmcam.vn[2] = -1.0f;
     hfmcam.vn[3] = 1.0f;
