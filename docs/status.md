@@ -39,16 +39,24 @@ independent audit of Phase 2B and the maintainer's decisions on it (Findings, "A
 one smaller DIFFER. The other 2,039 function results and 12 empty TUs were unchanged. Both runs
 exited 1 with empty stderr. The 66 inline-asm EXACT remain uncounted. See Findings and Near misses.
 
-| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Now (step 3) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 |
-| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) |
-| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same |
+**Contributor engine, Wave 4** (2026-12-20, working tree over `5305230`). Five TUs added
+104 non-asm entries via `check SRC --record` (+16,832 mapped bytes). `compare` on the two
+`check --all --json` reports found two DIFFER → EXACT and 102 new EXACT. All 2,055 other
+results and the 12 empty TUs were unchanged. Both checks exited 1 with empty stderr.
+The isolated header and map comparisons changed zero results. No function boundary moved.
+In WSL with pinned binutils, `python3 -m pytest tools/tests -rs` passed 648 tests with zero
+skips. `python3 tools/ci_checks.py` checked 530 paths and 1,862 rows in a temporary index.
+
+| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Now (Wave 4) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 |
+| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) |
+| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same |
 
 Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `94207fa`,
 kept in `local/baseline/`, and on the final tree): 139 results changed, none for the worse: no EXACT
@@ -839,6 +847,87 @@ resolved the rest of the second group that names a retail item, and the repeated
     `python3 tools/ci_checks.py` checked 528 paths and 1,758 ledger rows in a temporary Git
     index containing the changes. Only the retail checker proves the function matches.
 
+- **Contributor engine, Wave 4** (2026-12-20, base `5305230`). The two smallest remaining
+  instruction distances in `check --all --json` after excluding data and asm were 3 and 6 words.
+  Evidence below uses `asm NAME`, `check SRC -f NAME --diff` and `check SRC`. New paths follow
+  in-memory `demo.correlate` attribution and retail call groups from the contributor plan.
+  Both were absent, with distinct stems and no previously checked addresses.
+  No new near misses were reported. Unresolved dependencies are listed below.
+  - `hr_mapdr.c` 55/56 → 56/56. Local scope evidence supported revisiting `hr_setp_mirstr`
+    (0x00106BB8). Keeping the vectors and object inside the position branch and reusing `rgb`
+    as the three-qword cursor restored the retail register for `hfmcam`.
+  - `okzminit.c` 3/4 → 4/4. `OkTObjScaleSet` loads the SFX pointer at 0x001F5B48 before
+    writing X, Y, Z and W in order with `SETVECTOR`.
+  - `hato/ht_boss02.c` 2/2 → 76/76 (+12,624 mapped bytes). Draw, collision, armor, movement
+    and clone routines follow retail order with gaps for unimplemented functions. The two
+    unused matrices in `htBoss02DrawArmor` have auxiliary local-variable evidence and fit
+    the 0xA0 bytes below the saves at 0x001391F0. `htHitCheckRolling2` uses the same X
+    component for all axes at 0x0013A15C/16C/17C. `htCheckHitFlag` has no defined result
+    for other objects. These are function matches. The entire TU layout remains unproven.
+    - `demo.correlate` supports the linkage of 66 functions. For the ten unpaired functions
+      file-local linkage is inferred. Retail materializes the four draw callbacks at
+      0x00141904/910, 0x0013D564 and 0x0013F6E0. Three state pointers are at
+      0x00337554/7634/763C and three helpers have calls at 0x0013D558, 0x0013D674
+      and 0x0013ED08. No stand-ins for missing handlers or externs for the three local
+      state tables at 0x00337550/7648/7730. `htBoss02CalcColDown` (0x00139030)
+      still lacks evidence for the local type in its 0x10 stack frame.
+  - `ht_bcommon.h` now declares the calls to `htDrawModel2` (tail jump at 0x001391D4,
+    four pointers, scale in f12 and condition in t0), `htHuttobiKlonoa` (0x00139504,
+    signed route length in a2), `htCheckActEnd` (0x0013D25C, SFX pointer and boolean
+    result) and `htCheckKloRtMuki` (0x0013B7B4, camera index plus a signed route comparison).
+    `okzbios.h` declares `OkGetOBJWORKD`. At 0x001DDE60 the two IDs are sign-extended
+    from 16 bits and the search writes the next index through a3 at 0x001DDEB4.
+  - `htHitCheckBalloonCmnC` (0x00128B08, declared in `ht_bcommon.h`) takes a position and
+    radius at 0x0013A8D8, searches (2, 0) and returns 1 or 0. Both maps now distinguish
+    `htHitCheckBalloonCmnD` at 0x00128BE0 (*port, confirmed*). It searches (7, 18),
+    tests against 11 and returns an object or NULL to `htBit2BitHitCheck` at 0x001319CC.
+  - New `kazuya/wm_main.c` 8/8, contiguous from 0x00189738 to 0x00189E28 exclusive.
+    `kzWM_Read_Data` calls `kzWM_Set_Path` at 0x00189810/86C/894. The table at 0x003656E0
+    points to the final two static functions at 0x00189AB8 and 0x00189C08. The calls at
+    0x00189BD4/BE0 target `kzStageInit1` and `kzTD_Change_Job`. The indirect call at
+    0x00189CF0 indexes `kzTwoDmsnJobTbl` at 0x00361450. Added declarations in `sinit.h` and
+    `td_job.h`. Kept `func_00189A08` unnamed.
+  - Both maps now distinguish three pad pairs. `kzWM_Main` stores the two GameGbl pad
+    addresses at 0x00189C24/C5C to 0x003FAD24/28, also set by `kzStageInit1`. The stores
+    at 0x00253008/014 in `abEffectMain` save its two arguments to 0x003FBEA0/A4
+    (`abe_sys::kpd0/1`, auxiliary names, second previously also called kpd0). Only
+    `TitleDraw` accesses 0x003FC4D4/D8 via GP, storing at 0x002179D8/A10. `title_kpd0/1`
+    are map labels for the demo's file-local pair. The tentative definitions in
+    `take/title.c` remain unchanged. This does not establish whole-program linkage.
+  - New `okanoyo/okisw00.c` 20/20, contiguous from 0x001D5ED0 to 0x001D64F8 exclusive.
+    Two starts without direct demo pairs have retail callers at 0x002CF52C
+    (`OkReSetSwitchFlag`) and 0x001D6934 (`ItemSwitchHitJob` in the same switch group).
+    `OkGetSwitchFlag` adds the base to the ID before calling `OkgetSwitchFlag`. The setters combine
+    the base and ID with OR at 0x001D6380 and 0x001D63D8. Both maps now spell
+    `okitemSwitchID` as in `okimain.c`. Seven GP stores including 0x001D6118 and both
+    getters at 0x001D62BC/C4 identify 0x003FBAB4. Retail accepts index 9 for a nine-entry
+    fallback table (0x001D5F24) and takes the zero-life branch directly to the epilogue
+    (0x001D6448). Kept the tail call at `func_001D6418`. The next function, `I_Swit00`,
+    needs the missing switch layout and `TEKI_DATA` field at +0xC0 (0x001D6530).
+
+- **Wave 4, data ownership** (read-only). Scanned retail GP operands, HI/LO pairs and aligned
+  words in `.data` and `.sdata` with `kl2.load_retail()`, cross-checked `asm`, baseline objects
+  and in-memory demo attribution. No definitions moved. The earlier +53 and +10 were separate
+  experiments. At `5305230`, 53 of 70 DIFFER results across the three files have zero differing words.
+  - `hCdInit` alone writes the three zero slots at 0x003FA830/34/38 (0x0016630C/320/334).
+    They have 3/7/3 direct GP loads and no aligned absolute pointers in either data section.
+    All 62 starts in [0x0016ADF8, 0x0016CA20) map to the four candidate files below,
+    with no code gap beyond alignment or GP reference to these slots. Under this link order
+    an intervening object would have to be data-only. Neither the owner nor the first name
+    is proven. Separately, `hStrInit` points at 0x0034BC00, where 0x150 zero bytes fit
+    `PptData` (currently COMMON). `hPptReset` still differs in instructions and `hStrInfo`
+    in literals.
+  - Sound effects. HI/LO pairs at 0x0017395C/60 and 0x001739A8/AC reach 0x0034C2B8. Its three
+    pointers target 32-byte records at 0x0034C258/278/298 between `bankname` and the 32
+    event handlers at 0x0034C2C8. Another hypothesis is to retain these four definitions in
+    `bios.c` and identify the providers of the all-zero region [0x00350740, 0x00350A20).
+  - Music. 0x00173870/74 forms 0x00361C08. Its pointers lead to descriptors at 0x003FB170/178,
+    with 28 entries at 0x00361AB8 and 55 at 0x00361B28. The first list is an ordered
+    subsequence of the second. The 178 job pointers ending at 0x00361718 and the gallery
+    pointer at 0x00361C10 → 0x003FB180 suggest checking the boundary between `td_job.c`
+    and the missing `td_mhjob.c`, including a possible data-only object. Keep all seven
+    definitions until the providers are proven. An extern-only probe can hide a missing one.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
@@ -941,7 +1030,7 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   Findings, "Phase 2C, the 0x003FA830 block"): the three table pointers that `hCdInit` writes. `h_cdvd.c`
   defines the first as `FileData`, and `h_str.c` defines `KlTable`, `PptTable` and `BgmTable`, but the
   link order rules both files out; the map calls the first `kldataSectors`. Moving the definitions
-  changes about 53 functions (Near misses). The demo has `FileData` as a 1,600-byte array in `h_cdvd.c`
+  affected about 53 functions in separate probes (Near misses). The demo has `FileData` as a 1,600-byte array in `h_cdvd.c`
   and `PptTable` and `BgmTable` as static arrays in `h_str.c`, so it does not answer for retail.
 - **Where `bios.c`'s sound tables are defined** (Phase 2C): most functions of `src/kazuya/bios.c` place
   its `.data` at 0x00350760, but `kz_Init_SoundEffect` places it at 0x0034BFD0 and
@@ -984,7 +1073,7 @@ the function matches.
   three bases (0x003FA82C, 0x003FA834, 0x003FA838); with its table definitions commented out and
   `pD = NULL`, 48 EXACT instead of 9 (reverted) | the table pointers belong to the 0x003FA830 block,
   defined in one other file (Open decisions) | 2026-12-04
-- `h_cdvd.c`, 18 functions DIFFER, 16 in 0 words | from 0x00165D38 | 0 | `FileData` sits at `.sdata+0` here,
+- `h_cdvd.c`, 18 functions DIFFER, 15 in 0 words in Wave 4 | from 0x00165D38 | 0 | `FileData` sits at `.sdata+0` here,
   retail has it at 0x003FA830; with `extern KLTABLE *FileData;`, 18 EXACT instead of 4 (reverted);
   `hCdInit`'s table order was fixed in Phase 2B | same block as `h_str.c` | 2026-12-05
 - `object.c` | - | - | moving the globals after the last function, as for `hr_main.c`, left 26 EXACT
@@ -1000,11 +1089,6 @@ the function matches.
   the `libvu0` prototypes made the other 29 functions EXACT (Phase 2B) | not attempted | 2026-12-05
 - `ChkHitPol2`, `TestHitPoly` (`raycrs.c`) | 0x001B0B80, 0x001B1D20 | 25, 43 | `HITMAPINFO` fixed in Phase 2B,
   which made the other 20 functions EXACT (10 through inline asm) | not attempted | 2026-12-05
-- `hr_setp_mirstr` (`hr_mapdr.c`) | 0x00106BB8 | 3 (was 5) | switched to `wsm`, then tried ten
-  variants of local pointers, index types and reuse, vector scope and scale-pointer initialization.
-  Moving `f` earlier recovered the register but changed size and scheduling | likely live ranges
-  across the loop and `posmode` test. The `hfmcam` base uses `$s2` instead of retail's `$s1` at
-  +0x190, +0x194 and +0x1C8 (`check SRC -f hr_setp_mirstr --diff`) | 2026-12-20
 - `KloSlidePipe` (`klopipe.c`, inline asm) | 0x0019FFC8 | 1 | `libvu0` prototypes and `raycrs.h` (785 to
   1 word) | not attempted | 2026-12-05
 - `CBasicPad::Update` | 0x002DA798 | 153 (12 bytes short) | the fixes that matched the other 14 `cpad.cc`

@@ -15,6 +15,8 @@ extern HITTBL2 *okkldmhit;
 extern HITTBL2 *okkzathit;
 extern HITTBL2 *okitgthit;
 
+extern OBJWORK *OkGetOBJWORKD(s16 stat0, s16 stat1, s32 index, s32 *next);
+
 // Return types: retail leaves each result in $f0 (OkGetDistanceXYZ 0x001DE030, NoriHitCheck4X
 // 0x001DF628, OkZakoDefScale 0x001DF920, OkBallonDefScale 0x001DFED0)
 extern f32 OkGetDistanceXYZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1);

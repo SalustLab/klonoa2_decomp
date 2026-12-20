@@ -7,5 +7,8 @@ extern s32 first_enter;
 extern s32 after_puppet_dst;
 extern s32 offset_X;
 extern s32 offset_Y;
+extern void (*kzTwoDmsnJobTbl[])();
+
+extern void kzTD_Change_Job();
 
 #endif

@@ -935,11 +935,6 @@ static qword* hr_setp_mirstr(HCMIR *cmir, qword *pp, u32 count) {
     f32 cx;
     f32 cy;
     u32 dy;
-    sceVu0IVECTOR iv;
-    sceVu0FVECTOR fv;
-    OBJWORK *ptr;
-    f32 *f; // ?
-    f32 *f0; // ?
 
     dy = hr_get_draw2()[9] & 0xF;
     if (dy) {
@@ -987,6 +982,10 @@ static qword* hr_setp_mirstr(HCMIR *cmir, qword *pp, u32 count) {
     }
 
     if (hfmcam.posmode == 0) {
+        sceVu0IVECTOR iv;
+        sceVu0FVECTOR fv;
+        OBJWORK *ptr;
+
         ptr = GameGbl.klonoa;
         sceVu0CopyVectorXYZ(fv, ptr->posi);
         fv[3] = 1.0f;
@@ -998,22 +997,18 @@ static qword* hr_setp_mirstr(HCMIR *cmir, qword *pp, u32 count) {
         cy = cmir->cy;
     }
 
-    f = (f32 *)pp;
+    rgb = pp;
     if (hfmcam.scalex != 1.0f) {
-        f0 = f;
-        cx = hr_mir_getS(cx);
-        hr_make_scaleST(cmir, f0, cx, hfmcam.scalex);
+        hr_make_scaleST(cmir, (f32 *)*rgb, hr_mir_getS(cx), hfmcam.scalex);
     }
     if (hfmcam.scaley != 1.0f) {
-        f0 = f + 1;
-        cy = hr_mir_getT(cy);
-        hr_make_scaleST(cmir, f0, cy, hfmcam.scaley);
+        hr_make_scaleST(cmir, (f32 *)*rgb + 1, hr_mir_getT(cy), hfmcam.scaley);
     }
 
-    for (i = 0; i < count; i++, f += 12) {
-        q = f[2];
-        f[0] *= q;
-        f[1] *= q;
+    for (i = 0; i < count; i++, rgb += 3) {
+        q = ((f32 *)*rgb)[2];
+        ((f32 *)*rgb)[0] *= q;
+        ((f32 *)*rgb)[1] *= q;
     }
 
     return st;
