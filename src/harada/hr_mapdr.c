@@ -703,8 +703,8 @@ static void hr_setp_fxz(ATR_HRFXZ *fxz, u64 frame1, u64 xyofs1) {
 static void hr_set_gsclear(ATR_HRCLR *pp) {
     pp->vif[0] = pp->vif[1] = 0;
     pp->vif[2] = (u32)VU0_MICRO;
-    pp->vif[3] = SCE_VIF1_SET_DIRECT(2, 0);
-    ((u64 *)pp->gif)[0] = SCE_GIF_SET_TAG(1, 1, 0, 0, 0, 1);
+    pp->vif[3] = SCE_VIF1_SET_DIRECT(7, 0);
+    ((u64 *)pp->gif)[0] = SCE_GIF_SET_TAG(6, 1, 0, 0, 0, 1);
     pp->gif[2] = SCE_GIF_PACKED_AD;
     pp->gif[3] = 0;
     sceGsSetDefClear(&pp->clear, 3, 0x6C0, 0x790, SCR_WIDTH, SCR_HEIGHT, 0, 0, 0, 0x80, 0);
@@ -714,7 +714,7 @@ static void hrInitAtrVu1mIvMir0() {
     ATR_MIRR_0 *pp;
 
     pp = (ATR_MIRR_0 *)p1_packet;
-    pp->dmatag[0] = 0x10000000 | (sizeof(ATR_VU1BACK) / sizeof(qword) - 1);
+    pp->dmatag[0] = 0x10000000 | (sizeof(ATR_MIRR_0) / sizeof(qword) - 1);
     pp->dmatag[1] = pp->dmatag[2] = pp->dmatag[3] = 0;
     hr_setp_fxz(&pp->fxz, SCE_GS_SET_FRAME_1(0xB4, 10, 0, 0), SCE_GS_SET_XYOFFSET_2(0x6C00, 0x7900));
     hr_set_gsclear(&pp->clr);
@@ -745,7 +745,7 @@ static void hrBackAtrVu1mIvMir() {
     pp = (ATR_MIRR_RET *)p1_packet;
     pp->dmatag[0] = 0x10000000 | (sizeof(ATR_MIRR_RET) / sizeof(qword) - 1);
     pp->dmatag[1] = pp->dmatag[2] = pp->dmatag[3] = 0;
-    env1 = (GameGbl.fr & 1) ? &GameGbl.db.draw11 : &GameGbl.db.draw01;
+    env1 = (GameGbl.fr & 1) ? &GameGbl.db.draw01 : &GameGbl.db.draw11;
     hr_setp_fxz(&pp->fxz, *(u64 *)&env1->frame1, *(u64 *)&env1->xyoffset1);
     pp->vifwait[0] = pp->vifwait[1] = pp->vifwait[2] = 0;
     pp->vifwait[3] = (u32)VU0_MICRO;
@@ -794,8 +794,8 @@ static void hr_mirpack_sub3(ATR_MIRR_FAN3 *pp, u32 count, u32 prim) {
     ((u64 *)pp->gif0)[1] = SCE_GIF_PACKED_AD;
     ((u64 *)pp->tex0)[0] = SCE_GS_SET_TEX0_2(0x1680, 10, SCE_GS_PSMCT32, 10, 8, 0, 0, 0, 0, 0, 0, 0);
     ((u64 *)pp->tex0)[1] = SCE_GS_TEX0_2;
-    ((u64 *)pp->clamp1)[0] = SCE_GS_SET_CLAMP_1(5, 0, 0, 0, 0, 0);
-    ((u64 *)pp->clamp1)[1] = SCE_GS_CLAMP_1;
+    ((u64 *)pp->clamp1)[0] = SCE_GS_SET_CLAMP_2(1, 1, 0, 0, 0, 0);
+    ((u64 *)pp->clamp1)[1] = SCE_GS_CLAMP_2;
     ((u64 *)pp->test)[0] = SCE_GS_SET_TEST_2(1, 6, 0, 0, 0, 0, 5, 0);
     ((u64 *)pp->test)[1] = SCE_GS_TEST_2;
     ((u64 *)pp->alpha)[0] = SCE_GS_SET_ALPHA_2(0, 1, 0, 1, 0);
@@ -853,7 +853,7 @@ static qword* hr_setp_mirfan(HFMIR *fmir, qword *pp, u32 count) {
     ptrv = pp + 2;
     keep = pp + 3;
     for (i = 0, v = fmir->center; i < count - 1; i++, v++) {
-        hr_mirpack_xyzst(ptrv, st, GameGbl.d_wsm, v, dy);
+        hr_mirpack_xyzst(ptrv, st, GameGbl.wsm, v, dy);
         if ((*ptrv)[0] < 0) {
             (*ptrv)[0] = 0;
         } else if ((*ptrv)[0] > 0xFFFF) {
@@ -925,7 +925,6 @@ static void hr_make_scaleST(HCMIR *cmir, f32 *st, f64 stc, f64 scale) {
     }
 }
 
-// Technically matches
 static qword* hr_setp_mirstr(HCMIR *cmir, qword *pp, u32 count) {
     qword *rgb;
     qword *ptrv;
@@ -955,8 +954,8 @@ static qword* hr_setp_mirstr(HCMIR *cmir, qword *pp, u32 count) {
 
     hr_make_dum(hfmcam.cent, cmir->dst, cmir->men, pp, cmir->count, 3);
     for (i = 0, v = cmir->vert; i < count; i++, v++) {
-        hr_mirpack_xyzst(ptrv, st, GameGbl.d_wsm, (sceVu0FVECTOR *)st, dy);
-        sceVu0RotTransPers(*ptrv, GameGbl.d_wsm, *v, 0);
+        hr_mirpack_xyzst(ptrv, st, GameGbl.wsm, (sceVu0FVECTOR *)st, dy);
+        sceVu0RotTransPers(*ptrv, GameGbl.wsm, *v, 0);
         q = 16.0f / (*ptrv)[3];
         (*st)[2] = *(s32 *)&q;
 

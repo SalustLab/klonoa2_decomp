@@ -30,19 +30,25 @@ entries it no longer proves, 248 function starts added to the map, 28 position-o
 (Findings, "Closing the audit"). "Phase 2B", measured on 2026-12-05 and committed as `efb58cb` to
 `d3277b3`: the Phantasy Reverie Series investigation, `tools/kl2.py prs-align`, clean-room `libvu0`
 prototypes, missing declarations, four source fixes, 21 map renames, and the ledger entries they made
-provable (Findings, "Phase 2B"). "Now (audit 2B)", measured on 2026-12-05 on the tree over `d3277b3`: the
+provable (Findings, "Phase 2B"). "Audit 2B", measured on 2026-12-05 on the tree over `d3277b3`: the
 independent audit of Phase 2B and the maintainer's decisions on it (Findings, "Audit of Phase 2B").
 
-| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Now (audit 2B) |
-|---|---|---|---|---|---|---|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 |
-| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) |
-| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same |
+**Contributor engine, step 3** (2026-12-20, working tree over `9fe1d0c`). Six isolated TUs added
+17 entries through `check SRC --record` (+4,720 bytes of mapped spans). Comparing the two
+`check --all --json` reports with `tools/kl2.py compare` found 15 DIFFER → EXACT, two new EXACT and
+one smaller DIFFER. The other 2,039 function results and 12 empty TUs were unchanged. Both runs
+exited 1 with empty stderr. The 66 inline-asm EXACT remain uncounted. See Findings and Near misses.
+
+| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Now (step 3) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 |
+| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) |
+| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same |
 
 Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `94207fa`,
 kept in `local/baseline/`, and on the final tree): 139 results changed, none for the worse: no EXACT
@@ -110,7 +116,7 @@ The checker as first written in Phase 0 called 196 functions EXACT on the same c
 removed from the ledger and appear in the lists below. The rules added after the second audit changed no
 function's status (`check --all` before and after).
 
-Phase 3A (2026-12-11, working tree over `4eb701f`) retains every function result in the last column.
+Phase 3A (2026-12-11, working tree over `4eb701f`) retains every function result in the Audit 2B column.
 The separate assembly build reaches both A and B (Findings). The CMake row describes upstream only.
 At that point tool tests totaled 123, all passed on WSL with no skips, including 16 in `test_rebuild.py`.
 
@@ -129,11 +135,11 @@ only in Windows working trees with CRLF line endings; `.gitattributes` fixed tha
 
 ## Functions that compile but do not match
 
-From the current `check --all`. `w` is differing words. These are inherited, not attempted, except where
+Historical triage from `check --all`. `w` is differing words. These are inherited, not attempted, except where
 noted. Re-check with `tools/kl2.py check SRC -f NAME --diff`.
 
-The lists below cover the 49 TUs that compiled before Phase 1. The 362 functions that are not EXACT now
-(355 DIFFER, 7 ERROR, 2026-12-04) are not triaged one by one yet. By their first kind of note
+The lists below cover the 49 TUs that compiled before Phase 1. After Phase 2C, 362 functions
+(355 DIFFER, 7 ERROR, 2026-12-04) still needed individual triage. By their first kind of note
 (`check --all --json`, script count):
 
 - DIFFER in no code word: 117, in 18 TUs, most in `src/hoshino/h_str.c` (29), `src/hoshino/h_cdvd.c`
@@ -800,6 +806,39 @@ resolved the rest of the second group that names a retail item, and the repeated
   compiled and all 2,055 function results were unchanged. A GitHub trial needs the checker on the
   base branch first. The workflow stops if it is missing.
 
+- **Contributor engine, step 3** (2026-12-20). Counts below are non-asm EXACT functions per
+  source from `check SRC`. Retail evidence comes from `asm NAME` and `check SRC -f NAME --diff`.
+  - `hr_mapdr.c` 50/56 → 55/56. The 0xC0 advance at 0x001063C4 gives 11 payload qwords after
+    the DMA tag in `ATR_MIRR_0`. The clear packet sends seven qwords (GIF tag and six writes).
+    At 0x00106698–A4 the value 5 sets both clamp modes to 1 and register 9 selects `CLAMP_2`,
+    consistent with the other context 2 registers. Odd frames restore `draw01`, even frames
+    `draw11`. Both mirror packet loops use `GameGbl.wsm` at 0x003668C0.
+  - `hr_obcon3.c` 15/16 → 16/16. Both copies in `hr_ptefc_copy` call `sceVu0CopyVectorXYZ`
+    (0x00305640). The rotation copy at 0x001104D8 leaves W for a later store of 1.0f.
+  - `hr_pread.c` 170/174 → 174/174. The calls at 0x00116344 and 0x00117868 subtract position
+    from target (`sceVu0SubVector`). `pt_icam_matg` calls `pt_comm_intc` at 0x001186EC and
+    `pt_sys_rot_mv` returns 1 at 0x00116440 after `hr_pall_rot180V`.
+  - `okio.c` 15/16 → 16/16. `memoryAreaFormat` forms the address of `prgBufTop` (0x0038A148)
+    before `prgBufPtr` (0x0038A138). Reversing the chained assignment reproduced all four words.
+  - `hr_mirr.c` 26/30 → 30/30. Both clipping tests use `d_wvm` (0x003669C0), `hr_mir_work` uses
+    `d_cam` (0x00366A70) and the `hr_cmir_hokan` threshold at 0x003F614C is `0.9999f`.
+  - New pilot `src/hato/ht_boss02.c` 2/2. The map names two unclaimed starts. Auxiliary
+    `demo.correlate` agrees on names and masked signatures and assigns both to this absent TU,
+    alongside the existing `ht_boss02.h`. No case or source stem collision. Retail accesses
+    `OBJWORK.work` (+0x18) and the boss flag, three pointers and SFX object (+0x20, +0x24–2C,
+    +0xD4). Static `htDelBunsinSub` (0x00139370, 48 bytes) ends in a tail jump and delay slot.
+    `htDelBunsin` (0x001393A0, 148 bytes) calls it at 0x001393CC, 0x001393E4 and 0x001393FC.
+    Four zero bytes precede the next prologue at 0x00139438. The two neighbors call
+    `htDrawModel2` (0x0013932C, 0x0013934C) and `htHuttobiKlonoa` (0x00139504). Both callees
+    still lack declarations.
+  - The tail jump at 0x00139398 passes the original object to `htDeleteObjwork` (0x00122D68),
+    which frees non-null work and passes the object to `InitObjWork`. Added the `htDeleteObjwork`
+    prototype to `ht_bcommon.h` separately. Before adding the pilot, `compare` across this header alone
+    reported zero changes in 188 TUs. The map and the historical Phase 3B pins are unchanged.
+  - WSL with pinned binutils, `python3 -m pytest tools/tests -rs` passed 648 with no skips.
+    `python3 tools/ci_checks.py` checked 528 paths and 1,758 ledger rows in a temporary Git
+    index containing the changes. Only the retail checker proves the function matches.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
@@ -961,9 +1000,11 @@ the function matches.
   the `libvu0` prototypes made the other 29 functions EXACT (Phase 2B) | not attempted | 2026-12-05
 - `ChkHitPol2`, `TestHitPoly` (`raycrs.c`) | 0x001B0B80, 0x001B1D20 | 25, 43 | `HITMAPINFO` fixed in Phase 2B,
   which made the other 20 functions EXACT (10 through inline asm) | not attempted | 2026-12-05
-- `hr_fmir_workM`, `hr_cmir_workM`, `hr_mir_work`, `hr_cmir_hokan` (`hr_mirr.c`) | from 0x0010CCE8 | 1-2 |
-  the `sceVu0InnerProduct` prototype took the first two from about 75 words to 2 | not attempted |
-  2026-12-05
+- `hr_setp_mirstr` (`hr_mapdr.c`) | 0x00106BB8 | 3 (was 5) | switched to `wsm`, then tried ten
+  variants of local pointers, index types and reuse, vector scope and scale-pointer initialization.
+  Moving `f` earlier recovered the register but changed size and scheduling | likely live ranges
+  across the loop and `posmode` test. The `hfmcam` base uses `$s2` instead of retail's `$s1` at
+  +0x190, +0x194 and +0x1C8 (`check SRC -f hr_setp_mirstr --diff`) | 2026-12-20
 - `KloSlidePipe` (`klopipe.c`, inline asm) | 0x0019FFC8 | 1 | `libvu0` prototypes and `raycrs.h` (785 to
   1 word) | not attempted | 2026-12-05
 - `CBasicPad::Update` | 0x002DA798 | 153 (12 bytes short) | the fixes that matched the other 14 `cpad.cc`

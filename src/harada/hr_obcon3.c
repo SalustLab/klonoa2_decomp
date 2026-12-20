@@ -134,7 +134,7 @@ static HRPT_EFC* hr_ptefc_searchID(OBJWORK *objw, s32 id) {
 
 static void hr_ptefc_copy(HRPT_EFC *efc, sceVu0FVECTOR pos, sceVu0FVECTOR rot) {
     sceVu0CopyVectorXYZ(efc->pos, pos);
-    sceVu0CopyVector(efc->rot, rot);
+    sceVu0CopyVectorXYZ(efc->rot, rot);
     sceVu0ScaleVector(efc->rot, efc->rot, M_PIf);
     sceVu0DivVector(efc->rot, efc->rot, 180.0f);
     efc->pos[3] = efc->rot[3] = 1.0f;

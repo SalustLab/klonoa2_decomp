@@ -5,5 +5,6 @@
 
 extern void htInitRand(s32 seed);
 extern s32 htGetRand();
+extern void htDeleteObjwork(OBJWORK *objw);
 
 #endif

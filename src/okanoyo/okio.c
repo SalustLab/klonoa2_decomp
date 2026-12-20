@@ -68,7 +68,7 @@ void memoryAreaFormat() {
     for (i = 0; i < 4; i++) {
         if (prgBufPtrIdxMax[i] != 0)
             prgBufPtrIdxMax[i] = 0;
-        prgBufPtr[i] = prgBufTop[i] = (s32 *)ptr;
+        prgBufTop[i] = prgBufPtr[i] = (s32 *)ptr;
 
         for (j = 0; j < loop[i]; j++) {
             *ptr = (s32)(ptr + ofs[i]);
