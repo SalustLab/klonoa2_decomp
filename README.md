@@ -40,7 +40,7 @@ The TUs badge counts source files with at least one match out of all `.c` and `.
 The separate [Phase 3A assembly build](docs/toolchain.md#phase-3a-assembly-build) uses BFD to rebuild
 the executable locally from retail assembly and data. It also runs without the Sony SDK.
 
-## Research sources and upstream credits
+## Research sources
 
 Our [research notes](docs/research.md) explain how we use two sources alongside the retail executable.
 
