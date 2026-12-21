@@ -22,7 +22,6 @@ so it compiles to the original machine code byte for byte, without porting the g
   <a href="docs/matching.md#metrics"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Fbytes.json" alt="Code Bytes" /></a>
   <a href="tools/matched.tsv"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Ffunctions.json" alt="Functions" /></a>
   <a href="src/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Ftus.json" alt="TUs" /></a>
-  <a href="https://github.com/SalustLab/klonoa2_decomp/actions/workflows/contributor-checks.yml"><img src="https://github.com/SalustLab/klonoa2_decomp/actions/workflows/contributor-checks.yml/badge.svg?event=pull_request" alt="Contributor checks on pull requests"></a>
 </p>
 
 <p align="center">
