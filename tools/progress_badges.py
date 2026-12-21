@@ -72,8 +72,8 @@ def card(metrics, bg):
       <text x="834" y="67">functions {ratio(funcs):.2%} ({funcs['matched']}/{funcs['total']})</text>
       <text x="834" y="141">{size} of {code['total'] / 1048576:.2f} MB code matched</text>
     </g>
-    <rect x="26" y="89" width="808" height="15" rx="7.5" fill="#475569" fill-opacity=".78"/>
-    <rect x="26" y="89" width="{808 * fraction:.3f}" height="15" rx="7.5" fill="#7dd3fc"/>
+    <rect x="26" y="79" width="808" height="15" rx="7.5" fill="#475569" fill-opacity=".78"/>
+    <rect x="26" y="79" width="{808 * fraction:.3f}" height="15" rx="7.5" fill="#7dd3fc"/>
     <g stroke="#d8e2ed" stroke-width="1.7" fill="none">
       <circle cx="29" cy="129" r="2.4"/><circle cx="41" cy="129" r="2.4"/>
       <path d="M29 132v1q0 3 6 3t6-3v-1M35 136v3"/><circle cx="35" cy="142" r="2.4"/>
