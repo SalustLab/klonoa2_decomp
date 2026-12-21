@@ -1,0 +1,24 @@
+Klonoa 2: Lunatea's Veil decompilation
+======================================
+
+There is no single licence for this repository.
+
+SalustLab releases its original Python tools and tests in the following
+paths under the MIT License (SPDX identifier MIT). The full terms and
+copyright notice are in LICENSES/MIT.txt.
+
+    tools/kl2.py
+    tools/kl2build.py
+    tools/ci_checks.py
+    tools/progress_badges.py
+    tools/kl2lib/*.py
+    tools/tests/*.py
+
+The grant covers only SalustLab's own work in those files. It does not
+extend to other files in tools/ or to the rest of this repository.
+
+In particular, this grant excludes code inherited from entriphy/kl2_lv_decomp,
+the reconstructed game source, symbol maps, the match ledger, artwork and
+third-party material. External tools, libraries and SDKs retain their own
+terms. The licence grants no rights to the game or to data extracted or
+rebuilt from a copy of it.
