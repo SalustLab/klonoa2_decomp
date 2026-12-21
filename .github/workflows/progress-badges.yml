@@ -1,0 +1,49 @@
+name: Progress badges
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/matched.tsv
+      - tools/symbol_addrs_all.txt
+      - tools/progress_badges.py
+      - tools/kl2lib/binary.py
+      - tools/kl2lib/compare.py
+      - tools/kl2lib/progress.py
+      - docs/assets/progress-card-bg.jpg
+      - src/**
+      - .github/workflows/progress-badges.yml
+  workflow_dispatch:
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: progress-badges
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Generate the card and badge data
+        run: |
+          python3 tools/progress_badges.py --out "$RUNNER_TEMP/badges" --bg docs/assets/progress-card-bg.jpg
+
+      - name: Publish a single snapshot to badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/badges"
+          git init -b badges
+          git add progress-card.svg bytes.json functions.json tus.json progress.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Progress for $GITHUB_SHA"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git -c credential.helper='!gh auth git-credential' push --force origin HEAD:refs/heads/badges
