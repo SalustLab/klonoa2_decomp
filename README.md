@@ -54,15 +54,6 @@ code for many functions. The exact compiler used for the retail game remains unc
 
 Support the series by purchasing & playing [Klonoa Phantasy Reverie Series](https://klonoa-at-blog.tumblr.com/post/145593146333/here-are-the-current-ways-you-can-officially)! :D
 
-### Upstream progress (reference only)
-
-[entriphy/kl2_lv_decomp](https://github.com/entriphy/kl2_lv_decomp) started the project and wrote
-the original code. This badge and the [progress tracker](https://decomp.klonoa.io) show upstream's
-own measurements. The [old progress sheet](https://docs.google.com/spreadsheets/d/190e6yPZklUfM2ye2Pkpta4B5KNp9lJFB0Ldx90eCVzU/edit?usp=sharing)
-also belongs to upstream.
-
-![Upstream progress](https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.decomp.klonoa.io%2Fbadge%2Flv)
-
 ## Other Tools
 * [kl2_pine](https://github.com/entriphy/kl2_pine): Memory editor/visualizer for Klonoa 2 using [PINE](https://github.com/GovanifY/pine)
 * [BinarySerializer.Klonoa](https://github.com/BinarySerializer/BinarySerializer.Klonoa): Serializes various file formats from Klonoa 2 (in addition to other Klonoa games)
@@ -73,28 +64,3 @@ also belongs to upstream.
 
 ## Disclaimer
 This repository does not contain any game assets, thus a legal copy of the game is required for this decompilation to work. Do not request for these files to be provided.
-
-<details>
-<summary>Legacy whole-executable build (upstream CMake and Sony SDK)</summary>
-
-This early build requires the proprietary Sony SDK and may fail to compile.
-
-1. Setup environment:
-    * Set the `SCESDK` environment variable to the root of the official PS2 SDK (usually `/usr/local/sce`). Download links to the SDK will not be provided in this repository.
-2. Clone this repository:
-    ```bash
-    git clone https://github.com/entriphy/kl2_lv_decomp.git
-    cd kl2_lv_decomp
-    ```
-3. Build the ELF file:
-    ```bash
-    cmake -Bbuild
-    cd build
-    make
-    ```
-4. The resulting ELF file will be named `kl2_lv_decomp.elf`. You can launch it with PCSX2 using the following command:
-    ```bash
-    pcsx2 -elf kl2_lv_decomp.elf <disc_image_file>
-    ```
-
-</details>
