@@ -12,9 +12,6 @@ import struct
 from collections import Counter
 from dataclasses import dataclass, field
 
-from elftools.elf.constants import SH_FLAGS
-from elftools.elf.elffile import ELFFile
-
 from .binary import Retail
 
 EXACT, DIFFER, ERROR = "EXACT", "DIFFER", "ERROR"
@@ -569,6 +566,9 @@ def functions_with_inline_asm(asm: str, obj: ObjectFile) -> set[str]:
 
 def read_object(path) -> ObjectFile:
     """The allocated sections, symbols and relocations of a MIPS relocatable object."""
+    from elftools.elf.constants import SH_FLAGS
+    from elftools.elf.elffile import ELFFile
+
     with open(path, "rb") as f:
         elf = ELFFile(f)
         if elf["e_machine"] != "EM_MIPS" or elf["e_type"] != "ET_REL":

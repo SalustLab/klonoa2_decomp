@@ -7,8 +7,6 @@ import struct
 from dataclasses import dataclass
 from pathlib import Path
 
-from elftools.elf.elffile import ELFFile
-
 # Verified on 2026-12-03 against the maintainer's disc image (see docs/toolchain.md, "Target executable").
 RETAIL_NAME = "SLUS_201.51"
 RETAIL_SHA1 = "8c44fae1ded2a5b9a8a702ae9fdc5cc156210745"
@@ -202,6 +200,8 @@ class Retail:
 
 
 def _elf_sections(data: bytes) -> list[Section]:
+    from elftools.elf.elffile import ELFFile
+
     elf = ELFFile(io.BytesIO(data))
     return [Section(s.name, s["sh_addr"], s["sh_size"], None if s["sh_type"] == "SHT_NOBITS" else s.data())
             for s in elf.iter_sections() if s["sh_addr"]]
