@@ -11,6 +11,7 @@ so it compiles to the original machine code byte for byte, without porting the g
   <a href="game/README.md"><img src="docs/badges/region.svg" alt="Region: NTSC-U"></a>
   <a href="docs/toolchain.md#target-executable"><img src="docs/badges/executable.svg" alt="Executable: SLUS_201.51"></a>
   <a href="#how-matching-works"><img src="docs/badges/languages.svg" alt="Languages: C and C++"></a>
+  <a href="LICENSE"><img src="docs/badges/licence.svg" alt="MIT licence for selected SalustLab tools and tests"></a>
   <a href="https://ko-fi.com/salustlab"><img src="docs/badges/ko-fi.svg" alt="Support on Ko-fi"></a>
 </p>
 
@@ -31,6 +32,7 @@ so it compiles to the original machine code byte for byte, without porting the g
   <a href="#research-sources">Research</a> ·
   <a href="#other-tools">Tools</a> ·
   <a href="#disclaimer">Disclaimer</a> ·
+  <a href="#licence">Licence</a> ·
   <a href="#support">Support</a>
 </p>
 
@@ -89,6 +91,12 @@ Support the series by purchasing & playing [Klonoa Phantasy Reverie Series](http
 
 ## Disclaimer
 This repository does not contain any game assets, thus a legal copy of the game is required for this decompilation to work. Do not request for these files to be provided.
+
+## Licence
+
+SalustLab's original Python tools and tests listed in [LICENSE](LICENSE) are available
+under the [MIT licence](LICENSES/MIT.txt). This licence does not cover the reconstructed
+game, upstream code or third-party material.
 
 ## Support
 
