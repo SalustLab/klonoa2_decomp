@@ -5,11 +5,14 @@
 
 extern void htInitRand(s32 seed);
 extern s32 htGetRand();
+extern OBJWORK *htGetObjworkMem(s32 size);
 extern void htDeleteObjwork(OBJWORK *objw);
 extern void htHuttobiKlonoa(OBJWORK *objw, OBJWORK *klo, s32 rt_leng);
+extern s32 htHitCheckKlonoaMe(sceVu0FVECTOR pos, f32 range);
 extern s32 htHitCheckBalloonCmnC(sceVu0FVECTOR pos, f32 range);
 extern s32 htCheckActEnd(SFXOBJ *sfx);
 extern s32 htSearchKlonoa(OBJWORK *objw, s32 spd, s32 rt_max);
+extern f32 htRotateRot(f32 org, f32 dd);
 extern f32 htReviseRot(f32 now, f32 tar, f32 div);
 extern s32 htCheckKloRtMuki(OBJWORK *objw, s32 cam, s32 prev_spd);
 extern void htDrawModel2(OBJWORK *objw, SFXOBJ *sfx, sceVu0FVECTOR pos, sceVu0FVECTOR rot, f32 scale, s32 condition);
