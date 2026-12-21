@@ -1,15 +1,41 @@
-# Klonoa 2: Lunatea's Veil Decompilation
+<h1 align="center">Klonoa 2: Lunatea's Veil Decompilation</h1>
 
-This fork of [entriphy/kl2_lv_decomp](https://github.com/entriphy/kl2_lv_decomp) continues the matching
-decompilation of the NTSC-U PS2 executable (`SLUS_201.51`). We reconstruct each function in C or C++
+<p align="center">
+  This fork of <a href="https://github.com/entriphy/kl2_lv_decomp">entriphy/kl2_lv_decomp</a> continues the matching
+decompilation of the NTSC-U PS2 executable (<code>SLUS_201.51</code>). We reconstruct each function in C or C++
 so it compiles to the original machine code byte for byte, without porting the game to another platform.
+</p>
 
-[![Matched code bytes and functions](https://raw.githubusercontent.com/SalustLab/klonoa2_decomp/badges/progress-card.svg)](docs/status.md#baseline-and-current-numbers)
+<p align="center">
+  <a href="docs/toolchain.md#target-executable"><img src="docs/badges/platform.svg" alt="Platform: PlayStation 2"></a>
+  <a href="game/README.md"><img src="docs/badges/region.svg" alt="Region: NTSC-U"></a>
+  <a href="docs/toolchain.md#target-executable"><img src="docs/badges/executable.svg" alt="Executable: SLUS_201.51"></a>
+  <a href="#how-matching-works"><img src="docs/badges/languages.svg" alt="Languages: C and C++"></a>
+  <a href="https://ko-fi.com/salustlab"><img src="docs/badges/ko-fi.svg" alt="Support on Ko-fi"></a>
+</p>
 
-![Code Bytes](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Fbytes.json)
-![Functions](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Ffunctions.json)
-![TUs](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Ftus.json)
-[![Contributor checks](https://github.com/SalustLab/klonoa2_decomp/actions/workflows/contributor-checks.yml/badge.svg?event=pull_request)](https://github.com/SalustLab/klonoa2_decomp/actions/workflows/contributor-checks.yml)
+<p align="center">
+  <a href="docs/status.md#baseline-and-current-numbers"><img src="https://raw.githubusercontent.com/SalustLab/klonoa2_decomp/badges/progress-card.svg" width="860" alt="SalustLab matching progress by mapped code bytes and functions. See the current figures."></a>
+</p>
+
+<p align="center">
+  <a href="docs/matching.md#metrics"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Fbytes.json" alt="Code Bytes" /></a>
+  <a href="tools/matched.tsv"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Ffunctions.json" alt="Functions" /></a>
+  <a href="src/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSalustLab%2Fklonoa2_decomp%2Fbadges%2Ftus.json" alt="TUs" /></a>
+  <a href="https://github.com/SalustLab/klonoa2_decomp/actions/workflows/contributor-checks.yml"><img src="https://github.com/SalustLab/klonoa2_decomp/actions/workflows/contributor-checks.yml/badge.svg?event=pull_request" alt="Contributor checks on pull requests"></a>
+</p>
+
+<p align="center">
+  <a href="#contributing">Contributing</a> ·
+  <b><a href="#quickstart-for-linux-and-wsl-2">Quickstart</a></b> ·
+  <a href="#how-matching-works">Matching</a> ·
+  <a href="#research-sources">Research</a> ·
+  <a href="#other-tools">Tools</a> ·
+  <a href="#disclaimer">Disclaimer</a> ·
+  <a href="#support">Support</a>
+</p>
+
+---
 
 ## Contributing
 
@@ -64,3 +90,8 @@ Support the series by purchasing & playing [Klonoa Phantasy Reverie Series](http
 
 ## Disclaimer
 This repository does not contain any game assets, thus a legal copy of the game is required for this decompilation to work. Do not request for these files to be provided.
+
+## Support
+
+If you'd like to support SalustLab's work on this decompilation, you can
+[buy me a coffee on Ko-fi](https://ko-fi.com/salustlab).
