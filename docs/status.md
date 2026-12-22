@@ -97,16 +97,30 @@ In WSL, `python3 tools/ci_checks.py` checked 564 files and 3,250 ledger rows.
 With pinned binutils, `~/.cache/kl2/venv/bin/python -m pytest tools/tests -rs`
 passed 658 tests without skips.
 
-| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Wave 5 | Wave 6 | Wave 7 | Wave 8 | Now (Wave 9) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 | 200 of 200 | 206 of 206 | 210 of 210 | 213 of 213 |
-| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 | 2,309 | 2,512 | 2,825 | 3,156 | 3,541 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) | 2,080 (66) | 2,284 (66) | 2,597 (66) | 2,928 (66) | 3,316 (66) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 | 216 / 13 | 215 / 13 | 215 / 13 | 215 / 13 | 212 / 13 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) | 2,014 of 2,014, in 169 TUs (163 C, 6 C++) | 2,218 of 2,218, in 174 TUs (168 C, 6 C++) | 2,531 of 2,531, in 180 TUs (174 C, 6 C++) | 2,862 of 2,862, in 186 TUs (180 C, 6 C++) | 3,250 of 3,250, in 190 TUs (184 C, 6 C++) |
-| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 from Audit 2B through Wave 6, 8,294 in Waves 7 and 8, 8,299 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 in Wave 4, 2,337 in Wave 5, 2,338 in Wave 7, 2,336 in Wave 8, 2,337 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) | 2,014 (24.29%) | 2,218 (26.76%) | 2,531 (30.52%) | 2,862 (34.51%) | 3,250 (39.16%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) | 393,808 (17.23%) | 453,584 (19.85%) | 524,544 (22.95%) | 602,000 (26.34%) | 704,168 (30.81%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same |
+**Contributor engine, Wave 10** (2026-12-22, base `4015455`). Seventeen new
+C TUs and the existing `okbman.c` added 347 non-asm EXACT functions
+(+103,216 mapped bytes) through `check SRC --record`. `verify` proved all
+3,597 entries. Comparing the two `check --all --json` reports showed only
+these additions. All 3,541 earlier results stayed identical, including 66
+inline-asm EXACT. Eight TUs still define no functions. Both checks exited
+1 with empty stderr and no link problems. Each of 27 serial map checks
+(including a tentative name and its reversal) and three header checks
+reproduced the baseline JSON and passed `verify`. Four starts split
+unrecorded spans. The byte denominator stayed fixed. In WSL,
+`python3 tools/ci_checks.py` checked 583 files and 3,597 ledger rows.
+With pinned binutils, `~/.cache/kl2/venv/bin/python -m pytest tools/tests -rs`
+passed 658 tests without skips.
+
+| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Wave 5 | Wave 6 | Wave 7 | Wave 8 | Wave 9 | Now (Wave 10) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 | 200 of 200 | 206 of 206 | 210 of 210 | 213 of 213 | 230 of 230 |
+| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 | 2,309 | 2,512 | 2,825 | 3,156 | 3,541 | 3,888 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) | 2,080 (66) | 2,284 (66) | 2,597 (66) | 2,928 (66) | 3,316 (66) | 3,663 (66) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 | 216 / 13 | 215 / 13 | 215 / 13 | 215 / 13 | 212 / 13 | 212 / 13 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) | 2,014 of 2,014, in 169 TUs (163 C, 6 C++) | 2,218 of 2,218, in 174 TUs (168 C, 6 C++) | 2,531 of 2,531, in 180 TUs (174 C, 6 C++) | 2,862 of 2,862, in 186 TUs (180 C, 6 C++) | 3,250 of 3,250, in 190 TUs (184 C, 6 C++) | 3,597 of 3,597, in 208 TUs (202 C, 6 C++) |
+| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 from Audit 2B through Wave 6, 8,294 in Waves 7 and 8, 8,299 in Wave 9, 8,303 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 in Wave 4, 2,337 in Wave 5, 2,338 in Wave 7, 2,336 in Wave 8, 2,337 in Wave 9, 2,340 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) | 2,014 (24.29%) | 2,218 (26.76%) | 2,531 (30.52%) | 2,862 (34.51%) | 3,250 (39.16%) | 3,597 (43.32%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) | 393,808 (17.23%) | 453,584 (19.85%) | 524,544 (22.95%) | 602,000 (26.34%) | 704,168 (30.81%) | 807,384 (35.33%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same |
 
 Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `94207fa`,
 kept in `local/baseline/`, and on the final tree): 139 results changed, none for the worse: no EXACT
@@ -1277,6 +1291,115 @@ resolved the rest of the second group that names a retail item, and the repeated
     at 0x0017BC88. The port also initialises `first_enter` to 1 before
     `ttlppt_cancel_flag`. The placement of `after_puppet_dst` remains unknown.
 
+- **Contributor engine, Wave 10** (2026-12-22). The 347 additions cover
+  102,476 instruction bytes and 103,216 mapped bytes including alignment.
+  The figures below use mapped spans. Evidence comes from `kl2.py asm`,
+  retail data and relocations in the checked objects. Demo and PRS evidence
+  helps identify source files and types.
+  - `hato/ht_item.c` adds 24 (3,840 bytes). The demo names the TU. The retail
+    cluster starts at 0x00159900 and uses 14 handlers at 0x00337F20, including
+    a repeated deletion handler. Life caps at 3 and 99 at 0x0015A1E4/25C.
+    The particle call passes 30 at 0x0015A4C0. The unused route work in
+    `htSetItemCoinRoute24` also appears in PRS. The local vector in
+    `htItemStayMain` is inferred from its 0x30-byte frame and `htItemMain`.
+  - `hato/ht_jora.c` adds 25 (2,976 bytes). Filename inferred from the Jora
+    event cluster at 0x0015A810. Two dispatch tables at 0x00337F58/80 hold
+    9 and 17 function pointers followed by alignment. Ten empty callbacks
+    remain outside the ledger. Both paths reset bun1 in PRS and retail
+    still reads ht_g_boss at 0x0015AE8C. The flag name at +0x54 is inferred.
+  - `hato/ht_mist.c` adds 27 (5,040 bytes). Filename inferred from the Boss06
+    mist cluster at 0x0015BB40. The dispatcher at 0x0015CEC0 uses 19 pointers
+    at 0x00337FE8. The empty callback at 0x0015CEB8 remains external.
+    Initialisation at 0x0015C350 places 128 trail vectors at +0xD0 after
+    colours at +0xB0/C0.
+  - `kazuya/obj_mmd.c`, `obj_std.c`, `obj_vov.c` and `obj_wmp.c` add 13, 13,
+    13 and 15 (2,704, 1,608, 1,632 and 2,272 bytes). The demo identifies
+    `obj_std.c`. The other filenames follow the retail function prefixes
+    and PRS object types. Each group has its own 508-byte light setup and
+    40 bytes of direction and colour data at 0x00354CA0, 0x003551A8,
+    0x00355258 and 0x00355338 respectively. The parallel with 0x00178990
+    supports `kzOMD_Init_Light` at 0x00177F00. The matrix arguments at
+    0x001780A0, 0x00178B30, 0x00179178 and 0x001797D8 locate the normal
+    matrices at 0x005185D0, 0x00518650, 0x005186D0 and 0x00518750.
+    Three new labels distinguish them from the existing `NormalLight`.
+    The entry functions index two pointers each at 0x00354CC8 and 0x00355280
+    (0x00178180/0x00178460 and 0x00179258/0x001793C0). Both sizes are now 8.
+    The clean-room `libvu0.h` declaration for `sceVu0InterVectorXYZ` follows
+    calls at 0x001784AC/C0. At 0x00305660 the callee reads a1, a2 and f12,
+    writes through a0 and leaves v0 untouched.
+  - `kazuya/pnt_event.c` adds 33 (3,592 bytes). Filename inferred from the
+    point handlers starting at 0x0017A6C0. The dispatcher at 0x0017B498
+    indexes 25 pointers at 0x00355388 (0x64 bytes). The GP store of -1 at
+    0x0017B194 locates `mmh_puppet_scene` at 0x003FAE68. The shared
+    `obj_wmp.h` follows the action read at +0x14 at 0x0017A724 and the
+    route, length and speed stores at +0x30/34/38 in `kzOWM_Start_Move`.
+    The existing local declaration in `td_job.c` ends at route_no (+0x30)
+    and agrees with the shared header through that field.
+  - `kazuya/td_fljob.c` adds 25 (8,976 bytes), the demo file selector group
+    at 0x0017D3F8..0x0017F707. Slot addressing at 0x0017D530..40 gives a
+    0x1C0 stride from +0x20 within each 0x720-byte user record. The 32
+    message records occupy 320 bytes at 0x00361270. The calls around
+    0x0017EFEC/F8 use `STRBASE_OPT_SCREXPLAIN` at 0x003FAF80 from `td_job.c`.
+    The area-end argument at 0x003FC3F0 is written at 0x0017F0D0 and read
+    at 0x0017F1E0. The duplicate `kzTD_Load_UserData` at 0x00184530 is
+    `kzTD_Job_Nam_Entry` (demo 0x0016F9C0). At 0x001845E4 it calls the real
+    loader at 0x0017D098, also called from 0x0017F0BC.
+  - `okanoyo/okbman.c` adds 31 (7,512 bytes) alongside `OkBossFlag`.
+    `BossManMain` uses seven dispatch tables at 0x00376068..0x003760C7.
+    Retail reads tekidata +0x9C/+0x64 at 0x001BC868/6C. The index loop at
+    0x001BC918..44 starts at -1, unlike PRS. The call at 0x001BD648 passes
+    22 in its delay slot even though the callee ignores it.
+  - `okanoyo/okgbs10.c` and `okgbs11.c` add 18 and 13 (9,520 and 5,800
+    bytes). Their dispatch tables at 0x003760F8 and 0x00376120 and different
+    tekidata offsets and strides (+0x78/0x50 and +0x7C/0x60) distinguish
+    the groups. The demo identifies 0x001C5420 as OkBASE11MoveSub. The
+    third vector in G_Base11 is inferred from the space before the s0 save
+    at sp+0x30. Stores at 0x001CCDF4, 0x001CCE08 and 0x001CCE30 and reads
+    at 0x001C6330, 0x001C645C and 0x001C633C locate hmp02/03/05 at
+    0x003FBA7C/80/88. A return and stack restore at 0x001C36E8/EC precede
+    a separate jr ra and nop at 0x001C36F0, consistent with the empty
+    switch callback in PRS. The map separates it and the ledger omits it.
+  - `okanoyo/okggum00.c` adds 9 (4,048 bytes). The demo groups these routines
+    with G_Gum00. The return and restore at 0x001CA61C/20 and padding at
+    0x001CA624 precede `OkKloRouteSign` at 0x001CA628. Its 48 bytes test
+    HERO_WORK +0x84 for 0x2000 and 0x8000 and return -1, 1 or 0, as in
+    PRS. The demo identifies the routine at 0x001A7220. The retail
+    dispatch at 0x001CAA80 uses 12 slots at 0x00376198. Four callbacks
+    stay external to avoid depending on the uncertain approxSin body.
+  - `okanoyo/okisub.c` adds 19 (8,544 bytes). One text base covers the
+    demo group from 0x001D3D70. The switch at 0x001D3EA8/AC uses a jump
+    table at 0x003EDDF0. I_Sub00 accesses tekidata +0xBC with stride
+    0x40. Retail reloads pSfx after the first erase at 0x001D4904 and can
+    skip setting s5 at 0x001D5B20..30 before forwarding it at 0x001D5C68.
+  - `okanoyo/okzfc00.c` adds 16 (4,968 bytes). The 16 demo names agree
+    with the retail cluster at 0x001E71F0. The dispatch at 0x001E8460/64
+    uses 11 pointers at 0x003959A0. Loads at 0x001E8350/58 locate records
+    at tekidata +0x54 with stride 0x40.
+  - `okanoyo/okzfk01.c` adds 10 (5,296 bytes). The demo groups the balloon
+    handlers together. Retail places the hit data at 0x00395A60 and
+    the 11-slot dispatch table at 0x00395A70. The two unused vectors in
+    Fukurami2_Sub are inferred from the stack offsets at 0x001EFAE0 and
+    0x001EFCA4/B0 and the sibling in `okzfk00.c`. The contradictory limits
+    at 0x001F03B4..D4 also occur in PRS. InitNageFukurami remains external
+    because of the VU code at 0x001EF758.
+  - `vtusr/kit/kitfirecpu.c` and `kitfiremain.c` add 20 and 23 (9,904
+    and 14,984 bytes). The grouping follows retail diagnostics at
+    0x003F0AB0/E0 and the parallel fire routines including the demo's
+    kitExecFireMovieSend and kitSetBaseVec. The shared `kitfire.h` follows
+    the 0x4D0 allocation at 0x0022CC78, the call from 0x0022F844 to
+    0x00231898 and the particle pointer and stride (+0xC0, 0x30) at
+    0x00231A30/34. The setters at 0x0022D4C0 and 0x0022D508 mirror
+    0x0022FC60/A8. The first returns at 0x0022D500/04 and the second
+    clears +0xCD. A return at 0x00232CAC/B0 and padding precede the
+    12-quadword packet writer at 0x00232CB8, which returns a0 + 0xC0.
+    The address pair at 0x0022FDA0/A4 locates vtFireGlobal at 0x003BC270.
+    Stores and loads at 0x0022CE48/CF2C and 0x0022F5E8/F6CC locate the
+    state pointers at 0x003FBE40/58. Paired stores at 0x0022DB24/28
+    and 0x002302FC/300 locate eight-byte alpha arrays at 0x003FBE38/50.
+    The packet length at 0x0022FFD0..EC uses the difference between
+    0x0032F6D8 and 0x0032F400 shifted right by four. Both labels keep
+    unknown sizes. This replaces the tentative one-byte microprogram label.
+
 ## Blockers
 
 1. **C/C++ integration (Phase 3B).** The assembly baseline links. Replacing a range needs evidence
@@ -1415,6 +1538,16 @@ Add one line per function you stopped working on:
 `name | address | best differing words | what you tried | best hypothesis | date`. Delete the line when
 the function matches.
 
+- `func_001BBDA0` | 0x001BBDA0 | 0 | full boss manager batch | .lit4 and .rodata layout depends on missing handlers | 2026-12-22
+- `BossMan0801DrEff` | 0x001BC640 | 0 | full batch with a temporary name at 0x0028EA10 | missing literal and data layout. Reverted the name | 2026-12-22
+- `func_001BCBA0` | 0x001BCBA0 | 267 | postincrement, scopes, temporaries and signed indices | 0x190 vs 0x1A0 frame and spilled index base | 2026-12-22
+- `func_0022F328` | 0x0022F328 | 13 | packet and tag length expressions, allocation order and temporaries | register selection around the four allocations at +0x1F8..2A4 | 2026-12-22
+- `func_002305B8` | 0x002305B8 | 267 | conditional minimum, alpha casts and CPU sibling | s0/s2 swapped and first alpha load missing from the switch delay slot | 2026-12-22
+- `func_001CA590` (demo approxSin) | 0x001CA590 | 35 | sine loop and closest index | a 0-word variant needs an empty range check with unproven tolerance. Omitted despite matching register assignments | 2026-12-22
+- `func_001CA028` | 0x001CA028 | 0 | full gum batch | .lit4 shifts by four bytes relative to G_Gum00 without approxSin | 2026-12-22
+- `func_001CA0F0` | 0x001CA0F0 | 0 | full gum batch | same .lit4 gap | 2026-12-22
+- `Gum00_RouteFly_Sub` | 0x001CA2A8 | 0 | full gum batch | same .lit4 gap | 2026-12-22
+- `Gum00_RouteCircle_Sub` | 0x001CA400 | 0 | full gum batch | same .lit4 gap | 2026-12-22
 - `OkGetViewAngY` (0x001BE3A0) and `func_001BFAB8` (0x001BFAB8) | 0 | tested all subsets in `okcam.c` | EXACT only with intervening camera literals. Removing the DIFFER functions splits .rodata and .lit4 and affects `OkHandyCamMan`. No camera changes retained | 2026-12-21
 - `okcam.c` | 0x001BE2F8..0x001C2447 | C square roots and vector arithmetic | retail uses direct VU0 multiply and square root. `OkfGetDis` 11w, `oktest` 8w, `CamCCD4` 31w, `CamAngFollow2` 18w, `CamCCD` 14w, `CamAngFollow` 20w. `CamCCD2`, `CamCCDCorePos`, `CamCCDCorePos1`, `CamCCDCoreAng1`, `func_001BF908`, `func_001BFDE8` and `CamCCDCore` each 13w | 2026-12-21
 - `okzdraw.c` | 17 candidates (9,024 mapped bytes) | 0 | full scalar batch | missing VU paths leave .lit4 and .rodata gaps. Recheck `OkTObjScaleff` and `OkTObjScaleffo`, `OkModelSetBlnT`, `OkDrawGeneralFT`, `OkDrawHrVpo` and X/2/3, `OkModelSetV`, `GetMichiRotXYi`, `ItemDrawInitCoreT`, `ItemDrawTestCoreTestT` and its mirror, `OkZSubstDraw`, `OkZWalkSetRot` and 21/21a as a group | 2026-12-21
