@@ -48,6 +48,10 @@ void sceVu0AddVector(sceVu0FVECTOR a0, sceVu0FVECTOR a1, sceVu0FVECTOR a2);
  * reads four quadwords from a1 and one from a2, writes one to a0 and leaves v0 untouched. */
 void sceVu0ApplyMatrix(sceVu0FVECTOR a0, sceVu0FMATRIX a1, sceVu0FVECTOR a2);
 
+/* kzOMD_Main passes the blend factor in f12 at 0x001784AC and 0x001784C0.
+ * 0x00305660 loads vectors from a1 and a2, reads f12, stores to a0 and leaves v0 alone. */
+void sceVu0InterVectorXYZ(sceVu0FVECTOR a0, sceVu0FVECTOR a1, sceVu0FVECTOR a2, float a3);
+
 /* Returns a float: retail's sceVu0InnerProduct (0x00304B98) ends with mtc1 $v0, $f0. */
 float sceVu0InnerProduct(sceVu0FVECTOR a0, sceVu0FVECTOR a1);
 
