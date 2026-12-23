@@ -26,13 +26,11 @@ typedef struct {
 
 #ifdef __cplusplus
 class CEffect;
+struct CTkEffect;
 class CEffectMan {
-    u8 unk[4];
-
 public:
-    void *buffer;
-
     s32 Init(u32 *dat_addr);
+    CTkEffect *AddEffect(s32 id);
     void MainLoop(s32 tick);
     void RemoveAllEffect();
     s32 IsExistEffect(s32 id);
@@ -48,7 +46,7 @@ extern "C" {
 
 extern void TkInit(u32 *dat_addr);
 extern void TkMainLoop(s32 tick);
-extern void TkAddEffect(s32 id);
+extern s32 TkAddEffect(s32 id);
 
 #ifdef __cplusplus
 }
@@ -57,4 +55,3 @@ extern void TkAddEffect(s32 id);
 extern SEffectParam EffectParamObj;
 
 #endif
-

@@ -9,6 +9,7 @@ extern "C" {
 void sceVu0CopyVector(sceVu0FVECTOR a0, sceVu0FVECTOR a1);
 void func_002EA878(CEffectMan *man, s32 id);
 void func_002FCE80(CEffectMan *man, s32 id);
+void func_002FCE88(CEffectMan *man, s32 id);
 
 void TkInit(u32 *dat_addr) {
     EffectManObj.Init(dat_addr);
@@ -25,8 +26,16 @@ void TkMainLoop(s32 tick) {
     EffectManObj.MainLoop(tick);
 }
 
-void TkAddEffect(s32 id) {
-    // TODO
+s32 TkAddEffect(s32 id) {
+    return EffectManObj.AddEffect(id) != NULL;
+}
+
+void func_002FCB60(s32 id) {
+    if (EffectManObj.IsExistEffect(id)) {
+        func_002FCE80(&EffectManObj, id);
+    } else if (id != 25) {
+        EffectManObj.AddEffect(id);
+    }
 }
 
 void TkRemoveEffect(s32 id) {
@@ -67,6 +76,23 @@ s32 ConvertIdFromHarada(s32 id) {
     }
 }
 
+s32 TkAddPpEffect(s32 id, sceVu0FVECTOR pos) {
+    s32 effect = ConvertIdFromHarada(id);
+    if (effect != 39) {
+        sceVu0CopyVector(EffectParamObj.pos[0], pos);
+        if ((effect == 2 || effect == 3) && EffectManObj.IsExistEffect(effect)) {
+            sceVu0CopyVector(EffectParamObj.pos[0], pos);
+            EffectManObj.SetParam(effect, 2);
+            return 1;
+        }
+        if (EffectManObj.AddEffect(effect)) {
+            func_002FCE88(&EffectManObj, effect);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void TkSetPpEffectParam(s32 id, sceVu0FVECTOR pos) {
     s32 effect = ConvertIdFromHarada(id);
     if (effect != 39) {
@@ -80,6 +106,14 @@ void TkRemovePpEffect(s32 id) {
     if (effect != 39) {
         TkRemoveEffect(effect);
     }
+}
+
+void func_002FCE80(CEffectMan *man, s32 id) {
+    man->SetParam(id, 1);
+}
+
+void func_002FCE88(CEffectMan *man, s32 id) {
+    man->SetParam(id, 0);
 }
 
 }

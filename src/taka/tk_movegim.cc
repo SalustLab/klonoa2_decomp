@@ -1,5 +1,6 @@
 #include "tk_tkeffect.h"
 #include "tk_gif.h"
+#include <libdma.h>
 
 // The vtable at 0x003F24E8 refers to the CMoveGim and CTkEffect RTTI.
 struct CMoveGim : CTkEffect {
@@ -98,6 +99,14 @@ GifAD *func_002EFD20(GifPacket *packet) {
 GifAD *func_002EFDB8(GifPacket *packet, u16 prim, s32 vertices) {
     func_002E3C18(packet)->data = prim | 0x114;
     return packet->Begin<24, 0x3400000000008000UL, 0x531>(vertices);
+}
+
+void func_002EFEC8(GifPacket *packet, sceDmaChan *channel) {
+    u32 addr = (u32)packet->base;
+    if (addr >= 0x70000000) {
+        addr = (addr & 0x0FFFFFFF) | 0x80000000;
+    }
+    sceDmaSend(channel, (void *)addr);
 }
 
 }

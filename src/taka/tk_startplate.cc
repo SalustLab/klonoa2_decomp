@@ -1,6 +1,154 @@
-#include "tk_gif.h"
+#include "tk_effects.h"
+
+struct QuadColor {
+    u8 r, g, b, a;
+    f32 q;
+
+    void Set(s32 red, s32 green, s32 blue, s32 alpha) {
+        r = red;
+        g = green;
+        b = blue;
+        a = alpha;
+        q = 0.0f;
+    }
+};
+
+struct SpritePos {
+    u16 x, y;
+    u32 z;
+
+    void Set(u16 px, u16 py) {
+        x = px;
+        y = py;
+        z = 0;
+    }
+};
+
+struct PlateUV {
+    u16 u, v;
+    u32 pad;
+
+    void Set(u16 x, u16 y) {
+        u = x;
+        v = y;
+    }
+};
+
+struct PlateSprite {
+    QuadColor color;
+    PlateUV uv0;
+    SpritePos pos0;
+    PlateUV uv1;
+    SpritePos pos1;
+};
 
 extern "C" {
+
+void func_002F7270(CStartPlate *plate, s32 index) {
+    if (index == 2) {
+        plate->plateTex = 0;
+        plate->plateU = 0;
+        plate->plateV = 0;
+        plate->plateWidth = 0;
+        plate->plateHeight = 0;
+    } else if (!index) {
+        plate->plateTex = SCE_GS_SET_TEX0(0x2640, 6, 0x14, 9, 9, 1, 0, 0x27C4, 0, 0, 0, 1);
+        plate->plateU = 0;
+        plate->plateV = 344;
+        plate->plateWidth = 384;
+        plate->plateHeight = 56;
+    } else if (index == 1) {
+        plate->plateTex = SCE_GS_SET_TEX0(0x2640, 6, 0x14, 9, 9, 1, 0, 0x27C5, 0, 0, 0, 1);
+        plate->plateU = 0;
+        plate->plateV = 400;
+        plate->plateWidth = 384;
+        plate->plateHeight = 56;
+    } else if (index == 3) {
+        plate->plateTex = SCE_GS_SET_TEX0(0x2640, 6, 0x14, 9, 7, 1, 0, 0x26A1, 0, 0, 0, 1);
+        plate->plateU = 0;
+        plate->plateV = 70;
+        plate->plateWidth = 384;
+        plate->plateHeight = 56;
+    } else if (index == 4) {
+        plate->plateTex = SCE_GS_SET_TEX0(0x2640, 6, 0x14, 9, 9, 1, 0, 0x27C8, 0, 0, 0, 1);
+        plate->plateU = 0;
+        plate->plateV = 456;
+        plate->plateWidth = 384;
+        plate->plateHeight = 56;
+    } else if (index == 5) {
+        plate->plateTex = SCE_GS_SET_TEX0(0x3E00, 6, 0x14, 9, 6, 1, 0, 0x3E60, 0, 0, 0, 1);
+        plate->plateU = 0;
+        plate->plateV = 0;
+        plate->plateWidth = 384;
+        plate->plateHeight = 56;
+    }
+}
+
+GifAD *func_002E3888(GifPacket *packet);
+GifAD *func_002E6550(GifPacket *packet);
+GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices);
+GifAD *func_002E6B28(GifPacket *packet);
+GifAD *func_002EBC20(GifPacket *packet, u16 prim, s32 vertices);
+u32 func_002E68F8(CTkEffect *effect);
+
+void func_002F7390(CStartPlate *plate, GifPacket *packet, u8 alpha) {
+    for (s32 i = 0; i < 2; i++) {
+        if (!i) {
+            if (plate->type == 28) {
+                func_002F7270(plate, 5);
+            } else {
+                func_002F7270(plate, 2);
+            }
+        } else if (i == 1) {
+            if (plate->type == 26) {
+                func_002F7270(plate, 0);
+            } else if (plate->type == 27) {
+                func_002F7270(plate, 1);
+            } else if (plate->type == 36) {
+                func_002F7270(plate, 3);
+            } else if (plate->type == 37) {
+                func_002F7270(plate, 4);
+            } else {
+                return;
+            }
+        }
+        func_002E3888(packet);
+        func_002E6550(packet)->data = plate->plateTex;
+        PlateSprite *sprite = (PlateSprite *)func_002E3CB0(packet, 0x40, 1);
+        s32 *timing = (s32 *)plate->timing;
+        sprite->pos0.Set((timing[i * 2 + 5] << 4) + 0x6C00, (timing[i * 2 + 6] << 3) + 0x7900);
+        sprite->pos1.Set(((timing[i * 2 + 5] + plate->plateWidth) << 4) + 0x6C00,
+                         ((timing[i * 2 + 6] + plate->plateHeight) << 3) + 0x7900);
+        sprite->uv0.Set((plate->plateU << 4) + 8, (plate->plateV << 4) + 8);
+        sprite->uv1.Set(((plate->plateU + plate->plateWidth) << 4) + 8,
+                        ((plate->plateV + plate->plateHeight) << 4) + 8);
+        sprite->color.Set(128, 128, 128, alpha);
+    }
+}
+
+void func_002F7590(CStartPlate *plate, GifPacket *packet) {
+    ((EffectFrame *)func_002E6B28(packet))->Set(180);
+    QuadColor *color = (QuadColor *)func_002EBC20(packet, 0, 1);
+    SpritePos *pos = (SpritePos *)(color + 1);
+    pos[0].Set(0x6C00, 0x7900);
+    pos[1].Set(0x9400, 0x8700);
+    color->Set(0, 0, 0, 0);
+    func_002F7390(plate, packet, 128);
+    EffectFrame *frame = (EffectFrame *)func_002E6B28(packet);
+    frame->Set(func_002E68F8(plate));
+}
+
+void func_002F7A78(CStartPlate *plate, s32 i, s32 j, f32 phase) {
+    if (phase <= 0.0f) {
+        phase = 0.0f;
+    }
+    if (plate->state != 2) {
+        s32 alpha = phase * 128.0f / (plate->params->radius * 0.25f);
+        plate->alpha[i][j] = alpha < plate->opacity ? alpha : plate->opacity;
+    } else {
+        plate->alpha[i][j] = plate->opacity;
+    }
+}
 
 GifAD *func_002F7B10(GifPacket *packet) {
     return packet->Add(SCE_GS_TEXFLUSH);

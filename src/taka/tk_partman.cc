@@ -1,5 +1,10 @@
+extern "C" {
+#include <libvu0.h>
+}
+
 #include "tk_partman.h"
 #include "tk_gif.h"
+#include <libdma.h>
 
 extern "C" void func_002E6860(CTkEffect *effect, s32 id);
 
@@ -87,6 +92,33 @@ GifAD *func_002F2A60(GifPacket *packet) {
     return packet->Add(SCE_GS_SCISSOR_1);
 }
 
+void func_002F2AF8(CPartMan *man) {
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        if (man->GetPart(i)->active) {
+            man->GetPart(i)->active = 0;
+        }
+    }
+}
+
+s32 func_002F2B88(CPartMan *man) {
+    s32 count = 0;
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        if (man->GetPart(i)->active) {
+            count++;
+        }
+    }
+    return count;
+}
+
+s32 func_002F2C10(CPartMan *man) {
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        if (!man->GetPart(i)->active) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 s32 func_002F2E50(CPart *part, s32 tick) {
     part->age += tick;
     if (part->life && part->age >= part->life) {
@@ -94,6 +126,47 @@ s32 func_002F2E50(CPart *part, s32 tick) {
         return 0;
     }
     return 1;
+}
+
+void func_002F2E88(CPart *part) {
+    part->active = 0;
+}
+
+void func_002F2F20(CPart *part, u16 age) {
+    part->age = age;
+}
+
+u16 func_002F2F28(CPart *part) {
+    return part->age;
+}
+
+s32 func_002F2F30(CPart *part) {
+    return part->active != 0;
+}
+
+void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+void func_002F2FA0(sceVu0FVECTOR dest, sceVu0FVECTOR src) {
+    sceVu0CopyVector(dest, src);
+}
+
+void func_002F2FA8(sceVu0FMATRIX matrix) {
+    sceVu0UnitMatrix(matrix);
+}
+
+void func_002F2FE0(sceVu0FVECTOR vec, f32 x, f32 y, f32 z, f32 w) {
+    vec[0] = x;
+    vec[1] = y;
+    vec[2] = z;
+    vec[3] = w;
+}
+
+void func_002F2FF8(GifPacket *packet, sceDmaChan *channel) {
+    u32 addr = (u32)packet->base;
+    if (addr >= 0x70000000) {
+        addr = (addr & 0x0FFFFFFF) | 0x80000000;
+    }
+    sceDmaSend(channel, (void *)addr);
 }
 
 }

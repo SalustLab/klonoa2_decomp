@@ -1,16 +1,25 @@
 #include "tk_effect_pool.h"
 #include "tk_gif.h"
+#include "tk_tkeffect.h"
+#include "gbl.h"
+
+extern s32 D_3FC110;
+extern u32 *D_3FC120;
 
 extern "C" {
 
-struct EffectDraw {
-    s32 id;
-    u8 unk04[4];
-    GifPacket packet;
-};
+void func_002E6860(CTkEffect *effect, s32 id) {
+    u32 *data = D_3FC120 + id * 40;
+    effect->type = id;
+    effect->age = 0;
+    effect->timing = (EffectTiming *)data;
+    effect->params = (EffectParams *)(data + 24);
+    D_3FC110 = (s32)(GameGbl.cam.scr_z / 32.0f);
+    effect->rng.srand(777);
+}
 
-u32 func_002E68B8(EffectDraw *effect);
-u32 func_002E68F8(EffectDraw *effect);
+u32 func_002E68B8(CTkEffect *effect);
+u32 func_002E68F8(CTkEffect *effect);
 
 GifAD *func_002E3888(GifPacket *packet);
 GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices);
@@ -20,20 +29,6 @@ GifAD *func_002E65E8(GifPacket *packet);
 GifAD *func_002E6B28(GifPacket *packet);
 GifAD *func_002E6BC0(GifPacket *packet);
 GifAD *func_002E6CF0(GifPacket *packet);
-
-struct EffectFrame {
-    u16 base;
-    u8 width;
-    u8 psm;
-    u32 mask;
-
-    void Set(u16 page) {
-        base = page;
-        width = 10;
-        psm = 0;
-        mask = 0;
-    }
-};
 
 struct EffectScissor {
     u16 x0, x1, y0, y1;
@@ -46,7 +41,7 @@ struct EffectScissor {
     }
 };
 
-void func_002E6938(EffectDraw *effect) {
+void func_002E6938(CTkEffect *effect) {
     GifPacket *packet = &effect->packet;
     EffectFrame *frame = (EffectFrame *)func_002E6B28(packet);
     frame->Set(func_002E68F8(effect));
@@ -85,7 +80,7 @@ static inline u64 EffectTex0(u32 base, u32 width, u32 psm, u32 tw, u32 th, u32 t
     return SCE_GS_SET_TEX0(base, width, psm, tw, th, tcc, tfx, cbp, cpsm, csm, csa, cld);
 }
 
-void func_002E69D0(EffectDraw *effect) {
+void func_002E69D0(CTkEffect *effect) {
     GifPacket *packet = &effect->packet;
     ((EffectFrame *)func_002E6B28(packet))->Set(0xB4);
     ((EffectScissor *)func_002E6BC0(packet))->Set();

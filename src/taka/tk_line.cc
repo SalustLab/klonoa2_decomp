@@ -1,6 +1,32 @@
+#include "tk_line.h"
 #include "tk_gif.h"
 
 extern "C" {
+
+void func_002E6860(CTkEffect *effect, s32 id);
+
+void func_002ECE88(CLineMan *man, s32 id) {
+    func_002E6860(man, id);
+    man->batchSize = 16;
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        man->GetLine(i)->active = 0;
+    }
+}
+
+s32 func_002ECF00(CLineMan *man, s32 tick) {
+    s32 active = 0;
+    if (!tick) {
+        return 1;
+    }
+    s32 age = man->age + tick;
+    man->age = age > 0x3FFFFFFF ? 0x3FFFFFFF : age;
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        if (man->GetLine(i)->active && man->GetLine(i)->Execute(tick)) {
+            active = 1;
+        }
+    }
+    return active;
+}
 
 GifAD *func_002ED450(GifPacket *packet) {
     return packet->Add(SCE_GS_ALPHA_1);
@@ -37,6 +63,62 @@ GifAD *func_002ED898(GifPacket *packet) {
 
 GifAD *func_002ED930(GifPacket *packet) {
     return packet->Add(SCE_GS_SCISSOR_1);
+}
+
+void func_002ED9C8(CLineMan *man) {
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        if (man->GetLine(i)->active) {
+            man->GetLine(i)->active = 0;
+        }
+    }
+}
+
+s32 func_002EDA58(CLineMan *man) {
+    s32 count = 0;
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        if (man->GetLine(i)->active) {
+            count++;
+        }
+    }
+    return count;
+}
+
+s32 func_002EDAE0(CLineMan *man) {
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        if (!man->GetLine(i)->active) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+}
+
+extern "C" {
+
+s32 func_002EDCD0(CLine *line, s32 tick) {
+    line->age += tick;
+    if (line->life && line->age >= line->life) {
+        line->active = 0;
+        return 0;
+    }
+    return 1;
+}
+
+void func_002EDD08(CLine *line) {
+    line->active = 0;
+}
+
+void func_002EDD50(CLine *line, u16 age) {
+    line->age = age;
+}
+
+u16 func_002EDD58(CLine *line) {
+    return line->age;
+}
+
+s32 func_002EDD60(CLine *line) {
+    return line->active != 0;
 }
 
 }

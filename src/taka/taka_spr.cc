@@ -1,22 +1,14 @@
-#include "tk_gif.h"
+#include "taka_spr.h"
 
-#include <libvu0.h>
 #include <libdma.h>
 #include <eekernel.h>
+#include "gbl.h"
+#include "taka_mem.h"
 
-extern "C" {
+extern "C" s32 rand();
 
-s32 rand();
-
-struct TakaGenkiRing;
-void func_002E0EF8(TakaGenkiRing *spr, GifPacket *packet, f32 height);
-void func_002E1480(TakaGenkiRing *spr, GifPacket *packet, f32 top, f32 bottom);
-
-void func_002E19D0(TakaGenkiRing *spr, GifPacket *packet) {
-    func_002E0EF8(spr, packet, 0.0f);
-    func_002E0EF8(spr, packet, -15.0f);
-    func_002E1480(spr, packet, 0.0f, -15.0f);
-}
+extern "C" void func_002E0EF8(TakaGenkiRing *spr, GifPacket *packet, f32 height);
+extern "C" void func_002E1480(TakaGenkiRing *spr, GifPacket *packet, f32 top, f32 bottom);
 
 static inline void ResetPoint(sceVu0FVECTOR p) {
     p[0] = 0.0f;
@@ -25,61 +17,14 @@ static inline void ResetPoint(sceVu0FVECTOR p) {
     p[3] = 1.0f;
 }
 
-struct SpriteColor {
-    u8 r, g, b, a;
-    f32 q;
-};
-
-struct SpriteAlpha {
-    u32 mode;
-    u32 fix;
-};
-
-struct SpriteXYZ {
-    u16 x, y;
-    u32 z;
-
-    void Set(u16 x, u16 y, u32 z) {
-        this->x = x;
-        this->y = y;
-        this->z = z;
-    }
-};
-
-struct SpriteVertex {
-    SpriteColor color;
-    SpriteXYZ xyz;
-};
-
-struct TakaBachi2 {
-    u8 unk00[0x10];
-    SpriteAlpha alpha;
-    u64 test;
-    SpriteColor colors[2];
-    u8 unk30[0x20];
-    sceVu0FVECTOR direction;
-    sceVu0FVECTOR points[12];
-};
-
-void func_002E1E88(TakaBachi2 *spr) {
-    ResetPoint(spr->points[0]);
-
-    sceVu0FVECTOR *p = spr->points;
-    for (s32 i = 0; i < 11; i++, p++) {
-        p[1][0] = p[0][0] + (rand() % 1000) / 100.0f - 5.0f;
-        p[1][1] = p[0][1] + (rand() % 1000) / 100.0f - 5.0f;
-        p[1][2] = p[0][2] - (rand() % 200) / 100.0f - 3.0f;
-    }
-}
-
-GifAD *func_002E3920(GifPacket *packet);
-GifAD *func_002E39B8(GifPacket *packet);
-GifAD *func_002E3A50(GifPacket *packet);
-GifAD *func_002E3F78(GifPacket *packet, u16 prim, s32 vertices);
-void func_002E4488(GifPacket *packet, sceDmaChan *channel);
+extern "C" GifAD *func_002E3920(GifPacket *packet);
+extern "C" GifAD *func_002E39B8(GifPacket *packet);
+extern "C" GifAD *func_002E3A50(GifPacket *packet);
+extern "C" GifAD *func_002E3F78(GifPacket *packet, u16 prim, s32 vertices);
+extern "C" void func_002E4488(GifPacket *packet, sceDmaChan *channel);
 
 // Retail 0x002E2164 passes the destination, matrix, input vector and mode.
-void sceVu0RotTransPers(sceVu0IVECTOR dst, sceVu0FMATRIX m, sceVu0FVECTOR src, s32 mode);
+extern "C" void sceVu0RotTransPers(sceVu0IVECTOR dst, sceVu0FMATRIX m, sceVu0FVECTOR src, s32 mode);
 
 static inline void EndPacket(GifPacket *packet, s32 flags) {
     if (packet->tag) {
@@ -90,12 +35,240 @@ static inline void EndPacket(GifPacket *packet, s32 flags) {
     *(u64 *)packet->unkC = (u32)(packet->size | 0x70000000);
 }
 
-void func_002E20A8(TakaBachi2 *spr, GifPacket *packet, sceVu0FVECTOR *points, sceVu0FMATRIX m) {
+extern "C" GifAD *func_002E3888(GifPacket *packet);
+extern "C" GifAD *func_002E3AE8(GifPacket *packet);
+extern "C" GifAD *func_002E3B80(GifPacket *packet);
+extern "C" GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices);
+extern "C" void func_002E4470(sceVu0FMATRIX m, sceVu0FVECTOR pos);
+
+// 0x002E08A4 copies the scale matrix to the billboard transform.
+// 0x002E0904 pre-multiplies it by GameGbl.wsm.
+extern "C" void sceVu0CopyMatrix(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+extern "C" void sceVu0MulMatrix(sceVu0FMATRIX dst, sceVu0FMATRIX a, sceVu0FMATRIX b);
+
+static inline void BeginPacket(GifPacket *packet) {
     packet->size = 0;
     packet->pos = 1;
     packet->unkC = (s32)packet->base;
     packet->tag = 0;
     packet->loops = 0;
+}
+
+static inline SpriteQuad *BeginBillboard(TakaBillSprite *spr, GifPacket *packet) {
+    BeginPacket(packet);
+    func_002E3888(packet);
+    func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
+    func_002E39B8(packet)->data = spr->test;
+    *(SpriteAlpha *)func_002E3A50(packet) = spr->alpha;
+    func_002E3AE8(packet)->data = spr->clamp.value;
+    func_002E3B80(packet)->data = spr->tex;
+    SpriteQuad *v = (SpriteQuad *)func_002E3CB0(packet, 0x240, 1);
+    v->color = spr->color;
+    return v;
+}
+
+static inline void SetVector(sceVu0FVECTOR p, f32 x, f32 y, f32 z, f32 w) {
+    p[0] = x;
+    p[1] = y;
+    p[2] = z;
+    p[3] = w;
+}
+
+extern "C" void func_002E0578(sceVu0FMATRIX m) {
+    sceVu0UnitMatrix(m);
+}
+
+TakaSprBase::TakaSprBase() {
+    type = 0;
+    next = NULL;
+}
+
+extern "C" void func_002E05A0(TakaSprBase *spr) {
+    taka_Mem.Free(spr);
+}
+
+TakaBillSprite::TakaBillSprite() {
+    color.Set(128, 128, 128, 128);
+    test = SCE_GS_SET_TEST_2(1, 6, 0, 0, 0, 0, 1, 3);
+    alpha.Set(0, 1, 0, 1, 128);
+    clamp.bits.wms = 0;
+    clamp.bits.wmt = 0;
+    SetVector(scale, 1, 1, 1, 1);
+    points = NULL;
+    uv = NULL;
+}
+
+extern "C" void func_002E0848(TakaBillSprite *spr, GifPacket *packet) {
+    if (!spr->points || !spr->uv) {
+        return;
+    }
+    sceVu0IVECTOR p;
+    sceVu0FMATRIX scale, m;
+    sceVu0UnitMatrix(scale);
+    scale[0][0] = spr->scale[0];
+    scale[1][1] = spr->scale[1];
+    scale[2][2] = spr->scale[2];
+    sceVu0CopyMatrix(m, scale);
+    sceVu0RotMatrixX(m, m, -GameGbl.cam.ang[0]);
+    sceVu0RotMatrixY(m, m, -GameGbl.cam.ang[1]);
+    sceVu0RotMatrixZ(m, m, -GameGbl.cam.ang[2]);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(m, GameGbl.wsm, m);
+
+    SpriteQuad *v = BeginBillboard(spr, packet);
+    sceVu0RotTransPers(p, m, spr->points[0], 1);
+    v->vertices[0].uv.Set(spr->uv[0].u, spr->uv[0].v);
+    v->vertices[0].xyz.Set(p[0], p[1], p[2]);
+    sceVu0RotTransPers(p, m, spr->points[1], 1);
+    v->vertices[1].uv.Set(spr->uv[1].u, spr->uv[1].v);
+    v->vertices[1].xyz.Set(p[0], p[1], p[2]);
+    EndPacket(packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceGsSyncPath(0, 0);
+}
+
+TakaBillSprite2::TakaBillSprite2() {
+}
+
+static inline s32 InView(sceVu0IVECTOR p) {
+    s32 mask = 0;
+    if (p[0] >= 0x6C00) mask |= 2;
+    if (p[0] <= 0x9400) mask |= 4;
+    if (p[1] >= 0x7900) mask |= 8;
+    if (p[1] <= 0x8700) mask |= 16;
+    if (mask == 0x1E) {
+        return 1;
+    }
+    return 0;
+}
+
+extern "C" void func_002E0B08(TakaBillSprite2 *spr, GifPacket *packet) {
+    if (!spr->points || !spr->uv) {
+        return;
+    }
+    sceVu0IVECTOR p[2];
+    sceVu0FMATRIX scale, m;
+    sceVu0UnitMatrix(scale);
+    scale[0][0] = spr->scale[0];
+    scale[1][1] = spr->scale[1];
+    scale[2][2] = spr->scale[2];
+    sceVu0CopyMatrix(m, scale);
+    sceVu0RotMatrixX(m, m, -GameGbl.cam.ang[0]);
+    sceVu0RotMatrixY(m, m, -GameGbl.cam.ang[1]);
+    sceVu0RotMatrixZ(m, m, -GameGbl.cam.ang[2]);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(m, GameGbl.wsm, m);
+
+    s32 visible = 0;
+    for (s32 i = 0; i < 2; i++) {
+        sceVu0RotTransPers(p[i], m, spr->points[i], 1);
+        visible += InView(p[i]);
+    }
+    if (!visible) {
+        return;
+    }
+    SpriteQuad *v = BeginBillboard(spr, packet);
+    v->vertices[0].uv.Set(spr->uv[0].u, spr->uv[0].v);
+    v->vertices[0].xyz.Set(p[0][0], p[0][1], p[0][2]);
+    v->vertices[1].uv.Set(spr->uv[1].u, spr->uv[1].v);
+    v->vertices[1].xyz.Set(p[1][0], p[1][1], p[1][2]);
+    EndPacket(packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceGsSyncPath(0, 0);
+}
+
+TakaGenkiRing::TakaGenkiRing() {
+    color.Set(128, 128, 128, 128);
+    alpha.Set(0, 1, 0, 1, 128);
+    test = SCE_GS_SET_TEST_2(1, 6, 0, 0, 0, 0, 1, 3);
+    segments = (s32)(GameGbl.cam.scr_z / 16.0f);
+    ResetPoint(pos);
+    radius = 100;
+    uv[0].u = uv[0].v = 0;
+    uv[1].u = uv[1].v = 0;
+    unk54 = 0;
+}
+
+extern "C" void func_002E19D0(TakaGenkiRing *spr, GifPacket *packet) {
+    func_002E0EF8(spr, packet, 0.0f);
+    func_002E0EF8(spr, packet, -15.0f);
+    func_002E1480(spr, packet, 0.0f, -15.0f);
+}
+
+TakaElmes::TakaElmes() {
+    alpha.Set(0, 1, 0, 1, 128);
+    test = SCE_GS_SET_TEST_2(1, 6, 0, 0, 0, 0, 1, 3);
+    colors[0].Set(128, 128, 128, 200);
+    colors[1].Set(128, 128, 128, 0);
+    ResetPoint(pos);
+    SetVector(scale, 1, 1, 1, 0);
+    angle = 0;
+    points = NULL;
+}
+
+extern "C" void func_002E1B28(TakaElmes *spr, GifPacket *packet) {
+    if (!spr->points) {
+        return;
+    }
+    sceVu0IVECTOR pos;
+    sceVu0FMATRIX m;
+    func_002E0578(m);
+    f32 (*diag)[4] = m;
+    diag[0][0] = spr->scale[0];
+    diag[1][1] = spr->scale[1];
+    diag[2][2] = spr->scale[2];
+    sceVu0RotMatrixZ(m, m, spr->angle);
+    sceVu0RotMatrixX(m, m, -GameGbl.cam.ang[0]);
+    sceVu0RotMatrixY(m, m, -GameGbl.cam.ang[1]);
+    sceVu0RotMatrixZ(m, m, -GameGbl.cam.ang[2]);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(m, GameGbl.wsm, m);
+
+    BeginPacket(packet);
+    func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
+    func_002E39B8(packet)->data = spr->test;
+    *(SpriteAlpha *)func_002E3A50(packet) = spr->alpha;
+    SpriteVertex *v = (SpriteVertex *)func_002E3F78(packet, 0x240, 4);
+    for (s32 i = 0; i < 4; i++, v++) {
+        sceVu0RotTransPers(pos, m, spr->points[i], 1);
+        v->color = spr->colors[i >> 1];
+        v->xyz.Set(pos[0], pos[1], pos[2]);
+    }
+    EndPacket(packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceGsSyncPath(0, 0);
+}
+
+TakaBachi2::TakaBachi2() {
+    alpha.Set(0, 2, 0, 1, 128);
+    test = SCE_GS_SET_TEST_2(1, 6, 0, 0, 0, 0, 1, 3);
+    colors[0].Set(128, 128, 128, 60);
+    colors[1].Set(40, 40, 128, 30);
+    SetVector(scale, 6, 6, 6, 0);
+    ResetPoint(pos);
+    SetVector(direction, 0, 0, -1, 1);
+    sceVu0FVECTOR *p = points;
+    for (s32 i = 0; i < 12; i++, p++) {
+        (*p)[3] = 1.0f;
+    }
+}
+
+extern "C" void func_002E1E88(TakaBachi2 *spr) {
+    ResetPoint(spr->points[0]);
+
+    sceVu0FVECTOR *p = spr->points;
+    for (s32 i = 0; i < 11; i++, p++) {
+        p[1][0] = p[0][0] + (rand() % 1000) / 100.0f - 5.0f;
+        p[1][1] = p[0][1] + (rand() % 1000) / 100.0f - 5.0f;
+        p[1][2] = p[0][2] - (rand() % 200) / 100.0f - 3.0f;
+    }
+}
+
+extern "C" void func_002E20A8(TakaBachi2 *spr, GifPacket *packet, sceVu0FVECTOR *points, sceVu0FMATRIX m) {
+    BeginPacket(packet);
     func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
     func_002E39B8(packet)->data = spr->test;
     *(SpriteAlpha *)func_002E3A50(packet) = spr->alpha;
@@ -112,17 +285,110 @@ void func_002E20A8(TakaBachi2 *spr, GifPacket *packet, sceVu0FVECTOR *points, sc
     sceGsSyncPath(0, 0);
 }
 
-struct TakaBarrier {
-    u8 unk00[0x120];
-    f32 radius;
-    f32 angle;
+TakaHitBit::TakaHitBit() {
+    color.Set(128, 128, 128, 128);
+    alpha.Set(0, 1, 0, 1, 128);
+    test = SCE_GS_SET_TEST_2(1, 6, 0, 0, 0, 0, 1, 3);
+    SetVector(scale, 1, 1, 1, 0);
+    ResetPoint(pos);
+    radius = 10;
+    inner = 8;
+    uv[0].u = uv[0].v = 0;
+    uv[1].u = uv[1].v = 0;
+}
+
+TakaSmoke::TakaSmoke() {
+    color.Set(128, 128, 128, 128);
+    phase = rand() % 255 + 1;
+    SetVector(scale, 1, 1, 1, 0);
+    ResetPoint(pos);
+}
+
+static sceVu0FVECTOR D_3C04E0[2] = {
+    { -30.0f, -30.0f, 0.0f, 1.0f },
+    {  30.0f,  30.0f, 0.0f, 1.0f }
 };
 
-f32 _sin(f32 angle);
-f32 _cos(f32 angle);
-void func_002E3340(TakaBarrier *spr, GifPacket *packet, f32 r0, f32 r1, f32 y0, f32 y1, f32 a0, f32 a1);
+extern "C" void func_002E2AD8(TakaSmoke *spr, GifPacket *packet) {
+    sceVu0IVECTOR p[2];
+    sceVu0FMATRIX scale, m;
+    sceVu0UnitMatrix(scale);
+    scale[0][0] = spr->scale[0];
+    scale[1][1] = spr->scale[1];
+    scale[2][2] = spr->scale[2];
+    sceVu0CopyMatrix(m, scale);
+    sceVu0RotMatrixX(m, m, -GameGbl.cam.ang[0]);
+    sceVu0RotMatrixY(m, m, -GameGbl.cam.ang[1]);
+    sceVu0RotMatrixZ(m, m, -GameGbl.cam.ang[2]);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(m, GameGbl.wsm, m);
+    sceVu0RotTransPers(p[0], m, D_3C04E0[0], 1);
+    sceVu0RotTransPers(p[1], m, D_3C04E0[1], 1);
 
-void func_002E3740(TakaBarrier *spr, GifPacket *packet) {
+    BeginPacket(packet);
+    func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
+    func_002E3888(packet);
+    func_002E39B8(packet)->data = SCE_GS_SET_TEST_2(1, 0, 0, 1, 0, 0, 1, 1);
+    ((SpriteAlpha *)func_002E3A50(packet))->Set(0, 2, 0, 1, 128);
+    func_002E3AE8(packet)->data = 0;
+    func_002E3B80(packet)->data = spr->tex[0];
+    SpriteQuad *v = (SpriteQuad *)func_002E3CB0(packet, 0x240, 1);
+    v->color.Set(0, 0, 0, spr->color.a);
+    v->vertices[0].uv.Set(spr->uv[0].u, spr->uv[0].v);
+    v->vertices[0].xyz.Set(p[0][0], p[0][1], p[0][2]);
+    v->vertices[1].uv.Set(spr->uv[0].u + ((spr->width - 1) << 4), spr->uv[0].v + ((spr->height - 1) << 4));
+    v->vertices[1].xyz.Set(p[1][0], p[1][1], p[1][2]);
+
+    func_002E3888(packet);
+    func_002E39B8(packet)->data = SCE_GS_SET_TEST_2(1, 0, 0, 3, 0, 0, 1, 3);
+    ((SpriteAlpha *)func_002E3A50(packet))->Set(0, 2, 1, 1, 128);
+    func_002E3AE8(packet)->data = 0;
+    func_002E3B80(packet)->data = spr->tex[1];
+    v = (SpriteQuad *)func_002E3CB0(packet, 0x240, 2);
+    v->color = spr->color;
+    v->vertices[0].uv.Set(spr->uv[1].u + spr->phase * 2, spr->uv[1].v);
+    v->vertices[0].xyz.Set(p[0][0], p[0][1], p[0][2]);
+    v->vertices[1].uv.Set(spr->uv[1].u + ((spr->width - 1) << 4) + spr->phase * 2,
+                          spr->uv[1].v + ((spr->height - 1) << 4));
+    v->vertices[1].xyz.Set(p[1][0], p[1][1], p[1][2]);
+    v++;
+    v->color = spr->color;
+    v->vertices[0].uv.Set(spr->uv[1].u, spr->uv[1].v + spr->phase * 3);
+    v->vertices[0].xyz.Set(p[0][0], p[0][1], p[0][2]);
+    v->vertices[1].uv.Set(spr->uv[1].u + ((spr->width - 1) << 4),
+                          spr->uv[1].v + ((spr->height - 1) << 4) + spr->phase * 3);
+    v->vertices[1].xyz.Set(p[1][0], p[1][1], p[1][2]);
+    EndPacket(packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceGsSyncPath(0, 0);
+}
+
+// 0x002E30E0 and 0x002E30F8 build the light matrices from three directions
+// and four colours. 0x002E315C normalises the first direction.
+extern "C" void sceVu0NormalLightMatrix(sceVu0FMATRIX dst, sceVu0FVECTOR a, sceVu0FVECTOR b, sceVu0FVECTOR c);
+extern "C" void sceVu0LightColorMatrix(sceVu0FMATRIX dst, sceVu0FVECTOR a, sceVu0FVECTOR b, sceVu0FVECTOR c, sceVu0FVECTOR d);
+extern "C" void sceVu0Normalize(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+extern "C" void func_002E30A8(TakaBarrier *spr) {
+    sceVu0FMATRIX m, normal, color, light;
+    func_002E0578(m);
+    sceVu0NormalLightMatrix(normal, spr->lights[0], spr->lights[1], spr->lights[2]);
+    sceVu0LightColorMatrix(color, spr->colors[0], spr->colors[1], spr->colors[2], spr->colors[3]);
+    sceVu0MulMatrix(light, normal, m);
+    sceVu0MulMatrix(light, GameGbl.wvm, light);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(spr->wsm, GameGbl.wsm, m);
+    sceVu0MulMatrix(spr->wvm, GameGbl.wvm, m);
+    sceVu0Normalize(spr->direction, spr->lights[0]);
+}
+
+extern "C" f32 _sin(f32 angle);
+extern "C" f32 _cos(f32 angle);
+
+extern "C" void func_002E3340(TakaBarrier *spr, GifPacket *packet, f32 r0, f32 r1, f32 y0, f32 y1, f32 a0, f32 a1);
+
+extern "C" void func_002E3740(TakaBarrier *spr, GifPacket *packet) {
     if (spr->angle == 0.0f) {
         return;
     }
@@ -145,61 +411,86 @@ void func_002E3740(TakaBarrier *spr, GifPacket *packet) {
     }
 }
 
-GifAD *func_002E3888(GifPacket *packet) {
+extern "C" GifAD *func_002E3888(GifPacket *packet) {
     return packet->Add(SCE_GS_TEXFLUSH);
 }
 
-GifAD *func_002E3920(GifPacket *packet) {
+extern "C" GifAD *func_002E3920(GifPacket *packet) {
     return packet->Add(SCE_GS_ZBUF_2);
 }
 
-GifAD *func_002E39B8(GifPacket *packet) {
+extern "C" GifAD *func_002E39B8(GifPacket *packet) {
     return packet->Add(SCE_GS_TEST_2);
 }
 
-GifAD *func_002E3A50(GifPacket *packet) {
+extern "C" GifAD *func_002E3A50(GifPacket *packet) {
     return packet->Add(SCE_GS_ALPHA_2);
 }
 
-GifAD *func_002E3AE8(GifPacket *packet) {
+extern "C" GifAD *func_002E3AE8(GifPacket *packet) {
     return packet->Add(SCE_GS_CLAMP_2);
 }
 
-GifAD *func_002E3B80(GifPacket *packet) {
+extern "C" GifAD *func_002E3B80(GifPacket *packet) {
     return packet->Add(SCE_GS_TEX0_2);
 }
 
-GifAD *func_002E3C18(GifPacket *packet) {
+extern "C" GifAD *func_002E3C18(GifPacket *packet) {
     return packet->Add(SCE_GS_PRIM);
 }
 
-GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices) {
+extern "C" GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices) {
     func_002E3C18(packet)->data = prim | 0x116;
     return packet->Begin<40, 0x5400000000008000UL, 0x53531>(vertices);
 }
 
-GifAD *func_002E3D70(GifPacket *packet) {
+extern "C" GifAD *func_002E3D70(GifPacket *packet) {
     return packet->Add(SCE_GS_RGBAQ);
 }
 
-GifAD *func_002E3E08(GifPacket *packet, u16 prim, s32 vertices) {
+extern "C" GifAD *func_002E3E08(GifPacket *packet, u16 prim, s32 vertices) {
     func_002E3C18(packet)->data = prim | 0x114;
     return packet->Begin<32, 0x2000000000008000UL, 0x53>(vertices);
 }
 
-GifAD *func_002E3EC0(GifPacket *packet, u16 prim, s32 vertices) {
+extern "C" GifAD *func_002E3EC0(GifPacket *packet, u16 prim, s32 vertices) {
     func_002E3C18(packet)->data = prim | 0x4;
     return packet->Begin<32, 0x2000000000008000UL, 0x51>(vertices);
 }
 
-GifAD *func_002E3F78(GifPacket *packet, u16 prim, s32 vertices) {
+extern "C" GifAD *func_002E3F78(GifPacket *packet, u16 prim, s32 vertices) {
     func_002E3C18(packet)->data = prim | 0xC;
     return packet->Begin<16, 0x2400000000008000UL, 0x51>(vertices);
 }
 
-GifAD *func_002E4030(GifPacket *packet, u16 prim, s32 vertices) {
+extern "C" GifAD *func_002E4030(GifPacket *packet, u16 prim, s32 vertices) {
     func_002E3C18(packet)->data = prim | 0x114;
     return packet->Begin<24, 0x3400000000008000UL, 0x531>(vertices);
 }
 
+extern "C" s32 func_002E40F0(TakaSprBase *spr, sceVu0IVECTOR p) {
+    return InView(p);
+}
+
+extern "C" s32 func_002E4140(TakaSprBase *spr, sceVu0IVECTOR p) {
+    return InView(p);
+}
+
+// 0x002E4474 passes m as both the destination and source.
+extern "C" void sceVu0TransMatrix(sceVu0FMATRIX dst, sceVu0FMATRIX src, sceVu0FVECTOR pos);
+
+extern "C" void func_002E4470(sceVu0FMATRIX m, sceVu0FVECTOR pos) {
+    sceVu0TransMatrix(m, m, pos);
+}
+
+extern "C" void func_002E4480(sceVu0FMATRIX m) {
+    sceVu0UnitMatrix(m);
+}
+
+extern "C" void func_002E4488(GifPacket *packet, sceDmaChan *channel) {
+    u32 addr = (u32)packet->base;
+    if (addr >= 0x70000000) {
+        addr = (addr & 0x0FFFFFFF) | 0x80000000;
+    }
+    sceDmaSend(channel, (void *)addr);
 }

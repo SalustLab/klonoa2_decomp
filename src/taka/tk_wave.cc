@@ -1,56 +1,6 @@
-#include "tk_tkeffect.h"
-#include "tk_gif.h"
+#include "tk_wave.h"
 
 extern f32 sinTable[4096];
-
-struct COneWave {
-    s32 active;
-    f32 amplitude;
-    f32 wavelength;
-    f32 x;
-    f32 y;
-    f32 radius;
-    f32 speed;
-    f32 decay;
-    f32 falloff;
-    u32 age;
-    f32 distance;
-    s32 life;
-
-    s32 IsActive() { return active; }
-    f32 DecayedAmplitude() {
-        f32 height = amplitude - decay;
-        return height < 0.0f ? 0.0f : height;
-    }
-    COneWave() { Init(); }
-    void Init();
-    void Execute(s32 tick);
-    f32 CalcHeight(f32 x, f32 y, f32 *phase);
-};
-
-struct CWave : CTkEffect {
-    COneWave waves[4];
-    u8 unk8C0[0x50];
-    sceVu0FVECTOR origin;
-    u32 columns;
-    u32 rows;
-    s32 vertical;
-    f32 halfWidth;
-    f32 halfHeight;
-    f32 stepX;
-    f32 stepY;
-    f32 heights[38][38];
-
-    CWave();
-    virtual void Init(s32 id);
-    virtual s32 Execute(s32 tick);
-    virtual void Draw();
-    virtual void SetParam(s32 mode);
-    virtual void OnHeight(s32 i, s32 j, f32 phase);
-    s32 AddWave(f32 x, f32 y, f32 radius);
-    void CalcAllWaveHeight();
-    f32 GetGridHeight(s32 i, s32 j);
-};
 
 void COneWave::Init() {
     wavelength = 1.0f;
@@ -102,6 +52,94 @@ CWave::CWave() {
     stepY = 448.0f / rows;
 }
 
+extern "C" void func_002E6860(CTkEffect *effect, s32 id);
+extern "C" void func_002FA658(CWave *wave, WaveVector normal, WaveVector right, f32 radius);
+
+extern "C" void func_002FA178(CWave *wave, s32 id) {
+    WaveVector normal(0.0f, 1.0f, 0.0f);
+    WaveVector right(1.0f, 0.0f, 0.0f);
+    func_002E6860(wave, id);
+    wave->vertical = wave->timing->unk00[0];
+    wave->halfWidth = wave->Params()->halfWidth;
+    wave->halfHeight = wave->Params()->halfHeight;
+    s32 cols = wave->timing->unk00[1];
+    if (cols < 2) {
+        cols = 2;
+    }
+    if (cols > 36) {
+        cols = 36;
+    }
+    wave->columns = cols;
+    s32 rows = wave->timing->unk00[2];
+    if (rows < 2) {
+        rows = 2;
+    }
+    if (rows > 36) {
+        rows = 36;
+    }
+    wave->rows = rows;
+    wave->stepX = wave->halfWidth * 2.0f / (wave->columns - 1);
+    wave->stepY = wave->halfHeight * 2.0f / (wave->rows - 1);
+    for (s32 j = 0; j < 36; j++) {
+        for (s32 i = 0; i < 36; i++) {
+            wave->alpha[i][j] = 128;
+        }
+    }
+    wave->unk24DC = 0;
+    wave->unk8C0 = 1;
+    switch (id) {
+        case 1:
+        case 2:
+            normal.Set(0.0f, -1.0f, 0.0f);
+            wave->unk24DC = 1;
+            wave->SetOrigin();
+            func_002FA658(wave, normal, right, wave->params->radius);
+            wave->AddWave(EffectParamObj.pos[0][0], EffectParamObj.pos[0][2], wave->params->radius);
+            break;
+        case 3:
+            wave->unk24DC = 1;
+            right.Set(cosf(wave->Params()->unk28), 0.0f, sinf(wave->Params()->unk28));
+            normal.Set(-sinf(wave->Params()->unk28), 0.0f, cosf(wave->Params()->unk28));
+            wave->SetOrigin();
+            func_002FA658(wave, normal, right, wave->params->radius);
+            wave->AddWave(wave->origin[0], wave->origin[2], wave->params->radius);
+            break;
+        case 26:
+        case 27:
+        case 28:
+        case 36:
+        case 37:
+            wave->unk8C0 = 0;
+        case 25:
+        case 30:
+        case 34:
+            normal.Set(0.0f, 0.0f, 1.0f);
+            wave->SetOrigin();
+            func_002FA658(wave, normal, right, wave->params->radius);
+            if (id == 25) {
+                wave->params->amplitude = EffectParamObj.eggWarpDeg;
+                wave->params->speed = EffectParamObj.eggWarpSpeed;
+            }
+            if (id == 30) {
+                wave->params->amplitude = wave->Params()->unk28;
+                wave->params->speed = wave->Params()->unk2C;
+                wave->AddWave(-140.0f, -60.0f, 400.0f);
+                wave->params->amplitude = wave->Params()->unk28 * 1.3f;
+                wave->params->speed = wave->Params()->unk2C * 1.2f;
+                wave->AddWave(20.0f, -20.0f, 400.0f);
+                break;
+            }
+            if (id == 34) {
+                f32 speed = wave->params->speed;
+                wave->params->speed = 1.9f;
+                wave->AddWave(-180.0f, -60.0f, wave->params->radius);
+                wave->params->speed = speed;
+            }
+            wave->AddWave(wave->origin[0], wave->origin[1], wave->params->radius);
+            break;
+    }
+}
+
 s32 CWave::AddWave(f32 x, f32 y, f32 radius) {
     f32 amplitude = params->amplitude;
     f32 wavelength = params->wavelength;
@@ -134,6 +172,27 @@ s32 CWave::AddWave(f32 x, f32 y, f32 radius) {
         }
     }
     return 0;
+}
+
+s32 CWave::Execute(s32 tick) {
+    if (tick <= 0) {
+        return 1;
+    }
+    s32 elapsed = age + tick;
+    age = elapsed < 0x3FFFFFFF ? elapsed : 0x3FFFFFFF;
+    for (s32 i = 0; i < 4; i++) {
+        waves[i].Execute(tick);
+    }
+    CalcAllWaveHeight();
+    if (type == 25 && age > 16 && waves[0].amplitude <= 0.0f) {
+        return 0;
+    }
+    if (type == 3 && age > timing->delay) {
+        if (!EffectManObj.IsExistEffect(29)) {
+            EffectManObj.AddEffect(29);
+        }
+    }
+    return 1;
 }
 
 void CWave::CalcAllWaveHeight() {
@@ -206,6 +265,30 @@ f32 CWave::GetGridHeight(s32 i, s32 j) {
 extern "C" {
 
 void func_002FC228(CWave *wave, s32 i, s32 j, f32 phase) {
+}
+
+void func_002FC230(CWave *wave, s32 mode) {
+    if (mode == 2) {
+        if (!wave->vertical) {
+            wave->AddWave(EffectParamObj.pos[0][0], EffectParamObj.pos[0][2], 0.0f);
+        } else {
+            wave->AddWave(EffectParamObj.pos[0][0], EffectParamObj.pos[0][1], 0.0f);
+        }
+    } else {
+        if (wave->type != 25) {
+            return;
+        }
+        if (EffectParamObj.isDestroy == 1) {
+            for (s32 i = 0; i < 4; i++) {
+                if (wave->waves[i].IsActive()) {
+                    wave->waves[i].decay = wave->waves[i].amplitude / 30.0f;
+                }
+            }
+            EffectParamObj.isDestroy = 0;
+        } else {
+            wave->AddWave(EffectParamObj.pos[0][0], EffectParamObj.pos[0][1], EffectParamObj.floatParam[0]);
+        }
+    }
 }
 
 s32 func_002FC300(CWave *wave) {

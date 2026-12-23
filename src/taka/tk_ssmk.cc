@@ -1,22 +1,4 @@
-#include "tk_partman.h"
-
-struct CSsmkPart : CPart {
-    u8 unk38[0x18];
-
-    virtual s32 Execute(s32 tick);
-};
-
-struct CSsmkMan : CPartMan {
-    CSsmkPart parts[64] __attribute__((aligned(16)));
-
-    s32 emitting;
-
-    CSsmkMan();
-    virtual void Init(s32 id);
-    virtual s32 Execute(s32 tick);
-    virtual CPart *GetPart(s32 index);
-    virtual s32 GetCount();
-};
+#include "tk_effects.h"
 
 CSsmkMan::CSsmkMan() {
     unk800 = 8;
