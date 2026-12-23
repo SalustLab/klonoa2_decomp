@@ -10778,6 +10778,7 @@ abe_sys::kpd0 = 0x003FBEA0; // type:symbol size:0x4
 abe_sys::kpd1 = 0x003FBEA4; // type:symbol size:0x4
 _11CObjEbWaveA$modelData = 0x003FBEB4; // type:symbol size:0x4
 m_instance = 0x003FBF18; // type:symbol size:0x4
+D_3FBF58 = 0x003FBF58; // type:symbol size:0x8
 Kazedama = 0x003FBF70; // type:symbol size:0x4
 pDefaultGsRegsSub = 0x003FBFB4; // type:symbol size:0x4
 _9CObjPoolA$m_instance = 0x003FBFB8; // type:symbol size:0x4
