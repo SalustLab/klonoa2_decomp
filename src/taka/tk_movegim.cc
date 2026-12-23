@@ -1,20 +1,12 @@
-#include "tk_effect.h"
+#include "tk_tkeffect.h"
 #include "tk_gif.h"
 
 // The vtable at 0x003F24E8 refers to the CMoveGim and CTkEffect RTTI.
-class CTkEffect {
-public:
-    virtual void Init(s32 id);
-    virtual void func_002E70B8();
-    virtual void Draw();
-    virtual void func_002E70A8();
-    virtual void Setup();
-
-    u8 unk[0x7FC];
-};
-
 struct CMoveGim : CTkEffect {
-    sceVu0FVECTOR pos[32][2];
+    struct {
+        f32 vec[4];
+        f32 &operator[](s32 index) { return vec[index]; }
+    } pos[32][2];
     s32 u[32][2];
     s32 v[32][2];
     s32 alpha[32][2];
@@ -25,12 +17,27 @@ struct CMoveGim : CTkEffect {
     s32 h;
     s32 unkF18;
     s32 unkF1C;
+
+    virtual void Setup();
 };
 
 extern "C" {
 
 void func_002E6860(CTkEffect *obj, s32 id);
-void func_002EF168(CMoveGim *obj);
+
+void func_002EF168(CMoveGim *obj) {
+    for (s32 i = 0; i < 32; i++) {
+        obj->pos[i][0][0] = ((640 - obj->w) / 2 + (obj->w - 1) * i / 31) * 16 + 0x6C00;
+        obj->pos[i][0][1] = (224 - obj->h / 2) / 2 * 16 + 0x7900;
+        obj->pos[i][1][0] = ((640 - obj->w) / 2 + (obj->w - 1) * i / 31) * 16 + 0x6C00;
+        obj->pos[i][1][1] = (224 + obj->h / 2) / 2 * 16 + 0x7900;
+        obj->u[i][0] = (obj->x + (obj->w - 1) * i / 31) * 16 + 8;
+        obj->v[i][0] = obj->y * 16 + 8;
+        obj->u[i][1] = (obj->x + (obj->w - 1) * i / 31) * 16 + 8;
+        obj->v[i][1] = (obj->y + obj->h - 1) * 16 + 8;
+        obj->alpha[i][0] = obj->alpha[i][1] = 128;
+    }
+}
 
 void func_002EF330(CMoveGim *obj, s32 id) {
     func_002E6860(obj, id);

@@ -28,9 +28,10 @@ typedef struct {
 class CEffect;
 class CEffectMan {
     u8 unk[4];
-    void *buffer;
 
 public:
+    void *buffer;
+
     s32 Init(u32 *dat_addr);
     void MainLoop(s32 tick);
     void RemoveAllEffect();

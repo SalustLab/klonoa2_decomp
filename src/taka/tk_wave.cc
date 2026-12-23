@@ -1,4 +1,4 @@
-#include "tk_effect.h"
+#include "tk_tkeffect.h"
 #include "tk_gif.h"
 
 extern f32 sinTable[4096];
@@ -22,40 +22,13 @@ struct COneWave {
         f32 height = amplitude - decay;
         return height < 0.0f ? 0.0f : height;
     }
+    COneWave() { Init(); }
     void Init();
     void Execute(s32 tick);
     f32 CalcHeight(f32 x, f32 y, f32 *phase);
 };
 
-struct CWaveBase {
-    s32 id;
-    u8 unk04[0x2C];
-    struct {
-        u8 unk00[12];
-        s32 life;
-        u8 unk10[4];
-        s32 delay;
-    } *timing;
-    struct {
-        u8 unk00[12];
-        f32 radius;
-        f32 amplitude;
-        f32 wavelength;
-        f32 speed;
-        u8 unk1C[8];
-        f32 falloff;
-    } *params;
-    s32 age;
-    u8 unk3C[0x7C0];
-
-    virtual void Init(s32 id) = 0;
-    virtual s32 Execute(s32 tick) = 0;
-    virtual void Draw() = 0;
-    virtual void SetParam(s32 mode) = 0;
-    virtual void OnHeight(s32 i, s32 j, f32 phase) = 0;
-};
-
-struct CWave : CWaveBase {
+struct CWave : CTkEffect {
     COneWave waves[4];
     u8 unk8C0[0x50];
     sceVu0FVECTOR origin;
@@ -68,6 +41,12 @@ struct CWave : CWaveBase {
     f32 stepY;
     f32 heights[38][38];
 
+    CWave();
+    virtual void Init(s32 id);
+    virtual s32 Execute(s32 tick);
+    virtual void Draw();
+    virtual void SetParam(s32 mode);
+    virtual void OnHeight(s32 i, s32 j, f32 phase);
     s32 AddWave(f32 x, f32 y, f32 radius);
     void CalcAllWaveHeight();
     f32 GetGridHeight(s32 i, s32 j);
@@ -112,6 +91,15 @@ void COneWave::Execute(s32 tick) {
             active = 0;
         }
     }
+}
+
+CWave::CWave() {
+    columns = 32;
+    rows = 32;
+    halfWidth = 320.0f;
+    halfHeight = 224.0f;
+    stepX = 640.0f / columns;
+    stepY = 448.0f / rows;
 }
 
 s32 CWave::AddWave(f32 x, f32 y, f32 radius) {
