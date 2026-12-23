@@ -1,6 +1,6 @@
 #include "ab_tex.h"
 
-static CTexManager m_instance;
+CTexManager CTexManager::m_instance;
 
 void CTexManager::Initialize() {
     for (s32 index = 0; index < 672; ++index) {

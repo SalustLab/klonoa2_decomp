@@ -810,7 +810,7 @@ u128* vtIPU_mkDmaTagOfSendTexVIF(u128 *dmaTag, sceIpuRGB32 *image, vtIDEC_MOVIE 
     return (u128 *)p;
 }
 
-// Not matching: https://decomp.me/scratch/uTIIC
+// Earlier attempt at https://decomp.me/scratch/uTIIC
 u128* vtIPU_mkDmaTagOfSendINDX4VIF(u128 *dmaTag, sceIpuINDX4 *image, vtIDEC_MOVIE *movie, u32 vram) {
     kitADDR_DATA *packet = (kitADDR_DATA *)dmaTag;
 	s32 mbx;
@@ -844,6 +844,8 @@ u128* vtIPU_mkDmaTagOfSendINDX4VIF(u128 *dmaTag, sceIpuINDX4 *image, vtIDEC_MOVI
     mby = movie->mby;
     for (j = 0; j < mby; j++) {
         for (i = 0; i < mbx; i++) {
+            u32 direct;
+
             pdmatag = (kitDMAPACKET *)packet++;
             pgiftag = packet++;
             
@@ -862,11 +864,12 @@ u128* vtIPU_mkDmaTagOfSendINDX4VIF(u128 *dmaTag, sceIpuINDX4 *image, vtIDEC_MOVI
 
             pdmatag->ul[0] = 0x10000000 | 4;
             pdmatag->ui[2] = 0;
-            pdmatag->ui[3] = SCE_VIF1_SET_DIRECT(4, 0);
+            direct = SCE_VIF1_SET_DIRECT(0, 0);
+            pdmatag->ui[3] = direct | 4;
             pdmatag = (kitDMAPACKET *)packet++;
             pdmatag->ul[0] = SET_DMAREF2(size >> 4, (u32)pimage);
             pdmatag->ui[2] = 0;
-            pdmatag->ui[3] = SCE_VIF1_SET_DIRECT(size >> 4, 0);
+            pdmatag->ui[3] = direct | (u32)(size >> 4);
             
             pimage += size;
         }
