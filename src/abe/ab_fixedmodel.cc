@@ -18,6 +18,7 @@ protected:
 public:
     void OnInit(OBJWORK *objw);
     void OnMain(OBJWORK *objw);
+    void OnDelete(OBJWORK *objw);
 };
 
 class CObjPt0706_0Model : public CObjFixedModel {
@@ -37,6 +38,11 @@ void CObjFixedModel::OnInit(OBJWORK *objw) {
 }
 
 void CObjFixedModel::OnMain(OBJWORK *objw) {
+}
+
+void CObjFixedModel::OnDelete(OBJWORK *objw) {
+    Heap::Delete(this);
+    abEraseObjwork(objw);
 }
 
 void CObjPt0706_0Model::OnInit(OBJWORK *objw) {

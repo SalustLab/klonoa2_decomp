@@ -146,16 +146,26 @@ to `CTexManager::Instance`. Three starts split two unrecorded spans. In WSL,
 index. The project venv's `python -m pytest tools/tests -rs` with pinned
 binutils passed 658 tests with no skips.
 
-| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Wave 5 | Wave 6 | Wave 7 | Wave 8 | Wave 9 | Wave 10 | Wave 11 | Wave 12 | Now (Wave 13) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 | 200 of 200 | 206 of 206 | 210 of 210 | 213 of 213 | 230 of 230 | 251 of 251 | 254 of 254 | 271 of 271 |
-| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 | 2,309 | 2,512 | 2,825 | 3,156 | 3,541 | 3,888 | 4,046 | 4,100 | 4,182 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) | 2,080 (66) | 2,284 (66) | 2,597 (66) | 2,928 (66) | 3,316 (66) | 3,663 (66) | 3,821 (66) | 3,879 (66) | 3,964 (66) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 | 216 / 13 | 215 / 13 | 215 / 13 | 215 / 13 | 212 / 13 | 212 / 13 | 212 / 13 | 208 / 13 | 205 / 13 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) | 2,014 of 2,014, in 169 TUs (163 C, 6 C++) | 2,218 of 2,218, in 174 TUs (168 C, 6 C++) | 2,531 of 2,531, in 180 TUs (174 C, 6 C++) | 2,862 of 2,862, in 186 TUs (180 C, 6 C++) | 3,250 of 3,250, in 190 TUs (184 C, 6 C++) | 3,597 of 3,597, in 208 TUs (202 C, 6 C++) | 3,755 of 3,755, in 229 TUs (223 C, 6 C++) | 3,813 of 3,813, in 232 TUs (226 C, 6 C++) | 3,898 of 3,898, in 251 TUs (238 C, 13 C++) |
-| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 from Audit 2B through Wave 6, 8,294 in Waves 7 and 8, 8,299 in Wave 9, 8,303 in Wave 10, 8,304 in Wave 11, 8,305 in Wave 12, 8,308 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 in Wave 4, 2,337 in Wave 5, 2,338 in Wave 7, 2,336 in Wave 8, 2,337 in Wave 9, 2,340 in Wave 10, 2,342 in Waves 11 and 12, 2,336 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) | 2,014 (24.29%) | 2,218 (26.76%) | 2,531 (30.52%) | 2,862 (34.51%) | 3,250 (39.16%) | 3,597 (43.32%) | 3,755 (45.22%) | 3,813 (45.91%) | 3,898 (46.92%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) | 393,808 (17.23%) | 453,584 (19.85%) | 524,544 (22.95%) | 602,000 (26.34%) | 704,168 (30.81%) | 807,384 (35.33%) | 865,696 (37.88%) | 895,424 (39.18%) | 921,496 (40.32%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same |
+**Contributor engine, Wave 14** (2026-12-23, base `7abced6`). Ten Abe C++ TUs
+added 46 non-asm EXACT entries via `check SRC --record` (+5,416 mapped bytes,
+5,324 instruction bytes). Three providers below 0x00240000 account for 200 mapped
+bytes. Ten serial map/header comparisons against the base changed no results.
+Each passed `verify`. On the integrated tree, `verify` proved all 3,944 rows.
+`compare` on `check --all --json` found only the 46 additions. All 4,182 old
+results and eight empty TUs stayed unchanged, with no link diagnostics.
+WSL pytest passed 658 tests with no skips using the pinned binutils in a private
+mount namespace. CI checked 639 paths and 3,944 rows in a temporary index.
+
+| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Wave 5 | Wave 6 | Wave 7 | Wave 8 | Wave 9 | Wave 10 | Wave 11 | Wave 12 | Wave 13 | Now (Wave 14) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 | 200 of 200 | 206 of 206 | 210 of 210 | 213 of 213 | 230 of 230 | 251 of 251 | 254 of 254 | 271 of 271 | 279 of 279 |
+| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 | 2,309 | 2,512 | 2,825 | 3,156 | 3,541 | 3,888 | 4,046 | 4,100 | 4,182 | 4,228 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) | 2,080 (66) | 2,284 (66) | 2,597 (66) | 2,928 (66) | 3,316 (66) | 3,663 (66) | 3,821 (66) | 3,879 (66) | 3,964 (66) | 4,010 (66) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 | 216 / 13 | 215 / 13 | 215 / 13 | 215 / 13 | 212 / 13 | 212 / 13 | 212 / 13 | 208 / 13 | 205 / 13 | 205 / 13 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) | 2,014 of 2,014, in 169 TUs (163 C, 6 C++) | 2,218 of 2,218, in 174 TUs (168 C, 6 C++) | 2,531 of 2,531, in 180 TUs (174 C, 6 C++) | 2,862 of 2,862, in 186 TUs (180 C, 6 C++) | 3,250 of 3,250, in 190 TUs (184 C, 6 C++) | 3,597 of 3,597, in 208 TUs (202 C, 6 C++) | 3,755 of 3,755, in 229 TUs (223 C, 6 C++) | 3,813 of 3,813, in 232 TUs (226 C, 6 C++) | 3,898 of 3,898, in 251 TUs (238 C, 13 C++) | 3,944 of 3,944, in 259 TUs (238 C, 21 C++) |
+| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 from Audit 2B through Wave 6, 8,294 in Waves 7 and 8, 8,299 in Wave 9, 8,303 in Wave 10, 8,304 in Wave 11, 8,305 in Wave 12, 8,308 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 in Wave 4, 2,337 in Wave 5, 2,338 in Wave 7, 2,336 in Wave 8, 2,337 in Wave 9, 2,340 in Wave 10, 2,342 in Waves 11 and 12, 2,336 in Wave 13, 2,333 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) | 2,014 (24.29%) | 2,218 (26.76%) | 2,531 (30.52%) | 2,862 (34.51%) | 3,250 (39.16%) | 3,597 (43.32%) | 3,755 (45.22%) | 3,813 (45.91%) | 3,898 (46.92%) | 3,944 (47.47%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) | 393,808 (17.23%) | 453,584 (19.85%) | 524,544 (22.95%) | 602,000 (26.34%) | 704,168 (30.81%) | 807,384 (35.33%) | 865,696 (37.88%) | 895,424 (39.18%) | 921,496 (40.32%) | 926,912 (40.56%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same |
 
 Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `94207fa`,
 kept in `local/baseline/`, and on the final tree): 139 results changed, none for the worse: no EXACT
@@ -1664,11 +1674,48 @@ resolved the rest of the second group that names a retail item, and the repeated
   - **Pilot limits**. The object offsets give multiple .text bases for
     sinit.c, ab_effect.cc, ab_fixedmodel.cc and ab_itemptcl_b.cc because
     intervening functions are absent. Counts are per function. A clean
-    advisory link report does not establish a full link. Before resuming
-    abAlphaFill and abEff2Begin, establish providers for CGifPacket::Init
-    and SendFromSPAD (calls to 0x0023DD48 and 0x0023DCA8, five named
-    copies each). Fixed-model Init uses vitof4, leaving its derived
-    caller without a C++ definition. Do not infer C linkage from a map name.
+    advisory link report does not establish a full link.
+
+- **Contributor engine, Wave 14** (2026-12-23). Evidence from `kl2.py asm`,
+  retail tables and `check` with the standard C++ flags. Addresses below are
+  retail. File grouping for Aura C, the effect table and switches is inferred.
+  - **Packet providers**. At 0x0025308C/33CC and 0x00253440/360C, the calls select 0x0023DD48 and 0x0023DCA8. Even
+    0x0024D5B8/DC4C uses this pair. Both maps use the demo's GCC names for
+    these definitions in ab_aura_a.cc. Four other named pairs remain.
+    In ab_packet.h, Init takes a buffer and SendFromSPAD takes no argument.
+    Assigning end before the two tag pointers reproduces the stores at
+    0x0023DD50..60. abAlphaFill and abEff2Begin share the draw environment
+    at gp-0x1FF0, reading scissor, frame and XY offset at +0x30, +0 and +0x20.
+  - **Object deletion**. The callback tables at 0x003BCD40/58 share 0x0026C050.
+    Both that method and CoreA call a Heap::Delete tail jump to freemem
+    (0x0026C978 and 0x0024E3B8) then jump to 0x0023F998, which clears stat0
+    at +0x1C. ab_util.h shares the template declarations and Heap definition.
+    The object tag in the map follows OBJWORK here, versus _objwork in the demo.
+    The store at 0x0024D498 identifies CoreA modelData at 0x003FBE90.
+    CoreA::Initialize matches alone but requires CDomeModel::Init, so stays out.
+  - **Effects and switches**. The two seven-entry callback arrays copied at
+    0x002558E0 and in Delete are at 0x003F0DC0/E0. They remain external.
+    The 15 command handlers at 0x003BC730 dispatch eight-byte records.
+    Create and Delete replace slot 1 with 0x002558C8 and 0x00255948.
+    The switch calls at 0x002CF3B0/F8 pass 0x003BC690 and distinguish
+    Delete(int) at 0x00255E70. ab_effecttable.h shares the layout, with
+    status at +0x10. Switch Update uses one bank of 32 flags and virtual
+    calls through +4. Initialize still needs ten switch objects and vtables.
+  - **Waves and shadows**. ab_object.h adds EbWaveA modelData and methods.
+    The store at 0x0025CCF8 and loads at 0x0025CD64/DE4 place the pointer
+    at 0x003FBEB4. Three models of 0x320 bytes use texture indices 11, 22, 11.
+    The two main2-related ERRORs predate this wave. At 0x002B3938..39A4
+    two matrix tables start at 0x00658040 with stride 0x2010, draw count
+    +0x2000. The pointers at 0x003FC764/68 swap via 0x002B4520. The model
+    at 0x0065C060 holds 32 points followed by three colours at +0x200.
+  - **Pool**. The two Detach methods walk monitors at this+0xC8, stride
+    0x40, testing type +0x3E and pointer +0x30. The jumps at 0x002A3938,
+    0x002A39A0 and 0x002A3A10 distinguish the SFX Attach/Detach and OBJWORK
+    Attach methods. Calls at 0x002A3270/337C distinguish the two monitor Init
+    overloads. GCC names reflect current tags. Instance loads 0x003FBFB8
+    at 0x002A2F54. Six wrappers and both Init methods match separately but
+    still need C++ definitions. No new evidence for Itemptcl A/B vector copies
+    or texture ordering. Direct VU0 paths remain out of scope.
 
 ## Blockers
 
@@ -1809,7 +1856,11 @@ Add one line per function you stopped working on:
 the function matches.
 
 - `abScreenFlush` | 0x00253688 | 110 | three identical u128, volatile and temporary copies, 464 vs 416 bytes | lq/sq at 0x00253780/84 and early constant scheduling | 2026-12-23
-- `CObjFixedModel::OnDelete` | 0x0026C050 | 1 | local abEraseObjwork instance | 0x0026C070 jumps to 0x0023F998 instead of the local copy | 2026-12-23
+- `CDomeModel::Init` | 0x0024DD80 | 2 | inline integer colour Set reduced 139 to 2, unchanged with declaration order and TEX0 helpers | sh texid and lwc1 0.01f swapped at 0x0024DDFC/DE08 | 2026-12-23
+- `CObjEbWaveA::Init` | 0x0025CE80 | 19 | u128, volatile and memcpy, 88 vs 96 bytes | lq/sq via a2 at 0x0025CE94 | 2026-12-23
+- `CObjEcWaveA::OnMain` | 0x0025D8F0 | 8 | same vector copies | a2 at 0x0025D930 and missing OnDrEff half-pi literals | 2026-12-23
+- `CObjwork<CParticlePoolA>::Search` | 0x002A5648 | 33 | iterator assignment and loop forms, 152 vs 144 bytes | 0x40 vs 0x50 frame and hoisted stores | 2026-12-23
+- `CParticlePoolA::CMonitor::Update` | 0x002A68A0 | 25 | memcpy, 30 with u128 | lq/sq via a2 at 0x002A68B8/F8 | 2026-12-23
 - `CParticleItemptclA::Initialize` | 0x0027AEF0 | 39 | 1,280 bytes, three identical results varying texture temporaries and store order, then 318 with the matched model's TEX0 access | first difference at 0x0027B0FC, load ordering at 0x0027B1B0 | 2026-12-23
 - `CParticleItemptclA::Init` | 0x0027B680 | 48 | u128 and inline vector copies, 168 vs 192 bytes | retail forms three address pairs before lq/sq | 2026-12-23
 - `CObjItemptclB::Initialize` | 0x0027D9E0 | 77 | 512 bytes, about ten rounds varying types, inline helpers and locals, then 113 or 122 with the model's TEX0 access | texture index 17 register and texinfo load order | 2026-12-23

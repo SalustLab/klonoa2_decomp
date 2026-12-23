@@ -5,6 +5,19 @@
 
 #ifdef __cplusplus
 
+extern "C" {
+#include "okanoyo/okio.h"
+}
+
+class Heap {
+public:
+    template<class T> static void Delete(T *ptr) {
+        freemem(ptr);
+    }
+};
+
+template<class T> void abEraseObjwork(T *objw);
+
 template <typename T>
 class CVector {
 public:

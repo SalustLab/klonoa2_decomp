@@ -1,5 +1,6 @@
 #include <libvu0.h>
 #include "types.h"
+#include "objwork.h"
 
 template <class T>
 class CVector {
@@ -60,9 +61,12 @@ public:
 
 };
 
+class CSonicModel;
+
 class CObjEbWaveA : public CObjSonicA { // 0x70
 
 protected:
+    static CSonicModel *modelData;
     /* 0x20 */ s16 m_texture;
     /* 0x24 */ f32 m_width;
     /* 0x28 */ sceVu0FVECTOR* m_posi;
@@ -72,5 +76,7 @@ protected:
 public:
     static const s32 STAT1 = 25;
 
+    static void Initialize();
+    void OnMain(OBJWORK *objw);
     void Init(sceVu0FVECTOR* posi, sceVu0FMATRIX direction, f32 zoom, sceVu0IVECTOR color, f32 width, s32 tex);
 };

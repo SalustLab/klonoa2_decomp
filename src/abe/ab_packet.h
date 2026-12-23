@@ -20,6 +20,9 @@ public:
     CData *m_giftag0;
     CData *m_giftag1;
 
+    void Init(void *buf);
+    void SendFromSPAD();
+
     void Add(u32 reg, unsigned long data) {
         m_end->dword[0] = data;
         m_end->dword[1] = reg;
