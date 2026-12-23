@@ -1,7 +1,13 @@
 #include "common.h"
 #include "sfx.h"
 
+extern "C" {
+#include "nakano/main.h"
+}
+
 class CParticlePoolA {
+    u8 m_data[0x70] __attribute__((aligned(16)));
+
 public:
     class CMonitor {
         u16 m_stat0;
@@ -38,19 +44,23 @@ class CObjwork {
             return old;
         }
         iterator operator-(s32 n) { return iterator(m_ptr - n); }
+        iterator operator+(s32 n) { return iterator(m_ptr + n); }
+        s32 operator-(const iterator &x) { return m_ptr - x.m_ptr; }
         bool operator!=(const iterator &x) { return m_ptr != x.m_ptr; }
         T *operator->() { return m_ptr; }
         operator T *() { return m_ptr; }
     };
 
-    T *m_begin;
-    T *m_end;
-    s32 m_capacity;
+    // CopyToSPAD publishes the base and capacity in order after starting DMA.
+    T *volatile m_begin;
+    iterator m_end;
+    volatile s32 m_capacity;
     iterator m_free;
 
 public:
     T *Begin() { return Next(iterator(m_begin) - 1); }
     T *Next(T *top);
+    void CopyToSPAD(void *addr, CObjwork<T> *dst);
 };
 
 class CObjPoolA {
@@ -88,3 +98,22 @@ T *CObjwork<T>::Next(T *top) {
     }
     return NULL;
 }
+
+template <class T>
+void CObjwork<T>::CopyToSPAD(void *addr, CObjwork<T> *dst) {
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    T *src = m_begin;
+    s32 qwc = ((s32)(T *)m_end - (s32)src + 15) / 16;
+    volatile u32 *dma = D9_CHCR;
+    dma[0x80 / 4] = (u32)addr | 0x80000000;
+    dma[0x10 / 4] = (u32)src;
+    dma[0x20 / 4] = qwc;
+    dma[0] = 0x100;
+
+    dst->m_begin = (T *)addr;
+    dst->m_end = iterator((T *)addr) + (m_end - iterator(m_begin));
+    dst->m_capacity = m_capacity;
+    dst->m_free = iterator((T *)addr) + (m_free - iterator(m_begin));
+}
+
+template void CObjwork<CParticlePoolA>::CopyToSPAD(void *, CObjwork<CParticlePoolA> *);
