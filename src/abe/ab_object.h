@@ -46,22 +46,32 @@ typedef CVector<f32> CFVector;
 typedef CVector<f32> CFMatrix;
 
 class CObject {
+    u16 m_stat0;
 
 public:
     static const s32 STAT1 = -1;
+
+    bool IsReserved() { return m_stat0 != 0; }
+    void Delete() { m_stat0 = 0; }
 };
+
+class CSonicModel;
 
 class CObjSonicA {
 protected:
+    static CSonicModel *modelData;
     /* 0x00 */ sceVu0IVECTOR m_color;
     /* 0x10 */ f32 m_zoom;
 
 public:
     static const s32 STAT1 = 11;
 
+    static void Initialize();
+    void Init(f32 zoom, s32 alpha);
+    void OnInit(OBJWORK *objw);
+    void OnMain(OBJWORK *objw);
+    void OnDelete(OBJWORK *objw);
 };
-
-class CSonicModel;
 
 class CObjEbWaveA : public CObjSonicA { // 0x70
 

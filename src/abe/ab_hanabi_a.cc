@@ -1,3 +1,5 @@
+#include "abe/ab_object.h"
+#include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 
 struct CHanabiAModel {
@@ -5,6 +7,10 @@ struct CHanabiAModel {
     unsigned long m_tex0;
     s16 m_texid;
 };
+
+class CParticleHanabiB : public CObject {
+    u8 unk[0x2E];
+} __attribute__((aligned(16)));
 
 extern "C" void func_00272720(CGifPacket *pp, CHanabiAModel *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x48);
@@ -16,3 +22,6 @@ extern "C" void func_00272720(CGifPacket *pp, CHanabiAModel *model) {
     pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
+
+template CParticleHanabiB *CObjwork<CParticleHanabiB>::Next(CParticleHanabiB *);
+template void CObjwork<CParticleHanabiB>::CopyToSPAD(void *, CObjwork<CParticleHanabiB> *);

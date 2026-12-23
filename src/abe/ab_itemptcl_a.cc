@@ -1,11 +1,6 @@
 #include "abe/ab_object.h"
-#include "abe/ab_packet.h"
-
-static inline unsigned long RegionClamp(s32 index) {
-    IENV env;
-    Get(&env, index);
-    return SCE_GS_SET_CLAMP(2, 2, env.x, env.x + env.w - 1, env.y, env.y + env.h - 1);
-}
+#include "abe/ab_objwork.h"
+#include "abe/ab_particle_env.h"
 
 class CBillBoardSprite {
 protected:
@@ -20,6 +15,11 @@ public:
 };
 
 class CParticleItemptclA : public CObject {
+    f32 m_zoom;
+    sceVu0FVECTOR m_posi;
+    sceVu0FVECTOR m_speed;
+    sceVu0IVECTOR m_color;
+
 public:
     static void MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model);
 };
@@ -31,6 +31,9 @@ void CParticleItemptclA::MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model) {
     pp->Add(SCE_GS_TEXFLUSH, 0);
     pp->Add(SCE_GS_TEX0_2, model->m_tex0);
     pp->Add(SCE_GS_TEX1_2, 0x60);
-    pp->Add(SCE_GS_CLAMP_2, RegionClamp(model->m_texid));
+    pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
+
+template CParticleItemptclA *CObjwork<CParticleItemptclA>::Next(CParticleItemptclA *);
+template void CObjwork<CParticleItemptclA>::CopyToSPAD(void *, CObjwork<CParticleItemptclA> *);

@@ -1,3 +1,5 @@
+#include "abe/ab_object.h"
+#include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 
 struct CBubbleAModel {
@@ -5,6 +7,10 @@ struct CBubbleAModel {
     unsigned long m_tex0;
     s16 m_texid;
 };
+
+class CParticleBubbleA : public CObject {
+    u8 unk[0x1E];
+} __attribute__((aligned(16)));
 
 extern "C" void func_00244828(CGifPacket *pp, CBubbleAModel *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x44);
@@ -16,3 +22,6 @@ extern "C" void func_00244828(CGifPacket *pp, CBubbleAModel *model) {
     pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
+
+template CParticleBubbleA *CObjwork<CParticleBubbleA>::Next(CParticleBubbleA *);
+template void CObjwork<CParticleBubbleA>::CopyToSPAD(void *, CObjwork<CParticleBubbleA> *);

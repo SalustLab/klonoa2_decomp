@@ -1,3 +1,5 @@
+#include "abe/ab_object.h"
+#include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 
 struct CShibukiAModel {
@@ -6,6 +8,10 @@ struct CShibukiAModel {
     u8 unk98[8];
     s16 m_texid;
 };
+
+class CParticleShibukiA : public CObject {
+    u8 unk[0x2E];
+} __attribute__((aligned(16)));
 
 extern "C" void func_002B5B58(CGifPacket *pp, CShibukiAModel *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x44);
@@ -17,3 +23,6 @@ extern "C" void func_002B5B58(CGifPacket *pp, CShibukiAModel *model) {
     pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
+
+template CParticleShibukiA *CObjwork<CParticleShibukiA>::Next(CParticleShibukiA *);
+template void CObjwork<CParticleShibukiA>::CopyToSPAD(void *, CObjwork<CParticleShibukiA> *);

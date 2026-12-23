@@ -1,13 +1,42 @@
+#include "abe/ab_object.h"
+#include "abe/ab_objwork.h"
 #include "abe/ab_effecttable.h"
 #include "abe/ab_particle_env.h"
+#include "abe/ab_particle_model.h"
+#include "abe/ab_random.h"
 
-struct CSwitchAModel {
-    u8 unk[0x310];
-    unsigned long m_tex0;
-    s16 m_texid;
+extern "C" {
+#include "okanoyo/okio.h"
+}
+
+class CParticleSwitchA : public CObject {
+    static CSonicModel *ptclModelData;
+    s16 m_alpha;
+    f32 m_rot;
+    f32 m_zoom;
+    f32 m_zoomspd;
+
+public:
+    struct CCommand {
+        s16 m_loop;
+        f32 m_alpha;
+        f32 m_dalpha;
+        f32 m_zoomspd;
+    };
+
+    static void Initialize();
+    void Init(CCommand *cmd);
+    bool Func(CCommand *cmd);
 };
 
-extern "C" void func_002CC678(CGifPacket *pp, CSwitchAModel *model) {
+CSonicModel *CParticleSwitchA::ptclModelData = NULL;
+
+void CParticleSwitchA::Initialize() {
+    ptclModelData = (CSonicModel *)getBuff(1, sizeof(CSonicModel), NULL, NULL);
+    ptclModelData->Init(11);
+}
+
+extern "C" void func_002CC678(CGifPacket *pp, CSonicModel *model) {
     pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
     pp->Add(SCE_GS_ALPHA_2, 0x48);
     pp->Add(SCE_GS_TEST_2, 0x73001);
@@ -17,6 +46,27 @@ extern "C" void func_002CC678(CGifPacket *pp, CSwitchAModel *model) {
     pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
+
+void CParticleSwitchA::Init(CCommand *cmd) {
+    m_rot = -M_PIf + abFRand() * M_TWOPIf;
+    m_zoom = 0.0f;
+    m_zoomspd = cmd->m_zoomspd;
+}
+
+bool CParticleSwitchA::Func(CCommand *cmd) {
+    m_rot += 0.01f;
+    m_zoom += m_zoomspd;
+    if (m_rot > M_PIf) {
+        m_rot -= M_TWOPIf;
+    }
+    m_alpha = (80.0f - m_zoom) * (1.0f / 80.0f) * cmd->m_alpha;
+    if (m_alpha <= 0) {
+        Delete();
+    }
+    return true;
+}
+
+template void CObjwork<CParticleSwitchA>::CopyToSPAD(void *, CObjwork<CParticleSwitchA> *);
 
 extern "C" s32 OkGetSwitchFlag2(s32 type, s32 id);
 
