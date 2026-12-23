@@ -32,6 +32,7 @@ class CEffectMan {
 
 public:
     s32 Init(u32 *dat_addr);
+    void MainLoop(s32 tick);
     void RemoveAllEffect();
     s32 IsExistEffect(s32 id);
     s32 IsExistEffect(CEffect *effect);
