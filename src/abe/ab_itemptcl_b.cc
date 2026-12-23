@@ -1,15 +1,6 @@
 #include "common.h"
 #include "abe/ab_object.h"
-
-extern u16 rndnum;
-
-static inline u16 abRand() {
-    return rndnum = rndnum * 109 + 1021;
-}
-
-static inline f32 abFRand(s32 base = 256) {
-    return (f32)(abRand() % (base + 1)) / base;
-}
+#include "abe/ab_random.h"
 
 class CObjItemptclB {
 protected:

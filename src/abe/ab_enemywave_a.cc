@@ -1,9 +1,8 @@
 #include "ab_object.h"
-#include "abe/ab_packet.h"
+#include "abe/ab_particle_model.h"
 
 extern "C" {
 #include "abe/ab_access.h"
-#include "nakano/k_math.h"
 #include "okanoyo/okio.h"
 }
 
@@ -19,31 +18,6 @@ int main2() {
     CObjEbWaveA a;
     return 0;
 }
-
-class CSonicModel {
-    u128 m_header;
-    sceVu0FVECTOR m_point[24];
-    sceVu0IVECTOR m_color[24];
-    unsigned long m_tex0;
-    s16 m_texid;
-
-public:
-    void Init(s32 texid) {
-        m_texid = texid;
-        m_tex0 = texinfo[CTexManager::m_instance.Index(texid)].tex0;
-        f32 a = -M_PIf;
-        sceVu0FVECTOR *p = m_point;
-        for (s32 i = 0; i < 24; i++, p++) {
-            f32 c = _cos(a);
-            f32 s = _sin(a);
-            (*p)[0] = c;
-            (*p)[1] = 0.0f;
-            (*p)[2] = s;
-            (*p)[3] = 1.0f;
-            a += M_TWOPIf / 24;
-        }
-    }
-};
 
 CSonicModel *CObjEbWaveA::modelData = NULL;
 
