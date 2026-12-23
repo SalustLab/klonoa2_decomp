@@ -1,23 +1,40 @@
-#include "tk_partman.h"
-
-struct CPp2700Part : CPart {
-    u8 unk38[0x28];
-
-    virtual s32 Execute(s32 tick);
-};
-
-struct CPp2700Man : CPartMan {
-    CPp2700Part parts[600] __attribute__((aligned(16)));
-
-    CPp2700Man();
-    virtual void Init(s32 id);
-    virtual s32 Execute(s32 tick);
-    virtual CPart *GetPart(s32 index);
-    virtual s32 GetCount();
-};
+#include "tk_effects.h"
 
 CPp2700Man::CPp2700Man() {
     unk800 = 8;
+}
+
+extern "C" void func_002F4BA8(CPp2700Man *man, sceVu0FVECTOR pos) {
+    f32 dx = (man->rng.rand() % (man->timing->unk00[1] * 200) - man->timing->unk00[1] * 100) / 100.0f;
+    f32 x = man->params->unk00[1] + dx;
+    s32 radius = man->timing->unk00[1];
+    s32 extent = (s32)(sqrtf(radius * radius - dx * dx) * 100.0f);
+
+    if (extent <= 0) {
+        extent = 1;
+    }
+    f32 z = man->params->radius + (man->rng.rand() % (extent * 2) - extent) / 100.0f;
+    f32 y = man->params->unk00[2] - (man->rng.rand() % (man->timing->unk00[0] * 100)) / 100.0f;
+
+    pos[0] = x;
+    pos[1] = y;
+    pos[2] = z;
+    pos[3] = 1.0f;
+}
+
+extern "C" void func_002F1BD0(CPartMan *man, s32 id);
+
+extern "C" void func_002F4DC8(CPp2700Man *man, s32 id) {
+    func_002F1BD0(man, id);
+    for (s32 i = 0; i < 512; i++) {
+        man->offsets[i] = ((man->rng.rand() % 100) / 100000.0f - 0.0005) / 4000.0;
+    }
+    for (s32 i = 0; i < man->GetCount(); i++) {
+        if (man->GetPart(i)->active) {
+            man->GetPart(i)->active = 0;
+        }
+    }
+    man->emitted = 0;
 }
 
 extern "C" s32 func_002F53D8(CPp2700Man *man) {

@@ -1,39 +1,4 @@
-#include "tk_partman.h"
-
-struct CRadioPart : CPart {
-    u8 unk38[0x28];
-
-    virtual s32 Execute(s32 tick);
-};
-
-struct RadioColor {
-    u8 r, g, b, a;
-    f32 q;
-
-    void Set(u8 red, u8 green, u8 blue, u8 alpha) {
-        r = red;
-        g = green;
-        b = blue;
-        a = alpha;
-        q = 0.0f;
-    }
-};
-
-struct CRadioMan : CPartMan {
-    CRadioPart parts[64] __attribute__((aligned(16)));
-    s32 emitting;
-    s32 fadeOut;
-    s32 spread;
-    s32 life;
-    f32 size;
-    RadioColor colors[2];
-
-    CRadioMan();
-    virtual void Init(s32 id);
-    virtual s32 Execute(s32 tick);
-    virtual CPart *GetPart(s32 index);
-    virtual s32 GetCount();
-};
+#include "tk_effects.h"
 
 extern "C" s32 func_002F5498(CRadioPart *part, s32 tick) {
     part->age += tick;

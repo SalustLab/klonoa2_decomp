@@ -1,6 +1,19 @@
+#include "tk_effects.h"
 #include "tk_gif.h"
 
 extern "C" {
+
+void func_002E6860(CTkEffect *effect, s32 id);
+
+void func_002F89A0(CTone *effect, s32 id) {
+    func_002E6860(effect, id);
+}
+
+s32 func_002F89A8(CTone *effect, s32 tick) {
+    s32 age = effect->age + tick;
+    effect->age = age > 0x3FFFFFFF ? 0x3FFFFFFF : age;
+    return 1;
+}
 
 GifAD *func_002F9010(GifPacket *packet) {
     return packet->Add(SCE_GS_TEST_1);

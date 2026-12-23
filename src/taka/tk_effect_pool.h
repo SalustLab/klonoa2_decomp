@@ -3,21 +3,6 @@
 
 #include "tk_effect.h"
 
-class CEffect {
-public:
-    s32 type;
-    u8 unk04[0x34];
-    s32 age;
-    u16 id;
-    u16 subId;
-    u8 unk40[0x7BC];
-
-    virtual void Unk08(s32 id) = 0;
-    virtual s32 Unk10(s32 tick) = 0;
-    virtual void Unk18() = 0;
-    virtual void SetParam(s32 mode) = 0;
-};
-
 struct EffectBlock {
     enum State { Empty, Used } used;
     u32 base;
@@ -31,6 +16,12 @@ struct EffectPool {
     EffectBlock freeBlocks[42];
 
     void *reserved;
+
+    void *TakeReserved() {
+        void *ptr = reserved;
+        reserved = NULL;
+        return ptr;
+    }
 
     s32 FindSpace(u32 blocks) {
         for (s32 i = 0; i < 42; i++) {
@@ -48,6 +39,21 @@ struct EffectPool {
             }
         }
         return -1;
+    }
+
+    s32 CanAlloc(u32 bytes) {
+        if (reserved) {
+            return 1;
+        }
+        if (!base) {
+            return 0;
+        }
+        s32 space = FindSpace((bytes + 2047) / 2048);
+        s32 slot = FindSlot();
+        if (space == -1 || slot == -1) {
+            return 0;
+        }
+        return 1;
     }
 
     void *Alloc(u32 blocks) {

@@ -8,7 +8,12 @@ struct CPart {
     s8 active;
     u8 unk03[3];
     u16 life;
-    u8 unk08[0x2C];
+    u8 unk08[0x10];
+    f32 z;
+    u8 unk1C[7];
+    u8 alpha;
+    u8 unk24[0xC];
+    f32 unk30;
 
     CPart() {
         active = 0;

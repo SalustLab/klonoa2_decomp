@@ -1,27 +1,4 @@
-#include "tk_partman.h"
-
-struct BezierPoint {
-    f32 x, y, z, w;
-
-    BezierPoint() {}
-};
-
-struct CBezierMan : CPartMan {
-    struct {
-        CPart part __attribute__((aligned(16)));
-    } parts[128];
-    f32 unk2810;
-    f32 unk2814;
-    u8 colors[4][8];
-    // The distance calculations at 0x002E5DB8 use four control points at +0x2840.
-    BezierPoint points[4] __attribute__((aligned(16)));
-
-    CBezierMan();
-    virtual void Init(s32 id);
-    virtual s32 Execute(s32 tick);
-    virtual CPart *GetPart(s32 index);
-    virtual s32 GetCount();
-};
+#include "tk_effects.h"
 
 CBezierMan::CBezierMan() {
     unk800 = 8;
