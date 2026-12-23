@@ -31,6 +31,7 @@ extern "C" {
 CEffect **func_002EB118(EffectList *list, EffectNode **pos);
 EffectNode *func_002EB278(EffectList *list, CEffect *effect, EffectNode *node);
 void func_002EB2B0(EffectList *list);
+void func_0031DA88(void *ptr);
 void func_002EB168(EffectList *list, void **pos);
 }
 
@@ -223,6 +224,17 @@ void func_002EB2B0(EffectList *list) {
     list->count = 0;
 }
 
+void func_002EB308(EffectList *list, s32 flags) {
+    func_002EB2B0(list);
+    if (flags & 1) {
+        func_0031DA88(list);
+    }
+}
+
+void func_002EB358() {
+    func_002EB308(&D_3C0A20, 2);
+}
+
 EffectList *func_002EB368(EffectList *list) {
     list->head = NULL;
     list->tail = NULL;
@@ -233,6 +245,14 @@ EffectList *func_002EB368(EffectList *list) {
     }
     list->maxIndex = 42;
     return list;
+}
+
+void func_002EB3B0() {
+    EffectManObj.buffer = NULL;
+    D_3C0620.size = 0;
+    D_3C0620.base = NULL;
+    D_3C0620.reserved = NULL;
+    func_002EB368(&D_3C0A20);
 }
 
 }

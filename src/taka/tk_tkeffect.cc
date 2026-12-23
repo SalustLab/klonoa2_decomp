@@ -3,6 +3,113 @@
 
 extern "C" {
 
+struct EffectDraw {
+    s32 id;
+    u8 unk04[4];
+    GifPacket packet;
+};
+
+u32 func_002E68B8(EffectDraw *effect);
+u32 func_002E68F8(EffectDraw *effect);
+
+GifAD *func_002E3888(GifPacket *packet);
+GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices);
+GifAD *func_002E6420(GifPacket *packet);
+GifAD *func_002E6550(GifPacket *packet);
+GifAD *func_002E65E8(GifPacket *packet);
+GifAD *func_002E6B28(GifPacket *packet);
+GifAD *func_002E6BC0(GifPacket *packet);
+GifAD *func_002E6CF0(GifPacket *packet);
+
+struct EffectFrame {
+    u16 base;
+    u8 width;
+    u8 psm;
+    u32 mask;
+
+    void Set(u16 page) {
+        base = page;
+        width = 10;
+        psm = 0;
+        mask = 0;
+    }
+};
+
+struct EffectScissor {
+    u16 x0, x1, y0, y1;
+
+    void Set() {
+        x0 = 0;
+        x1 = 639;
+        y0 = 0;
+        y1 = 223;
+    }
+};
+
+void func_002E6938(EffectDraw *effect) {
+    GifPacket *packet = &effect->packet;
+    EffectFrame *frame = (EffectFrame *)func_002E6B28(packet);
+    frame->Set(func_002E68F8(effect));
+    ((EffectScissor *)func_002E6BC0(packet))->Set();
+    func_002E6420(packet)->data = SCE_GS_SET_TEST_1(0, 0, 0, 0, 0, 0, 1, 2);
+    func_002E6CF0(packet)->data = 0;
+}
+
+struct EffectXYZ {
+    u16 x, y;
+    u32 z;
+
+    void Set(u16 x, u16 y, u32 z) {
+        this->x = x;
+        this->y = y;
+        this->z = z;
+    }
+};
+
+struct EffectUV {
+    u16 u, v;
+    u32 pad;
+};
+
+struct EffectSprite {
+    u8 r, g, b, a;
+    f32 q;
+    EffectUV uv0;
+    EffectXYZ xyz0;
+    EffectUV uv1;
+    EffectXYZ xyz1;
+};
+
+static inline u64 EffectTex0(u32 base, u32 width, u32 psm, u32 tw, u32 th, u32 tcc, u32 tfx,
+                             u32 cbp, u32 cpsm, u32 csm, u32 csa, u32 cld) {
+    return SCE_GS_SET_TEX0(base, width, psm, tw, th, tcc, tfx, cbp, cpsm, csm, csa, cld);
+}
+
+void func_002E69D0(EffectDraw *effect) {
+    GifPacket *packet = &effect->packet;
+    ((EffectFrame *)func_002E6B28(packet))->Set(0xB4);
+    ((EffectScissor *)func_002E6BC0(packet))->Set();
+    func_002E3888(packet);
+    GifAD *tex = func_002E6550(packet);
+    tex->data = EffectTex0(func_002E68B8(effect), 10, 0, 10, 10, 1, 0, 0, 0, 0, 0, 0);
+    func_002E65E8(packet)->data = 0;
+    func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+
+    EffectSprite *v = (EffectSprite *)func_002E3CB0(packet, 0, 1);
+    v->xyz0.Set(0x6C00, 0x7900, 0);
+    v->xyz1.Set(0x9400, 0x8700, 0);
+    v->uv0.u = 8;
+    v->uv0.v = 8;
+    v->uv1.u = 0x2808;
+    v->uv1.v = 0xE08;
+    v->r = 128;
+    v->g = 128;
+    v->b = 128;
+    v->a = 128;
+    v->q = 0.0f;
+    func_002E6938(effect);
+}
+
 GifAD *func_002E6B28(GifPacket *packet) {
     return packet->Add(SCE_GS_FRAME_1);
 }
