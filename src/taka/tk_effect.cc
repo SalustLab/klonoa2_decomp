@@ -22,7 +22,7 @@ void TkInit(u32 *dat_addr) {
 }
 
 void TkMainLoop(s32 tick) {
-    // TODO
+    EffectManObj.MainLoop(tick);
 }
 
 void TkAddEffect(s32 id) {
