@@ -2,10 +2,6 @@
 #include "okio.h"
 #include "okmain.h"
 
-s32 testcbp = 0;
-s32 memtest = 0;
-s32 memblocksize[16] = {};
-
 s32 OkCheck_file(char *name) {
     s32 fd;
     s32 size;
@@ -34,6 +30,194 @@ s32 OkRead_file(char *name, char *buff) {
         return size;
     }
 }
+
+s32 OkWrite_file(char *name, char *buff, s32 size) {
+    s32 fd;
+
+    if ((fd = sceOpen(name, SCE_WRONLY | SCE_CREAT | SCE_TRUNC)) < 0) {
+        sceClose(fd);
+        return -1;
+    } else {
+        size = sceWrite(fd, buff, size);
+        sceClose(fd);
+        return size;
+    }
+}
+
+typedef struct {
+    QWdata *buf;
+    u32 size;
+    u32 *pBase;
+} okGifPacket;
+
+void OkClrTex() {
+    okGifPacket packet;
+    okGifPacket *pp;
+    sceDmaChan *dmaVif;
+    sceDmaChan *DmaChGIF;
+    sceGsDrawEnv2 *env2;
+    QWdata *buf;
+
+    DmaChGIF = sceDmaGetChan(SCE_DMA_GIF);
+    packet.size = 0;
+    packet.buf = SPR_MEM;
+    packet.buf->ul128 = 0;
+    packet.buf[packet.size++].ui32[0] = 0x70000004;
+    packet.buf[packet.size].ul64[0] = SCE_GIF_SET_TAG(3, 1, 0, 0, 0, 1);
+    packet.buf[packet.size++].ul64[1] = SCE_GIF_PACKED_AD;
+    packet.buf[packet.size].ul64[1] = SCE_GS_FRAME_2;
+    packet.buf[packet.size++].ul64[0] = SCE_GS_SET_FRAME(0xB4, 10, SCE_GS_PSMCT32, 0);
+    packet.buf[packet.size].ul64[1] = SCE_GS_XYOFFSET_2;
+    packet.buf[packet.size++].ul64[0] = SCE_GS_SET_XYOFFSET(0x6C00, 0x7900);
+    packet.buf[packet.size].ul64[1] = SCE_GS_ZBUF_2;
+    packet.buf[packet.size++].ul64[0] = SCE_GS_SET_ZBUF(0xB4, SCE_GS_PSMZ16S, 0);
+    FlushCache(0);
+    DmaChGIF->chcr.TTE = 1;
+    sceDmaSend(DmaChGIF, SPR_SRC(packet.buf));
+    sceDmaSync(DmaChGIF, 0, 0);
+
+    dmaVif = sceDmaGetChan(SCE_DMA_GIF);
+    dmaVif->chcr.TTE = 1;
+    buf = SPR_MEM;
+    buf[0].ul128 = 0;
+    buf[1].ul64[0] = SCE_GIF_SET_TAG(3, 1, 1, 0x156, 0, 1);
+    buf[1].ul64[1] = SCE_GIF_PACKED_AD;
+    buf[2].ul64[1] = SCE_GS_TEX0_1;
+    buf[2].ul64[0] = SCE_GS_SET_TEX0(0x3600, 2, 14, 8, 8, 0, 1, 0x3600, 0, 0, 0, 1);
+    buf[3].ul64[1] = SCE_GS_TEXA;
+    buf[3].ul64[0] = 0;
+    buf[4].ul64[1] = SCE_GS_ALPHA_1;
+    buf[4].ul64[0] = 0;
+    buf[5].ul64[0] = SCE_GIF_SET_TAG(1, 0, 0, 0, 1, 2);
+    buf[5].ul64[1] = 0x10;
+    buf[6].ul64[1] = SCE_GS_SET_RGBAQ(255, 255, 255, 128, 1);
+    buf[6].ul64[0] = 0x156;
+    buf[7].ul64[1] = 0x4343;
+    buf[8].ul64[0] = SCE_GS_SET_UV(0, 0);
+    buf[9].ul64[0] = SCE_GS_SET_UV(16, 16);
+    buf[8].ul64[1] = SCE_GS_SET_XYZ(0x6C00, 0x7900, 0x1FFFFF);
+    buf[9].ul64[1] = SCE_GS_SET_XYZ(0xAC00, 0xB900, 0x1FFFFF);
+    buf[7].ul64[0] = SCE_GIF_SET_TAG(1, 1, 0, 0, 1, 4);
+    buf[0].ui32[0] = 0x70000009;
+    FlushCache(0);
+    sceDmaSend(dmaVif, SPR_SRC(buf));
+
+    pp = &packet;
+    if ((GameGbl.fr - 1) & 1) {
+        env2 = &GameGbl.db.draw12;
+    } else {
+        env2 = &GameGbl.db.draw02;
+    }
+    pp->size = 0;
+    pp->buf = SPR_MEM;
+    pp->buf->ul128 = 0;
+    pp->buf[pp->size++].ui32[0] = 0x70000004;
+    pp->buf[pp->size].ul64[0] = SCE_GIF_SET_TAG(3, 1, 0, 0, 0, 1);
+    pp->buf[pp->size++].ul64[1] = SCE_GIF_PACKED_AD;
+    pp->buf[pp->size].ul64[1] = SCE_GS_FRAME_2;
+    pp->buf[pp->size++].ul64[0] = *(u64 *)&env2->frame2;
+    pp->buf[pp->size].ul64[1] = SCE_GS_XYOFFSET_2;
+    pp->buf[pp->size++].ul64[0] = *(u64 *)&env2->xyoffset2;
+    pp->buf[pp->size].ul64[1] = SCE_GS_ZBUF_2;
+    pp->buf[pp->size++].ul64[0] = *(u64 *)&env2->zbuf2;
+    FlushCache(0);
+    DmaChGIF->chcr.TTE = 1;
+    sceDmaSend(DmaChGIF, SPR_SRC(pp->buf));
+    sceDmaSync(DmaChGIF, 0, 0);
+}
+
+extern s16 OkLoad_gim(u32 *addr, TEXINFO *info, s32 index);
+
+void OkGet_gim_wh(u32 *addr, TEXINFODEB *deb) {
+    GIM_TAG *g_tag = (GIM_TAG *)(addr + 4);
+
+    deb->pw = g_tag->w;
+    deb->ph = g_tag->h;
+    deb->px = 0;
+    deb->py = 0;
+}
+
+extern s16 OkLoad_tim(u32 *addr, TEXINFO *info);
+
+s16 OkGet_tim_wh(u32 *addr, TEXINFODEB *deb) {
+    TIM_DATA *tim = (TIM_DATA *)addr;
+    TIM_RECT *crect;
+    TIM_RECT *brect;
+    s32 tim_mode;
+    s32 tim_w[4] = { 4, 2, 1, 1 };
+
+    if (tim->flag & 8) {
+        crect = (TIM_RECT *)tim->data;
+        brect = (TIM_RECT *)((u8 *)crect + crect->bnum);
+    } else {
+        brect = (TIM_RECT *)tim->data;
+    }
+    tim_mode = tim->flag & 7;
+    deb->pw = brect->w * tim_w[tim_mode];
+    deb->ph = brect->h;
+}
+
+void OkTexAllocInit(s16 tbp) {
+    s32 i;
+
+    for (i = 0; i < 256; i++) {
+        texinfo[i].flag = 0;
+    }
+    texinfo[0].pbp = tbp;
+}
+
+void OkTexAllocInit2(s16 tbp) {
+    s32 i;
+
+    for (i = 1; i < 256; i++) {
+        texinfo[i].flag = 0;
+    }
+}
+
+s32 OkSendTex(char *name, char *buff) {
+    s32 index = 0;
+    TEXINFO *info = texinfo;
+
+    while (info->flag != 0) {
+        info++;
+        index++;
+    }
+
+    if (name != NULL) {
+        OkRead_file(name, buff);
+        strcpy(texdeb[index].name, name);
+    } else {
+        strcpy(texdeb[index].name, "no name");
+    }
+
+    if (*(u32 *)buff == 0x4D4947) {
+        OkLoad_gim((u32 *)buff, info, index);
+        OkGet_gim_wh((u32 *)buff, &texdeb[index]);
+    } else if (*(u32 *)buff == 0x10) {
+        OkLoad_tim((u32 *)buff, info);
+        OkGet_tim_wh((u32 *)buff, &texdeb[index]);
+    }
+    return index;
+}
+
+u64 OkGetTex0(s32 index) {
+    return texinfo[index].tex0;
+}
+
+void Okload_gms(s128 *gms) {
+    sceDmaChan *dmaGif;
+
+    FlushCache(0);
+    dmaGif = sceDmaGetChan(SCE_DMA_GIF);
+    *(u16 *)&dmaGif->chcr = 4;
+    sceDmaSync(dmaGif, 0, 0);
+    sceDmaSend(dmaGif, gms);
+    sceGsSyncPath(0, 0);
+}
+
+s32 testcbp = 0;
+s32 memtest = 0;
+s32 memblocksize[16] = {};
 
 void memorySysFormat() {
     debmemorySysFormat();
@@ -143,6 +327,17 @@ s32 freemem(void *ptr) {
         }
     }
     return -1;
+}
+
+void memview() {
+    s32 *ptr = prgBufPtr[0];
+    s32 *org = ptr;
+    s32 cnt = 0;
+
+    do {
+        ptr = (s32 *)*ptr;
+        cnt++;
+    } while (ptr <= org);
 }
 
 void * getDebmem(s32 ID, s32 byte) {

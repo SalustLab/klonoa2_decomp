@@ -157,8 +157,8 @@ typedef struct { // 0x10
 
 typedef struct { // 0x10
     /* 0x0 */ u16 bp;
-    /* 0x2 */ u32 bw;
-    /* 0x3 */ u32 psm;
+    /* 0x2 */ u8 bw;
+    /* 0x3 */ u8 psm;
     /* 0x4 */ u32 pad0;
     /* 0x8 */ u16 x;
     /* 0xa */ u16 y;
