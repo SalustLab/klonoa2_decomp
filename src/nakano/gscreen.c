@@ -15,14 +15,26 @@ static PsfxMODEL PsfxExitm; // ?
 static nkGameScrInfo nkGSI;
 static sceVu0FMATRIX nkgsNLM;
 static sceVu0FMATRIX nkgsLCM;
-static s32 nkGameDispFlag;
+static s32 nkGameDispFlag = 0;
 
-// TODO: fill these in
-nkTEXIF kys_ti = {};
-nkTEXIF stj_ti = {};
-nkTEXIF mm_ti[6] = {};
-nkTEXIF stj_mt = {};
-nkTEXIF stj_mk = {};
+nkTEXIF kys_ti = { 0x2004F8666141A640, 0xB00, 0x1080, 0x500, 0x500 };
+nkTEXIF stj_ti = { 0x2004F9266141A640, 0xA40, 0xC80, 0x5C0, 0x400 };
+nkTEXIF mm_ti[12] = {
+    { 0x2004F9856541A640, 0x1680, 0x0, 0x180, 0x180 },
+    { 0x2004F9A5A541A640, 0x1680, 0x180, 0x180, 0x180 },
+    { 0x2004FB05E541A640, 0x1680, 0x300, 0x180, 0x180 },
+    { 0x2004FB25E541A640, 0x1680, 0x480, 0x180, 0x180 },
+    { 0x2004FB85E541A640, 0x1680, 0x600, 0x180, 0x180 },
+    { 0x2004FBA5E541A640, 0x1500, 0x640, 0x180, 0x180 },
+    { 0x2004F9462541A640, 0x1380, 0x800, 0x180, 0x180 },
+    { 0x2004F9662541A640, 0x1500, 0x800, 0x180, 0x180 },
+    { 0x2004F9C62541A640, 0x1680, 0x780, 0x180, 0x180 },
+    { 0x2004F9E62541A640, 0x1380, 0x980, 0x180, 0x180 },
+    { 0x2004FB462541A640, 0x1500, 0x980, 0x180, 0x180 },
+    { 0x2004FB662541A640, 0x1680, 0x900, 0x180, 0x180 },
+};
+nkTEXIF stj_mt = { 0x2004F8E62141A640, 0x0, 0x900, 0xA00, 0x300 };
+nkTEXIF stj_mk = { 0x2004FA462141A640, 0xA00, 0x900, 0x280, 0x280 };
 
 void nkGameDisp(s32 flag) {
     nkGameDispFlag = flag;
@@ -741,7 +753,7 @@ void DrawGameScrHeart() {
     }
 
     model = PsfxHeart;
-    rad = model->Rot[3] += M_5PI_3f / 10.0f;
+    rad = model->Rot[3] += M_PIf / 60.0f;
     if (rad <= -M_PIf) {
         rad += M_TWOPIf;
     } else if (rad > M_PIf) {
@@ -804,7 +816,7 @@ void DrawGameScrYumekake() {
     SetObjPause(pObj, GameGbl.pause_flag);
     SetObjNormalLight(pObj, &nkgsNLM);
     SetObjLightColor(pObj, &nkgsLCM);
-    model->Rot[1] += M_5PI_3f;
+    model->Rot[1] += M_PIf / 60.0f;
     model->Rot[1] = nkRadMask(model->Rot[1]);
     pObj->Condition = 1;
     
