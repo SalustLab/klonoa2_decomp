@@ -25,6 +25,22 @@ typedef struct {
 } SEffectParam;
 
 #ifdef __cplusplus
+class CEffect;
+class CEffectMan {
+    u8 unk[4];
+    void *buffer;
+
+public:
+    s32 Init(u32 *dat_addr);
+    void RemoveAllEffect();
+    s32 IsExistEffect(s32 id);
+    s32 IsExistEffect(CEffect *effect);
+    s32 IsExistSameEffect(u32 id);
+    void SetParam(s32 id, s32 mode);
+};
+
+extern CEffectMan EffectManObj;
+
 extern "C" {
 #endif
 

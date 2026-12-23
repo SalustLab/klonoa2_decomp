@@ -174,16 +174,25 @@ Each serial header/map comparison preserved the baseline. Both maps gained names
 at 42 existing starts and six data addresses. No boundary moved. WSL pytest
 with pinned binutils in a private mount namespace passed 658 tests without skips.
 
-| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Wave 5 | Wave 6 | Wave 7 | Wave 8 | Wave 9 | Wave 10 | Wave 11 | Wave 12 | Wave 13 | Wave 14 | Wave 15 | Now (Wave 16) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 | 200 of 200 | 206 of 206 | 210 of 210 | 213 of 213 | 230 of 230 | 251 of 251 | 254 of 254 | 271 of 271 | 279 of 279 | 295 of 295 | 301 of 301 |
-| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 | 2,309 | 2,512 | 2,825 | 3,156 | 3,541 | 3,888 | 4,046 | 4,100 | 4,182 | 4,228 | 4,247 | 4,304 |
-| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) | 2,080 (66) | 2,284 (66) | 2,597 (66) | 2,928 (66) | 3,316 (66) | 3,663 (66) | 3,821 (66) | 3,879 (66) | 3,964 (66) | 4,010 (66) | 4,029 (66) | 4,086 (66) |
-| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 | 216 / 13 | 215 / 13 | 215 / 13 | 215 / 13 | 212 / 13 | 212 / 13 | 212 / 13 | 208 / 13 | 205 / 13 | 205 / 13 | 205 / 13 | 205 / 13 |
-| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) | 2,014 of 2,014, in 169 TUs (163 C, 6 C++) | 2,218 of 2,218, in 174 TUs (168 C, 6 C++) | 2,531 of 2,531, in 180 TUs (174 C, 6 C++) | 2,862 of 2,862, in 186 TUs (180 C, 6 C++) | 3,250 of 3,250, in 190 TUs (184 C, 6 C++) | 3,597 of 3,597, in 208 TUs (202 C, 6 C++) | 3,755 of 3,755, in 229 TUs (223 C, 6 C++) | 3,813 of 3,813, in 232 TUs (226 C, 6 C++) | 3,898 of 3,898, in 251 TUs (238 C, 13 C++) | 3,944 of 3,944, in 259 TUs (238 C, 21 C++) | 3,963 of 3,963, in 276 TUs (238 C, 38 C++) | 4,020 of 4,020, in 282 TUs (238 C, 44 C++) |
-| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 from Audit 2B through Wave 6, 8,294 in Waves 7 and 8, 8,299 in Wave 9, 8,303 in Wave 10, 8,304 in Wave 11, 8,305 in Wave 12, 8,308 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 in Wave 4, 2,337 in Wave 5, 2,338 in Wave 7, 2,336 in Wave 8, 2,337 in Wave 9, 2,340 in Wave 10, 2,342 in Waves 11 and 12, 2,336 in Wave 13, 2,333 in Waves 14 and 15, 2,291 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) | 2,014 (24.29%) | 2,218 (26.76%) | 2,531 (30.52%) | 2,862 (34.51%) | 3,250 (39.16%) | 3,597 (43.32%) | 3,755 (45.22%) | 3,813 (45.91%) | 3,898 (46.92%) | 3,944 (47.47%) | 3,963 (47.70%) | 4,020 (48.39%) |
-| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) | 393,808 (17.23%) | 453,584 (19.85%) | 524,544 (22.95%) | 602,000 (26.34%) | 704,168 (30.81%) | 807,384 (35.33%) | 865,696 (37.88%) | 895,424 (39.18%) | 921,496 (40.32%) | 926,912 (40.56%) | 941,288 (41.19%) | 951,512 (41.64%) |
-| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same |
+**Contributor engine, Wave 17** (2026-12-23, base `215f3ae`). Seven C++ TUs
+(five new) added 45 non-asm EXACT entries via `check SRC --record`, 3,992
+instruction bytes and 4,088 mapped bytes. `verify` proved all 4,065 rows.
+Both `check --all --json` runs exited 1 with empty link reports. `compare`
+found 44 additions and TkInit DIFFER to EXACT. The other 4,303 results and
+eight empty TUs stayed unchanged. Serial map and header checks preserved
+the baseline. The new Kiryu callback splits an unmatched span. WSL pytest
+passed 658 tests without skips with pinned binutils in a private mount namespace.
+
+| Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Wave 5 | Wave 6 | Wave 7 | Wave 8 | Wave 9 | Wave 10 | Wave 11 | Wave 12 | Wave 13 | Wave 14 | Wave 15 | Wave 16 | Now (Wave 17) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 | 200 of 200 | 206 of 206 | 210 of 210 | 213 of 213 | 230 of 230 | 251 of 251 | 254 of 254 | 271 of 271 | 279 of 279 | 295 of 295 | 301 of 301 | 306 of 306 |
+| Functions compared in those TUs | 230 | 230 | 1,854 | 2,036 | 2,055 | 2,055 | 2,055 | 2,055 | 2,055 | 2,057 | 2,159 | 2,309 | 2,512 | 2,825 | 3,156 | 3,541 | 3,888 | 4,046 | 4,100 | 4,182 | 4,228 | 4,247 | 4,304 | 4,348 |
+| EXACT (of which only through inline asm, not counted) | 184 (8) | 185 (8) | 1,370 (47) | 1,625 (52) | 1,693 (52) | 1,693 (52) | 1,686 (51) | 1,805 (66) | 1,807 (66) | 1,824 (66) | 1,928 (66) | 2,080 (66) | 2,284 (66) | 2,597 (66) | 2,928 (66) | 3,316 (66) | 3,663 (66) | 3,821 (66) | 3,879 (66) | 3,964 (66) | 4,010 (66) | 4,029 (66) | 4,086 (66) | 4,131 (66) |
+| DIFFER / ERROR | 27 / 19 | 26 / 19 | 300 / 184 | 375 / 36 | 355 / 7 | 355 / 7 | 355 / 14 | 236 / 14 | 235 / 13 | 220 / 13 | 218 / 13 | 216 / 13 | 215 / 13 | 215 / 13 | 215 / 13 | 212 / 13 | 212 / 13 | 212 / 13 | 208 / 13 | 205 / 13 | 205 / 13 | 205 / 13 | 205 / 13 | 204 / 13 |
+| Ledger `tools/matched.tsv`, re-proved by `verify` | none upstream (176 provable) | 177 of 177, in 30 TUs (28 C, 2 C++) | 1,322 of 1,322, in 143 TUs (140 C, 3 C++) | 1,576 of 1,576, in 155 TUs (152 C, 3 C++) | 1,641 of 1,641, in 159 TUs (155 C, 4 C++) | same | 1,635 of 1,635, in 159 TUs (155 C, 4 C++) | 1,739 of 1,739, in 161 TUs (156 C, 5 C++) | 1,741 of 1,741, in 162 TUs (156 C, 6 C++) | 1,758 of 1,758, in 163 TUs (157 C, 6 C++) | 1,862 of 1,862, in 165 TUs (159 C, 6 C++) | 2,014 of 2,014, in 169 TUs (163 C, 6 C++) | 2,218 of 2,218, in 174 TUs (168 C, 6 C++) | 2,531 of 2,531, in 180 TUs (174 C, 6 C++) | 2,862 of 2,862, in 186 TUs (180 C, 6 C++) | 3,250 of 3,250, in 190 TUs (184 C, 6 C++) | 3,597 of 3,597, in 208 TUs (202 C, 6 C++) | 3,755 of 3,755, in 229 TUs (223 C, 6 C++) | 3,813 of 3,813, in 232 TUs (226 C, 6 C++) | 3,898 of 3,898, in 251 TUs (238 C, 13 C++) | 3,944 of 3,944, in 259 TUs (238 C, 21 C++) | 3,963 of 3,963, in 276 TUs (238 C, 38 C++) | 4,020 of 4,020, in 282 TUs (238 C, 44 C++) | 4,065 of 4,065, in 288 TUs (238 C, 50 C++) |
+| Progress, functions (of 7,962; 8,037 after the audit, 8,285 from the closing, 8,290 from Audit 2B through Wave 6, 8,294 in Waves 7 and 8, 8,299 in Wave 9, 8,303 in Wave 10, 8,304 in Wave 11, 8,305 in Wave 12, 8,308 in Waves 13 to 16, 8,309 now; `func_XXXXXXXX`: 2,145 until Phase 1, 2,288 in Phase 2, 2,055 in Phase 2C, 2,131 after the audit, 2,407 at the closing, 2,405 in Phase 2B, 2,336 in Wave 4, 2,337 in Wave 5, 2,338 in Wave 7, 2,336 in Wave 8, 2,337 in Wave 9, 2,340 in Wave 10, 2,342 in Waves 11 and 12, 2,336 in Wave 13, 2,333 in Waves 14 and 15, 2,291 now) | 176 (2.21%) | 177 (2.22%) | 1,322 (16.60%) | 1,576 (19.79%) | 1,641 (20.61%) | 1,641 (20.42%) | 1,635 (19.73%) | 1,739 (20.99%) | 1,741 (21.00%) | 1,758 (21.21%) | 1,862 (22.46%) | 2,014 (24.29%) | 2,218 (26.76%) | 2,531 (30.52%) | 2,862 (34.51%) | 3,250 (39.16%) | 3,597 (43.32%) | 3,755 (45.22%) | 3,813 (45.91%) | 3,898 (46.92%) | 3,944 (47.47%) | 3,963 (47.70%) | 4,020 (48.39%) | 4,065 (48.92%) |
+| Progress, bytes (of 2,285,324; 8 more precede the first mapped function) | 30,024 (1.31%) | 30,440 (1.33%) | 203,208 (8.89%) | 262,440 (11.48%) | 284,176 (12.43%) | 284,176 (12.43%) | 276,000 (12.08%) | 330,648 (14.47%) | 330,752 (14.47%) | 335,472 (14.68%) | 352,304 (15.42%) | 393,808 (17.23%) | 453,584 (19.85%) | 524,544 (22.95%) | 602,000 (26.34%) | 704,168 (30.81%) | 807,384 (35.33%) | 865,696 (37.88%) | 895,424 (39.18%) | 921,496 (40.32%) | 926,912 (40.56%) | 941,288 (41.19%) | 951,512 (41.64%) | 955,600 (41.81%) |
+| Whole-executable build | upstream's CMake stops while configuring: `cmake/ps2_ee.cmake:6`, "SCESDK needs to be defined." (exit 1). It needs the proprietary SDK (see Blockers) | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same | same |
 
 Phase 2B against the closing, per function (`tools/kl2.py compare` on `check --all --json` at `94207fa`,
 kept in `local/baseline/`, and on the final tree): 139 results changed, none for the worse: no EXACT
@@ -297,7 +306,7 @@ resolved the rest of the second group that names a retail item, and the repeated
 "Phase 2C"); the 3 left are the functions without a retail copy above.
 
 - **Placeholders** (an empty body where retail has code): `abGimInit` 54w, `abJigenDraw` 2700w
-  (`src/abe/ab_init.cc`, `ab_jigen_a.cc`); `TkInit` 42w, `TkMainLoop` 4w, `TkAddEffect` 10w
+  (`src/abe/ab_init.cc`, `ab_jigen_a.cc`); `TkMainLoop` 4w, `TkAddEffect` 10w
   (`src/taka/tk_effect.cc`).
 - **Data layout differs** (fix the file's data first; the code itself may already match). Functions
   listed without a word count differ in no word: their notes say where they place the section.
@@ -1694,6 +1703,54 @@ resolved the rest of the second group that names a retail item, and the repeated
     intervening functions are absent. Counts are per function. A clean
     advisory link report does not establish a full link.
 
+- **Contributor engine, Wave 17** (2026-12-23). Retail `kl2.py asm`, binary
+  word scans and `check SRC --diff` with the standard C++ flags.
+  - **Taka pilot**. The four TUs account for 29 functions and 2,592 mapped
+    bytes. The range 0x002DB760 to 0x002FF760 includes other code too,
+    e.g. randMT at 0x002FD518 (demo okanoyo/randmt.cc).
+    Of 36,864 retail words, 218 have COP2 opcodes, 100 LQC2 and 47 SQC2.
+    All 72 adjacent lq/sq pairs with a common transfer register use $t6.
+    These are opcode counts, not proof of source-level asm. 0x002FCE90
+    mixes vector instructions and quadword copies. The manager code matches
+    without either. Prioritise scalar dispatch and list methods in Wave 18.
+  - **Two managers**. TakaEffectManager scans 32 pointers, checks UID at
+    +4 and dispatches through the vptr at +0x40. The 0x94 map size for
+    taka_effman needs review given the +0xC8 store at 0x002DD330.
+    The 20-entry switch at 0x003F19E0 branches past mapped starts inside
+    taka_EffCreate (0x002DD44C/4AC). Establish boundaries before resuming.
+  - **CEffectMan**. tk_effect.h shares the manager layout (buffer at +4,
+    loaded at 0x002EAEB4 and cleared at 0x002EAEC8). Both maps distinguish
+    IsExistEffect(int) at 0x002EAFF0 by the call at 0x002FCBF8 and halfword
+    comparison at 0x002EB02C, versus the pointer overload at 0x002EB060.
+    Init stores dat_addr at 0x003FC120 (0x002E753C) and uses 0x003C0620
+    and 0x003C0C60 (0x002E7554/58) for two arrays of 42 block descriptors
+    and a 64 KiB buffer in 2 KiB units. 0x002EB00C loads the head at
+    0x003C0A20+0x230. The list has 43 nodes of 12 bytes. Both maps name
+    those four data addresses. TkInit fills 4,096 sine entries. The PP
+    setter calls sceVu0CopyVector at 0x002FCDC0, an external call.
+  - **MoveGim**. Both maps drop buMakeBackupFileImage at 0x002EF330.
+    The vtable at 0x003F24E8 points to that function at +12 and RTTI
+    at 0x002EFE78 (+4), with 8CMoveGim at 0x003F2518. The function calls
+    0x002E6860 and virtual slot +0x28 then jumps to 0x002EF168. Inspect
+    the GIF helpers after the DMA tail jump at 0x002EF68C before tackling
+    the oversized 0x002EF378 span. New Taka filenames are provisional.
+    Separated retail ranges in tk_effect.cc, tk_effectman.cc and ab_pteff.cc
+    preclude whole-TU claims.
+  - **Abe**. The two maps name CParticle Next and CopyToSPAD in ab_exp00.cc
+    (demo Next at 0x002165C0). Retail calls at 0x00260AA8/AF8 and
+    0x0026092C/A3C target 0x0025FCF8 and 0x0025FEF8 with stride 0x40.
+    Kiryu stores m_instance at 0x003FBF90 (0x0028C574), loads it at
+    0x0028CAAC and sets both draw callbacks to 0x0028DC78 at 0x0028CB28/40.
+    The new start loads work at +0x18 and jumps to 0x0028CE98.
+    PtEffectManager::Instance returns 0x003FC5F0. Allocation of 0x500
+    and stride 0x14 at 0x002A7AA0/D0 give 64 entries. SearchAndDelete
+    preserves the one-past-end access at 0x002A7C60 and possible Delete.
+  - **Deferred wrappers**. Isolated checks matched TkMainLoop, TkAddEffect,
+    func_002FCB60 and TkAddPpEffect. The integrated link report needs
+    CEffectMan::MainLoop and AddEffect, so none was recorded. TkAddEffect
+    returns a boolean (sltu at 0x002FCB54). Revisit its void declaration
+    with the provider. The two original placeholders remain unchanged.
+
 - **Contributor engine, Wave 16** (2026-12-23). Retail `kl2.py asm`, the demo
   line tables and `check SRC --diff` with the standard C++ flags.
   - **Dome and Sonic**. Putting scale and delta before the texid store and
@@ -1948,6 +2005,12 @@ Add one line per function you stopped working on:
 `name | address | best differing words | what you tried | best hypothesis | date`. Delete the line when
 the function matches.
 
+- `CEffectMan::MainLoop` | 0x002E75E0 | 88 | separate allocated/free searches reduced 172 to 88, three identical after store order and signedness changes | first register split +0xB4 in inlined pool coalescing after unlink | 2026-12-23
+- `func_002EF168` | 0x002EF168 | 113 | vector, struct, inline Set and pointer variants, three identical, 440 vs 456 bytes | compiler merged two 0x20-stride column iterators | 2026-12-23
+- `abDeletePtEffect` | 0x002A8E90 | 101 | loop forms and PTEFC, 472 bytes, repeated 116 | id-1 and switch table at 0x003F11D0 hoisted into s2/s3 | 2026-12-23
+- `CParticleShizukuA::Initialize` | 0x002BB720 | 10 | three identical results with cached index, argument and local model | same early getBuff move as Kiryu | 2026-12-23
+- `CObjwork<CParticleShizukuA>::Reset` | 0x002BF490 | 21 | scoped iterator, pointer and end temporary | allocation branch delay slot and end reload in clear loop | 2026-12-23
+- `CObjwork<CParticleShizukuA>::Search` | 0x002BF530 | 32 | loop, iterator copy, assignment and address local | stack temporaries and hoisted stores as in Pool | 2026-12-23
 - `CParticleKiryuA::Initialize` | 0x0028B1A0 | 10 | cached texture ID and inline SetTexel reduced 142 to 10, three identical results after varying texid and TEXINFO access | getBuff result moves before the texture lookup at +0x1C..4C | 2026-12-23
 - `CObjwork<CParticleBosshitA>::Search` | 0x002421F0 | 33 | iterator assignment returning by value, loop and end comparisons, three unchanged results | 0x40 frame instead of 0x50 as in Pool Search | 2026-12-23
 - `CSonicModel::MakePacket` | 0x0025DCE8 | 129 | seven more variants with clip, integer REGS and aligned or volatile copies, 148 with aligned REGS | a2 before div at 0x0025DE6C/70, call at 0x0025DE9C selects 0x0023DD68 among four abVu0RotTransPers entries | 2026-12-23
