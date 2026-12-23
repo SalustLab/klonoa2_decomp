@@ -52,6 +52,10 @@ void sceVu0ApplyMatrix(sceVu0FVECTOR a0, sceVu0FMATRIX a1, sceVu0FVECTOR a2);
  * 0x00305660 loads vectors from a1 and a2, reads f12, stores to a0 and leaves v0 alone. */
 void sceVu0InterVectorXYZ(sceVu0FVECTOR a0, sceVu0FVECTOR a1, sceVu0FVECTOR a2, float a3);
 
+/* htCalcColBM passes 0.0f and 1.0f at 0x00157F1C..28. Retail 0x00305108 reads f12 and f13,
+ * clamps the vector at a1 and writes the result to a0 without setting v0. */
+void sceVu0ClampVector(sceVu0FVECTOR a0, sceVu0FVECTOR a1, float a2, float a3);
+
 /* Returns a float: retail's sceVu0InnerProduct (0x00304B98) ends with mtc1 $v0, $f0. */
 float sceVu0InnerProduct(sceVu0FVECTOR a0, sceVu0FVECTOR a1);
 
