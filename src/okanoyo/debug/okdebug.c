@@ -166,7 +166,7 @@ char* okvagnameN(s64 spt) {
         case 0xc80c801a0b702:
             return "VAG_08LASER";
         case 0xffffffffffffffff:
-            return "ERRROR";
+            return "ERROR";
         default:
             return "NODATA";
     }

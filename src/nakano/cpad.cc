@@ -105,7 +105,15 @@ void CBasicPad::Clear(s32 mode) {
     this->reps = 6;
 }
 
-// TODO: Not matching
+// Both status tests load the adjacent id and exec_status words together.
+union PadStatus {
+    struct {
+        s32 id;
+        s32 exec_status;
+    } fields;
+    u64 value;
+};
+
 void CBasicPad::Update(bool skip) {
     if (!skip)
         Read();
@@ -140,6 +148,9 @@ void CBasicPad::Update(bool skip) {
                 }
                 get_digit = 1;
                 break;
+            case 0x300:
+                get_digit = 1;
+                break;
             default:
                 get_digit = 1;
                 break;
@@ -157,7 +168,7 @@ void CBasicPad::Update(bool skip) {
                 }
             }
         }
-        if ((*(u64 *)&this->id & 0x1400000000) == 0x400000000) {
+        if ((((PadStatus *)&this->id)->value & 0x1400000000) == 0x400000000) {
             for (s32 i = 0; i < 12; i++) {
                 this->pb[i].SetPressureMask(this->lvl & PadPressKeyAssignFromDigital[i]);
             }
@@ -183,6 +194,8 @@ void CBasicPad::Update(bool skip) {
                     this->neg.pb[i].SetPressure(0);
                 }
                 break;
+            case 0x300:
+                break;
         }
     }
 
@@ -203,7 +216,6 @@ void CBasicPad::Update(bool skip) {
     }
 }
 
-// TODO: Not matching
 void CBasicPad::Read() {
     this->exec_status &= -257;
     s32 port = PadPortSlot[this->id].port;
@@ -236,7 +248,7 @@ void CBasicPad::Read() {
                     } else {
                         if (scePadRead(port, slot, this->raw) != 0) {
                             this->exec_status |= 0x100;
-                            if ((*(u64 *)&this->id & 0xC000000000) == 0xC000000000) {
+                            if ((((PadStatus *)&this->id)->value & 0xC000000000) == 0xC000000000) {
                                 if (this->kind == 0x300) {
                                     scePadSetActDirect(port, slot, this->jog.act_data);
                                 } else {
@@ -329,27 +341,32 @@ void CBasicPad::Read() {
                     if (scePadInfoPressMode(port, slot) == 1) {
                         this->exec_status |= 0x10;
                         this->phase++;
-                        if (scePadEnterPressMode(port, slot) == 1) {
-                            this->phase++;
-                        }
                     } else {
                         this->phase = 256;
+                        break;
+                    }
+                    // Fall through.
+                case 0x31:
+                    if (scePadEnterPressMode(port, slot) == 1) {
+                        this->phase++;
                     }
                     break;
 
                 case 0x38:
                     if (scePadInfoPressMode(port, slot) != 1) {
                         this->phase = 256;
+                        break;
                     } else {
                         this->exec_status &= -17;
                         this->phase++;
                     }
-                    break;
+                    // Fall through.
                 case 0x39:
                     if (scePadExitPressMode(port, slot) == 1) {
                         this->phase++;
                     }
                     break;
+                case 0x21:
                 case 0x32:
                 case 0x3A:
                     if (scePadGetReqState(port, slot) == 1) {

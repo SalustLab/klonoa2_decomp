@@ -2247,6 +2247,13 @@ address	symbol	source	size
 0x0016EC00	hPptSetList	src/hoshino/h_str.c	68
 0x0016EC48	hPptCheckList	src/hoshino/h_str.c	32
 0x0016EC68	hPptGetListNo	src/hoshino/h_str.c	108
+0x0016FB28	hTestInit	src/hoshino/h_test.c	120
+0x0016FBA0	hTestBGM	src/hoshino/h_test.c	1340
+0x001700E0	hTestPPT	src/hoshino/h_test.c	244
+0x001701D8	hTestAC3	src/hoshino/h_test.c	196
+0x001702A0	hTestConfig	src/hoshino/h_test.c	664
+0x00170538	hTestMov	src/hoshino/h_test.c	72
+0x00170580	hTestMain	src/hoshino/h_test.c	272
 0x00170690	TestKeyon	src/hoshino/h_test_se.c	40
 0x001706B8	TestKeyonInv	src/hoshino/h_test_se.c	44
 0x001706E8	hTestSEBankSet	src/hoshino/h_test_se.c	140
@@ -3071,6 +3078,7 @@ address	symbol	source	size
 0x001D6418	func_001D6418	src/okanoyo/okisw00.c	8
 0x001D6420	ItemSwitchHitJob	src/okanoyo/okisw00.c	212
 0x001D64F8	I_Swit00	src/okanoyo/okisw00.c	1356
+0x001D7CA8	func_001D7CA8	src/okanoyo/okmcam02.c	2876
 0x001DA508	OkSetIDprofile	src/okanoyo/okprint.c	16
 0x001DA518	OkSetIDprofileRoot	src/okanoyo/okprint.c	8
 0x001DA520	OkPrintDataLoad	src/okanoyo/okprint.c	48
@@ -3761,6 +3769,7 @@ address	symbol	source	size
 0x002299B0	OkDebugGame	src/okanoyo/debug/okdebug.c	8
 0x002299B8	OkStrDisp	src/okanoyo/debug/okdebug.c	8
 0x002299C0	objwview	src/okanoyo/debug/okdebug.c	188
+0x00229A80	okvagnameN	src/okanoyo/debug/okdebug.c	2748
 0x0022A540	EventHandler	src/okanoyo/linux/pdriver.c	264
 0x0022A648	InitProtocolDriver	src/okanoyo/linux/pdriver.c	60
 0x0022A688	SetRWBuffAddress	src/okanoyo/linux/pdriver.c	12
@@ -4250,6 +4259,8 @@ address	symbol	source	size
 0x002DA5F0	Open__9CBasicPadPCv	src/nakano/cpad.cc	124
 0x002DA670	Close__9CBasicPad	src/nakano/cpad.cc	108
 0x002DA6E0	Clear__9CBasicPadi	src/nakano/cpad.cc	180
+0x002DA798	Update__9CBasicPadb	src/nakano/cpad.cc	956
+0x002DAB58	Read__9CBasicPad	src/nakano/cpad.cc	1608
 0x002DB1A0	GetModeID__9CBasicPad	src/nakano/cpad.cc	160
 0x002DB240	SetPressureMode__9CBasicPadRCb	src/nakano/cpad.cc	52
 0x002DB278	Init__11CPadControl	src/nakano/cpad.cc	100
