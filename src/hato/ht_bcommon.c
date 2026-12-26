@@ -1,5 +1,6 @@
 #include "ht_bcommon.h"
 #include "ht_gblpara.h"
+#include "nakano/calc3d.h"
 #include "nakano/camera.h"
 #include "nakano/light.h"
 #include "nakano/main.h"
@@ -72,6 +73,12 @@ s32 htGetRand() {
     ht_g_rand |= tmp << 14;
     ht_g_rand ^= tmp << 7;
     return ht_g_rand - 1;
+}
+
+void HtDeb2PTblInit(void) {
+}
+
+void HtDeb2PTbl(void) {
 }
 
 void htViewHtObject(void) {
@@ -252,6 +259,23 @@ void htDeleteObjwork(OBJWORK *objw) {
     if (objw->work != NULL)
         freemem(objw->work);
     InitObjWork(objw);
+}
+
+// The retail build returns immediately from these draw entry points.
+void htDrawTri(OBJWORK *objw) {
+}
+
+void htDrawTriangle(sceVu0FVECTOR org_pos, sceVu0FVECTOR pos0, sceVu0FVECTOR pos1, sceVu0FVECTOR pos2, sceVu0FVECTOR rot) {
+}
+
+void htDrawEff3DSpriteTex2(sceVu0FVECTOR pos, s32 size, s32 tex, s32 rr, s32 gg, s32 bb, s32 aa,
+                           s32 u0, s32 v0, s32 u1, s32 v1, f32 s0, f32 t0, f32 s1, f32 t1) {
+}
+
+void htDrawEff3DSpriteTex3(sceVu0FVECTOR pos, s32 size, s32 tex, s32 rr, s32 gg, s32 bb, s32 aa) {
+}
+
+void htDrawEff3DSpriteTex(sceVu0FVECTOR pos, s32 size, s32 tex, s32 rr, s32 gg, s32 bb, s32 aa) {
 }
 
 typedef struct {
@@ -645,6 +669,83 @@ void htTexEnvSetScr(s32 flg, s32 tbp0) {
     (pp)->buf[(pp)->size].u_u32[3] = (d); \
     (pp)->size++; \
 }
+
+#define HT_ADD_HALF(value) { \
+    dat->u_u64[flag] = (value); \
+    flag = (flag + 1) & 1; \
+    if (!flag) { \
+        pp->size++; \
+        dat = &pp->buf[pp->size]; \
+    } \
+}
+
+void htDrawHatData(sceVu0FVECTOR pos, sceVu0FVECTOR rot, s32 tex, s32 *hatdat, s32 prim) {
+    htGifPacket pack;
+    htGifPacket *pp = &pack;
+    qword_uni *top, *tag, *dat;
+    sceVu0FVECTOR vf0;
+    sceVu0IVECTOR vi0;
+    sceVu0FMATRIX lmat;
+    s32 size, loop, nreg, num, flag;
+    s32 rr, gg, bb, aa;
+    f32 ss, tt, qq;
+
+    if (nkVu0ClipScreen(pos))
+        return;
+    htTexEnvSet(tex, prim | 0x250);
+    sceVu0UnitMatrix(lmat);
+    sceVu0RotMatrixX(lmat, lmat, rot[0]);
+    sceVu0RotMatrixY(lmat, lmat, rot[1]);
+    sceVu0RotMatrixZ(lmat, lmat, rot[2]);
+    sceVu0TransMatrix(lmat, lmat, pos);
+    sceVu0MulMatrix(lmat, GameGbl.wsm, lmat);
+
+    pp->size = 0;
+    pp->buf = SPR_MEM;
+    loop = 0;
+    top = &pp->buf[pp->size];
+    pp->buf[pp->size].u_u128 = 0;
+    pp->size++;
+    pp->buf[pp->size].u_u128 = 0;
+    tag = &pp->buf[pp->size];
+    pp->size++;
+    flag = 0;
+    dat = &pp->buf[pp->size];
+    num = *hatdat++;
+    while (num > 0) {
+        ss = *(f32 *)hatdat++;
+        tt = *(f32 *)hatdat++;
+        rr = *hatdat & 0xFF;
+        gg = (*hatdat >> 8) & 0xFF;
+        bb = (*hatdat >> 16) & 0xFF;
+        aa = (*hatdat >> 24) & 0xFF;
+        hatdat++;
+        vf0[0] = *(f32 *)hatdat++;
+        vf0[1] = *(f32 *)hatdat++;
+        vf0[2] = *(f32 *)hatdat++;
+        vf0[3] = *(f32 *)hatdat++;
+        sceVu0RotTransPers(vi0, lmat, vf0, 1);
+        qq = 16.0f / vi0[3];
+        ss *= qq;
+        tt *= qq;
+        HT_ADD_HALF(*(u32 *)&ss | ((u64)*(u32 *)&tt << 32));
+        HT_ADD_HALF(SCE_GS_SET_RGBAQ(rr, gg, bb, aa, *(u32 *)&qq));
+        HT_ADD_HALF(SCE_GS_SET_XYZ(vi0[0], vi0[1], vi0[2]));
+        loop++;
+        num--;
+    }
+    nreg = 3;
+    size = loop * nreg;
+    top->u_u32[0] = DMAend | (size - size / 2 + 1);
+    tag->u_u64[0] = SCE_GIF_SET_TAG(loop, 1, 0, 0, 1, nreg);
+    tag->u_u64[1] = 0x512;
+    FlushCache(0);
+    DmaChGIF->chcr.TTE = 1;
+    sceDmaSend(DmaChGIF, SPR_SEND);
+    sceDmaSync(DmaChGIF, 0, 0);
+}
+
+#undef HT_ADD_HALF
 
 void htDrawSpriteTex(s32 sx, s32 sy, s32 ww, s32 hh, s32 tex) {
     htGifPacket pack;
