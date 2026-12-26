@@ -13,6 +13,8 @@ typedef struct {
     u8 pad00[0x38];
     s32 f_meter;
     s32 f_momet;
+    u8 pad40[4];
+    s32 f_clear;
 } HT_GBL_BOSS;
 
 extern HT_GBL_BOSS *ht_g_boss;
@@ -226,7 +228,7 @@ typedef struct {
     f32 flaer_offset;
     sceVu0IVECTOR col;
     sceVu0IVECTOR tar;
-    u8 pad850[0x10];
+    sceVu0FVECTOR jump_pos;
     htSndData se_tame;
     htDelaySetData voice; // 0x880
     f32 se_hdash_asi0;
@@ -1865,4 +1867,82 @@ static void htBoss06SubHomingReturn03(OBJWORK *objw) {
         SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
         objw->bun0 = 34;
     }
+}
+
+extern void (*ObjBoss06SubTbl[])(OBJWORK *);
+extern s32 func_00127F58(sceVu0FVECTOR me, sceVu0FVECTOR tar, f32 range);
+extern s32 htDeleteHtItem(void);
+extern OBJWORK *abSetBossLightA(sceVu0FVECTOR pos, f32 scale, s32 time);
+
+static void htBoss06Sub(OBJWORK *objw) {
+    ObjBoss06SubTbl[objw->bun1](objw);
+}
+
+static void htBoss06ReturnJump(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    if (BOSS06(objw)->cam_set != 6)
+        htCamJump(objw);
+}
+
+static void htBoss06DashAttack(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    BOSS06(objw)->cam_set = htCheckKloRtMuki(objw, 7, BOSS06(objw)->cam_pre_klo_spd);
+}
+
+static void htBoss06SpiritAttack(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    if (htHitCheckKlonoaBoss(objw) == 1) {
+        htSoundSEKeyOFF(&BOSS06(objw)->se_tame);
+        if (BOSS06(objw)->taka_sph_para)
+            BOSS06(objw)->taka_sph_para->comm = 1;
+    }
+}
+
+static void htBoss06HomingDash(OBJWORK *objw) {
+    s32 i;
+    objw->posi[1] = htBossSetLegs(objw);
+    htBoss06Sub(objw);
+    for (i = 0; i < 4; i++) {
+        if (func_00127F58(objw->posi, BOSS06(objw)->yuka[i]->posi, 230.0f) == 1)
+            objw->bun0 = 38;
+    }
+    BOSS06(objw)->cam_set = htCheckKloRtMuki(objw, 16, BOSS06(objw)->cam_pre_klo_spd);
+}
+
+static void htBoss06SuperJumpSet(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    htCamJump(objw);
+    objw->freg0 += 0.01f;
+    objw->posi[0] = BOSS06(objw)->jump_pos[0] * objw->freg0;
+    objw->posi[2] = BOSS06(objw)->jump_pos[2] * objw->freg0;
+    if (objw->freg0 > 1.0f)
+        objw->freg0 = 1.0f;
+    if (objw->bun1 == 46)
+        objw->bun0 = 53;
+}
+
+static void htBoss06SuperJump(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    htCamJump(objw);
+}
+
+static void htBoss06ExplosionInit(OBJWORK *objw) {
+    htSoundDelayKeyON(0xC80C804A0E105L, objw->posi, 0, &BOSS06(objw)->voice);
+    BOSS06(objw)->fl_jigen[0] = 0;
+    BOSS06(objw)->fl_jigen[1] = 0;
+    BOSS06(objw)->fl_jigen[2] = 0;
+    BOSS06(objw)->fl_jigen[3] = 0;
+    htDeleteZakoCmn();
+    htDeleteHtItem();
+    BOSS06(objw)->cam_set = 57;
+    objw->reg0 = 180;
+    abSetBossLightA(objw->posi, 500.0f, objw->reg0);
+    objw->bun1 = 0;
+    objw->bun0++;
+    if (GameGbl.kloLife[0])
+        ht_g_boss->f_clear = 1;
 }
