@@ -70,7 +70,7 @@ void SfxFixCalc(SFXOBJ *pObj, PARTS *pParts, u128 *pVertexI, u128 *pColorI, u128
     clip[0] = 4095.0f;
     clip[1] = 4095.0f;
     clip[2] = 32.0f;
-    clip[3] = 1048575.0f;
+    clip[3] = 16777215.0f;
 
     clamp[0] = 255.0f;
     clamp[1] = 255.0f;
@@ -172,7 +172,7 @@ void SfxSkinCalc(SFXOBJ *pObj, PARTS *pParts, u128 *pVertexI, u128 *pColorI, u12
     clip[0] = 4095.0f;
     clip[1] = 4095.0f;
     clip[2] = 32.0f;
-    clip[3] = 1048575.0f;
+    clip[3] = 16777215.0f;
 
     clamp[0] = 255.0f;
     clamp[1] = 255.0f;
@@ -228,7 +228,7 @@ void SfxSkinCalc(SFXOBJ *pObj, PARTS *pParts, u128 *pVertexI, u128 *pColorI, u12
             ((qword_uni *)0x70002230)->u_u32[0] = DMArefe | vtq_size;
             ((qword_uni *)0x70002230)->u_u32[1] = (u32)pNormal;
             ((qword_uni *)0x70002230)->u_u32[3] = SCE_VIF0_SET_UNPACK(Vu0Mem, vt_size, VIF_UNPACK_V3_16, 0);
-            DmaSend_Mac(pDma.Vif0, SPR_SRC(SPR_MEM_IDX(0x230)));
+            DmaSend_Mac(pDma.Vif0, SPR_SRC(SPR_MEM_IDX(0x223)));
             SetMatrix4(SfxLcLightMtx[mi[0]], SfxLcLightMtx[mi[1]], SfxLcLightMtx[mi[2]], SfxLcLightMtx[mi[3]]);
             sceDmaSync(pDma.Vif0, 0, 0);
 
@@ -297,7 +297,7 @@ void SfxMimeCalc(SFXOBJ *pObj, PARTS *pParts, u128 *pVertexI, u128 *pColorI, u12
     clip[0] = 4095.0f;
     clip[1] = 4095.0f;
     clip[2] = 32.0f;
-    clip[3] = 1048575.0f;
+    clip[3] = 16777215.0f;
 
     clamp[0] = 255.0f;
     clamp[1] = 255.0f;
