@@ -1,21 +1,11 @@
 #include "kazuya/td_job.h"
 #include "kazuya/bios.h"
 #include "kazuya/cvar.h"
+#include "kazuya/mcard.h"
 #include "hoshino/h_game.h"
 #include "hoshino/h_str.h"
 #include "nakano/sinit.h"
 #include <eekernel.h>
-
-typedef struct {
-    s32 port;
-    s32 slot;
-    s32 type;
-    s32 free;
-    s32 status;
-    s32 ent;
-    s32 size;
-    char *path;
-} MCARD_STAT;
 
 typedef struct {
     s8 exist;
