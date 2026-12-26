@@ -3511,6 +3511,7 @@ address	symbol	source	size
 0x0020A4F0	axis2mat	src/take/motip.c	428
 0x0020AC00	GetMotion	src/take/motsys.c	88
 0x0020AC58	GetMotionSimple	src/take/motsys.c	40
+0x0020AC80	GetLocalMotion	src/take/motsys.c	4144
 0x0020BCB0	GetSimpleSfxMatrix	src/take/motsys.c	180
 0x0020BD68	GetScreenMotion	src/take/motsys.c	492
 0x0020BF58	GetNormalLightMatrix	src/take/motsys.c	144
@@ -3518,6 +3519,7 @@ address	symbol	source	size
 0x0020C0C0	InitCoord	src/take/motsys.c	188
 0x0020C180	SetLocalMatrix	src/take/motsys.c	96
 0x0020C1E0	InterPolateMatrix	src/take/motsys.c	108
+0x0020C250	MotionMix	src/take/motsys.c	368
 0x0020C3F8	ChangeLocalMatrix	src/take/motsys.c	68
 0x0020C440	GetLwMtx	src/take/motsys.c	176
 0x0020C4F0	GetRotTransMatrixXYZ	src/take/motsys.c	88
@@ -3536,9 +3538,11 @@ address	symbol	source	size
 0x0020D0E8	GetActStopFlag	src/take/motsys.c	44
 0x0020D118	GetActEndCnt	src/take/motsys.c	84
 0x0020D170	GetActCnt	src/take/motsys.c	84
+0x0020D1C8	SetBaseMatrix	src/take/motsys.c	276
 0x0020D2E0	SetBaseMatrix2	src/take/motsys.c	32
 0x0020D300	GetScaleMtx	src/take/motsys.c	88
 0x0020D358	NormalMatrix	src/take/motsys.c	148
+0x0020D3F0	DecodeMotion	src/take/motsys.c	1656
 0x0020DA90	AcxDecodeMotion	src/take/motsys.c	1276
 0x0020DF90	GetSfxWorldMatrix	src/take/motsys2.c	1444
 0x0020E538	SetActCnt	src/take/motsys2.c	392
@@ -3919,6 +3923,9 @@ address	symbol	source	size
 0x0025D9A0	abSetEbWaveA	src/abe/ab_enemywave_a.cc	24
 0x0025FCF8	Next__t8CObjwork1Z9CParticleP9CParticle	src/abe/ab_exp00.cc	80
 0x0025FEF8	CopyToSPAD__t8CObjwork1Z9CParticlePvPt8CObjwork1Z9CParticle	src/abe/ab_exp00.cc	232
+0x00263CC8	abObjExpcntA	src/abe/ab_expcnt_a.cc	52
+0x00263D00	abSetExpcntA__FPfP8EXP_DATA	src/abe/ab_expcnt_a.cc	184
+0x00263DB8	abSetExplosion	src/abe/ab_expcnt_a.cc	5548
 0x0026C038	OnInit__14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	12
 0x0026C048	OnMain__14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	8
 0x0026C050	OnDelete__14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	40

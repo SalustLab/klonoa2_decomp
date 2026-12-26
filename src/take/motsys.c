@@ -17,7 +17,319 @@ void GetMotionSimple(SFXOBJ *pObj) {
 }
 
 void GetLocalMotion(MOTION *m) {
-    // TODO
+    s32 i;
+    s32 ii;
+    s32 iii;
+    s32 Ind;
+    sceVu0FVECTOR EnvTrans;
+    s16 StackBuff[6][4];
+    s16 TypeCnt[6];
+    f32 TotalCnt;
+    f32 IpTotalCnt;
+    sceVu0FMATRIX TmpMtx;
+    sceVu0FMATRIX ScaleMatrix;
+    sceVu0FVECTOR ScaleVector;
+    sceVu0FMATRIX TmpMatrix;
+    s32 total;
+
+    for (i = 0; i < 6; i++) {
+        TypeCnt[i] = 0;
+    }
+    for (i = 0; i < 4; i++) {
+        Ind = m->Mb[i].Type;
+        StackBuff[Ind][TypeCnt[Ind]] = i;
+        TypeCnt[Ind]++;
+    }
+
+    for (i = 0; i < 6; i++) {
+        for (ii = 0; ii < TypeCnt[i]; ii++) {
+            Ind = StackBuff[i][ii];
+            switch (m->Mb[Ind].Type) {
+                case 1:
+                    m->BaseIndex = Ind;
+                    break;
+                case 2:
+                    m->IpIndex = Ind;
+                    break;
+                case 3:
+                    m->BaseMixIndex = Ind;
+                    break;
+                case 4:
+                    m->IpMixIndex = Ind;
+                    break;
+            }
+        }
+    }
+
+    TotalCnt = m->Mb[m->BaseIndex].MotionEndCnt;
+    IpTotalCnt = m->Mb[m->IpIndex].MotionEndCnt;
+
+    for (i = 0; i < 6; i++) {
+        for (ii = 0; ii < TypeCnt[i]; ii++) {
+            Ind = StackBuff[i][ii];
+            if (m->Mb[Ind].SyncFlag != 0) {
+                switch (m->Mb[Ind].Type) {
+                    case 1:
+                        if (m->Mb[Ind].InMode != 2) {
+                            if (TypeCnt[3] != 0 &&
+                                m->Mb[m->BaseMixIndex].InMode != 2 &&
+                                m->Mb[m->BaseMixIndex].OutMode != 2 &&
+                                m->Mb[Ind].SyncFlag == m->Mb[m->BaseMixIndex].SyncFlag) {
+                                TotalCnt = (1.0f - m->Mb[m->BaseMixIndex].Weight) * m->Mb[Ind].MotionEndCnt +
+                                    m->Mb[m->BaseMixIndex].MotionEndCnt * m->Mb[m->BaseMixIndex].Weight;
+                            } else {
+                                TotalCnt = m->Mb[Ind].MotionEndCnt;
+                            }
+                            if (TypeCnt[2] != 0 &&
+                                m->Mb[m->IpIndex].OutMode != 2 &&
+                                m->Mb[Ind].SyncFlag == m->Mb[m->IpIndex].SyncFlag) {
+                                if (TypeCnt[4] != 0 &&
+                                    m->Mb[m->IpMixIndex].InMode != 2 &&
+                                    m->Mb[m->IpMixIndex].OutMode != 2 &&
+                                    m->Mb[Ind].SyncFlag == m->Mb[m->IpMixIndex].SyncFlag) {
+                                    IpTotalCnt = TotalCnt * (1.0f - m->Mb[m->IpIndex].Weight) +
+                                        (1.0f - m->Mb[m->IpMixIndex].Weight) * m->Mb[m->IpIndex].MotionEndCnt +
+                                        m->Mb[m->IpMixIndex].MotionEndCnt * m->Mb[m->IpMixIndex].Weight;
+                                } else {
+                                    IpTotalCnt = TotalCnt * (1.0f - m->Mb[m->IpIndex].Weight) +
+                                        m->Mb[m->IpIndex].MotionEndCnt * m->Mb[m->IpIndex].Weight;
+                                }
+                                TotalCnt = IpTotalCnt;
+                            }
+                        } else {
+                            TotalCnt = m->Mb[Ind].MotionEndCnt;
+                        }
+                        break;
+                    case 2:
+                        if (m->Mb[Ind].OutMode == 1) {
+                            if (m->Mb[Ind].SyncFlag == m->Mb[m->BaseIndex].SyncFlag && m->Mb[m->BaseIndex].InMode == 1) {
+                                m->Mb[Ind].MotionCnt = m->Mb[Ind].MotionEndCnt /
+                                    m->Mb[m->BaseIndex].MotionEndCnt * m->Mb[m->BaseIndex].MotionCnt;
+                            } else {
+                                if (TypeCnt[4] != 0 && m->Mb[m->IpMixIndex].InMode != 2 && m->Mb[m->IpMixIndex].OutMode != 2) {
+                                    IpTotalCnt = m->Mb[Ind].MotionEndCnt * (1.0f - m->Mb[m->IpMixIndex].Weight) +
+                                        m->Mb[m->IpMixIndex].MotionEndCnt * m->Mb[m->IpMixIndex].Weight;
+                                } else {
+                                    IpTotalCnt = m->Mb[Ind].MotionEndCnt;
+                                }
+                            }
+                        } else {
+                            IpTotalCnt = m->Mb[Ind].MotionEndCnt;
+                        }
+                        break;
+                    case 3:
+                        if (m->Mb[Ind].InMode != 2 &&
+                            m->Mb[Ind].OutMode != 2 &&
+                            m->Mb[Ind].SyncFlag == m->Mb[m->BaseIndex].SyncFlag &&
+                            m->Mb[m->BaseIndex].InMode != 2) {
+                            m->Mb[Ind].MotionCnt = m->Mb[Ind].MotionEndCnt /
+                                m->Mb[m->BaseIndex].MotionEndCnt * m->Mb[m->BaseIndex].MotionCnt;
+                        }
+                        break;
+                    case 4:
+                        if (m->Mb[Ind].InMode != 2 &&
+                            m->Mb[Ind].OutMode != 2 &&
+                            m->Mb[Ind].SyncFlag == m->Mb[m->BaseIndex].SyncFlag &&
+                            m->Mb[m->BaseIndex].InMode != 2) {
+                            m->Mb[Ind].MotionCnt = m->Mb[Ind].MotionEndCnt /
+                                m->Mb[m->IpIndex].MotionEndCnt * m->Mb[m->IpIndex].MotionCnt;
+                        }
+                        break;
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < 6; i++) {
+        for (ii = 0; ii < TypeCnt[i]; ii++) {
+            Ind = StackBuff[i][ii];
+            switch (m->Mb[Ind].Type) {
+                case 1:
+                    DecodeMotion(DECADDR0, m, Ind);
+                    break;
+                case 3:
+                    DecodeMotion(DECADDR2, m, Ind);
+                    MotionMix(DECADDR0, DECADDR0, DECADDR2, m->CoordNum, m->Mb[Ind].Weight, m->Mb[Ind].OnFlag);
+                    break;
+            }
+        }
+    }
+
+    for (i = 0; i < 6; i++) {
+        for (ii = 0; ii < TypeCnt[i]; ii++) {
+            Ind = StackBuff[i][ii];
+            switch (m->Mb[Ind].Type) {
+                case 2:
+                    DecodeMotion(DECADDR1, m, Ind);
+                    break;
+                case 4:
+                    DecodeMotion(DECADDR2, m, Ind);
+                    MotionMix(DECADDR1, DECADDR1, DECADDR2, m->CoordNum, m->Mb[Ind].Weight, m->Mb[Ind].OnFlag);
+                    break;
+            }
+        }
+    }
+    if (TypeCnt[2] != 0) {
+        LinerInterPolateMatrixBuff(DECADDR0[0], DECADDR0[0], DECADDR1[0], m->CoordNum, -1, m->Mb[m->IpIndex].Weight);
+    }
+
+    for (i = 0; i < 6; i++) {
+        for (ii = 0; ii < TypeCnt[i]; ii++) {
+            Ind = StackBuff[i][ii];
+            switch (m->Mb[Ind].Type) {
+                case 1:
+                    if (m->Mb[Ind].InMode != 2)
+                        m->Mb[Ind].MotionCnt += m->Mb[Ind].MotionEndCnt / TotalCnt;
+                    break;
+                case 2:
+                    if (m->Mb[Ind].OutMode == 1)
+                        m->Mb[Ind].MotionCnt += m->Mb[Ind].MotionEndCnt / IpTotalCnt;
+                    m->Mb[Ind].Weight -= m->Mb[Ind].Weight / (m->Mb[Ind].OutCnt * m->Mb[Ind].CntSpeed);
+                    m->Mb[Ind].OutCnt -= m->Mb[Ind].CntSpeed;
+                    if (m->Mb[Ind].OutCnt <= 0.0f) {
+                        for (iii = 0; iii < 4; iii++) {
+                            if (m->Mb[iii].Type == 2 || m->Mb[iii].Type == 4)
+                                m->Mb[iii].Type = 0;
+                            if (m->Mb[iii].Type == 1)
+                                m->Mb[iii].InMode = 0;
+                        }
+                    }
+                    break;
+                case 3:
+                case 4:
+                    switch (m->Mb[Ind].InMode) {
+                        case 0:
+                            switch (m->Mb[Ind].OutMode) {
+                                case 1:
+                                    m->Mb[Ind].MotionCnt += m->Mb[Ind].CntSpeed;
+                                    // fall through
+                                case 2:
+                                    m->Mb[Ind].OutCnt -= m->Mb[Ind].CntSpeed;
+                                    if (m->Mb[Ind].OutCnt <= 0.0f) {
+                                        m->Mb[Ind].Type = 0;
+                                    } else {
+                                        m->Mb[Ind].Weight -= m->Mb[Ind].Weight / (m->Mb[Ind].OutCnt * m->Mb[Ind].CntSpeed);
+                                    }
+                                    break;
+                                case 3:
+                                    if (m->Mb[Ind].StopFlag == 2 &&
+                                        m->Mb[Ind].MotionEndCnt - m->Mb[Ind].MotionCnt <= m->Mb[Ind].OutCnt)
+                                        m->Mb[Ind].OutMode -= 2;
+                                    m->Mb[Ind].MotionCnt += m->Mb[Ind].CntSpeed;
+                                    break;
+                                case 4:
+                                    if (m->Mb[Ind].StopFlag == 2 && m->Mb[Ind].MotionCnt == m->Mb[Ind].MotionEndCnt) {
+                                        m->Mb[Ind].OutMode -= 2;
+                                        break;
+                                    }
+                                    // fall through
+                                case 0:
+                                    m->Mb[Ind].MotionCnt += m->Mb[Ind].CntSpeed;
+                                    break;
+                            }
+                            break;
+                        case 1:
+                            m->Mb[Ind].MotionCnt += m->Mb[Ind].CntSpeed;
+                            // fall through
+                        case 2:
+                            m->Mb[Ind].InCnt -= m->Mb[Ind].CntSpeed;
+                            if (m->Mb[Ind].InCnt <= 0.0f) {
+                                m->Mb[Ind].Weight = m->Mb[Ind].TargetWeight;
+                                m->Mb[Ind].InMode = 0;
+                            } else {
+                                m->Mb[Ind].Weight += (m->Mb[Ind].TargetWeight - m->Mb[Ind].Weight) /
+                                    (m->Mb[Ind].InCnt * m->Mb[Ind].CntSpeed);
+                            }
+                            break;
+                    }
+                    break;
+            }
+
+            m->EndFlag = 0;
+            if (m->Mb[Ind].StopFlag != 0) {
+                if (m->Mb[Ind].MotionCnt >= m->Mb[Ind].MotionEndCnt) {
+                    m->Mb[Ind].MotionCnt = m->Mb[Ind].MotionEndCnt;
+                    if (m->Mb[Ind].Type == 1)
+                        m->EndFlag = 1;
+                }
+            } else {
+                if (m->Mb[Ind].MotionCnt >= m->Mb[Ind].MotionEndCnt) {
+                    m->Mb[Ind].MotionCnt -= m->Mb[Ind].MotionEndCnt;
+                    if (m->Mb[Ind].Type == 1)
+                        m->EndFlag = 2;
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < 6; i++) {
+        for (ii = 0; ii < TypeCnt[i]; ii++) {
+            Ind = StackBuff[i][ii];
+            if (m->Mb[Ind].Type == 5) {
+                for (iii = 0; iii < m->CoordNum; iii++) {
+                    sceVu0CopyMatrix(m->pCoord[iii].Mtx, DECADDR0[iii]);
+                    m->pCoord[iii].Flag = 0;
+                }
+
+                for (iii = 0; iii < m->CoordNum; iii++) {
+                    GetLwMtx(&m->pCoord[iii]);
+                }
+
+                if (m->pBaseCoord->Flag >= 0) {
+                    GetRotTransMatrixXYZ(m->pBaseCoord->Mtx, m->pBaseCoord->Rot, m->pBaseCoord->Trans);
+                }
+
+                for (iii = 0; iii < m->CoordNum; iii++) {
+                    sceVu0MulMatrix(m->pCoord[iii].Mtx, m->pBaseCoord->Mtx, m->pCoord[iii].Mtx);
+                }
+
+                total = 0;
+                for (iii = 0; iii < m->CoordNum; iii++) {
+                    if ((m->Mb[Ind].OnFlag >> iii) & 1 && m->pCoord[iii].WipCnt > 0.0f) {
+                        InterPolateMatrix(m->pCoord[iii].Mtx, m->pCoord[iii].MtxSav, m->pCoord[iii].Mtx, 1.0f /
+                            m->pCoord[iii].WipCnt);
+                        sceVu0CopyMatrix(m->pCoord[iii].MtxSav, m->pCoord[iii].Mtx);
+                        m->pCoord[iii].WipCnt -= m->Mb[m->BaseIndex].CntSpeed;
+                        if (m->pCoord[iii].WipCnt <= 0.0f) {
+                            m->pCoord[iii].WipCnt = 0.0f;
+                        }
+                        total++;
+                    }
+                }
+
+                if (total == 0) {
+                    m->Mb[Ind].Type = 0;
+                } else {
+                    for (iii = 0; iii < m->CoordNum; iii++) {
+                        if (m->pCoord[iii].Super != NULL) {
+                            ChangeLocalMatrix(TmpMtx, m->pCoord[iii].Super->Mtx, m->pCoord[iii].Mtx);
+                            CopyRotMatrix(DECADDR0[iii], TmpMtx);
+                        } else {
+                            ChangeLocalMatrix(TmpMtx, m->pBaseCoord->Mtx, m->pCoord[iii].Mtx);
+                            CopyRotMatrix(DECADDR0[iii], TmpMtx);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < m->CoordNum; i++) {
+        sceVu0CopyMatrix(m->pCoord[i].Mtx, DECADDR0[i]);
+        m->pCoord[i].Flag = 0;
+    }
+
+    for (i = 0; i < m->CoordNum; i++) {
+        GetLwMtx(&m->pCoord[i]);
+    }
+
+    if (m->pBaseCoord->Flag >= 0) {
+        GetRotTransMatrixXYZ(m->pBaseCoord->Mtx, m->pBaseCoord->Rot, m->pBaseCoord->Trans);
+    }
+
+    for (i = 0; i < m->CoordNum; i++) {
+        sceVu0MulMatrix(m->pCoord[i].Mtx, m->pBaseCoord->Mtx, m->pCoord[i].Mtx);
+    }
 }
 
 void GetSimpleSfxMatrix(SFXOBJ *pObj) {
@@ -674,13 +986,13 @@ void DecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
         RotI[1] = *pRot++;
         RotI[2] = *pRot++;
         sceVu0ITOF0Vector(RotF, RotI);
-        sceVu0ScaleVector(RotF, RotF, 0.0001f);
-        if (RotF[0] > 3.141592653589793)
-            RotF[0] -= 6.283185;
-        if (RotF[1] > 3.141592653589793)
-            RotF[1] -= 6.283185;
-        if (RotF[2] > 3.141592653589793)
-            RotF[2] -= 6.283185;
+        sceVu0ScaleVector(RotF, RotF, M_PI / 32768.0);
+        if (RotF[0] > M_PI)
+            RotF[0] -= 2.0 * M_PI;
+        if (RotF[1] > M_PI)
+            RotF[1] -= 2.0 * M_PI;
+        if (RotF[2] > M_PI)
+            RotF[2] -= 2.0 * M_PI;
 
         if (TraOut & 1) {
             TraI[0] = *pTra++;
@@ -709,13 +1021,13 @@ void DecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
             RotI[1] = *pRot2++;
             RotI[2] = *pRot2++;
             sceVu0ITOF0Vector(RotF2, RotI);
-            sceVu0ScaleVector(RotF2, RotF2, 0.0001f);
-            if (RotF2[0] > 3.141592653589793)
-                RotF2[0] -= 6.283185;
-            if (RotF2[1] > 3.141592653589793)
-                RotF2[1] -= 6.283185;
-            if (RotF2[2] > 3.141592653589793)
-                RotF2[2] -= 6.283185;
+            sceVu0ScaleVector(RotF2, RotF2, M_PI / 32768.0);
+            if (RotF2[0] > M_PI)
+                RotF2[0] -= 2.0 * M_PI;
+            if (RotF2[1] > M_PI)
+                RotF2[1] -= 2.0 * M_PI;
+            if (RotF2[2] > M_PI)
+                RotF2[2] -= 2.0 * M_PI;
 
             if (TraOut & 1) {
                 TraI[0] = *pTra2++;
