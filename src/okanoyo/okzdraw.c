@@ -907,6 +907,12 @@ void OkVModelSet(OBJWORK *objw, s32 p_id, void *Draw, void *Draw2) {
 
 void OkModelSetV(/* s0 16 */ OBJWORK *objw, /* s1 17 */ int p_id, /* a2 6 */ void *Draw, /* a3 7 */ void *Draw2) {}
 
+// Retail only allocates and releases the frame. The demo names both locals.
+void drawJL(OBJWORK *objw, ZM_WORK *zmw) {
+    sceVu0FVECTOR test;
+    sceVu0FMATRIX mx;
+}
+
 // OkDrawGeneralNT advances by 0x80 and passes the matrix at +0x30.
 typedef struct {
     RT_WRK rtw;

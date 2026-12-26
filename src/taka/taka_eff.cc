@@ -1,72 +1,12 @@
 #include "taka.h"
 #include "objwork.h"
 #include "gbl.h"
-#include "taka_spr.h"
-#include "taka_mem.h"
+#include "taka_eff.h"
 #include "abe/ab_packet.h"
 
 extern "C" void *getmem(s32 bytes);
-extern "C" void *func_002DE5D0(u32 bytes, TakaMemManager *manager);
-
-struct TakaPrim;
-
-class TakaOT {
-    TakaPrim **table;
-    s32 size;
-
-public:
-    TakaOT();
-    void Create(s32 count);
-    void Clear();
-    void AddPrim(s32 index, TakaPrim *prim);
-    void Draw(GifPacket *packet);
-    void Release();
-};
-
 extern "C" void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
 extern "C" void sceVu0Normalize(sceVu0FVECTOR dst, sceVu0FVECTOR src);
-
-class TakaEffectBase {
-public:
-    s32 type;
-    s32 uid;
-    u8 unk08[8];
-    sceVu0FVECTOR pos;
-    union {
-        struct {
-            f32 size;
-            s32 mode;
-        } ring;
-        sceVu0FVECTOR direction;
-        s32 stop;
-    } param;
-    s32 finished;
-    u8 unk34[0xC];
-
-    virtual void Init(s32 id) = 0;
-    virtual void Main() = 0;
-    virtual void AddPrim(TakaOT *ot) = 0;
-    virtual void Release();
-
-    TakaEffectBase() {
-        // Retail clears the work area immediately before the vptr at +0x40.
-        memset(this, 0, 0x40);
-    }
-
-    s32 GetUid() { return uid; }
-    s32 IsDead() {
-        if (!type || uid <= 0) {
-            return 1;
-        }
-        return 0;
-    }
-};
-
-typedef TakaEffectBase TakaEffect;
-
-inline void *operator new(size_t size, TakaMemManager *manager) {
-    return func_002DE5D0(size, manager);
-}
 
 struct TakaEffJishin2 : TakaEffectBase {
     TakaBillSprite sprites[8];
@@ -531,38 +471,6 @@ struct TakaEffHitRing {
 struct TakaEffHitBachi {
     static TakaEffect *Create() {
         return new (&taka_Mem) TakaEffBachi;
-    }
-};
-
-extern "C" TakaEffect *func_002DEA30(void *mem);
-
-struct TakaEffElement {
-    static TakaEffect *Create() {
-        return func_002DEA30(func_002DE5D0(0x1240, &taka_Mem));
-    }
-};
-
-extern "C" TakaEffect *func_002DF120(void *mem);
-
-struct TakaEffVeil {
-    static TakaEffect *Create() {
-        return func_002DF120(func_002DE5D0(0x230, &taka_Mem));
-    }
-};
-
-extern "C" TakaEffect *func_002DF730(void *mem);
-
-struct TakaEffElmCol {
-    static TakaEffect *Create() {
-        return func_002DF730(func_002DE5D0(0x350, &taka_Mem));
-    }
-};
-
-extern "C" TakaEffect *func_002DFC48(void *mem);
-
-struct TakaEffEngineSmoke {
-    static TakaEffect *Create() {
-        return func_002DFC48(func_002DE5D0(0xAA0, &taka_Mem));
     }
 };
 
