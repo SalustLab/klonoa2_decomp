@@ -1,0 +1,348 @@
+#include "okanoyo.h"
+#include "take/object.h"
+
+extern s32 OkZakoDefOLine(s16 tekipic);
+extern void abAttachPoolA_Sfxobj(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power);
+
+s32 OkGetZmodelIdx(s32 p_id) {
+    switch (p_id) {
+        case 1:
+            return 456;
+        case 29:
+            return 456;
+        case 7:
+            return 437;
+        case 11:
+            return 711;
+        case 19:
+            return 336;
+        case 66:
+            return 695;
+        case 69:
+            return 243;
+        case 68:
+            return 243;
+        case 18:
+            return 712;
+        case 17:
+            return 712;
+        case 23:
+            return 155;
+        case 8:
+            return 231;
+        case 65:
+            return 351;
+        case 70:
+            return 352;
+        case 67:
+            return 702;
+        case 71:
+            return 353;
+        case 87:
+            return 355;
+        case 88:
+            return 356;
+        case 24:
+            return 440;
+        case 25:
+            return 441;
+        case 26:
+            return 442;
+        case 20:
+            return 445;
+        case 21:
+            return 446;
+        case 22:
+            return 450;
+        case 9:
+            return 666;
+        case 39:
+            return 666;
+        case 42:
+            return 666;
+        case 64:
+            return 654;
+        case 128:
+            return 171;
+        case 31:
+            return 445;
+        case 32:
+            return 446;
+        case 30:
+            return 443;
+        case 44:
+            return 447;
+        case 45:
+            return 432;
+        case 46:
+            return 458;
+        case 49:
+            return 451;
+        case 50:
+            return 451;
+        case 52:
+            return 452;
+        case 51:
+            return 457;
+        case 134:
+            return 152;
+        case 89:
+            return 675;
+        case 90:
+            return 676;
+        case 27:
+            return 663;
+        case 35:
+            return 663;
+        case 256:
+            return 677;
+        case 257:
+            return 678;
+        case 287:
+            return 681;
+        case 280:
+            return 682;
+        case 281:
+            return 683;
+        case 282:
+            return 648;
+        case 283:
+            return 651;
+        case 286:
+            return 652;
+        case 263:
+            return 649;
+        case 264:
+            return 650;
+        case 273:
+            return 655;
+        case 258:
+            return 656;
+        case 259:
+            return 657;
+        case 261:
+            return 658;
+        case 265:
+            return 658;
+        case 262:
+            return 659;
+        case 288:
+            return 660;
+        case 291:
+            return 690;
+        case 292:
+            return 691;
+        case 260:
+            return 565;
+        case 93:
+            return 146;
+        case 94:
+            return 149;
+        case 95:
+            return 151;
+        case 96:
+            return 147;
+        case 97:
+            return 707;
+        case 98:
+            return 149;
+        case 55:
+            return 704;
+        case 295:
+            return 679;
+        case 296:
+            return 680;
+        case 28:
+            return 448;
+        case 243:
+            return 173;
+        case 244:
+            return 174;
+        case 245:
+            return 175;
+        case 246:
+            return 176;
+        case 247:
+            return 177;
+        case 248:
+            return 178;
+        case 249:
+            return 179;
+        case 250:
+            return 144;
+        case 12:
+            return 453;
+        case 13:
+            return 454;
+        case 254:
+            return 145;
+        case 14:
+            return 433;
+        case 43:
+            return 438;
+        case 47:
+            return 279;
+        case 129:
+            return 172;
+        case 33:
+            return 455;
+        case 34:
+            return 232;
+        case 36:
+            return 684;
+        case 293:
+            return 685;
+        case 294:
+            return 686;
+        case 297:
+            return 688;
+        case 298:
+            return 689;
+        case 37:
+            return 435;
+        case 38:
+            return 435;
+        case 228:
+            return 27;
+        case 576:
+            return 193;
+        case 41:
+            return 687;
+        case 512:
+            return 39;
+        case 513:
+            return 40;
+        case 514:
+            return 41;
+        case 515:
+            return 42;
+        case 544:
+            return 48;
+        case 546:
+            return 302;
+        case 547:
+            return 53;
+        case 564:
+            return 207;
+        case 560:
+            return 191;
+        case 561:
+            return 208;
+        case 517:
+            return 183;
+        case 518:
+            return 45;
+        case 519:
+            return 184;
+        case 520:
+            return 180;
+        case 521:
+            return 181;
+        case 522:
+            return 182;
+        case 545:
+            return 47;
+        case 523:
+            return 189;
+        case 524:
+            return 190;
+        case 525:
+            return 194;
+        case 526:
+            return 195;
+        case 527:
+            return 84;
+        case 2224:
+            return 54;
+        case 2225:
+            return 55;
+        case 2226:
+            return 49;
+        case 2227:
+            return 50;
+        case 562:
+            return 357;
+        case 563:
+            return 358;
+        case 548:
+            return 605;
+        case 72:
+            return 692;
+        case 74:
+            return 693;
+        case 73:
+            return 694;
+        case 75:
+            return 696;
+        case 76:
+            return 697;
+        case 78:
+            return 698;
+        case 77:
+            return 699;
+        case 79:
+            return 700;
+        case 84:
+            return 705;
+        case 85:
+            return 706;
+        case 91:
+            return 688;
+        case 92:
+            return 689;
+        case 40:
+            return 12;
+        case 227:
+            return 372;
+        case 48:
+            return 913;
+        case 58:
+            return 863;
+        case 56:
+            return 436;
+        case 238:
+            return 148;
+        case 57:
+            return 701;
+        case 2188:
+            return 303;
+        case 2190:
+            return 304;
+        case 2191:
+            return 46;
+        default:
+            return -1;
+    }
+}
+
+s32 func_001DCAF8(s32 p_id) {
+    switch (p_id) {
+        case 80:
+        case 82:
+            return 0;
+        case 81:
+        case 83:
+            return 1;
+        default:
+            return -1;
+    }
+}
+
+s32 OktModelInit(s32 **ptr, s32 chr) {
+    tOBJECT2 *obj = (tOBJECT2 *)ptr;
+    s32 id = OkGetZmodelIdx(chr);
+
+    if (id == -1) {
+        return -1;
+    }
+
+    obj->pSfx = GetSfxObjectData(id);
+    obj->pMir = GetSfxObjectData(id);
+    SetObjEffDraw(obj->pMir);
+    OkZakoDefOLine(chr);
+    if (chr == 1) {
+        abAttachPoolA_Sfxobj(obj->pSfx, 13, 3.0f, 1.1f);
+        abAttachPoolA_Sfxobj(obj->pSfx, 17, 3.0f, 1.1f);
+    }
+    return 1;
+}
