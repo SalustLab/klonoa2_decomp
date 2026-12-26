@@ -339,6 +339,10 @@ extern "C" {
 void func_00298630(void *);
 void func_00298708(void *);
 
+void func_00298710(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
 void func_00298718(OBJWORK *objw) {
     if (objw) {
         void *manager = objw->work;
@@ -608,14 +612,33 @@ struct ParticlePool {
             return old;
         }
         bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator+(s32 n) { return iterator(ptr + n); }
+        s32 operator-(const iterator &i) { return ptr - i.ptr; }
         T *operator->() { return ptr; }
         operator T *() { return ptr; }
     };
 
-    T *begin;
+    // CopyToSPAD publishes the base and capacity in the same order as CObjwork.
+    T *volatile begin;
     iterator end;
-    s32 capacity;
+    volatile s32 capacity;
     iterator free;
+
+    void CopyToSPAD(void *addr, ParticlePool *dst) {
+        sceDmaSync(DmaChtoSPR, 0, 0);
+        T *src = begin;
+        s32 qwc = ((s32)(T *)end - (s32)src + 15) / 16;
+        volatile u32 *dma = D9_CHCR;
+        dma[0x80 / 4] = (u32)addr | 0x80000000;
+        dma[0x10 / 4] = (u32)src;
+        dma[0x20 / 4] = qwc;
+        dma[0] = 0x100;
+
+        dst->begin = iterator((T *)addr);
+        dst->end = iterator((T *)addr) + (end - iterator(begin));
+        dst->capacity = capacity;
+        dst->free = iterator((T *)addr) + (free - iterator(begin));
+    }
 
     T *Next(T *top) {
         for (iterator p = top + 1; p != free; p++) {
@@ -633,12 +656,33 @@ typedef ParticleSlot<0x20> Particle20;
 typedef ParticleSlot<0x30> Particle30;
 typedef ParticleSlot<0x40> Particle40;
 typedef ParticleSlot<0x70> Particle70;
+typedef ParticleSlot<0x80> Particle80;
 typedef ParticleSlot<0x170> Particle170;
 typedef ParticleSlot<0x1A0> Particle1A0;
 
 extern "C" {
 
+Particle30 *func_00296950(ParticlePool<Particle30> *work, Particle30 *top) {
+    return work->Next(top);
+}
+
+void func_00296AD8(ParticlePool<Particle30> *work, void *addr, ParticlePool<Particle30> *dst) {
+    work->CopyToSPAD(addr, dst);
+}
+
+Particle30 *func_00296BD8(ParticlePool<Particle30> *work, Particle30 *top) {
+    return work->Next(top);
+}
+
 Particle40 *func_00298498(ParticlePool<Particle40> *work, Particle40 *top) {
+    return work->Next(top);
+}
+
+Particle30 *func_00298990(ParticlePool<Particle30> *work, Particle30 *top) {
+    return work->Next(top);
+}
+
+Particle80 *func_00298D90(ParticlePool<Particle80> *work, Particle80 *top) {
     return work->Next(top);
 }
 
@@ -732,6 +776,454 @@ Particle30 *func_0029EC20(ParticlePool<Particle30> *work, Particle30 *top) {
 
 Particle40 *func_0029EE38(ParticlePool<Particle40> *work, Particle40 *top) {
     return work->Next(top);
+}
+
+}
+
+// Each node starts with a 0x10-byte particle pool and two links.
+// The list stores its two iterators and capacity after the sentinel.
+struct WorkList {
+    struct Cursor {
+        void *p;
+        Cursor(void *p) : p(p) {}
+        Cursor(const Cursor &c) : p(c.p) {}
+        Cursor operator=(void *ptr) {
+            p = ptr;
+            return *this;
+        }
+    };
+    struct Node {
+        Cursor data;
+        Cursor end;
+        s32 capacity;
+        Cursor available;
+        Node *prev;
+        Node *next;
+    };
+
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *n) {
+            ptr = n;
+            return *this;
+        }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        operator Node *() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+
+    iterator begin() { return iterator(first); }
+    iterator end() { return iterator(&root); }
+};
+
+template <void (*releaseNode)(void *)>
+static inline void FreeNodes(WorkList *list) {
+    WorkList::iterator it, old;
+    it = list->begin();
+    if (it) {
+        while (it != list->end()) {
+            old = it++;
+            releaseNode(old);
+        }
+        list->first = NULL;
+        list->capacity = 0;
+    }
+}
+
+template <void (*releaseData)(void *)>
+static inline void ClearPool(WorkList::Node *node) {
+    void *data = node->data.p;
+    if (data) {
+        releaseData(data);
+    }
+    node->data = node->end = NULL;
+    node->capacity = 0;
+}
+
+template <void (*releaseData)(void *), void (*releaseNode)(void *)>
+static inline void ClearWork(WorkList *list) {
+    for (WorkList::iterator it = list->begin(); it != list->end(); it++) {
+        ClearPool<releaseData>(it);
+    }
+    FreeNodes<releaseNode>(list);
+}
+
+extern "C" {
+
+void func_00240890(void *);
+void func_002498B8(void *);
+void func_00249A10(void *);
+void func_0024C288(void *);
+void func_00252260(void *);
+void func_002523B8(void *);
+void func_002551C8(void *);
+void func_002551D0(void *);
+void func_002589D0(void *);
+void func_00258BC8(void *);
+void func_00258BD0(void *);
+void func_00258D40(void *);
+void func_0025CBC0(void *);
+void func_00260DC8(void *);
+void func_00272418(void *);
+void func_00274DB0(void *);
+void func_0027D900(void *);
+void func_00280AE8(void *);
+void func_002869B8(void *);
+void func_0028B0B8(void *);
+void func_0028DC88(void *);
+void func_00298628(void *);
+void func_002989E8(void *);
+void func_002992D0(void *);
+void func_002992D8(void *);
+void func_00299738(void *);
+void func_00299C10(void *);
+void func_00299C18(void *);
+void func_0029A078(void *);
+void func_0029AE28(void *);
+void func_0029B3A0(void *);
+void func_0029B3A8(void *);
+void func_0029B9B0(void *);
+void func_0029B9B8(void *);
+void func_0029BDE0(void *);
+void func_0029C8E8(void *);
+void func_0029D590(void *);
+void func_0029DD60(void *);
+void func_0029DD68(void *);
+void func_0029E2A0(void *);
+void func_0029E950(void *);
+void func_0029F0E8(void *);
+
+void func_002981C8(void *manager) {
+    ClearWork<func_002551C8, func_002551D0>((WorkList *)manager);
+}
+
+void func_00298630(void *manager) {
+    ClearWork<func_00260DC8, func_00298628>((WorkList *)manager);
+}
+
+void func_002989F0(void *manager) {
+    ClearWork<func_00274DB0, func_002989E8>((WorkList *)manager);
+}
+
+void func_00298DF0(void *manager) {
+    ClearWork<func_002523B8, func_00252260>((WorkList *)manager);
+}
+
+void func_002992E0(void *manager) {
+    ClearWork<func_002992D0, func_002992D8>((WorkList *)manager);
+}
+
+void func_00299740(void *manager) {
+    ClearWork<func_0028DC88, func_00299738>((WorkList *)manager);
+}
+
+void func_00299C20(void *manager) {
+    ClearWork<func_00299C10, func_00299C18>((WorkList *)manager);
+}
+
+void func_0029A080(void *manager) {
+    ClearWork<func_0027D900, func_0029A078>((WorkList *)manager);
+}
+
+void func_0029A570(void *manager) {
+    ClearWork<func_00258D40, func_002589D0>((WorkList *)manager);
+}
+
+void func_0029A9D0(void *manager) {
+    ClearWork<func_00258BC8, func_00258BD0>((WorkList *)manager);
+}
+
+void func_0029AE30(void *manager) {
+    ClearWork<func_0025CBC0, func_0029AE28>((WorkList *)manager);
+}
+
+void func_0029B3B0(void *manager) {
+    ClearWork<func_0029B3A0, func_0029B3A8>((WorkList *)manager);
+}
+
+void func_0029B9C0(void *manager) {
+    ClearWork<func_0029B9B0, func_0029B9B8>((WorkList *)manager);
+}
+
+void func_0029BDE8(void *manager) {
+    ClearWork<func_00280AE8, func_0029BDE0>((WorkList *)manager);
+}
+
+void func_0029C8F0(void *manager) {
+    ClearWork<func_002869B8, func_0029C8E8>((WorkList *)manager);
+}
+
+void func_0029D138(void *manager) {
+    ClearWork<func_00249A10, func_002498B8>((WorkList *)manager);
+}
+
+void func_0029D598(void *manager) {
+    ClearWork<func_0024C288, func_0029D590>((WorkList *)manager);
+}
+
+void func_0029DD70(void *manager) {
+    ClearWork<func_0029DD60, func_0029DD68>((WorkList *)manager);
+}
+
+void func_0029E2A8(void *manager) {
+    ClearWork<func_00272418, func_0029E2A0>((WorkList *)manager);
+}
+
+void func_0029E958(void *manager) {
+    ClearWork<func_00240890, func_0029E950>((WorkList *)manager);
+}
+
+void func_0029F0F0(void *manager) {
+    ClearWork<func_0028B0B8, func_0029F0E8>((WorkList *)manager);
+}
+
+// Separate allocator specialisations share the same jump to freemem.
+void func_00298620(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00298628(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00298708(void *ptr) {
+    freemem(ptr);
+}
+
+void func_002989E0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_002989E8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00298AC8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00298DE0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00298DE8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00298EC8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_002992D0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_002992D8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_002993B8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00299730(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00299738(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00299818(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00299C10(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00299C18(void *ptr) {
+    freemem(ptr);
+}
+
+void func_00299CF8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029A070(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029A078(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029A158(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029A560(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029A568(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029A648(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029A9C0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029A9C8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029AAA8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029AE20(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029AE28(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029AF08(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029B3A0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029B3A8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029B488(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029B9B0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029B9B8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029BA98(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029BDE0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029BEC0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029C8E0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029C8E8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029C9C8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029D128(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029D130(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029D210(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029D588(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029D590(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029D670(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029D9E8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029DD60(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029DD68(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029DE48(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029E2A0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029E380(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029E948(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029E950(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029EA30(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029F0E0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029F0E8(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0029F1C8(void *ptr) {
+    freemem(ptr);
 }
 
 }
