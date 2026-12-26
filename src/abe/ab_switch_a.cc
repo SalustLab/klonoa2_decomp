@@ -1,5 +1,5 @@
-#include "abe/ab_object.h"
-#include "abe/ab_objwork.h"
+#include "abe/ab_worklist.h"
+#include "abe/ab_heap.h"
 #include "abe/ab_effecttable.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_particle_model.h"
@@ -7,6 +7,7 @@
 
 extern "C" {
 #include "okanoyo/okio.h"
+#include "okanoyo/okzbios.h"
 }
 
 class CParticleSwitchA : public CObject {
@@ -86,6 +87,7 @@ class CSwitchManager {
     s32 m_count;
 
 public:
+    u32 Flags(s32 index) { return m_flag[index]; }
     void Update();
 };
 
@@ -131,4 +133,125 @@ void CSwitchManager::Update() {
             }
         }
     }
+}
+
+typedef ParticleSlot<0x10> Particle10;
+
+struct CObjSwitchA {
+    u8 unk00[0x30];
+    CParticleSwitchA::CCommand m_cmd;
+    s32 m_id;
+    u8 unk44[0xC];
+    sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_dir;
+};
+
+extern "C" {
+
+void func_002CD4E0(CObjSwitchA *, OBJWORK *);
+void func_002CDB08(CObjSwitchA *, OBJWORK *);
+bool func_002CDED8(CObjSwitchA *, OBJWORK *);
+void func_002CEEB0(OBJWORK *);
+void func_0026CA70(sceVu0FVECTOR, sceVu0IVECTOR, sceVu0FVECTOR, f32, f32, u64, u64);
+void func_00299C10(void *);
+void func_00299C18(void *);
+void func_00299C20(void *);
+void func_002CEE58(OBJWORK *);
+void thunk_FUN_002cee58(OBJWORK *);
+bool func_002CED48(OBJWORK **, CObjSwitchA **, s32 *);
+
+void func_002CD498(CObjSwitchA *work, OBJWORK *objw) {
+    objw->drmiref = objw->dreff = func_002CEEB0;
+    func_002CD4E0(work, objw);
+    func_002CDB08(work, objw);
+}
+
+void func_002CD6E0(CObjSwitchA *work, OBJWORK *objw) {
+    if (func_002CDED8(work, objw)) {
+        func_0026CA70(objw->posi, work->m_color, work->m_dir, 40.0f, -20.0f, 0x48, 0x73001);
+    }
+}
+
+void func_002CD9A0(s32 id, s32 time) {
+    OBJWORK *objw;
+    CObjSwitchA *work;
+    if (func_002CED48(&objw, &work, &id)) {
+        if (time > 0) {
+            work->m_cmd.m_dalpha = work->m_cmd.m_alpha / time;
+        } else {
+            thunk_FUN_002cee58(objw);
+        }
+    }
+}
+
+void thunk_FUN_002cee58(OBJWORK *objw) {
+    func_002CEE58(objw);
+}
+
+Particle10 *func_002CDAB8(ParticlePool<Particle10> *work, Particle10 *top) {
+    return work->Next(top);
+}
+
+bool func_002CECB8(OBJWORK **objw, CObjSwitchA **work, s32 *id, s32 *index) {
+    while ((*objw = OkGetOBJWORKD(6, 32, *index, index))) {
+        *work = (CObjSwitchA *)(*objw)->work;
+        if ((*work)->m_id == *id) {
+            return true;
+        }
+    }
+    *objw = NULL;
+    *work = NULL;
+    return false;
+}
+
+bool func_002CED48(OBJWORK **objw, CObjSwitchA **work, s32 *id) {
+    s32 index = 0;
+    return func_002CECB8(objw, work, id, &index);
+}
+
+void func_002CED68(void *ptr) {
+    freemem(ptr);
+}
+
+void func_002CED70(WorkList *list) {
+    ClearWork<func_00299C10, func_00299C18>(list);
+}
+
+void func_002CEE48(void *ptr) {
+    freemem(ptr);
+}
+
+void func_002CEE50(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+void func_002CEE58(OBJWORK *objw) {
+    if (objw) {
+        void *manager = objw->work;
+        func_00299C20(manager);
+        func_002CEE48(manager);
+        abEraseObjwork(objw);
+    }
+}
+
+void func_002CEEB0(OBJWORK *objw) {
+    func_002CD6E0((CObjSwitchA *)objw->work, objw);
+}
+
+void func_002CEEC0(void *ptr) {
+    freemem(ptr);
+}
+
+void OkSetSwitchFlag(s32 type, s32 id);
+void OkReSetSwitchFlag(s32 type, s32 id);
+
+void func_002CF4F0(CSwitchManager *manager, s32 id, s32 value, s32 mask) {
+    u32 flags = manager->Flags(id / 32) >> (id % 32);
+    if (((flags & mask) | value) != mask) {
+        OkSetSwitchFlag(5, id);
+    } else {
+        OkReSetSwitchFlag(5, id);
+    }
+}
+
 }

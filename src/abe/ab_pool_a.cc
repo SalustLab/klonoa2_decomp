@@ -1,5 +1,18 @@
-#include "abe/ab_objwork.h"
+#include "abe/ab_worklist.h"
 #include "sfx.h"
+#include "abe/ab_heap.h"
+
+extern "C" {
+#include "nakano/objfunc.h"
+}
+
+class CObjHamonB {
+public:
+    static void Enable();
+};
+
+extern "C" CObjHamonB *func_002A6920();
+extern "C" void func_002A6730(OBJWORK *objw);
 
 class CParticlePoolA {
     u8 m_data[0x70] __attribute__((aligned(16)));
@@ -27,15 +40,188 @@ public:
     };
 };
 
+extern "C" void func_002A5428(CObjwork<CParticlePoolA::CMonitor> *, s32);
+extern "C" void func_002551C8(void *);
+
+struct PoolWork {
+    struct Cursor {
+        CParticlePoolA *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticlePoolA *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    PoolWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_002551C8(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_002A54F0(PoolWork *, s32);
+
+struct PoolList {
+    struct Node {
+        PoolWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const PoolWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const PoolWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                PoolWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_002A54F0(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
 class CObjPoolA {
     typedef CParticlePoolA::CMonitor CMonitor;
-    u8 m_particle[0xC8];
+    PoolList m_list;
+    u8 unk24[0x5C];
+    sceVu0IVECTOR m_color;
+    u8 unk90[0x38];
     CObjwork<CMonitor> m_monitor;
+    u8 unkD8[8];
+    struct {
+        u8 unk00[0x20];
+        s16 enable;
+        u8 unk22[0xE];
+        void Disable() { enable = 0; }
+    } m_clip;
+    u8 unk110[0x10];
+
+    static CObjPoolA *m_instance;
+    static bool Create(OBJWORK *&objw, CObjPoolA *&work) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjPoolA *)getmem(sizeof(CObjPoolA));
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = 57;
+        objw->bun0 = 0;
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
+    void Init();
 
 public:
+    static CObjPoolA *Instance();
+    static bool IsEnable() { return m_instance != NULL; }
     void Detach(SFXOBJ *sfxobj, s32 num);
     void Detach(OBJWORK *objw);
 };
+
+CObjPoolA *CObjPoolA::m_instance;
+
+CObjPoolA *CObjPoolA::Instance() {
+    OBJWORK *objw;
+    if (m_instance) {
+        return m_instance;
+    }
+    if (!Create(objw, m_instance)) {
+        return NULL;
+    }
+    objw->dreff = func_002A6730;
+    objw->drmiref = func_002A6730;
+    m_instance->Init();
+    CObjHamonB::Enable();
+    return m_instance;
+}
+
+void CObjPoolA::Init() {
+    m_color[0] = 80;
+    m_color[1] = 80;
+    m_color[2] = 80;
+    m_color[3] = 64;
+    func_002A5428(&m_monitor, 32);
+    m_list.Reset(36, 9);
+    m_clip.Disable();
+}
 
 void CObjPoolA::Detach(SFXOBJ *sfxobj, s32 num) {
     for (CMonitor *p = m_monitor.Begin(); p; p = m_monitor.Next(p)) {
@@ -53,4 +239,64 @@ void CObjPoolA::Detach(OBJWORK *objw) {
     }
 }
 
+extern "C" void abDetachPoolA_Sfxobj(SFXOBJ *sfxobj, s32 num) {
+    if (CObjPoolA::IsEnable()) {
+        CObjPoolA::Instance()->Detach(sfxobj, num);
+    }
+}
+
+extern "C" void abDetachPoolA_Objwork(OBJWORK *objw) {
+    if (CObjPoolA::IsEnable()) {
+        CObjPoolA::Instance()->Detach(objw);
+    }
+}
+
+extern "C" void abAttachPoolA_Sfxobj(SFXOBJ *, s32, f32, f32);
+
+extern "C" void abAttachPoolA_Klonoa(OBJWORK *klonoa, SFXOBJ *sfxobj) {
+    abAttachPoolA_Sfxobj(sfxobj, 9, 8.0f, 1.0f);
+    abAttachPoolA_Sfxobj(sfxobj, 13, 8.0f, 1.0f);
+}
+
+typedef ParticleSlot<0x30> Particle30;
+typedef ParticleSlot<0x70> Particle70;
+
+extern "C" void func_002A3C18(ParticlePool<Particle30> *work, void *addr, ParticlePool<Particle30> *dst) {
+    work->CopyToSPAD(addr, dst);
+}
+
+extern "C" Particle30 *func_002A3D18(ParticlePool<Particle30> *work, Particle30 *top) {
+    return work->Next(top);
+}
+
+extern "C" void func_002551D0(void *);
+
+static inline void FreeNodes(PoolList *list) {
+    PoolList::iterator it, old;
+    it = list->begin();
+    if (it) {
+        while (it != list->end()) {
+            old = it++;
+            func_002551D0(old);
+        }
+        list->first = NULL;
+        list->capacity = 0;
+    }
+}
+
+extern "C" void func_002A5300(PoolList *list) {
+    for (PoolList::iterator it = list->begin(); it != list->end(); it++) {
+        it->work.Free();
+    }
+    FreeNodes(list);
+}
+
+extern "C" Particle70 *func_002A56D8(ParticlePool<Particle70> *work, Particle70 *top) {
+    return work->Next(top);
+}
+
 template void CObjwork<CParticlePoolA>::CopyToSPAD(void *, CObjwork<CParticlePoolA> *);
+
+void CObjHamonB::Enable() {
+    func_002A6920();
+}
