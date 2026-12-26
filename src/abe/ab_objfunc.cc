@@ -1,3 +1,4 @@
+#include "abe/ab_object.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_heap.h"
 
@@ -585,6 +586,152 @@ void func_0029F1D0(OBJWORK *objw) {
         func_0029F1C8(manager);
         abEraseObjwork(objw);
     }
+}
+
+}
+
+// The anonymous Next copies expose the reservation flag and slot stride.
+template <int size>
+struct ParticleSlot : CObject {
+    u8 payload[size - sizeof(CObject)];
+};
+
+template <class T>
+struct ParticlePool {
+    struct iterator {
+        T *ptr;
+        iterator(T *p) : ptr(p) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr++;
+            return old;
+        }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        T *operator->() { return ptr; }
+        operator T *() { return ptr; }
+    };
+
+    T *begin;
+    iterator end;
+    s32 capacity;
+    iterator free;
+
+    T *Next(T *top) {
+        for (iterator p = top + 1; p != free; p++) {
+            if (p->IsReserved()) {
+                return p;
+            }
+        }
+        return NULL;
+    }
+};
+
+typedef ParticleSlot<0x10> Particle10;
+typedef ParticleSlot<0x14> Particle14;
+typedef ParticleSlot<0x20> Particle20;
+typedef ParticleSlot<0x30> Particle30;
+typedef ParticleSlot<0x40> Particle40;
+typedef ParticleSlot<0x70> Particle70;
+typedef ParticleSlot<0x170> Particle170;
+typedef ParticleSlot<0x1A0> Particle1A0;
+
+extern "C" {
+
+Particle40 *func_00298498(ParticlePool<Particle40> *work, Particle40 *top) {
+    return work->Next(top);
+}
+
+Particle30 *func_00299148(ParticlePool<Particle30> *work, Particle30 *top) {
+    return work->Next(top);
+}
+
+Particle40 *func_002995A8(ParticlePool<Particle40> *work, Particle40 *top) {
+    return work->Next(top);
+}
+
+Particle40 *func_00299A08(ParticlePool<Particle40> *work, Particle40 *top) {
+    return work->Next(top);
+}
+
+Particle10 *func_00299BC0(ParticlePool<Particle10> *work, Particle10 *top) {
+    return work->Next(top);
+}
+
+Particle40 *func_00299EE8(ParticlePool<Particle40> *work, Particle40 *top) {
+    return work->Next(top);
+}
+
+Particle170 *func_0029A3D8(ParticlePool<Particle170> *work, Particle170 *top) {
+    return work->Next(top);
+}
+
+Particle170 *func_0029A838(ParticlePool<Particle170> *work, Particle170 *top) {
+    return work->Next(top);
+}
+
+Particle170 *func_0029AC98(ParticlePool<Particle170> *work, Particle170 *top) {
+    return work->Next(top);
+}
+
+Particle1A0 *func_0029B0F8(ParticlePool<Particle1A0> *work, Particle1A0 *top) {
+    return work->Next(top);
+}
+
+Particle30 *func_0029B708(ParticlePool<Particle30> *work, Particle30 *top) {
+    return work->Next(top);
+}
+
+Particle40 *func_0029C0E0(ParticlePool<Particle40> *work, Particle40 *top) {
+    return work->Next(top);
+}
+
+Particle20 *func_0029C2B0(ParticlePool<Particle20> *work, Particle20 *top) {
+    return work->Next(top);
+}
+
+Particle170 *func_0029C468(ParticlePool<Particle170> *work, Particle170 *top) {
+    return work->Next(top);
+}
+
+Particle40 *func_0029C758(ParticlePool<Particle40> *work, Particle40 *top) {
+    return work->Next(top);
+}
+
+Particle70 *func_0029CBB8(ParticlePool<Particle70> *work, Particle70 *top) {
+    return work->Next(top);
+}
+
+Particle20 *func_0029CDD0(ParticlePool<Particle20> *work, Particle20 *top) {
+    return work->Next(top);
+}
+
+Particle20 *func_0029CFA0(ParticlePool<Particle20> *work, Particle20 *top) {
+    return work->Next(top);
+}
+
+Particle20 *func_0029D400(ParticlePool<Particle20> *work, Particle20 *top) {
+    return work->Next(top);
+}
+
+Particle70 *func_0029D860(ParticlePool<Particle70> *work, Particle70 *top) {
+    return work->Next(top);
+}
+
+Particle20 *func_0029DBD8(ParticlePool<Particle20> *work, Particle20 *top) {
+    return work->Next(top);
+}
+
+Particle14 *func_0029E7C0(ParticlePool<Particle14> *work, Particle14 *top) {
+    return work->Next(top);
+}
+
+Particle30 *func_0029EC20(ParticlePool<Particle30> *work, Particle30 *top) {
+    return work->Next(top);
+}
+
+Particle40 *func_0029EE38(ParticlePool<Particle40> *work, Particle40 *top) {
+    return work->Next(top);
 }
 
 }
