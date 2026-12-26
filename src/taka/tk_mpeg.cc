@@ -42,6 +42,16 @@ extern s32 D_3FC184;
 
 extern "C" {
 
+void *func_002FDF50(aMemoryBuffer *mem, u32 size);
+
+aSevenMovie *func_002FDED8(u32 size, aMemoryBuffer *mem) {
+    return (aSevenMovie *)func_002FDF50(mem, size);
+}
+
+void *func_002FDF00(u32 size, aMemoryBuffer *mem) {
+    return func_002FDF50(mem, size);
+}
+
 aMemoryBuffer *func_002FDF28(aMemoryBuffer *mem, u32 alignment) {
     mem->alignment = alignment;
     mem->base = NULL;
@@ -55,9 +65,19 @@ void func_002FDF40(aMemoryBuffer *mem, u8 *base, u32 size) {
     mem->used = 0;
 }
 
-void *func_002FDF50(aMemoryBuffer *mem, u32 size);
-void *func_002FDF00(u32 size, aMemoryBuffer *mem);
-aSevenMovie *func_002FDED8(u32 size, aMemoryBuffer *mem);
+void *func_002FDF50(aMemoryBuffer *mem, u32 size) {
+    u8 *ptr = mem->base + mem->used;
+    u32 end = (mem->used + size + mem->alignment - 1) / mem->alignment * mem->alignment;
+    if (end > mem->size) {
+        return NULL;
+    }
+    mem->used = end;
+    return ptr;
+}
+
+u32 func_002FDFA8(aMemoryBuffer *mem) {
+    return mem->used;
+}
 
 s32 func_002FDFB0(aSevenMovie *m, aMemoryBuffer *mem, s32 id, f32 volume) {
     m->buffers[0] = func_002FDF50(mem, 0x180000);
@@ -84,7 +104,7 @@ s32 func_002FDFB0(aSevenMovie *m, aMemoryBuffer *mem, s32 id, f32 volume) {
     return 0;
 }
 
-void func_002FDA88(MovieSound *);
+s32 func_002FDA88(MovieSound *);
 s32 func_002FDAC0(MovieSound *);
 s32 func_002FDAD0(MovieSound *, s32);
 s32 func_002FDB38(MovieSound *, void *, s32);
@@ -92,7 +112,7 @@ s32 func_002FDBA8(MovieSound *);
 s32 func_002FDBF0(MovieSound *);
 s32 func_002FDC98(MovieSound *);
 s32 func_002FDCF0(MovieSound *);
-void func_002FDD38(MovieSound *, f32, s32);
+s32 func_002FDD38(MovieSound *, f32, s32);
 s32 func_002DA068(s32);
 void func_002DA080(s32, u32, void *);
 s32 hMovSync();
