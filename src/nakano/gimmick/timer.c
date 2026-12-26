@@ -146,7 +146,7 @@ static void nkDrawTimerNum(nkGifPacket *pp, s32 sx, s32 sy, s32 num, nkTEXIF *te
 }
 
 // All callers pass digit positions 1 through 6. Retail has no fallback assignment.
-static s32 nkGetTimerNum(s32 time, s32 type) {
+s32 nkGetTimerNum(s32 time, s32 type) {
     if (time < 216000) {
         switch (type) {
             case 1: return time / 36000 % 6;

@@ -1,6 +1,7 @@
 #include "kazuya/td_job.h"
 #include "kazuya/bios.h"
 #include "kazuya/cvar.h"
+#include "kazuya/mcard.h"
 #include "hoshino/h_sound.h"
 #include "hoshino/h_game.h"
 #include "hoshino/h_gamehall.h"
@@ -12,18 +13,6 @@
 #include "taka/tk_effect.h"
 #include "take/motsys.h"
 #include "take/effsub.h"
-
-// The title check reads type, status and ent at +8, +16 and +20.
-typedef struct {
-    s32 port;
-    s32 slot;
-    s32 type;
-    s32 free;
-    s32 status;
-    s32 ent;
-    s32 size;
-    char *path;
-} MCARD_STAT;
 
 // The option selectors read signed bytes at cmndat + 0x16 and + 0x17.
 typedef struct {
