@@ -1,0 +1,195 @@
+#include "abe/ab_worklist.h"
+#include "abe/ab_drawenv.h"
+#include "abe/ab_heap.h"
+
+struct CParticleSmokeB {
+    u16 m_stat0;
+    u8 payload[0x5e];
+
+    bool IsReserved() { return m_stat0 != 0; }
+};
+
+typedef ParticlePool<CParticleSmokeB> SmokePool;
+
+extern "C" CParticleSmokeB *func_002C89A8(SmokePool *, CParticleSmokeB *);
+extern "C" void func_002AADE8(void *);
+extern "C" void func_002AADF0(void *);
+
+extern "C" void func_002C6BA0(SmokePool *, OBJWORK *objw) {
+    objw->bun0 = 1;
+}
+
+struct SmokeModel {
+    u64 data[18];
+};
+
+struct SmokeObject : SmokePool {
+    SmokeObject();
+    sceVu0FVECTOR area;
+    sceVu0IVECTOR color;
+    sceVu0FVECTOR direction;
+    unsigned long alpha;
+};
+
+extern "C" SmokeModel *D_3FC014;
+extern "C" bool func_002C6048(CParticleSmokeB *, CGifPacket *, s32 *, unsigned long);
+
+static inline void ResetPacket(CGifPacket *pp, s32 flip) {
+    pp->m_buf = (CGifPacket::CData *)(0x70000000 + flip * 0x1800);
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void func_002C7020(SmokeObject *work, OBJWORK *) {
+    CGifPacket pack;
+    s32 flip = 0;
+    *(SmokeModel *)0x70003000 = *D_3FC014;
+    pack.Init((void *)(0x70000000 + flip * 0x1800));
+    CGifPacket *pp = &pack;
+    SmokePool::iterator first = SmokePool::iterator(work->begin) + (-1);
+    for (CParticleSmokeB *p = func_002C89A8(work, first); p; p = func_002C89A8(work, p)) {
+        ResetPacket(pp, flip);
+        if (func_002C6048(p, pp, work->color, work->alpha)) {
+            flip ^= 1;
+            sceDmaSync(DmaChGIF, 0, 0);
+            pp->SendFromSPAD();
+        }
+    }
+    ResetPacket(pp, flip);
+    SetDrawEnv(pp);
+    sceDmaSync(DmaChGIF, 0, 0);
+    pp->SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
+}
+
+extern "C" void _abSetSmokeC2(f32 *, f32 *, f32, s32, s32 *, s32, s32);
+extern "C" void func_002C84F8(f32 *, f32 *, f32, s32 *, s32, s32);
+extern "C" OBJWORK *func_002C87E8(f32 *, f32 *, f32, s32 *, s32, s32);
+
+extern "C" void func_002C8440(f32 *posi) {
+    sceVu0FVECTOR speed;
+    speed[0] = 0;
+    speed[1] = -0.5f;
+    speed[2] = 0;
+    speed[3] = 0;
+    sceVu0IVECTOR color;
+    color[0] = 32;
+    color[1] = 32;
+    color[2] = 32;
+    color[3] = 128;
+    _abSetSmokeC2(posi, speed, 1.5f, 4, color, 114, 0);
+}
+
+extern "C" void func_002C84A8(f32 *posi, s32 *color, f32 len) {
+    sceVu0FVECTOR speed;
+    speed[0] = 0;
+    speed[1] = -0.5f;
+    speed[2] = 0;
+    speed[3] = 0;
+    _abSetSmokeC2(posi, speed, len * 0.5f, 1, color, 36, 0);
+}
+
+extern "C" void func_002C8680(f32 *posi, f32 *direction) {
+    func_002C8440(posi);
+    sceVu0IVECTOR color;
+    color[0] = 64;
+    color[1] = 64;
+    color[2] = 64;
+    color[3] = 96;
+    func_002C84F8(posi, direction, 1.0f, color, 85, 0);
+}
+
+extern "C" void func_002C86E8(f32 *posi, f32 power) {
+    sceVu0FVECTOR direction;
+    direction[0] = 0;
+    direction[1] = -1.0f;
+    direction[2] = 0;
+    direction[3] = 1.0f;
+    sceVu0IVECTOR color;
+    color[0] = 48;
+    color[1] = 48;
+    color[2] = 48;
+    color[3] = (s32)((1.0f - (1.0f - power) * 0.7f) * 96.0f);
+    func_002C84F8(posi, direction, power, color, 120 + (s32)((power - 1.0f) * 150.0f), 0);
+}
+
+extern "C" OBJWORK *func_002C8780(f32 *posi) {
+    sceVu0FVECTOR speed;
+    speed[0] = 8;
+    speed[1] = -4;
+    speed[2] = 0;
+    speed[3] = 0;
+    sceVu0IVECTOR color;
+    color[0] = 32;
+    color[1] = 32;
+    color[2] = 32;
+    color[3] = 128;
+    return func_002C87E8(posi, speed, 2.5f, color, 320, 1);
+}
+
+extern "C" void func_002C8978(OBJWORK *objw) {
+    if (objw) {
+        objw->bun0 = 2;
+    }
+}
+
+extern "C" CParticleSmokeB *func_002C89A8(SmokePool *pool, CParticleSmokeB *top) {
+    return pool->Next(top);
+}
+
+extern "C" void func_002C89F8(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_002C8A00(WorkList::Node *node) {
+    ClearPool<func_002AADE8>(node);
+}
+
+extern "C" void func_002C8A48(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_002C8A50(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+extern "C" void func_002C8A58(OBJWORK *objw) {
+    if (objw) {
+        void *work = objw->work;
+        func_002AADF0(work);
+        func_002C8A48(work);
+        abEraseObjwork(objw);
+    }
+}
+
+extern "C" void func_002C8C08(OBJWORK *objw) {
+    func_002C7020((SmokeObject *)objw->work, objw);
+}
+
+extern "C" void func_002C8C18(OBJWORK *objw) {
+    func_002C7020((SmokeObject *)objw->work, objw);
+}
+
+extern "C" void func_002C8C28(OBJWORK *objw) {
+    func_002C7020((SmokeObject *)objw->work, objw);
+}
+
+extern "C" void func_002C8C38(OBJWORK *objw) {
+    func_002C7020((SmokeObject *)objw->work, objw);
+}
+
+extern "C" void func_002C8C58(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_002C8CF8(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
