@@ -2328,6 +2328,11 @@ address	symbol	source	size
 0x00179D20	kzOWM_Set_ActIp	src/kazuya/obj_wmp.c	56
 0x00179D58	kzOWM_Start_Move	src/kazuya/obj_wmp.c	124
 0x00179DD8	kzOWM_Move	src/kazuya/obj_wmp.c	316
+0x0017A0D8	func_0017A0D8	src/kazuya/objtest.c	1000
+0x0017A4C0	func_0017A4C0	src/kazuya/objtest.c	28
+0x0017A4E0	func_0017A4E0	src/kazuya/objtest.c	412
+0x0017A680	kzObjTest	src/kazuya/objtest.c	52
+0x0017A6B8	kzSetObjTest	src/kazuya/objtest.c	8
 0x0017A6C0	kz_Pnt_Event_Step_Job_Normal	src/kazuya/pnt_event.c	172
 0x0017A770	kz_Pnt_Event_Step_Job_Puppet	src/kazuya/pnt_event.c	172
 0x0017A820	kz_Pnt_Event_Step_Job_Select	src/kazuya/pnt_event.c	60
@@ -4429,3 +4434,14 @@ address	symbol	source	size
 0x002FD6D0	rand__6randMT	src/okanoyo/randmt.cc	80
 0x002FD720	randRange__6randMTUi	src/okanoyo/randmt.cc	52
 0x002FD758	GetNormalDistribution__6randMTUiUi	src/okanoyo/randmt.cc	264
+0x002FEF30	func_002FEF30	src/taka/tk_mpeg.cc	152
+0x002FEFC8	func_002FEFC8	src/taka/tk_mpeg.cc	152
+0x002FF060	func_002FF060	src/taka/tk_mpeg.cc	152
+0x002FF0F8	func_002FF0F8	src/taka/tk_mpeg.cc	152
+0x002FF190	func_002FF190	src/taka/tk_mpeg.cc	152
+0x002FF228	func_002FF228	src/taka/tk_mpeg.cc	152
+0x002FF2C0	func_002FF2C0	src/taka/tk_mpeg.cc	152
+0x002FF358	func_002FF358	src/taka/tk_mpeg.cc	152
+0x002FF3F0	func_002FF3F0	src/taka/tk_mpeg.cc	152
+0x002FF488	func_002FF488	src/taka/tk_mpeg.cc	148
+0x002FF520	func_002FF520	src/taka/tk_mpeg.cc	192
