@@ -759,7 +759,6 @@ void ClearQwordMem(u32 Addrs, u32 Num) {
     : : "r" (Addrs), "r" (Num));
 }
 
-// Not matching: https://decomp.me/scratch/mb4nf
 void AcxDecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
 	s32 i;
 	s16 *pInf;
@@ -815,12 +814,13 @@ void AcxDecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
         LastInd = TraKeyNum;
         LastKeyNum = FrameNum;
         
-        for (TmpInd = (LastInd * MotionCnt) / LastKeyNum; ; TmpInd = TopInd + (LastInd - TopInd) * (MotionCnt - TopKeyNum) / (LastKeyNum - TopKeyNum)) { // Line 1498
+        while (1) {
+            TmpInd = TopInd + (LastInd - TopInd) * (MotionCnt - TopKeyNum) / (LastKeyNum - TopKeyNum);
             if (!(MotionCnt < pTraData[TmpInd])) { // Line 1499
-                TopInd = TmpInd + 1;
                 if (MotionCnt < pTraData[TmpInd + 1]) { // Line 1500
                     break;
                 }
+                TopInd = TmpInd + 1;
                 TopKeyNum = pTraData[TopInd]; // Line 1504
             } else { // Line 1506
                 LastInd = TmpInd;
@@ -849,12 +849,13 @@ void AcxDecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
         TopKeyNum = 0;
         LastKeyNum = FrameNum;
 
-        for (TmpInd = (LastInd * MotionCnt) / LastKeyNum; ; TmpInd = TopInd + (LastInd - TopInd) * (MotionCnt - TopKeyNum) / (LastKeyNum - TopKeyNum)) { // Line 1498
+        while (1) {
+            TmpInd = TopInd + (LastInd - TopInd) * (MotionCnt - TopKeyNum) / (LastKeyNum - TopKeyNum);
             if (!(MotionCnt < pRotData[TmpInd])) {
-                TopInd = TmpInd + 1;
                 if (MotionCnt < pRotData[TmpInd + 1]) {
                     break;
                 }
+                TopInd = TmpInd + 1;
                 TopKeyNum = pRotData[TopInd];
             } else {
                 LastInd = TmpInd;
@@ -865,7 +866,8 @@ void AcxDecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
         RotI[0] = (pRotData + TmpInd)[0];
         RotI[1] = (pRotData + TmpInd)[1];
         sceVu0ITOF0Vector(RotF, RotI);
-        Weight = (MotionCntFloat - RotF[0]) / (RotF[1] - RotF[0]);
+        Weight = MotionCntFloat - RotF[0];
+        Weight /= RotF[1] - RotF[0];
         pRotData += RotKeyNum + 1;
 
         if (Weight > 0.0001f) {
@@ -873,7 +875,7 @@ void AcxDecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
             RotI[1] = (pRotData + TmpInd * 3)[1];
             RotI[2] = (pRotData + TmpInd * 3)[2];
             sceVu0ITOF0Vector(RotF, RotI);
-            sceVu0ScaleVectorXYZ(RotF, RotF, 0.000095f);
+            sceVu0ScaleVectorXYZ(RotF, RotF, M_PI / 32768.0);
             sceVu0UnitMatrix(DecodeBuff[i]);
             sceVu0RotMatrix(DecodeBuff[i], DecodeBuff[i], RotF);
             TmpInd2 = RotKeyNum != TmpInd + 1 ? TmpInd + 1 : 0;
@@ -881,7 +883,7 @@ void AcxDecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
             RotI[1] = (pRotData + TmpInd2 * 3)[1];
             RotI[2] = (pRotData + TmpInd2 * 3)[2];
             sceVu0ITOF0Vector(RotF, RotI);
-            sceVu0ScaleVectorXYZ(RotF, RotF, 0.000095f);
+            sceVu0ScaleVectorXYZ(RotF, RotF, M_PI / 32768.0);
             sceVu0UnitMatrix(TmpMatrix);
             sceVu0RotMatrix(TmpMatrix, TmpMatrix, RotF);
             LinerInterPolateMatrix(DecodeBuff[i], DecodeBuff[i], TmpMatrix, Weight);
@@ -890,7 +892,7 @@ void AcxDecodeMotion(sceVu0FMATRIX *DecodeBuff, MOTION *m, s32 Ind) {
             RotI[1] = (pRotData + TmpInd * 3)[1];
             RotI[2] = (pRotData + TmpInd * 3)[2];
             sceVu0ITOF0Vector(RotF, RotI);
-            sceVu0ScaleVectorXYZ(RotF, RotF, 0.000095f);
+            sceVu0ScaleVectorXYZ(RotF, RotF, M_PI / 32768.0);
             sceVu0UnitMatrix(DecodeBuff[i]);
             sceVu0RotMatrix(DecodeBuff[i], DecodeBuff[i], RotF);
         }
