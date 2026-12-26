@@ -111,6 +111,28 @@ extern DVECTOR FULLSCR;
 extern KZCOLOR A_OFF;
 extern KZCOLOR A_ON;
 extern KZCOLOR GCOL_STD;
+extern DVECTOR D_3FB6F8;
+extern DVECTOR D_3FB700;
+extern DVECTOR D_3FB708;
+extern DVECTOR D_3FB710;
+extern KZCOLOR D_3FB718;
+extern DVECTOR D_3FB720;
+extern DVECTOR D_3FB728;
+extern DVECTOR D_3FB740;
+extern DVECTOR D_3FB748;
+extern s32 D_3FB76C;
+extern DVECTOR D_3FB770;
+extern DVECTOR D_3FB778;
+extern KZCOLOR D_3FB780;
+extern KZCOLOR D_3FB788;
+extern KZCOLOR D_3FB790[];
+extern s32 D_3FB794;
+extern KZCOLOR FCOL_STD;
+extern s32 kzSTR_Get_Height(s32 str_no);
+extern s32 kzSTR_Get_Width(s32 str_no);
+extern s32 func_0017C510(s16 *str);
+extern s32 func_0017C4F0(s16 *str);
+extern void func_0017C530(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 font, s32 time);
 extern void kzNUM_Draw_Eff(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 font, s32 figure, u32 num);
 extern void func_0017C6F8(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 font, s32 time);
 extern void kzSTR_Draw_Direct_Eff(DVECTOR *sxy, u32 sz, KZCOLOR *col, s16 *str);
@@ -1372,4 +1394,220 @@ s32 kzTD_Draw_Window(s32 win_no) {
         }
     }
     return win->status;
+}
+
+void kzTD_Draw_Cloud(s32 flag) {
+    cloud_flag = flag;
+}
+
+void kzTD_Draw_Cloud_Core(void) {
+    sceVu0IVECTOR crd[4];
+    DVECTOR uv0, uv1, uv2, uv3;
+    DVECTOR pos;
+    GIM_FORM *forms[2];
+    s32 y;
+
+    forms[0] = kzGIM_Get_Form(127);
+    forms[1] = kzGIM_Get_Form(128);
+    kzTD_Set_GsEnv_Std();
+    kz_Set_Test(2, 1, 1, 0, 0, 0, 0, 1, 2);
+    kz_Set_Tex1(2, 0, 0, 1, 1, 0, 0, 0);
+    y = kz_colsys_mode == 1 ? 32 : 0;
+    pos.vx = 0;
+    pos.vy = -y;
+    kz_Set_TileG4(&pos, 1, &FULLSCR, &D_3FB780, &D_3FB780, &D_3FB788, &D_3FB788);
+
+    uv0.vx = D_3FB770.vx;
+    uv0.vy = D_3FB770.vy;
+    uv1.vx = D_3FB770.vx + D_3FB778.vx;
+    uv1.vy = D_3FB770.vy;
+    uv2.vx = D_3FB770.vx;
+    uv2.vy = D_3FB770.vy + D_3FB778.vy;
+    uv3.vx = D_3FB770.vx + D_3FB778.vx;
+    uv3.vy = D_3FB770.vy + D_3FB778.vy;
+    crd[0][2] = crd[1][2] = crd[2][2] = crd[3][2] = 1;
+    if (!GameGbl.pause_flag) {
+        D_3FB76C += 10;
+    }
+    if (D_3FB76C >= 0x37F0) {
+        D_3FB76C -= 0x37F0;
+    }
+    pos.vy = 0;
+    do {
+        pos.vx = -D_3FB76C;
+        do {
+            crd[0][0] = crd[2][0] = pos.vx;
+            crd[1][0] = crd[3][0] = pos.vx + 0x37F0;
+            crd[0][1] = crd[1][1] = pos.vy - (y << 3);
+            crd[2][1] = crd[3][1] = pos.vy + 0xDF8 - (y << 3);
+            kz_Set_Tex0_Imd(forms[0]->tex0);
+            kz_Set_PolyFT4UV_NC(&crd[0], &crd[1], &crd[2], &crd[3], &uv0, &uv1, &uv2, &uv3, &GCOL_STD);
+            kz_Set_Tex0_Imd(forms[1]->tex0);
+            kz_Set_PolyFT4UV_NC(&crd[0], &crd[1], &crd[2], &crd[3], &uv0, &uv1, &uv2, &uv3, &GCOL_STD);
+            pos.vx += 0x37F0;
+        } while (pos.vx < 0x27F0);
+        pos.vy += 0xDF8;
+    } while (pos.vy < 0xDF8);
+}
+
+void kzTD_Draw_BackDecoration(void) {
+    kzTD_Set_GsEnv_Std();
+    kz_Set_Test(2, 1, 1, 0, 0, 0, 0, 1, 2);
+    kz_Set_TileF4(&D_3FB6F8, 1, &D_3FB700, &D_3FB718);
+    kz_Set_TileF4(&D_3FB708, 1, &D_3FB710, &D_3FB718);
+    if (kz_colsys_mode == 1) {
+        kzTD_Draw_Ground(1, 14);
+    } else {
+        kzTD_Draw_Ground(1, 13);
+    }
+}
+
+void kzTD_Draw_MiniLogo(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 width) {
+    DVECTOR pos;
+    DVECTOR wh;
+    GIM_FORM *form;
+
+    kzTD_Set_GsEnv_Std();
+    kzGIM_Draw(sxy, sz, col, 132);
+    pos.vx = sxy->vx;
+    pos.vy = sxy->vy + 16;
+    kzGIM_Draw(&pos, sz, col, 133);
+    pos.vx = sxy->vx - 16;
+    pos.vx -= width;
+    pos.vy = sxy->vy;
+    kzGIM_Draw(&pos, sz, col, 134);
+    pos.vx = sxy->vx + 48;
+    pos.vx += width;
+    pos.vy = sxy->vy;
+    kzGIM_Draw(&pos, sz, col, 135);
+
+    form = GimForms[136];
+    kz_Set_Clamp(2, 3, 3, 15, form->uv.vx, 15, form->uv.vy);
+    kz_Set_Tex0_Imd(form->tex0);
+    pos.vx = sxy->vx - width;
+    pos.vy = sxy->vy;
+    wh.vx = width;
+    wh.vy = 16;
+    kz_Set_SprtUV(&pos, sz, &wh, &form->uv, col);
+    pos.vx = sxy->vx + 48;
+    pos.vy = sxy->vy;
+    kz_Set_SprtUV(&pos, sz, &wh, &form->uv, col);
+    kz_Set_Clamp(2, 1, 1, 0, 0, 0, 0);
+}
+
+void kzTD_Draw_UnderLine(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 str_no) {
+    DVECTOR pos;
+    DVECTOR wh;
+    GIM_FORM *form;
+
+    kzTD_Set_GsEnv_Std();
+    form = GimForms[130];
+    kz_Set_Clamp(2, 3, 3, 19, form->uv.vx, 3, form->uv.vy);
+    kz_Set_Tex0_Imd(form->tex0);
+    pos.vx = sxy->vx;
+    pos.vy = sxy->vy + kzSTR_Get_Height(str_no);
+    wh.vx = kzSTR_Get_Width(str_no);
+    wh.vy = 4;
+    kz_Set_SprtUV(&pos, sz, &wh, &form->uv, col);
+    kz_Set_Clamp(2, 1, 1, 0, 0, 0, 0);
+}
+
+void kzTD_Draw_UnderLine_Direct(DVECTOR *sxy, u32 sz, KZCOLOR *col, s16 *str) {
+    DVECTOR pos;
+    DVECTOR wh;
+    GIM_FORM *form;
+
+    kzTD_Set_GsEnv_Std();
+    form = GimForms[130];
+    kz_Set_Clamp(2, 3, 3, 19, form->uv.vx, 3, form->uv.vy);
+    kz_Set_Tex0_Imd(form->tex0);
+    pos.vx = sxy->vx;
+    pos.vy = sxy->vy + func_0017C510(str);
+    wh.vx = func_0017C4F0(str);
+    wh.vy = 4;
+    kz_Set_SprtUV(&pos, sz, &wh, &form->uv, col);
+    kz_Set_Clamp(2, 1, 1, 0, 0, 0, 0);
+}
+
+void kzTD_Draw_PressStart(s32 flag) {
+    KZCOLOR col = D_3FB790[0];
+    f32 angle;
+    s32 alpha;
+
+    if (++D_3FB794 > 120) {
+        D_3FB794 = 0;
+    }
+    if (D_3FB794 > 100) {
+        angle = M_PIf;
+    } else {
+        angle = D_3FB794 * M_PIf / 100.0f;
+    }
+    alpha = _sin(angle) * 128.0f;
+    if (alpha < 0) {
+        alpha = 0;
+    }
+    if (alpha > 128) {
+        alpha = 128;
+    }
+    col.a = alpha;
+    kzTD_Set_GsEnv_Std();
+    kzSTR_Draw(flag ? &D_3FB720 : &D_3FB728, 0xFFFF, &col, 33);
+}
+
+void func_00188CB0(void) {
+    s32 idx;
+    s32 time;
+
+    if (gamdat.point == POINT_STG_EX1) {
+        idx = 0;
+    } else if (gamdat.point == POINT_STG_EX2) {
+        idx = 1;
+    } else {
+        return;
+    }
+    time = gamdat.ex_time[idx];
+    if (!time) {
+        return;
+    }
+    kzTD_Draw_Ground(0xFFFF, 10);
+    kzTD_Set_GsEnv_Std();
+    kzSTR_Draw(&D_3FB740, 0xFFFF, &FCOL_STD, 274);
+    func_0017C530(&D_3FB748, 0xFFFF, &FCOL_STD, 0, time);
+}
+
+void kzTD_Set_StatusPlateDisp(void) {
+    kzTD_Set_PlateDisp(18, 0, 1);
+    kzTD_Set_PlateDisp(18, 1, gamdat.clear & (1UL << 2) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 2, gamdat.clear & (1UL << 6) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 3, gamdat.clear & (1UL << 7) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 4, gamdat.clear & (1UL << 11) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 5, gamdat.clear & (1UL << 12) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 6, gamdat.clear & (1UL << 14) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 7, gamdat.clear & (1UL << 16) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 8, gamdat.clear & (1UL << 29) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 9, gamdat.clear & (1UL << 30) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 10, gamdat.clear & (1UL << 17) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 11, gamdat.clear & (1UL << 18) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 12, gamdat.clear & (1UL << 21) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 13, gamdat.clear & (1UL << 22) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 14, gamdat.clear & (1UL << 23) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 15, gamdat.clear & (1UL << 25) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 16, gamdat.clear & (1UL << 26) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 17, gamdat.clear & (1UL << 27) ? 1 : 0);
+    kzTD_Set_PlateDisp(18, 18, gamdat.clear & (1UL << 8) ? 1 : 0);
+}
+
+void kzTD_Set_MomTopPlateDisp(void) {
+    kzTD_Set_PlateDisp(26, 0, 1);
+    kzTD_Set_PlateDisp(26, 1, 1);
+    kzTD_Set_PlateDisp(26, 2, gamdat.clear & (1UL << 34) ? 1 : 0);
+}
+
+void func_00188FE0(void) {
+    kzTD_Set_PlateDisp(27, 0, 1);
+    kzTD_Set_PlateDisp(27, 1, 1);
+    kzTD_Set_PlateDisp(27, 2, gamdat.clear & (1UL << 13) ? 1 : 0);
+    kzTD_Set_PlateDisp(27, 3, gamdat.clear & (1UL << 19) ? 1 : 0);
+    kzTD_Set_PlateDisp(27, 4, gamdat.clear & (1UL << 24) ? 1 : 0);
+    kzTD_Set_PlateDisp(27, 5, gamdat.clear & (1UL << 28) ? 1 : 0);
 }

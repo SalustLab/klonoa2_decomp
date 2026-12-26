@@ -6,6 +6,79 @@ extern "C" {
 #include "tk_gif.h"
 #include <libdma.h>
 
+#include "taka_spr.h"
+#include "abe/ab_tex.h"
+
+extern s32 D_3FC110;
+
+extern "C" {
+#include "okanoyo/okmain.h"
+
+GifAD *func_002E3888(GifPacket *packet);
+GifAD *func_002E6550(GifPacket *packet);
+GifAD *func_002E64B8(GifPacket *packet);
+GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices);
+}
+
+struct ParticlePoint {
+    s32 x, y, z, w;
+
+    SpriteXYZ XYZ() const {
+        SpriteXYZ xyz;
+        xyz.Set(x, y, z);
+        return xyz;
+    }
+};
+
+// The dispatcher at 0x002F1880 selects a draw routine using the particle mode at +4.
+struct ParticleDraw {
+    u8 unk00[0x20];
+    SpriteColor colors[2];
+};
+
+extern "C" void func_002EFF00(ParticleDraw *part, GifPacket *packet, const ParticlePoint &p0, const ParticlePoint &p1) {
+    s32 width, height;
+    TEXINFO *info;
+    if (part->colors[0].a) {
+        s32 id = CTexManager::m_instance.Index(16);
+        info = &texinfo[id];
+        width = texdeb[id].pw;
+        height = texdeb[id].ph;
+        u64 tex0 = info->tex0 & ~(3UL << 35);
+        func_002E3888(packet);
+        func_002E6550(packet)->data = tex0;
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 2, 0, 1, 0);
+        SpriteQuad *sprite = (SpriteQuad *)func_002E3CB0(packet, 0x40, 1);
+        sprite->vertices[0].xyz = p0.XYZ();
+        sprite->vertices[1].xyz = p1.XYZ();
+        sprite->vertices[0].uv.Set((info->px << 4) + 8, (info->py << 4) + 8);
+        sprite->vertices[1].uv.Set(((info->px + width - 1) << 4) + 8, ((info->py + height - 1) << 4) + 8);
+        sprite->color = part->colors[0];
+        if (p0.w < D_3FC110 + 32.0f) {
+            sprite->color.a = (s32)(part->colors[0].a * ((p0.w - (f32)D_3FC110) / 32.0f));
+        }
+    }
+    if (part->colors[1].a) {
+        s32 id = CTexManager::m_instance.Index(20);
+        info = &texinfo[id];
+        width = texdeb[id].pw;
+        height = texdeb[id].ph;
+        u64 tex0 = (info->tex0 & ~(3UL << 35)) | (1UL << 34);
+        func_002E3888(packet);
+        func_002E6550(packet)->data = tex0;
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(1, 2, 0, 1, 0);
+        SpriteQuad *sprite = (SpriteQuad *)func_002E3CB0(packet, 0x40, 1);
+        sprite->vertices[0].xyz = p0.XYZ();
+        sprite->vertices[1].xyz = p1.XYZ();
+        sprite->vertices[0].uv.Set((info->px << 4) + 8, (info->py << 4) + 8);
+        sprite->vertices[1].uv.Set(((info->px + width - 1) << 4) + 8, ((info->py + height - 1) << 4) + 8);
+        sprite->color = part->colors[1];
+        if (p0.w < D_3FC110 + 32.0f) {
+            sprite->color.a = (s32)(part->colors[1].a * ((p0.w - (f32)D_3FC110) / 32.0f));
+        }
+    }
+}
+
 extern "C" void func_002E6860(CTkEffect *effect, s32 id);
 
 extern "C" void func_002F1BD0(CPartMan *man, s32 id) {
