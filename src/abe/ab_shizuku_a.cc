@@ -1,6 +1,6 @@
-#include "abe/ab_object.h"
-#include "abe/ab_objwork.h"
+#include "abe/ab_worklist.h"
 #include "abe/ab_particle_env.h"
+#include "abe/ab_heap.h"
 
 struct CShizukuAModel {
     u8 unk[0x90];
@@ -24,4 +24,48 @@ extern "C" void func_002BB978(CGifPacket *pp, CShizukuAModel *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+class CObjShizukuA {
+    static CObjShizukuA *m_instance;
+public:
+    static void Initialize();
+};
+CObjShizukuA *CObjShizukuA::m_instance;
+void CObjShizukuA::Initialize() {
+    m_instance = NULL;
+}
+
+template <class T>
+struct CObjectManager {
+    static void DrEff(OBJWORK *objw);
+};
+
 template void CObjwork<CParticleShizukuA>::CopyToSPAD(void *, CObjwork<CParticleShizukuA> *);
+template CParticleShizukuA *CObjwork<CParticleShizukuA>::Next(CParticleShizukuA *);
+
+extern "C" void func_002BE6B0(CObjShizukuA *work, OBJWORK *objw);
+
+template <> void CObjectManager<CObjShizukuA>::DrEff(OBJWORK *objw) {
+    func_002BE6B0((CObjShizukuA *)objw->work, objw);
+}
+
+typedef ParticleSlot<0x30> Particle30;
+typedef ParticleSlot<0x70> Particle70;
+
+extern "C" void func_002BCD60(ParticlePool<Particle30> *work, void *addr, ParticlePool<Particle30> *dst) {
+    work->CopyToSPAD(addr, dst);
+}
+
+extern "C" Particle30 *func_002BCE60(ParticlePool<Particle30> *work, Particle30 *top) {
+    return work->Next(top);
+}
+
+extern "C" Particle70 *func_002BE528(ParticlePool<Particle70> *work, Particle70 *top) {
+    return work->Next(top);
+}
+
+extern "C" void func_002551C8(void *);
+extern "C" void func_002551D0(void *);
+
+extern "C" void func_002BE450(WorkList *list) {
+    ClearWork<func_002551C8, func_002551D0>(list);
+}
