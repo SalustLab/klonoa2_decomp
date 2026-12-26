@@ -95,21 +95,18 @@ static char *bgmdebug_str[86] = {
 };
 static f32 hTestBGM_3FAB00 = 0.0f;
 s32 hTestBGMskip = 0;
-s32 TestMode = 0;
-static s32 templist[26] = {
-    24, 0,  1,  2,
-    3,  4,  5,  6,
-    7,  8,  9,  10,
-    11, 12, 13, 14,
-    15, 16, 17, 18,
-    19, 20, 21, 22,
-    23, 0
+static s32 templist[98] = {
+    96,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    0
 };
-s32 (*hTestFuncTbl[])() = { // don't ask
-    (s32 (*)())hTestInit,
-    (s32 (*)())hTestMain
-};
-s32 TestWork = 0;
 
 void hTestInit() {
     s32 ret;
@@ -124,6 +121,8 @@ void hTestInit() {
     hPptSetList(templist);
 }
 
+static char str[256];
+
 void hTestBGM() {
     hPAD_DATA pad;
     static s32 cur_y = 0;
@@ -131,8 +130,7 @@ void hTestBGM() {
     static s32 ch = 0;
     static s32 frame = 0;
     static s32 frame2 = 0;
-    static s32 curtbl[8] = { 3, 4, 5, 7, 8, 11, 12, 13 };
-    static char str[256];
+    static s32 curtbl[9] = { 3, 4, 5, 8, 9, 12, 17, 18, 19 };
 
     hPadGet(&pad, 0);
     sprintf(str, "   IN = %2.2f", frame / 60.0f);
@@ -187,12 +185,12 @@ void hTestBGM() {
             break;
         case 2:
             if (pad.l & 0x8000) {
-                bD->bgmVol -= 0.02f;
+                bD->bgmVol -= 0.002f;
                 if (bD->bgmVol < 0.0f)
                     bD->bgmVol = 0.0f;
             }
             if (pad.l & 0x2000) {
-                bD->bgmVol += 0.02f;
+                bD->bgmVol += 0.002f;
                 if (bD->bgmVol > 1.0f)
                     bD->bgmVol = 1.0f;
             }
@@ -231,36 +229,36 @@ void hTestBGM() {
             break;
         case 6:
             if (pad.l & 0x8000) {
-                sD->bgmMVol -= 0.02f;
+                sD->bgmMVol -= 0.002f;
                 if (sD->bgmMVol < 0.0f)
                     sD->bgmMVol = 0.0f;
             }
             if (pad.l & 0x2000) {
-                sD->bgmMVol += 0.02f;
+                sD->bgmMVol += 0.002f;
                 if (sD->bgmMVol > 1.0f)
                     sD->bgmMVol = 1.0f;
             }
             break;
         case 7:
             if (pad.l & 0x8000) {
-                sD->seMVol -= 0.02f;
+                sD->seMVol -= 0.002f;
                 if (sD->seMVol < 0.0f)
                     sD->seMVol = 0.0f;
             }
             if (pad.l & 0x2000) {
-                sD->seMVol += 0.02f;
+                sD->seMVol += 0.002f;
                 if (sD->seMVol > 1.0f)
                     sD->seMVol = 1.0f;
             }
             break;
         case 8:
             if (pad.l & 0x8000) {
-                sD->pptMVol -= 0.02f;
+                sD->pptMVol -= 0.002f;
                 if (sD->pptMVol < 0.0f)
                     sD->pptMVol = 0.0f;
             }
             if (pad.l & 0x2000) {
-                sD->pptMVol += 0.02f;
+                sD->pptMVol += 0.002f;
                 if (sD->pptMVol > 1.0f)
                     sD->pptMVol = 1.0f;
             }
@@ -268,32 +266,36 @@ void hTestBGM() {
     }
 }
 
+static s32 hTestPPTid;
+
 void hTestPPT() {
     hPAD_DATA pad;
-    static s32 id;
 
     hPadGet(&pad, 0);
 
     if (pad.on & 0x40)
-        id = hPptReq();
+        hTestPPTid = hPptReq();
     if (pad.on & 0x20)
         hPptReset();
     if (pad.on & 0x80)
-        hPptStop(id);
+        hPptStop(hTestPPTid);
     if (pad.on & 0x10)
         hPptSetList(templist);
 
     if (pad.l & 0x1000) {
-        sD->pptMVol -= 0.02f;
+        sD->pptMVol -= 0.002f;
         if (sD->pptMVol < 0.0f)
             sD->pptMVol = 0.0f;
     }
     if (pad.l & 0x4000) {
-        sD->pptMVol += 0.02f;
+        sD->pptMVol += 0.002f;
         if (sD->pptMVol > 1.0f)
             sD->pptMVol = 1.0f;
     }
 }
+
+// Retail data after frame2, with no known readers.
+static s32 D_3FAB20[2] = { 50, 1 };
 
 void hTestAC3() {
     hPAD_DATA pad;
@@ -414,6 +416,8 @@ void hTestConfig() {
         hSndPkEffect();
 }
 
+s32 TestMode = 0;
+
 void hTestMov() {
     hPAD_DATA pad;
 
@@ -441,8 +445,8 @@ void hTestMain() {
     }
 
     switch (TestMode) {
-        case 0:
-            hTestAC3();
+        case 3:
+            hTestBGM();
             break;
         case 1:
             hTestMov();
@@ -450,8 +454,8 @@ void hTestMain() {
         case 2:
             hTestConfig();
             break;
-        case 3:
-            hTestBGM();
+        case 0:
+            hTestAC3();
             break;
         case 4:
             hTestSE();
@@ -464,3 +468,9 @@ void hTestMain() {
         freeBuff(1, 0x200000, NULL);
     }
 }
+
+s32 (*hTestFuncTbl[])() = {
+    (s32 (*)())hTestInit,
+    (s32 (*)())hTestMain
+};
+s32 TestWork = 0;
