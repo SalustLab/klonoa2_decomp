@@ -1,3 +1,4 @@
+#include "abe/ab_packet.h"
 #include "abe/ab_object.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
@@ -277,4 +278,20 @@ void func_00285750(OBJWORK *owner) {
     if (func_00286988(&objw, &work, &owner) && objw)
         objw->bun0 = 2;
 }
+}
+
+extern "C" void func_002869C0(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_00286A60(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
