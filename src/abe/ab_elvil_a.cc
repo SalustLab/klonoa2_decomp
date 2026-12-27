@@ -3,6 +3,7 @@
 #include "abe/ab_particle_env.h"
 #include "abe/ab_particle_model.h"
 #include "abe/ab_random.h"
+#include "sdk/ee_qword.h"
 
 extern "C" {
 #include "okanoyo/okio.h"
@@ -21,7 +22,13 @@ class CParticleElvilA : public CObject {
 
 public:
     struct CCommand {
-        u8 unk[0x114];
+        u8 unk00[0x10];
+        sceVu0FMATRIX m_vsm;
+        u8 unk50[0xA0];
+        sceVu0FVECTOR m_posi;
+        u8 unk100[0xC];
+        s32 m_alpha;
+        OBJWORK *m_parent;
         f32 m_len;
     };
 
@@ -61,10 +68,131 @@ void CParticleElvilA::Init(CCommand *cmd) {
 template CParticleElvilA *CObjwork<CParticleElvilA>::Next(CParticleElvilA *);
 template void CObjwork<CParticleElvilA>::CopyToSPAD(void *, CObjwork<CParticleElvilA> *);
 
+extern "C" void func_00258D40(void *);
+
+struct ElvilAWork {
+    struct Cursor {
+        CParticleElvilA *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleElvilA *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    ElvilAWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_00258D40(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_00257870(ElvilAWork *, s32);
+
+struct ElvilAList {
+    struct Node {
+        ElvilAWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const ElvilAWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const ElvilAWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                ElvilAWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_00257870(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
 struct CObjElvilA {
-    u8 unk00[0x140];
-    OBJWORK *m_parent;
-    u8 unk144[0x7C];
+    ElvilAList m_list;
+    ElvilAList::iterator m_cursor;
+    u8 unk28[8];
+    CParticleElvilA::CCommand m_cmd;
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
+    sceVu0IVECTOR m_color0;
+    sceVu0IVECTOR m_color1;
+    f32 m_offset;
+    s16 m_create;
+    s16 m_life;
+    s16 m_timed;
 
     static bool Create(OBJWORK *&objw, CObjElvilA *&work) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
@@ -90,9 +218,7 @@ struct CObjElvilC {
 
 extern "C" {
 
-void func_00256B18(CObjElvilA *, OBJWORK *, f32, s32, sceVu0FVECTOR, sceVu0IVECTOR, sceVu0IVECTOR, f32, s32);
 void func_00256D60(CObjElvilA *, f32, s32, sceVu0IVECTOR, sceVu0IVECTOR, s32);
-void func_00256F90(CObjElvilA *, OBJWORK *);
 void func_00259AE0(CObjElvilC *, OBJWORK *);
 void func_0025BAE8(void *, OBJWORK *);
 OBJWORK *func_00257180(OBJWORK *, f32, s32, sceVu0FVECTOR, sceVu0IVECTOR, sceVu0IVECTOR, f32, s32);
@@ -101,7 +227,27 @@ bool func_00258BA8(OBJWORK **, CObjElvilC **, OBJWORK **);
 void func_00258AC0(OBJWORK *);
 void func_00258CB8(OBJWORK *);
 void func_00258D30(OBJWORK *);
-void func_00258D40(void *);
+void func_00256F90(CObjElvilA *, OBJWORK *);
+
+void func_00256B18(CObjElvilA *work, OBJWORK *parent, f32 len, s32 create, sceVu0FVECTOR posi,
+                   sceVu0IVECTOR color0, sceVu0IVECTOR color1, f32 offset, s32 life) {
+    work->m_cmd.m_alpha = 64;
+    work->m_cmd.m_parent = parent;
+    ee_copy_qword(work->m_cmd.m_posi, posi);
+    func_00256D60(work, len, create, color0, color1, life);
+    work->m_offset = offset;
+    work->m_list.Reset(6, 3);
+    work->m_clip.Disable();
+}
+
+void func_00256D60(CObjElvilA *work, f32 len, s32 create, sceVu0IVECTOR color0, sceVu0IVECTOR color1, s32 life) {
+    work->m_cmd.m_len = len;
+    work->m_create = create;
+    work->m_timed = life != 0;
+    work->m_life = life;
+    ee_copy_qword(work->m_color0, color0);
+    ee_copy_qword(work->m_color1, color1);
+}
 
 void func_002570C8(OBJWORK *elvil) {
     sceVu0FVECTOR posi;
@@ -174,7 +320,6 @@ void func_002572A8() {
     }
 }
 
-
 void func_00257638(OBJWORK *elvil) {
     OBJWORK *objw;
     CObjElvilA *work;
@@ -205,7 +350,7 @@ void func_00257638(OBJWORK *elvil) {
 bool func_00258920(OBJWORK **objw, CObjElvilA **work, OBJWORK **parent, s32 *index) {
     while ((*objw = OkGetOBJWORKD(6, 36, *index, index))) {
         *work = (CObjElvilA *)(*objw)->work;
-        if ((*work)->m_parent == *parent) {
+        if ((*work)->m_cmd.m_parent == *parent) {
             return true;
         }
     }

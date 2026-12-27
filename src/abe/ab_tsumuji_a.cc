@@ -1,15 +1,46 @@
-#include "abe/ab_object.h"
-#include "abe/ab_objwork.h"
+#include "abe/ab_worklist.h"
 #include "abe/ab_particle_env.h"
+#include "abe/ab_heap.h"
+#include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
+
+extern "C" {
+#include "nakano/k_math.h"
+#include "nakano/objfunc.h"
+#include "okanoyo/okzbios.h"
+}
+
+extern "C" sceVu0FMATRIX camrev;
+
+struct TsumujiCommand {
+    u8 unk00[0x10];
+    sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_pos;
+    sceVu0FMATRIX m_matrix;
+};
 
 struct CTsumujiAModel {
-    u8 unk[0x50];
+    CGifPacket::CData *m_end;
+    u8 unk04[0xC];
+    sceVu0FVECTOR m_point[2];
+    sceVu0FVECTOR m_uv[2];
     unsigned long m_tex0;
     s16 m_texid;
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 class CParticleTsumujiA : public CObject {
-    u8 unk[0x2E];
+public:
+    s16 m_state;
+    s16 m_alpha;
+    sceVu0FVECTOR m_pos;
+    u8 unk20[0x10];
 } __attribute__((aligned(16)));
 
 extern "C" void func_002D6268(CGifPacket *pp, CTsumujiAModel *model) {
@@ -21,6 +52,332 @@ extern "C" void func_002D6268(CGifPacket *pp, CTsumujiAModel *model) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
+
+extern "C" void func_002D6588(CParticleTsumujiA *p, TsumujiCommand *cmd) {
+    ee_copy_qword(p->m_pos, cmd->m_pos);
+    p->m_alpha = 0;
+    p->m_state = 0;
+}
+
+extern "C" bool func_002D65F0(CParticleTsumujiA *, TsumujiCommand *);
+extern "C" bool func_002D6648(CParticleTsumujiA *, TsumujiCommand *);
+
+extern "C" bool func_002D65A8(CParticleTsumujiA *p, TsumujiCommand *cmd) {
+    switch (p->m_state) {
+        case 0: return func_002D65F0(p, cmd);
+        case 1: return func_002D6648(p, cmd);
+    }
+    return false;
+}
+
+extern "C" bool func_002D65F0(CParticleTsumujiA *p, TsumujiCommand *cmd) {
+    p->m_pos[2] += 0.02f;
+    if (p->m_pos[2] > 0.0f) {
+        p->m_state = 1;
+    } else if (p->m_pos[2] > -0.5f) {
+        p->m_alpha += 4;
+    }
+    return true;
+}
+
+extern "C" bool func_002D6648(CParticleTsumujiA *p, TsumujiCommand *cmd) {
+    p->m_pos[2] += 0.02f;
+    p->m_alpha -= 2;
+    if (p->m_pos[2] > 1.0f) {
+        p->Delete();
+    }
+    return true;
+}
+
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+extern "C" bool func_002D6680(CParticleTsumujiA *p, TsumujiCommand *cmd, CTsumujiAModel *model, CGifPacket *pp) {
+    struct Scratch {
+        sceVu0FVECTOR pos;
+        u8 unk10[0x30];
+        sceVu0IVECTOR color;
+    };
+
+    ee_copy_qword((s32 *)0x70000040, cmd->m_color);
+    Scratch *scratch = (Scratch *)0x70000000;
+    scratch->color[3] = p->m_alpha * cmd->m_color[3] >> 7;
+    ee_copy_qword((f32 *)0x70000000, p->m_pos);
+    f32 *pos = scratch->pos;
+    f32 scale = pos[2] * pos[2] + 0.05f;
+    pos[0] *= scale;
+    pos[1] *= scale;
+    ee_apply_matrix((f32 *)0x70000000, cmd->m_matrix, (f32 *)0x70000000);
+
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = 7.0f;
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, (f32 *)0x70000000);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+
+    s32 *rgba = (s32 *)0x70000040;
+    s32 valid = 0;
+    s32 visible = 0;
+    for (s32 i = 0; i < 2; i++) {
+        CGifPacket::CData *r = model->m_end;
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        abVu0RotTransPers((s32 *)r[2].word, *(sceVu0FMATRIX *)0x70000080, model->m_point[i], 0);
+        model->m_end[2].word[3] = 0;
+        s32 *v = (s32 *)model->m_end[2].word;
+        valid |= model->Valid(v) << 1;
+        visible |= model->Visible(v) << 1;
+        model->m_end[2].word[3] = !(valid == 3 && visible) << 15;
+        valid >>= 1;
+        visible >>= 1;
+        model->m_end += 3;
+    }
+    return true;
+}
+
+extern "C" void func_002992D0(void *);
+
+struct TsumujiWork {
+    struct Cursor {
+        CParticleTsumujiA *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleTsumujiA *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    TsumujiWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_002992D0(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_002D72E0(TsumujiWork *, s32);
+
+struct TsumujiList {
+    struct Node {
+        TsumujiWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const TsumujiWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const TsumujiWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                TsumujiWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_002D72E0(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+struct CObjTsumujiA {
+    TsumujiList m_list;
+    u8 unk24[0xC];
+    TsumujiCommand m_cmd;
+    OBJWORK *m_owner;
+    u8 unkA4[0xC];
+    struct {
+        sceVu0FVECTOR min, max;
+        s16 enabled, type;
+        sceVu0FVECTOR *matrix;
+        u8 unk28[0x18];
+        void SetMatrix(sceVu0FMATRIX mat) {
+            matrix = mat;
+            type = 1;
+        }
+        void Enable() {
+            enabled = 1;
+        }
+    } m_clip;
+    s64 m_htblid;
+
+    void RotateX(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_x(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+
+    void RotateY(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_y(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+
+    static bool Create(OBJWORK *&objw, CObjTsumujiA *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjTsumujiA *)getmem(sizeof(CObjTsumujiA));
+        objw->stat0 = 6;
+        objw->stat1 = 29;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
+};
+
+extern "C" void func_002D6A08(CObjTsumujiA *work, OBJWORK *owner, sceVu0IVECTOR color) {
+    work->m_owner = owner;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = 100.0f;
+    (*(sceVu0FMATRIX *)0x70000080)[1][1] = 100.0f;
+    (*(sceVu0FMATRIX *)0x70000080)[2][2] = 120.0f;
+    work->RotateX(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, owner->rot[0] + 1.570796f);
+    work->RotateY(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, owner->rot[1]);
+    ee_translate_matrix(work->m_cmd.m_matrix, *(sceVu0FMATRIX *)0x70000080, owner->posi);
+    ee_copy_qword(work->m_cmd.m_color, color);
+    work->m_htblid = owner->htblid;
+    work->m_list.Reset(45, 45);
+    work->m_clip.min[2] = work->m_clip.min[1] = work->m_clip.min[0] = -1.0f;
+    work->m_clip.min[3] = 1.0f;
+    work->m_clip.max[3] = work->m_clip.max[2] = work->m_clip.max[1] = work->m_clip.max[0] = 1.0f;
+    work->m_clip.SetMatrix(work->m_cmd.m_matrix);
+    work->m_clip.Enable();
+}
+
+extern "C" void func_002D8478(OBJWORK *);
+
+extern "C" OBJWORK *abSetTsumujiA(OBJWORK *owner) {
+    OBJWORK *objw;
+    CObjTsumujiA *work;
+    if (!CObjTsumujiA::Create(objw, work, owner->posi)) {
+        return NULL;
+    }
+    objw->drmiref = objw->dreff = func_002D8478;
+    sceVu0IVECTOR color;
+    color[0] = 0;
+    color[1] = 128;
+    color[2] = 255;
+    color[3] = 128;
+    func_002D6A08(work, owner, color);
+    return objw;
+}
+
+extern "C" bool func_002D83D8(OBJWORK **, CObjTsumujiA **, s64 *, s32 *);
+
+extern "C" void func_002D7278(OBJWORK *owner) {
+    OBJWORK *objw;
+    CObjTsumujiA *work;
+    s32 index = 0;
+    while (func_002D83D8(&objw, &work, &owner->htblid, &index)) {
+        if (objw) {
+            objw->bun0 = 2;
+        }
+    }
+}
+
+extern "C" CParticleTsumujiA *func_002D7418(ParticlePool<CParticleTsumujiA> *pool, CParticleTsumujiA *top) {
+    return pool->Next(top);
+}
+
+extern "C" bool func_002D83D8(OBJWORK **objw, CObjTsumujiA **work, s64 *id, s32 *index) {
+    while ((*objw = OkGetOBJWORKD(6, 29, *index, index))) {
+        *work = (CObjTsumujiA *)(*objw)->work;
+        s32 matches = (*work)->m_htblid == *id;
+        if (matches) {
+            return true;
+        }
+    }
+    *objw = NULL;
+    *work = NULL;
+    return false;
+}
+
+extern "C" void func_002D7568(CObjTsumujiA *, OBJWORK *);
+
+extern "C" void func_002D8478(OBJWORK *objw) {
+    func_002D7568((CObjTsumujiA *)objw->work, objw);
+}
+
+extern "C" void func_002D8488(void *p) {
+    freemem(p);
 }
 
 template void CObjwork<CParticleTsumujiA>::CopyToSPAD(void *, CObjwork<CParticleTsumujiA> *);

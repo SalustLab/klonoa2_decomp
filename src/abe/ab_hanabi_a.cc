@@ -9,6 +9,7 @@
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "nakano/k_math.h"
 }
 
 extern "C" sceVu0FMATRIX camrev;
@@ -16,6 +17,8 @@ extern "C" sceVu0FMATRIX camrev;
 struct HanabiCommand {
     u8 unk[0x10];
     sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_pos;
+    sceVu0FVECTOR m_speed;
 };
 
 struct CHanabiAModel {
@@ -94,10 +97,137 @@ extern "C" bool func_00272BD8(CParticleHanabiB *p, HanabiCommand *cmd, CHanabiAM
     return true;
 }
 
-class CObjHanabiA {
-    u8 unk[0xC0] __attribute__((aligned(16)));
+extern "C" void func_00274DB0(void *);
 
+struct HanabiWork {
+    struct Cursor {
+        CParticleHanabiB *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleHanabiB *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    HanabiWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_00274DB0(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_00273CA8(HanabiWork *, s32);
+
+struct HanabiList {
+    struct Node {
+        HanabiWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const HanabiWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const HanabiWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                HanabiWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_00273CA8(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+class CObjHanabiA {
 public:
+    HanabiList m_list;
+    HanabiList::iterator m_current;
+    u8 unk28[8];
+    HanabiCommand m_cmd;
+    struct {
+        sceVu0FVECTOR min, max;
+        s16 enabled;
+        s16 mode;
+        s32 state;
+        u8 unk28[0x18];
+
+        void Enable() {
+            state = 0;
+            mode = 1;
+            enabled = 1;
+        }
+    } m_clip;
+    f32 m_speed;
+    static sceVu0FVECTOR *modelData;
+    static void Initialize();
+
     void Se(f32 *pos);
     static bool Create(OBJWORK *&objw, CObjHanabiA *&work, f32 *pos) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
@@ -120,6 +250,43 @@ public:
     }
 };
 
+sceVu0FVECTOR *CObjHanabiA::modelData = NULL;
+
+void CObjHanabiA::Initialize() {
+    modelData = (sceVu0FVECTOR *)getBuff(1, sizeof(sceVu0FVECTOR) * 106, NULL, NULL);
+    sceVu0FVECTOR *p = modelData;
+    // Retail only writes xyz before copying each full quadword.
+    sceVu0FVECTOR point;
+    for (f32 angle = 0.0f; angle < M_PIf; angle += M_PIf / 13) {
+        point[1] = _cos(angle);
+        f32 radius = _sin(angle);
+        f32 step = M_TWOPIf / 13 / _sin(angle);
+        step = M_TWOPIf / step;
+        step = M_TWOPIf / (s32)step;
+        for (f32 rot = -M_PIf; rot < M_PIf; rot += step) {
+            point[0] = _cos(rot) * radius;
+            point[2] = _sin(rot) * radius;
+            ee_copy_qword(*p++, point);
+        }
+    }
+}
+
+extern "C" void func_00273030(CObjHanabiA *work, f32 *pos, s32 *color, f32 speed) {
+    ee_copy_qword(work->m_cmd.m_pos, pos);
+    work->m_speed = speed;
+    ee_copy_qword(work->m_cmd.m_color, color);
+    work->m_list.Reset(106, 48);
+    work->m_clip.min[0] = -600.0f;
+    work->m_clip.min[1] = -500.0f;
+    work->m_clip.min[2] = -600.0f;
+    work->m_clip.min[3] = 1.0f;
+    work->m_clip.max[0] = 600.0f;
+    work->m_clip.max[1] = 1000.0f;
+    work->m_clip.max[2] = 600.0f;
+    work->m_clip.max[3] = 1.0f;
+    work->m_clip.Enable();
+}
+
 void CObjHanabiA::Se(f32 *pos) {
     switch (GameGbl.vision) {
     case 0x400:
@@ -133,7 +300,6 @@ void CObjHanabiA::Se(f32 *pos) {
     }
 }
 
-extern "C" void func_00273030(CObjHanabiA *, f32 *, s32 *, f32);
 extern "C" void func_00274DA0(OBJWORK *);
 
 extern "C" void func_00273A70(f32 *pos) {
@@ -165,4 +331,28 @@ extern "C" void func_00273F30(CObjHanabiA *, OBJWORK *);
 
 extern "C" void func_00274DA0(OBJWORK *objw) {
     func_00273F30((CObjHanabiA *)objw->work, objw);
+}
+
+extern "C" void func_00274DB0(void *p) {
+    freemem(p);
+}
+
+extern "C" void func_00274DB8(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_00274E58(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void func_00274E78(s64 split, f32 *pos, s32 reserve) {
+    hSeKeyOn(split, pos, reserve);
 }
