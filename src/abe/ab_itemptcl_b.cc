@@ -2,12 +2,16 @@
 #include "abe/ab_object.h"
 #include "abe/ab_random.h"
 #include "abe/ab_heap.h"
-#include "abe/ab_packet.h"
+#include "abe/ab_particle_env.h"
+#include "sdk/ee_vu0.h"
 #include "sdk/ee_qword.h"
 
 extern "C" {
 #include "nakano/objfunc.h"
 #include "nakano/main.h"
+#include "nakano/k_math.h"
+extern sceVu0FMATRIX camrev;
+void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 void func_0026CA70(sceVu0FVECTOR, sceVu0IVECTOR, sceVu0FVECTOR, f32, f32, u64, u64);
 void func_0027F158(void *);
 void func_0027F160(void *);
@@ -17,6 +21,14 @@ s32 *abGetColor(s32 color);
 // CObjItemptclB::Initialize stores this 0x60-byte allocation at 0x0027DA28.
 struct ItemSprite {
     CGifPacket::CData *m_regs;
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
+
     sceVu0FVECTOR m_point[2];
     sceVu0FVECTOR m_texel[2];
     u64 m_tex0;
@@ -24,11 +36,13 @@ struct ItemSprite {
 };
 
 class CObjItemptclB;
+extern "C" void func_0027E148(CObjItemptclB *, OBJWORK *);
 extern "C" void func_0027E010(CObjItemptclB *, OBJWORK *);
 
 class CObjItemptclB {
 protected:
     friend void func_0027E010(CObjItemptclB *, OBJWORK *);
+    friend void func_0027E148(CObjItemptclB *, OBJWORK *);
     static ItemSprite *modelData;
     static const s32 D_ALPHA = 6;
     static const s32 LOOP = 16;
@@ -44,6 +58,10 @@ protected:
     f32 m_roty;
     f32 m_rotz;
     f32 m_scale[LOOP];
+
+    void SetScale(sceVu0FMATRIX matrix, s32 i) {
+        matrix[0][0] = matrix[1][1] = matrix[2][2] = m_scale[i];
+    }
 
     void InitSub(f32 dzoom);
 
@@ -149,8 +167,6 @@ extern "C" void func_0027DFE8(CObjItemptclB *work, OBJWORK *objw) {
     abEraseObjwork(objw);
 }
 
-extern "C" void func_0027E148(CObjItemptclB *, OBJWORK *);
-
 extern "C" void func_0027E010(CObjItemptclB *work, OBJWORK *objw) {
     volatile u32 *dma = D9_CHCR;
     dma[0x80 / 4] = 0xF00009E0;
@@ -178,6 +194,112 @@ extern "C" void func_0027E010(CObjItemptclB *work, OBJWORK *objw) {
     ((s32 *)0x70000050)[3] = 0;
     func_0026CA70(objw->posi, (s32 *)0x70000040, (f32 *)0x70000050, work->m_zoom * 0.5f,
                   -30.0f, 0x48, 0x73001);
+}
+
+extern "C" void func_0027E148(CObjItemptclB *work, OBJWORK *objw) {
+    CGifPacket packet;
+    packet.Init((void *)0x70000200);
+    CGifPacket *pp = &packet;
+    pp->Add(SCE_GS_ALPHA_2, SCE_GS_SET_ALPHA(0, 2, 0, 1, 0));
+    pp->Add(SCE_GS_ZBUF_2, SCE_GS_SET_ZBUF(140, 10, 1));
+    pp->Add(SCE_GS_TEST_2, SCE_GS_SET_TEST(1, 0, 0, 3, 0, 0, 1, 3));
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    ItemSprite *data = CObjItemptclB::modelData;
+    pp->Add(SCE_GS_TEX0_2, ParticleTex0<0, 0>(data->m_tex0));
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Add(SCE_GS_CLAMP_2, ParticleClamp(data->m_texid));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+
+    ee_copy_matrix((void *)0x70000180, GameGbl.wsm);
+    ee_copy_matrix((void *)0x700001C0, camrev);
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    ((ItemSprite *)0x700009E0)->m_regs = pp->m_end;
+    CGifPacket::CData *last = pp->m_end;
+    f32 angle = work->m_rot;
+    s32 count = 0;
+    for (s32 i = 0; i < CObjItemptclB::LOOP; i++) {
+        ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+        {
+            sceVu0FMATRIX rot;
+            f32 sn = _sin(angle);
+            f32 cs = _cos(angle);
+            ee_rotation_z(rot, cs, -sn, sn);
+            ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, rot, *(sceVu0FMATRIX *)0x70000080);
+        }
+        {
+            sceVu0FMATRIX rot;
+            f32 a = work->m_roty;
+            f32 sn = _sin(a);
+            f32 cs = _cos(a);
+            ee_rotation_y(rot, cs, -sn, sn);
+            ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, rot, *(sceVu0FMATRIX *)0x70000080);
+        }
+        {
+            sceVu0FMATRIX rot;
+            f32 a = work->m_rotz;
+            f32 sn = _sin(a);
+            f32 cs = _cos(a);
+            ee_rotation_z(rot, cs, -sn, sn);
+            ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, rot, *(sceVu0FMATRIX *)0x70000080);
+        }
+        ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, objw->posi);
+        f32 w = 1.0f;
+        ((f32 *)0x70000000)[0] = work->m_zoom;
+        ((f32 *)0x70000000)[1] = 0.0f;
+        ((f32 *)0x70000000)[2] = 0.0f;
+        ((f32 *)0x70000000)[3] = w;
+        ee_apply_matrix((f32 *)0x70000020, *(sceVu0FMATRIX *)0x70000080, (f32 *)0x70000000);
+        ee_unit_matrix(*(sceVu0FMATRIX *)0x700000C0);
+        work->SetScale(*(sceVu0FMATRIX *)0x700000C0, i);
+        sceVu0FVECTOR *scale = (sceVu0FVECTOR *)0x700000C0;
+        ee_mul_matrix(scale, *(sceVu0FMATRIX *)0x700001C0, scale);
+        ee_translate_matrix(*(sceVu0FMATRIX *)0x70000100, scale, (f32 *)0x70000020);
+        ee_mul_matrix(*(sceVu0FMATRIX *)0x70000100, *(sceVu0FMATRIX *)0x70000180, *(sceVu0FMATRIX *)0x70000100);
+
+        ((s32 *)0x70000040)[3] = work->m_color.a;
+        s32 *color = (s32 *)0x70000040;
+        // Retail adds the indexed byte offset before skipping the first qword
+        // for both m_color2 (0x0027EA54) and m_point (0x0027EAEC).
+        s32 *src = (s32 *)(i * sizeof(CIVector) + (u32)work + sizeof(work->m_color));
+        for (s32 j = 0; j < 3; j++, color++) {
+            *color = *src + (work->m_color.a >> 1);
+            if (*color > 255) {
+                *color = 255;
+            }
+            src++;
+        }
+
+        ItemSprite *model = (ItemSprite *)0x700009E0;
+        s32 *rgba = (s32 *)0x70000040;
+        s32 valid = 0, visible = 0;
+        for (s32 vertex = 0; vertex < 2; vertex++) {
+            CGifPacket::CData *r = model->m_regs;
+            ee_copy_qword(&r[0], model->m_texel[vertex]);
+            ee_copy_qword(&r[1], rgba);
+            abVu0RotTransPers((s32 *)r[2].word, *(sceVu0FMATRIX *)0x70000100,
+                              (f32 *)(vertex * sizeof(sceVu0FVECTOR) + (u32)model + sizeof(u128)), 0);
+            model->m_regs[2].word[3] = 0;
+            s32 *v = (s32 *)model->m_regs[2].word;
+            valid |= model->Valid(v) << 1;
+            visible |= model->Visible(v) << 1;
+            model->m_regs[2].word[3] = (valid != 3 || !visible) << 15;
+            valid >>= 1;
+            visible >>= 1;
+            last = model->m_regs += 3;
+        }
+        count++;
+        angle += M_PI_8f;
+        if (angle > M_PIf) {
+            angle -= M_TWOPIf;
+        }
+    }
+    if (count) {
+        pp->m_end = last;
+        pp->Terminate(0x412, 3, 0x256);
+        sceDmaSync(DmaChGIF, 0, 0);
+        pp->SendFromSPAD();
+        sceDmaSync(DmaChGIF, 0, 0);
+    }
 }
 
 void CObjItemptclC::Init(s32 color) {

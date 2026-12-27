@@ -3394,6 +3394,7 @@ address	symbol	source	size
 0x001D1C78	OkRead_file	src/okanoyo/okio.c	176
 0x001D1D28	OkWrite_file	src/okanoyo/okio.c	116
 0x001D1DA0	OkClrTex	src/okanoyo/okio.c	1080
+0x001D21D8	OkLoad_gim	src/okanoyo/okio.c	1392
 0x001D2748	OkGet_gim_wh	src/okanoyo/okio.c	32
 0x001D2BC0	OkGet_tim_wh	src/okanoyo/okio.c	124
 0x001D2C40	OkTexAllocInit	src/okanoyo/okio.c	68
@@ -3712,6 +3713,7 @@ address	symbol	source	size
 0x001EE158	OkZBallonKSetRot	src/okanoyo/okzfk00.c	648
 0x001EE3E0	Z_Balloon00	src/okanoyo/okzfk00.c	3260
 0x001EF6A8	InitFutsuuFukurami	src/okanoyo/okzfk01.c	80
+0x001EF6F8	InitNageFukurami	src/okanoyo/okzfk01.c	524
 0x001EF908	Fukurami_Sub	src/okanoyo/okzfk01.c	444
 0x001EFAC8	Fukurami2_Sub	src/okanoyo/okzfk01.c	1568
 0x001F00E8	Fuku_Nage_Sub	src/okanoyo/okzfk01.c	380
@@ -4483,6 +4485,7 @@ address	symbol	source	size
 0x0023AB18	func_0023AB18	src/abe/ab_aura_a.cc	244
 0x0023AC10	func_0023AC10	src/abe/ab_aura_a.cc	124
 0x0023AC90	func_0023AC90	src/abe/ab_aura_a.cc	200
+0x0023AD58	func_0023AD58	src/abe/ab_aura_a.cc	1512
 0x0023B340	func_0023B340	src/abe/ab_aura_a.cc	92
 0x0023B3A0	func_0023B3A0	src/abe/ab_aura_a.cc	580
 0x0023B5E8	func_0023B5E8	src/abe/ab_aura_a.cc	44
@@ -4511,6 +4514,7 @@ address	symbol	source	size
 0x0023E4A8	func_0023E4A8	src/abe/ab_aura_c.cc	252
 0x0023E5A8	func_0023E5A8	src/abe/ab_aura_c.cc	128
 0x0023E628	func_0023E628	src/abe/ab_aura_c.cc	236
+0x0023E718	func_0023E718	src/abe/ab_aura_c.cc	1512
 0x0023ED00	func_0023ED00	src/abe/ab_aura_c.cc	680
 0x0023EFA8	SetScale__9CObjAuraCf	src/abe/ab_aura_c.cc	28
 0x0023F7F8	abDeleteAuraC__6AbFuncP7OBJWORK	src/abe/ab_aura_c.cc	16
@@ -4805,7 +4809,16 @@ address	symbol	source	size
 0x00263D00	abSetExpcntA__FPfP8EXP_DATA	src/abe/ab_expcnt_a.cc	184
 0x00263DB8	abSetExplosion	src/abe/ab_expcnt_a.cc	5548
 0x002659A0	On__6CSoundxPfi	src/abe/ab_expcnt_a.cc	8
+0x002659A8	abEffectLoad	src/abe/ab_file.cc	3192
+0x00266620	func_00266620	src/abe/ab_file.cc	164
+0x00266758	func_00266758	src/abe/ab_file.cc	80
+0x002667A8	func_002667A8	src/abe/ab_file.cc	164
+0x002668E0	func_002668E0	src/abe/ab_file.cc	252
+0x002669E0	func_002669E0	src/abe/ab_file.cc	80
 0x00266A30	func_00266A30	src/abe/ab_file.cc	5520
+0x00267FD0	func_00267FD0	src/abe/ab_file.cc	212
+0x002680A8	Enable__12CObjShizukuA	src/abe/ab_file.cc	8
+0x002680B0	Instance__11CXsiManager	src/abe/ab_file.cc	12
 0x002683D0	func_002683D0	src/abe/ab_fire_b.cc	348
 0x00268530	func_00268530	src/abe/ab_fire_b.cc	200
 0x002685F8	func_002685F8	src/abe/ab_fire_b.cc	1080
@@ -4993,6 +5006,7 @@ address	symbol	source	size
 0x0027DF48	OnMain__13CObjItemptclBP7OBJWORK	src/abe/ab_itemptcl_b.cc	156
 0x0027DFE8	func_0027DFE8	src/abe/ab_itemptcl_b.cc	40
 0x0027E010	func_0027E010	src/abe/ab_itemptcl_b.cc	308
+0x0027E148	func_0027E148	src/abe/ab_itemptcl_b.cc	3000
 0x0027ED00	Init__13CObjItemptclCi	src/abe/ab_itemptcl_b.cc	120
 0x0027ED78	OnInit__13CObjItemptclCP7OBJWORK	src/abe/ab_itemptcl_b.cc	12
 0x0027ED88	OnMain__13CObjItemptclCP7OBJWORK	src/abe/ab_itemptcl_b.cc	88
@@ -5526,7 +5540,12 @@ address	symbol	source	size
 0x002BBC90	func_002BBC90	src/abe/ab_shizuku_a.cc	88
 0x002BC268	func_002BC268	src/abe/ab_shizuku_a.cc	872
 0x002BC5D0	Initialize__12CObjShizukuA	src/abe/ab_shizuku_a.cc	8
+0x002BC5D8	Instance__12CObjShizukuA	src/abe/ab_shizuku_a.cc	156
+0x002BC678	Init__12CObjShizukuA	src/abe/ab_shizuku_a.cc	540
 0x002BC940	func_002BC940	src/abe/ab_shizuku_a.cc	680
+0x002BCBE8	func_002BCBE8	src/abe/ab_shizuku_a.cc	60
+0x002BCC28	func_002BCC28	src/abe/ab_shizuku_a.cc	164
+0x002BCCD0	func_002BCCD0	src/abe/ab_shizuku_a.cc	140
 0x002BCD60	func_002BCD60	src/abe/ab_shizuku_a.cc	252
 0x002BCE60	func_002BCE60	src/abe/ab_shizuku_a.cc	80
 0x002BCEB0	func_002BCEB0	src/abe/ab_shizuku_a.cc	5520
@@ -5535,6 +5554,8 @@ address	symbol	source	size
 0x002BE578	CopyToSPAD__t8CObjwork1Z17CParticleShizukuAPvPt8CObjwork1Z17CParticleShizukuA	src/abe/ab_shizuku_a.cc	232
 0x002BE660	Next__t8CObjwork1Z17CParticleShizukuAP17CParticleShizukuA	src/abe/ab_shizuku_a.cc	80
 0x002BE6B0	func_002BE6B0	src/abe/ab_shizuku_a.cc	3548
+0x002BF490	Reset__t8CObjwork1Z17CParticleShizukuAi	src/abe/ab_shizuku_a.cc	160
+0x002BF530	func_002BF530	src/abe/ab_shizuku_a.cc	140
 0x002BF6E8	DrEff__t14CObjectManager1Z12CObjShizukuAP7OBJWORK	src/abe/ab_shizuku_a.cc	12
 0x002C0440	func_002C0440	src/abe/ab_shougrd_a.cc	12
 0x002C0450	func_002C0450	src/abe/ab_shougrd_a.cc	648

@@ -3,11 +3,64 @@
 
 #include "abe/ab_object.h"
 #include "abe/ab_objwork.h"
+#include "abe/ab_heap.h"
 
 // The anonymous Next copies expose the reservation flag and slot stride.
 template <int size>
 struct ParticleSlot : CObject {
     u8 payload[size - sizeof(CObject)];
+};
+
+// Reset at 0x00266620, 0x002667A8, 0x002BCC28 and 0x002BF490.
+// Its end iterator is copied by value on every trip through the loop.
+template <class T>
+struct ParticleStorage {
+    struct Cursor {
+        T *ptr;
+        Cursor() {}
+        Cursor(T *p) : ptr(p) {}
+        Cursor(const Cursor &it) { *this = it; }
+        Cursor operator=(T *p) { ptr = p; return *this; }
+        Cursor operator++(int) {
+            Cursor old = *this;
+            ptr++;
+            return old;
+        }
+        bool operator!=(const Cursor &it) { return ptr != it.ptr; }
+        T *operator->() { return ptr; }
+        operator T *() { return ptr; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    Cursor free;
+
+    void Allocate(s32 n, const T &initial) {
+        data.ptr = (T *)getmem(n * sizeof(T));
+        Cursor start(data);
+        if (start.ptr) {
+            end = start;
+            capacity = n;
+        } else {
+            end = NULL;
+            capacity = 0;
+        }
+    }
+
+    Cursor End() { return end; }
+    void Extend() { free++; }
+
+    // The demo names non_reserve_obj at sp+0. Retail keeps one slot
+    // below the three iterator copies, 0x20 or 0x30 bytes respectively.
+    void Reset(s32 n) {
+        T non_reserve_obj;
+        Allocate(n, non_reserve_obj);
+        end = data.ptr + n;
+        free = data;
+        for (Cursor p(data); p != End(); p++) {
+            p->Delete();
+        }
+    }
 };
 
 template <class T>

@@ -6,6 +6,7 @@
 #include "sdk/ee_vu0.h"
 
 extern "C" {
+#include "nakano/objfunc.h"
 #include "abe/ab_access.h"
 #include "nakano/k_math.h"
 }
@@ -35,6 +36,7 @@ struct CShizukuAModel {
 
 class CParticleShizukuA : public CObject {
 public:
+    CParticleShizukuA() {}
     s16 m_life;
     s32 m_time;
     sceVu0FVECTOR m_pos;
@@ -99,15 +101,148 @@ extern "C" bool func_002BC268(CParticleShizukuA *p, ShizukuCommand *cmd, CShizuk
     return visible;
 }
 
+extern "C" void func_0029DD60(void *);
+
+struct ShizukuWork : ParticleStorage<CParticleShizukuA> {
+    ShizukuWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_0029DD60(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+// 0x002BC85C calls CObjwork<CParticleShizukuA>::Reset at 0x002BF490.
+// Use its EE GCC linkage until the shared CObjwork declares Reset.
+extern "C" void Reset__t8CObjwork1Z17CParticleShizukuAi(ShizukuWork *, s32);
+
+struct ShizukuList {
+    struct Node {
+        ShizukuWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const ShizukuWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const ShizukuWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                ShizukuWork x;
+                push_back(x);
+                x.Free();
+            }
+            Reset__t8CObjwork1Z17CParticleShizukuAi(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
 class CObjShizukuA {
     static CObjShizukuA *m_instance;
 
 public:
-    u8 unk00[0xB0];
+    ShizukuList m_list;
+    ShizukuList::iterator m_current;
+    s32 m_count;
+    u8 pad[4];
+    ShizukuCommand m_command;
+    u8 unk50[0x20];
+    struct {
+        u8 unk00[0x20];
+        s16 enabled;
+        u8 pad22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
     s16 m_timer;
     u8 unkB2[0xE];
 
     static void Initialize();
+    void Init();
+    static CObjShizukuA *Instance();
+    static bool Create(OBJWORK *&objw, CObjShizukuA *&work) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjShizukuA *)getmem(sizeof(CObjShizukuA));
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = 58;
+        objw->bun0 = 0;
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 CObjShizukuA *CObjShizukuA::m_instance;
@@ -168,8 +303,63 @@ template <> void CObjectManager<CObjShizukuA>::DrEff(OBJWORK *objw) {
     func_002BE6B0((CObjShizukuA *)objw->work, objw);
 }
 
+CObjShizukuA *CObjShizukuA::Instance() {
+    OBJWORK *objw;
+
+    if (m_instance) {
+        return m_instance;
+    } else {
+        if (Create(objw, m_instance)) {
+            objw->dreff = CObjectManager<CObjShizukuA>::DrEff;
+            objw->drmiref = CObjectManager<CObjShizukuA>::DrEff;
+            m_instance->Init();
+        } else {
+            return NULL;
+        }
+    }
+    return m_instance;
+}
+
+void CObjShizukuA::Init() {
+    m_command.m_color[0] = 128;
+    m_command.m_color[1] = 128;
+    m_command.m_color[2] = 128;
+    m_command.m_color[3] = 64;
+    m_timer = 0;
+    m_list.Reset(12, 25);
+    m_clip.Disable();
+}
+
 typedef ParticleSlot<0x30> Particle30;
 typedef ParticleSlot<0x70> Particle70;
+
+extern "C" void func_002BCBE8(sceVu0FVECTOR posi) {
+    CObjShizukuA *work = CObjShizukuA::Instance();
+    if (work) {
+        func_002BC898(work, posi);
+    }
+}
+
+extern "C" void func_002BCC28(ParticleStorage<Particle30> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" Particle30 *func_002BCCD0(ParticleStorage<Particle30> *pool, Particle30 *top) {
+    ParticleStorage<Particle30>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    Particle30 *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
 
 extern "C" void func_002BCD60(ParticlePool<Particle30> *work, void *addr, ParticlePool<Particle30> *dst) {
     work->CopyToSPAD(addr, dst);
@@ -225,4 +415,25 @@ struct ShizukuADraw {
 extern "C" s32 func_002BE6B0(CObjShizukuA *work, OBJWORK *objw) {
     ParticleDraw<ShizukuADraw, 4, 11, 0x70000270, 0x70000290, 0x1470, 0x320> draw;
     return draw.Draw(work, objw);
+}
+
+extern "C" void Reset__t8CObjwork1Z17CParticleShizukuAi(ShizukuWork *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleShizukuA *func_002BF530(ShizukuWork *pool, CParticleShizukuA *top) {
+    ParticleStorage<CParticleShizukuA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleShizukuA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
 }

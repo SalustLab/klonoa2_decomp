@@ -1,3 +1,4 @@
+#include "sdk/ee_vu0.h"
 #include "okanoyo.h"
 #include "nakano/route.h"
 #include "nakano/raycrs.h"
@@ -15,7 +16,7 @@ extern void func_002572A8(void);
 extern void OkZSe(OBJWORK *objw, s32 tekipic);
 extern OBJWORK *OkBalloonHitCheck3(OBJWORK *objw, HITTBL2 *zhit);
 extern void OkZBallonSetRot(OBJWORK *objw);
-extern void InitNageFukurami(OBJWORK *objw, ZAKO_WORK4 *zakow, OBJWORK *klo, HERO_WORK *klw);
+static void InitNageFukurami(OBJWORK *objw, ZAKO_WORK4 *zakow, OBJWORK *klo, HERO_WORK *klw);
 
 static void Fukurami_Sub(OBJWORK *objw, ZAKO_WORK4 *zakow);
 static void Fukurami2_Sub(OBJWORK *objw, ZAKO_WORK4 *zakow);
@@ -51,6 +52,49 @@ static void InitFutsuuFukurami(OBJWORK *objw, ZAKO_WORK4 *zakow, OBJWORK *klo, H
     klw->spflag = 0;
     COPYVECTOR(objw->ang, klo->muki);
     objw->bun0 = 3;
+}
+
+static void InitNageFukurami(OBJWORK *objw, ZAKO_WORK4 *zakow, OBJWORK *klo, HERO_WORK *klw) {
+    f32 spd;
+    sceVu0FVECTOR pow;
+
+    klo->reg0 &= ~1;
+    zakow->flag2 = klw->buki_muki;
+    LastBalloonPic = -1;
+    GetTaniVector(objw->posi, GameGbl.cam.posi, objw->spd);
+    ee_square(pow, klo->spd);
+    spd = ee_sqrt_xz_f12(pow) * 1.2f + 12.0f;
+    objw->spd[0] = -(spd * objw->spd[0]);
+    objw->spd[1] = spd * objw->spd[1];
+    objw->spd[2] = -(spd * objw->spd[2]);
+    zakow->ang = atan2(objw->spd[2], objw->spd[0]);
+    zakow->yold = klo->posi[1] - 29.0f;
+    objw->reg1 = 0;
+    objw->reg2 = 8;
+    zakow->timer = 0;
+    switch (klo->bun1) {
+        case 3:
+            objw->bun0 = 5;
+            break;
+        case 2:
+            SetTaniVector(objw->spd, klo->muki);
+            objw->spd[0] *= 8.0f;
+            objw->spd[2] *= 8.0f;
+            if (zakow->flag2 & 1) {
+                objw->spd[0] = -objw->spd[0];
+                objw->spd[2] = -objw->spd[2];
+            }
+            objw->bun0 = 9;
+            zakow->ang = atan2(objw->spd[2], objw->spd[0]);
+            zakow->yold = klo->posi[1] - 29.0f;
+            objw->reg1 = 0;
+            objw->reg2 = 8;
+            zakow->timer = 0;
+            break;
+    }
+    zakow->timer = 0;
+    OkSeOnReq(objw, 3);
+    objw->freg3 = 0.0f;
 }
 
 static void Fukurami_Sub(OBJWORK *objw, ZAKO_WORK4 *zakow) {
