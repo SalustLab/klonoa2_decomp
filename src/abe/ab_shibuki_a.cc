@@ -10,11 +10,142 @@ extern "C" {
 #include "nakano/objfunc.h"
 }
 
+extern "C" sceVu0FMATRIX camrev;
+
 struct CShibukiAModel {
-    u8 unk[0x90];
+    u8 unk[0x10];
+    sceVu0FVECTOR m_point[4];
+    sceVu0IVECTOR m_uv[4];
     unsigned long m_tex0;
     u8 unk98[8];
     s16 m_texid;
+
+    void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
+};
+
+template <class T, void (*release)(void *)>
+struct ShibukiPool {
+    struct Cursor {
+        T *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(T *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    ShibukiPool() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            release(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_002B8800(void *);
+extern "C" void func_002B87E0(void *);
+typedef ShibukiPool<CParticleShibukiA, func_002B8800> ParticleSlots;
+typedef ShibukiPool<CObjShibukiA, func_002B87E0> ObjectSlots;
+extern "C" void func_002B73D0(ParticleSlots *, s32);
+extern "C" void func_002B8630(ObjectSlots *, s32);
+
+template <class Pool, void (*reset)(Pool *, s32)>
+struct ShibukiList {
+    struct Node {
+        Pool work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const Pool &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const Pool &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                Pool x;
+                push_back(x);
+                x.Free();
+            }
+            reset(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
 };
 
 struct ShibukiEntry {
@@ -28,7 +159,7 @@ struct ShibukiEntry {
 
 class CObjShibukiAManager {
 public:
-    WorkList list;
+    ShibukiList<ObjectSlots, func_002B8630> list;
     WorkList::iterator current;
     s32 active;
     ShibukiEntry requests[150];
@@ -121,7 +252,80 @@ extern "C" s32 func_002B60C8(ShibukiParticle *p, ShibukiCommand *cmd) {
     return 1;
 }
 
-extern "C" void func_002B8800(void *data);
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+extern "C" bool func_002B6148(ShibukiParticle *p, ShibukiCommand *cmd, CShibukiAModel *model, CGifPacket *pp) {
+    ee_copy_qword((s32 *)0x70000040, cmd->m_color);
+    ((s32 *)0x70000040)[3] = ((p->m_alpha >> 4) * cmd->m_color[3]) >> 8;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = p->m_zoom;
+    model->Rotate(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->m_rotation);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->m_posi);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    s32 *rgba = (s32 *)0x70000040;
+    CGifPacket::CData *r = pp->m_end;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, *(sceVu0FMATRIX *)0x70000080, model->m_point[i], 0);
+        v[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
+
+struct ShibukiData {
+    ShibukiList<ParticleSlots, func_002B73D0> m_list;
+    u8 unk24[0xC];
+    ShibukiCommand m_cmd;
+    struct {
+        sceVu0FVECTOR min, max;
+        s16 enabled, type;
+        sceVu0FVECTOR *matrix;
+        u8 unk28[0x18];
+        void SetMatrix(sceVu0FMATRIX mat) {
+            matrix = mat;
+            type = 1;
+        }
+        void Enable() {
+            enabled = 1;
+        }
+    } m_clip;
+};
+
+extern "C" void func_002B65D8(CObjShibukiA *obj, f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color) {
+    ShibukiData *work = (ShibukiData *)obj;
+    ee_copy_qword(work->m_cmd.m_posi, pos);
+    ee_copy_qword(work->m_cmd.m_color, color);
+    work->m_cmd.m_area = area;
+    work->m_cmd.m_speed = speed * 0.5f;
+    work->m_cmd.m_zoom_spd = speed;
+    work->m_cmd.m_gravity = gravity;
+    obj->m_count = 0;
+    work->m_list.Reset(60, 30);
+    work->m_clip.min[2] = work->m_clip.min[1] = work->m_clip.min[0] = -150.0f;
+    work->m_clip.min[3] = 1.0f;
+    work->m_clip.max[2] = work->m_clip.max[1] = work->m_clip.max[0] = 150.0f;
+    work->m_clip.max[3] = 1.0f;
+    work->m_clip.SetMatrix(NULL);
+    work->m_clip.Enable();
+}
+
+
 extern "C" void func_002B87F8(void *node);
 extern "C" void func_002B6930(CObjShibukiA *obj);
 extern "C" void func_002B7558(CObjShibukiA *obj, void *packet);
@@ -178,6 +382,29 @@ void CObjShibukiAManager::Initialize() {
     m_instance = NULL;
 }
 
+extern "C" void func_002B6B80(CObjShibukiAManager *manager) {
+    manager->list.Reset(100, 25);
+    manager->count = 0;
+    switch (GameGbl.vision) {
+        case 0x500:
+            manager->range[2] = manager->range[0] = 2000.0f;
+            manager->range[1] = 1000.0f;
+            break;
+        case 0x501:
+        case 0x503:
+            manager->range[2] = manager->range[0] = 100000.0f;
+            manager->range[1] = 2000.0f;
+            break;
+        case 0x504:
+            manager->range[2] = manager->range[0] = 1300.0f;
+            manager->range[1] = 5000.0f;
+            break;
+        default:
+            manager->range[2] = manager->range[1] = manager->range[0] = 100000.0f;
+            break;
+    }
+}
+
 extern "C" void func_002B6F58(CObjShibukiAManager *manager, OBJWORK *objw) {
     objw->bun0 = 1;
 }
@@ -224,6 +451,15 @@ template void CObjwork<CParticleShibukiA>::CopyToSPAD(void *, CObjwork<CParticle
 
 extern "C" CObjShibukiA *func_002B8790(ParticlePool<CObjShibukiA> *pool, CObjShibukiA *top) {
     return pool->Next(top);
+}
+
+extern "C" void func_0031DA88(void *);
+extern "C" void func_002B8558(WorkList *list, s32 flags) {
+    FreeNodes<func_002B87F8>(list);
+    ClearPool<func_002B8800>(&list->root);
+    if (flags & 1) {
+        func_0031DA88(list);
+    }
 }
 
 extern "C" void func_002B87E0(void *data) {

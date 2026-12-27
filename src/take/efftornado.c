@@ -22,7 +22,7 @@ s32 (*tkTornadoFuncTbl[])() = {
     tkTornadoMain
 };
 static OBJWORK *TornadoObj = NULL;
-static PsfxMODEL TornadoModel = {};
+static sceVu0FVECTOR TornadoTrans = {};
 
 static void func_002064A0();
 static void func_002064D8(sceVu0FVECTOR Trans);
@@ -73,10 +73,10 @@ s32 tkTornadoInit() {
     abGimInit();
     GetWsMtx();
     TornadoObj = SetTornado();
-    TornadoModel.Trans[0] = 0.0f;
-    TornadoModel.Trans[1] = 25.0f;
-    TornadoModel.Trans[2] = 200.0f;
-    TornadoModel.Trans[3] = 1.0f;
+    TornadoTrans[0] = 0.0f;
+    TornadoTrans[1] = 25.0f;
+    TornadoTrans[2] = 200.0f;
+    TornadoTrans[3] = 1.0f;
     SysGbl.smode++;
 }
 
@@ -125,8 +125,8 @@ s32 tkTornadoMain() {
 
 static void func_002064A0() {
     BgDraw();
-    func_002064D8(TornadoModel.Trans);
-    SetTornadoTrans(TornadoObj, TornadoModel.Trans);
+    func_002064D8(TornadoTrans);
+    SetTornadoTrans(TornadoObj, TornadoTrans);
 }
 
 static void func_002064D8(sceVu0FVECTOR Trans) {
@@ -141,12 +141,12 @@ static void func_002064D8(sceVu0FVECTOR Trans) {
         Trans[0] += 2.5;
     }
     if (PAD_LVL_LEFT(GameGbl.kpd[0])) {
-        Trans[0] += 2.5;
+        Trans[0] -= 2.5;
     }
     if (PAD_LVL_R1(GameGbl.kpd[0])) {
-        Trans[2] += 2.5;
+        Trans[2] -= 2.5;
     }
     if (PAD_LVL_R2(GameGbl.kpd[0])) {
-        Trans[2] -= 2.5;
+        Trans[2] += 2.5;
     }
 }

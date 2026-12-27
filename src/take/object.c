@@ -8,7 +8,61 @@
 #include "take/motsys.h"
 #include "harada/hr_tchr.h"
 
-ACTTBL DfMot[128] = {}; // TODO: This needs to be initialized
+// Retail 0x00396200 has 128 consecutive motion IDs with all flags enabled.
+#define DEFAULT_MOTION(id) { id, 0, 0, 0, 0, 0, 0, ~(u64)0 }
+ACTTBL DfMot[128] = {
+    DEFAULT_MOTION(0), DEFAULT_MOTION(1), DEFAULT_MOTION(2), DEFAULT_MOTION(3),
+    DEFAULT_MOTION(4), DEFAULT_MOTION(5), DEFAULT_MOTION(6), DEFAULT_MOTION(7),
+    DEFAULT_MOTION(8), DEFAULT_MOTION(9), DEFAULT_MOTION(10), DEFAULT_MOTION(11),
+    DEFAULT_MOTION(12), DEFAULT_MOTION(13), DEFAULT_MOTION(14), DEFAULT_MOTION(15),
+    DEFAULT_MOTION(16), DEFAULT_MOTION(17), DEFAULT_MOTION(18), DEFAULT_MOTION(19),
+    DEFAULT_MOTION(20), DEFAULT_MOTION(21), DEFAULT_MOTION(22), DEFAULT_MOTION(23),
+    DEFAULT_MOTION(24), DEFAULT_MOTION(25), DEFAULT_MOTION(26), DEFAULT_MOTION(27),
+    DEFAULT_MOTION(28), DEFAULT_MOTION(29), DEFAULT_MOTION(30), DEFAULT_MOTION(31),
+    DEFAULT_MOTION(32), DEFAULT_MOTION(33), DEFAULT_MOTION(34), DEFAULT_MOTION(35),
+    DEFAULT_MOTION(36), DEFAULT_MOTION(37), DEFAULT_MOTION(38), DEFAULT_MOTION(39),
+    DEFAULT_MOTION(40), DEFAULT_MOTION(41), DEFAULT_MOTION(42), DEFAULT_MOTION(43),
+    DEFAULT_MOTION(44), DEFAULT_MOTION(45), DEFAULT_MOTION(46), DEFAULT_MOTION(47),
+    DEFAULT_MOTION(48), DEFAULT_MOTION(49), DEFAULT_MOTION(50), DEFAULT_MOTION(51),
+    DEFAULT_MOTION(52), DEFAULT_MOTION(53), DEFAULT_MOTION(54), DEFAULT_MOTION(55),
+    DEFAULT_MOTION(56), DEFAULT_MOTION(57), DEFAULT_MOTION(58), DEFAULT_MOTION(59),
+    DEFAULT_MOTION(60), DEFAULT_MOTION(61), DEFAULT_MOTION(62), DEFAULT_MOTION(63),
+    DEFAULT_MOTION(64), DEFAULT_MOTION(65), DEFAULT_MOTION(66), DEFAULT_MOTION(67),
+    DEFAULT_MOTION(68), DEFAULT_MOTION(69), DEFAULT_MOTION(70), DEFAULT_MOTION(71),
+    DEFAULT_MOTION(72), DEFAULT_MOTION(73), DEFAULT_MOTION(74), DEFAULT_MOTION(75),
+    DEFAULT_MOTION(76), DEFAULT_MOTION(77), DEFAULT_MOTION(78), DEFAULT_MOTION(79),
+    DEFAULT_MOTION(80), DEFAULT_MOTION(81), DEFAULT_MOTION(82), DEFAULT_MOTION(83),
+    DEFAULT_MOTION(84), DEFAULT_MOTION(85), DEFAULT_MOTION(86), DEFAULT_MOTION(87),
+    DEFAULT_MOTION(88), DEFAULT_MOTION(89), DEFAULT_MOTION(90), DEFAULT_MOTION(91),
+    DEFAULT_MOTION(92), DEFAULT_MOTION(93), DEFAULT_MOTION(94), DEFAULT_MOTION(95),
+    DEFAULT_MOTION(96), DEFAULT_MOTION(97), DEFAULT_MOTION(98), DEFAULT_MOTION(99),
+    DEFAULT_MOTION(100), DEFAULT_MOTION(101), DEFAULT_MOTION(102), DEFAULT_MOTION(103),
+    DEFAULT_MOTION(104), DEFAULT_MOTION(105), DEFAULT_MOTION(106), DEFAULT_MOTION(107),
+    DEFAULT_MOTION(108), DEFAULT_MOTION(109), DEFAULT_MOTION(110), DEFAULT_MOTION(111),
+    DEFAULT_MOTION(112), DEFAULT_MOTION(113), DEFAULT_MOTION(114), DEFAULT_MOTION(115),
+    DEFAULT_MOTION(116), DEFAULT_MOTION(117), DEFAULT_MOTION(118), DEFAULT_MOTION(119),
+    DEFAULT_MOTION(120), DEFAULT_MOTION(121), DEFAULT_MOTION(122), DEFAULT_MOTION(123),
+    DEFAULT_MOTION(124), DEFAULT_MOTION(125), DEFAULT_MOTION(126), DEFAULT_MOTION(127),
+};
+#undef DEFAULT_MOTION
+
+// Retail 0x00396E00..0x00398B47 has 8-byte names AA through Z9 and an empty entry.
+#define NAME_ROW(c) \
+    c "A", c "B", c "C", c "D", c "E", c "F", c "G", c "H", c "I", c "J", \
+    c "K", c "L", c "M", c "N", c "O", c "P", c "Q", c "R", c "S", c "T", \
+    c "U", c "V", c "W", c "X", c "Y", c "Z", \
+    c "0", c "1", c "2", c "3", c "4", c "5", c "6", c "7", c "8", c "9"
+char D_396E00[][8] = {
+    NAME_ROW("A"), NAME_ROW("B"), NAME_ROW("C"), NAME_ROW("D"), NAME_ROW("E"),
+    NAME_ROW("F"), NAME_ROW("G"), NAME_ROW("H"), NAME_ROW("I"), NAME_ROW("J"),
+    NAME_ROW("K"), NAME_ROW("L"), NAME_ROW("M"), NAME_ROW("N"), NAME_ROW("O"),
+    NAME_ROW("P"), NAME_ROW("Q"), NAME_ROW("R"), NAME_ROW("S"), NAME_ROW("T"),
+    NAME_ROW("U"), NAME_ROW("V"), NAME_ROW("W"), NAME_ROW("X"), NAME_ROW("Y"),
+    NAME_ROW("Z"),
+    ""
+};
+#undef NAME_ROW
+
 static char OutLineStatusDef[64] = {};
 static char OutLineStatusErase[64] = {
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
@@ -37,7 +91,8 @@ u32 SfxTexInfoIndex = 0;
 qword_uni SpecGsEnv[64] = {};
 s32 SpecGsEnvInd = 0;
 qword_uni *SpecGsEnvAlpha = NULL; // ?
-kitOutlineDrawEnv OutlineEnv = {};
+// Retail 0x003B6E40, after SpecGsEnv ends at 0x003B6E10.
+kitOutlineDrawEnv OutlineEnv __attribute__((aligned(64))) = {};
 sceVu0IVECTOR bboxTmp[2] = {};
 u32 *DataBuffPtr = NULL;
 u32 SfxFrame = 0;
@@ -478,7 +533,6 @@ void EraseSfxObject(SFXOBJ *pObj) {
     }
 }
 
-// Not matching: https://decomp.me/scratch/EBEzb
 void MixClut(u16 Cbp, s32 Num0, s32 Num1, f32 Weight) {
 	qword_uni PacketBuff[64]; // type_override: u128
 	s32 Alpha0 = 128;
@@ -527,9 +581,9 @@ void MixClut(u16 Cbp, s32 Num0, s32 Num1, f32 Weight) {
     SETRGBA(RGBA[3], Alpha0, Alpha0, Alpha0, Alpha0);
 
     SETUV(UV[0], Num0 * 0x400 + 0x008,       0x000 + 0x008);
-    SETUV(UV[1], (Num0 + 1) * 0x400 + 0x008, 0x000 + 0x008);
+    SETUV(UV[1], (Num0 * 64 + 64) * 16 + 8, 0x000 + 0x008);
     SETUV(UV[2], Num0 * 0x400 + 0x008,       0x200 + 0x008);
-    SETUV(UV[3], (Num0 + 1) * 0x400 + 0x008, 0x200 + 0x008);
+    SETUV(UV[3], (Num0 * 64 + 64) * 16 + 8, 0x200 + 0x008);
 
     SETXYZ(XYZ[0], 0x000, 0x000, 0x000);
     SETXYZ(XYZ[1], 0x400, 0x000, 0x000);
@@ -583,9 +637,9 @@ void MixClut(u16 Cbp, s32 Num0, s32 Num1, f32 Weight) {
         SETRGBA(RGBA[3], 128, 128, 128, 128);
 
         SETUV(UV[0], (Num1 << 10) + 0x008, 0x008);
-        SETUV(UV[1], ((Num1 + 1) << 10) + 0x008, 0x008);
+        SETUV(UV[1], (Num1 * 64 + 64) * 16 + 8, 0x008);
         SETUV(UV[2], (Num1 << 10) + 0x008, 0x208);
-        SETUV(UV[3], ((Num1 + 1) << 10) + 0x008, 0x208);
+        SETUV(UV[3], (Num1 * 64 + 64) * 16 + 8, 0x208);
     
         SETXYZ(XYZ[0], 0x000, 0x000, 0x000);
         SETXYZ(XYZ[1], 0x400, 0x000, 0x000);
@@ -706,7 +760,6 @@ s32 SetSfxActSimple(u32 *DataBuff, SFXOBJ *pObj) {
     return (s32)((u32)TmpDataBuff - (u32)DataBuff);
 }
 
-// Not matching: https://decomp.me/scratch/4yr7l
 SFXOBJ* SetSfxObject(u32 *DataAdrs) {
     s32 i;
     u32 *TmpDataAdrs;
@@ -714,7 +767,6 @@ SFXOBJ* SetSfxObject(u32 *DataAdrs) {
     s32 ModelNum = *DataAdrs;
     s32 PartsNum;
     s32 CoordNum;
-    u32 *ActAdrs;
     u32 *GmsAdrs;
     u32 *MimeAdrs;
     u32 *EnvAdrs;
@@ -747,10 +799,10 @@ SFXOBJ* SetSfxObject(u32 *DataAdrs) {
         DataSize += PartsBuffSize;
         DataSize = (DataSize + 0xF) & ~0xF;
 
-        ActAdrs = Fadr(TmpDataAdrs, 3);
-        if (*ActAdrs != 0) {
-            BuffAdrs = Fadr(ActAdrs, 0);
-            CoordNum = ((ACT_HEADER *)BuffAdrs)->PartsNum;
+        BuffAdrs = Fadr(TmpDataAdrs, 3);
+        if (*BuffAdrs != 0) {
+            TmpDataAdrs = Fadr(BuffAdrs, 0);
+            CoordNum = ((ACT_HEADER *)TmpDataAdrs)->PartsNum;
             DataSize += sizeof(MOTION);
             DataSize = (DataSize + 0xF) & ~0xF;
             CoordBuffSize = sizeof(tagCOORD);
@@ -758,7 +810,7 @@ SFXOBJ* SetSfxObject(u32 *DataAdrs) {
             DataSize += CoordBuffSize;
         }
 
-        if (*ActAdrs == 0 && i == 0) {
+        if (*BuffAdrs == 0 && i == 0) {
             DataSize += sizeof(MOTION);
             DataSize = (DataSize + 0xF) & ~0xF;
             DataSize += sizeof(tagCOORD);
@@ -988,10 +1040,11 @@ void SetObjShadow(SFXOBJ *pObj, s32 Type, f32 Size, f32 Offset, f32 Range) {
     }
 }
 
+static sceVu0IVECTOR TmpIVector[5];
+
 s32 SfxObjBallClipCheck(SFXOBJ *pObj) {
 	sceVu0FMATRIX TmpMatrix;
 	sceVu0FVECTOR TmpVector[5];
-	static sceVu0IVECTOR TmpIVector[5];
 	s32 i;
 	f32 Radius = pObj->ClipZone;
 	f32 Scale = 0.0f;

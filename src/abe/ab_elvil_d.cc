@@ -1,8 +1,11 @@
 #include "abe/ab_object.h"
 #include "abe/ab_objwork.h"
+#include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_particle_model.h"
 #include "abe/ab_random.h"
+#include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
 
 extern "C" {
 #include "okanoyo/okio.h"
@@ -17,7 +20,13 @@ class CParticleElvilD : public CObject {
 
 public:
     struct CCommand {
-        u8 unk[0x120];
+        u8 unk00[0x10];
+        sceVu0FMATRIX m_vsm;
+        u8 unk50[0xA0];
+        sceVu0FVECTOR m_posi;
+        sceVu0FVECTOR m_dir;
+        u8 unk110[0xC];
+        s32 m_alpha;
         f32 m_len;
     };
 
@@ -55,3 +64,154 @@ void CParticleElvilD::Init(CCommand *cmd) {
 
 template CParticleElvilD *CObjwork<CParticleElvilD>::Next(CParticleElvilD *);
 template void CObjwork<CParticleElvilD>::CopyToSPAD(void *, CObjwork<CParticleElvilD> *);
+
+extern "C" void func_0025CBC0(void *);
+
+struct ElvilDWork {
+    struct Cursor {
+        CParticleElvilD *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleElvilD *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    ElvilDWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_0025CBC0(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_0025BB20(ElvilDWork *, s32);
+
+struct ElvilDList {
+    struct Node {
+        ElvilDWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const ElvilDWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const ElvilDWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                ElvilDWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_0025BB20(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+struct CObjElvilD {
+    ElvilDList m_list;
+    ElvilDList::iterator m_cursor;
+    u8 unk28[8];
+    CParticleElvilD::CCommand m_cmd;
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
+    sceVu0IVECTOR m_color0;
+    sceVu0IVECTOR m_color1;
+    s16 m_create;
+    s16 m_life;
+};
+
+extern "C" void func_0025B6A8(CObjElvilD *work, sceVu0FVECTOR posi, sceVu0FVECTOR end,
+                              f32 len, s32 create, sceVu0IVECTOR color0, sceVu0IVECTOR color1) {
+    ee_copy_qword(work->m_cmd.m_posi, posi);
+    ee_sub_xyzw(work->m_cmd.m_dir, end, posi);
+    work->m_cmd.m_len = len;
+    work->m_cmd.m_alpha = 64;
+    work->m_create = create;
+    work->m_life = 40;
+    ee_copy_qword(work->m_color0, color0);
+    ee_copy_qword(work->m_color1, color1);
+    work->m_list.Reset(12, 3);
+    work->m_clip.Disable();
+}
+
+extern "C" void func_0025BDE8(CObjElvilD *, OBJWORK *);
+
+extern "C" void func_0025BAE8(void *ptr, OBJWORK *objw) {
+    CObjElvilD *work = (CObjElvilD *)ptr;
+    ee_copy_matrix(work->m_cmd.m_vsm, GameGbl.vsm);
+    func_0025BDE8(work, objw);
+}
+
+extern "C" void func_0025CBC0(void *ptr) {
+    freemem(ptr);
+}
