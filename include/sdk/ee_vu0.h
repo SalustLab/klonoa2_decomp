@@ -408,4 +408,69 @@ static inline void ee_apply_matrix_vf1(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
     : : "r" (dst), "r" (src));
 }
 
+/* KloSlideSide 0x001AB07C..0x001AB09C sums the squared X and Z components
+ * in f12 and transfers the VU square root through a2 back to f12. */
+static inline float ee_sqrt_xz_f12(const float *squares) {
+    register float x __asm__("$f12") = squares[0];
+    register float q __asm__("$6");
+    x += squares[2];
+    __asm__ volatile(
+        "qmtc2 %0, $vf4\n"
+        "vsqrt Q, $vf4x\n"
+    : "=r" (q) : "0" (x));
+    __asm__ volatile(
+        "vwaitq\n"
+        "cfc2 %0, $vi22\n"
+    : "=r" (x) : "0" (q));
+    return x;
+}
+
+/* KloSlideSide 0x001AB184..0x001AB198 returns the VU result via a2 to f1. */
+static inline float ee_sqrt_f1(float value) {
+    register float x __asm__("$f1");
+    register float q __asm__("$6");
+    __asm__ volatile(
+        "qmtc2 %0, $vf4\n"
+        "vsqrt Q, $vf4x\n"
+    : "=r" (q) : "0" (value));
+    __asm__ volatile(
+        "vwaitq\n"
+        "cfc2 %0, $vi22\n"
+    : "=r" (x) : "0" (q));
+    return x;
+}
+
+/* GetMichiRotXY4 0x001E1E94..0x001E1EB4 passes the XZ length to _atan2 in f13. */
+static inline float ee_sqrt_xz_f13(const float *squares) {
+    register float x __asm__("$f13") = squares[0];
+    register float q __asm__("$6");
+    x += squares[2];
+    __asm__ volatile(
+        "qmtc2 %0, $vf4\n"
+        "vsqrt Q, $vf4x\n"
+    : "=r" (q) : "0" (x));
+    __asm__ volatile(
+        "vwaitq\n"
+        "cfc2 %0, $vi22\n"
+    : "=r" (x) : "0" (q));
+    return x;
+}
+
+/* InvRotMatrixZYX 0x001A4A78..0x001A4AA0 passes the length to atan2f in f13. */
+static inline float ee_length2_f13(const float *v, int i, int j) {
+    register float x __asm__("$f13") = v[i];
+    register float q __asm__("$6");
+    x *= x;
+    x += v[j] * v[j];
+    __asm__ volatile(
+        "qmtc2 %0, $vf4\n"
+        "vsqrt Q, $vf4x\n"
+    : "=r" (q) : "0" (x));
+    __asm__ volatile(
+        "vwaitq\n"
+        "cfc2 %0, $vi22\n"
+    : "=r" (x) : "0" (q));
+    return x;
+}
+
 #endif

@@ -7,13 +7,14 @@
 #include "nakano/k_math.h"
 #include "nakano/light.h"
 #include "nakano/route.h"
-#include "nakano/vu0mac.h"
 #include "sdk/ee_vu0.h"
 #include "take/motsys.h"
 #include "take/object.h"
 
 // Both lighting routines pass the shifted mcn as s64 in $t0 (0x001E1780 and 0x001E1A80).
 extern s32 OkRoute2World2();
+extern f32 OkGetDistanceXZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1);
+extern void *abSetAuraA(OBJWORK *objw, s32 type);
 extern void abSetShadow2(sceVu0FVECTOR pos, sceVu0FVECTOR vy, SFXOBJ *sfx);
 extern s32 OkGetVmodelIdx(s32 p_id);
 extern s32 func_001DCAF8(s32 p_id);
@@ -314,8 +315,8 @@ s32 OkGetModelLevel(sceVu0FVECTOR pos, s32 pic) {
 void GetMichiRotXY4(sceVu0FVECTOR vec, sceVu0FVECTOR rot) {
     sceVu0FVECTOR vf;
 
-    vu0_Square(vf, vec);
-    rot[0] = -_atan2(vec[1], vu0_SquareRoot(vf[0] + vf[2])) + M_PI_2f;
+    ee_square(vf, vec);
+    rot[0] = -_atan2(vec[1], ee_sqrt_xz_f13(vf)) + M_PI_2f;
     NORMRAD(rot[0]);
     rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
     NORMRAD(rot[1]);
@@ -877,7 +878,7 @@ void OkDrawHrVpo2(OBJWORK *objw) {
 
     SETVECTOR(vf, 0.0f, -45.0f, 0.0f, 1.0f);
     sceVu0UnitMatrix(mx);
-    sceVu0RotMatrixZ(mx, mx, objw->ang[0]);
+    sceVu0RotMatrixX(mx, mx, objw->ang[0]);
     sceVu0RotMatrixY(mx, mx, objw->ang[1]);
     sceVu0TransMatrix(mx, mx, objw->posi);
     sceVu0ApplyMatrix(vf, mx, vf);
@@ -997,6 +998,84 @@ void GetMichiRotXYi(sceVu0FVECTOR vec, sceVu0FVECTOR rot) {
     NORMRAD(rot[0]);
     rot[1] = _atan2(vec[0], vec[2]);
     NORMRAD(rot[1]);
+}
+
+// At 0x001E3DD8 and 0x001E40B0 only the W lane at sp+0x1C is set
+// before the first transform. Both paths also write rot[0] twice,
+// first with the projected length and then with the squared input length.
+void func_001E3DD8(OBJWORK *objw, sceVu0FVECTOR *work, sceVu0FMATRIX matrix) {
+    sceVu0FVECTOR rot;
+    sceVu0FVECTOR vec;
+    sceVu0FVECTOR dir;
+    sceVu0FVECTOR pos;
+    sceVu0FMATRIX mx;
+
+    SETVECTOR(work[5], work[1][0], work[1][1] - 80.0f, work[1][2], 1.0f);
+    SETVECTOR(work[6], work[1][0], work[1][1] + 80.0f, work[1][2], 1.0f);
+    vec[3] = 1.0f;
+    sceVu0UnitMatrix(matrix);
+    SETVECTOR(rot, work[2][0], work[2][1], work[2][2], work[2][3]);
+    rot[1] -= M_PI_2f;
+    NORMRAD(rot[1]);
+    sceVu0RotMatrixY(matrix, matrix, rot[1]);
+    sceVu0ApplyMatrix(dir, matrix, vec);
+    sceVu0UnitMatrix(matrix);
+    sceVu0ScaleVectorXYZ(matrix[0], matrix[0], 100.0f);
+    sceVu0ScaleVectorXYZ(matrix[1], matrix[1], 100.0f);
+    sceVu0ScaleVectorXYZ(matrix[2], matrix[2], 100.0f);
+    sceVu0TransMatrix(matrix, matrix, work[1]);
+    sceVu0ApplyMatrix(pos, matrix, dir);
+
+    dir[3] = ee_sqrt_f1(dir[0] * dir[0] + dir[2] * dir[2]);
+    rot[0] = -atan2(vec[1], dir[3]) + M_PI_2f;
+    dir[3] = vec[0] * vec[0] + vec[2] * vec[2];
+    rot[0] = -atan2(vec[1], dir[3]) + M_PI_2f;
+    rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
+
+    sceVu0UnitMatrix(mx);
+    sceVu0RotMatrixX(mx, mx, work[2][0]);
+    sceVu0RotMatrixY(mx, mx, work[2][1]);
+    sceVu0UnitMatrix(matrix);
+    sceVu0RotMatrixX(matrix, matrix, work[2][0]);
+    sceVu0RotMatrixY(matrix, matrix, work[2][1]);
+    sceVu0TransMatrix(matrix, matrix, work[1]);
+}
+
+void func_001E40B0(OBJWORK *objw, sceVu0FVECTOR *work, sceVu0FMATRIX matrix) {
+    sceVu0FVECTOR rot;
+    sceVu0FVECTOR vec;
+    sceVu0FVECTOR dir;
+    sceVu0FVECTOR pos;
+    sceVu0FMATRIX mx;
+
+    SETVECTOR(work[5], work[1][0], work[1][1] - 80.0f, work[1][2], 1.0f);
+    SETVECTOR(work[6], work[1][0], work[1][1] + 80.0f, work[1][2], 1.0f);
+    vec[3] = 1.0f;
+    sceVu0UnitMatrix(matrix);
+    SETVECTOR(rot, work[2][0], work[2][1], work[2][2], work[2][3]);
+    rot[1] -= M_PI_2f;
+    NORMRAD(rot[1]);
+    sceVu0RotMatrixY(matrix, matrix, rot[1]);
+    sceVu0ApplyMatrix(dir, matrix, vec);
+    sceVu0UnitMatrix(matrix);
+    sceVu0ScaleVectorXYZ(matrix[0], matrix[0], 100.0f);
+    sceVu0ScaleVectorXYZ(matrix[1], matrix[1], 100.0f);
+    sceVu0ScaleVectorXYZ(matrix[2], matrix[2], 100.0f);
+    sceVu0TransMatrix(matrix, matrix, work[1]);
+    sceVu0ApplyMatrix(pos, matrix, dir);
+
+    dir[3] = ee_sqrt_f1(dir[0] * dir[0] + dir[2] * dir[2]);
+    rot[0] = -atan2(vec[1], dir[3]) + M_PI_2f;
+    sceVu0UnitMatrix(matrix);
+    dir[3] = vec[0] * vec[0] + vec[2] * vec[2];
+    rot[0] = -atan2(vec[1], dir[3]) + M_PI_2f;
+    rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
+
+    sceVu0RotMatrixY(matrix, matrix, rot[1]);
+    sceVu0RotMatrixX(matrix, matrix, rot[0]);
+    sceVu0UnitMatrix(mx);
+    sceVu0MulMatrix(matrix, matrix, mx);
+    sceVu0TransMatrix(matrix, matrix, work[1]);
 }
 
 // Retail only allocates and releases the frame. The demo names both locals.
@@ -1165,12 +1244,220 @@ void OkDrawGeneralN2T(OBJWORK *objw) {
     }
 }
 
+void ItemDrawInitCoreT(OBJWORK *objw, s32 type, void *Draw, void *Draw2, s32 type2) {
+    type |= 0x100;
+    switch (type) {
+        case 256:
+        case 257:
+        case 258:
+        case 259:
+        case 260:
+        case 273:
+        case 291:
+            OkTObjModelSetGeneral(objw, (tOBJECT2 **)&objw->_hOp, type, Draw, Draw2);
+            break;
+        case 263:
+            OkTObjModelSetGeneral(objw, (tOBJECT2 **)&objw->_hOp, type, Draw, Draw2);
+            break;
+        case 264:
+            OkTObjModelSetGeneral(objw, (tOBJECT2 **)&objw->_hOp, type, Draw, Draw2);
+            break;
+        case 262:
+            OkTObjModelSetGeneral(objw, (tOBJECT2 **)&objw->_hOp, type, Draw, Draw2);
+            break;
+        case 261:
+        case 265:
+        case 288:
+            OkTObjModelSetGeneral(objw, (tOBJECT2 **)&objw->_hOp, type, Draw, Draw2);
+            break;
+        case 289:
+            OkTObjModelSetGeneral(objw, (tOBJECT2 **)&objw->_hOp, 288, Draw, Draw2);
+            break;
+        case 293:
+        case 294:
+        {
+            SFXOBJ *sfx;
+
+            OkTObjModelSetGeneral(objw, (tOBJECT2 **)&objw->_hOp, type, Draw, Draw2);
+            sfx = OkGetSfx((tOBJECT2 *)objw->_hOp);
+            switch (type2) {
+                case 1:
+                    abSetAuraA(objw, 0);
+                    SetSfxVariationClut(sfx, 0, 0, 1.0f);
+                    break;
+                case 2:
+                    abSetAuraA(objw, 1);
+                    SetSfxVariationClut(sfx, 1, 1, 1.0f);
+                    break;
+                case 3:
+                    abSetAuraA(objw, 2);
+                    SetSfxVariationClut(sfx, 2, 2, 1.0f);
+                    break;
+            }
+            break;
+        }
+        case 297:
+            OkTObjModelSetGeneral(objw, (tOBJECT2 **)&objw->_hOp, 297, Draw, Draw2);
+            break;
+        default:
+            objw->draw = Draw;
+            break;
+    }
+}
+
 // ItemDrawTestCoreTestT and its mirror pass these matrix pairs to OkGetLight
 // at 0x001E4DD8 and 0x001E5088, between the N2T and switch matrices.
 static sceVu0FMATRIX ItemDrawTestCoreTestT_nlx;
 static sceVu0FMATRIX ItemDrawTestCoreTestT_lcx;
 static sceVu0FMATRIX ItemDrawTestCoreTestTMir_nlx;
 static sceVu0FMATRIX ItemDrawTestCoreTestTMir_lcx;
+
+// The demo names the four vectors at sp+0..0x30. The retail mirror
+// keeps tmp and rad at the same +0x50 and +0x60, then scale at +0x70.
+void ItemDrawTestCoreTestT(OBJWORK *objw, sceVu0FVECTOR pos, s32 type) {
+    sceVu0FVECTOR vf0;
+    sceVu0FVECTOR vf1;
+    sceVu0FVECTOR vf2;
+    sceVu0IVECTOR rgba;
+    SFXOBJ *sfx;
+    sceVu0FVECTOR rot;
+    sceVu0FVECTOR tmp;
+    sceVu0FVECTOR rad;
+
+    switch (type) {
+        case 35:
+        case 41:
+        {
+            f32 weight;
+
+            objw->freg6 += M_PI_32f / 2.0f;
+            NORMRAD(objw->freg6);
+            if (objw->_hOp == NULL) {
+                break;
+            }
+            weight = (sinf(objw->freg6) + 1.0f) / 2.0f;
+            SetSfxVariationClut(OkGetSfx((tOBJECT2 *)objw->_hOp), 0, 1, weight);
+            // Fall through to draw the model.
+        }
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 17:
+        case 32:
+        case 34:
+        case 42:
+            if (objw->_hOp != NULL) {
+                sfx = OkGetSfx((tOBJECT2 *)objw->_hOp);
+                SetBaseMatrix(sfx, objw->rot, objw->posi, 0);
+                OkGetLight(sfx, &objw->rtw, objw->posi, NULL, &ItemDrawTestCoreTestT_nlx, &ItemDrawTestCoreTestT_lcx, 0);
+                SetObjPause(sfx, GameGbl.pause_flag);
+                ModelDraw(sfx);
+                SETVECTOR(tmp, objw->posi[0], objw->posi[1], objw->posi[2], 1.0f);
+                SETVECTOR(rad, 0.0f, 1.0f, 0.0f, 1.0f);
+                abSetShadow2(tmp, rad, sfx);
+            }
+            break;
+        case 33:
+            if (objw->_hOp != NULL) {
+                sfx = OkGetSfx((tOBJECT2 *)objw->_hOp);
+                SetBaseMatrix(sfx, objw->rot, objw->posi, 0);
+                SETVECTOR(tmp, pos[0], pos[1], pos[2], 1.0f);
+                SETVECTOR(rad, 0.0f, 1.0f, 0.0f, 1.0f);
+                abSetShadow2(tmp, rad, sfx);
+            }
+            break;
+        case 37:
+        case 38:
+            if (objw->_hOp != NULL) {
+                sfx = OkGetSfx((tOBJECT2 *)objw->_hOp);
+                SETVECTOR(rot, 0.0f, 0.0f, 0.0f, 1.0f);
+                OkGetLight(sfx, &objw->rtw, objw->posi, NULL, &ItemDrawTestCoreTestT_nlx, &ItemDrawTestCoreTestT_lcx, 0);
+                SetBaseMatrix(sfx, rot, objw->posi, 0);
+                SetObjPause(sfx, GameGbl.pause_flag);
+                ModelDraw(sfx);
+            }
+            break;
+    }
+}
+
+void ItemDrawTestCoreTestTMir(OBJWORK *objw, sceVu0FVECTOR pos, s32 type) {
+    sceVu0FVECTOR vf0;
+    sceVu0FVECTOR vf1;
+    sceVu0FVECTOR vf2;
+    sceVu0IVECTOR rgba;
+    SFXOBJ *sfx;
+    SFXOBJ *mir;
+    sceVu0FVECTOR rot;
+    sceVu0FVECTOR tmp;
+    sceVu0FVECTOR rad;
+    sceVu0FVECTOR scale;
+
+    switch (type) {
+        case 33:
+            if (objw->_hOp != NULL) {
+                sfx = OkGetSfx((tOBJECT2 *)objw->_hOp);
+                mir = OkGetMir((tOBJECT2 *)objw->_hOp);
+                sceVu0CopyVector(scale, sfx->ScaleVector);
+                SetObjScale(mir, scale);
+                SetBaseMatrix(sfx, objw->rot, objw->posi, 0);
+                SETVECTOR(tmp, pos[0], pos[1], pos[2], 1.0f);
+                SETVECTOR(rad, 0.0f, 1.0f, 0.0f, 1.0f);
+                abSetShadow2(tmp, rad, sfx);
+            }
+            break;
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 17:
+        case 32:
+        case 34:
+        case 35:
+        case 41:
+        case 42:
+            if (objw->_hOp != NULL) {
+                sfx = OkGetSfx((tOBJECT2 *)objw->_hOp);
+                mir = OkGetMir((tOBJECT2 *)objw->_hOp);
+                sceVu0CopyVector(scale, sfx->ScaleVector);
+                SetObjScale(mir, scale);
+                SetSfxMotionSync(mir, sfx);
+                SetObjCondition(mir, 4);
+                OkGetLight(mir, &objw->rtw, objw->posi, NULL, &ItemDrawTestCoreTestTMir_nlx, &ItemDrawTestCoreTestTMir_lcx, 0);
+                SetObjPause(mir, 1);
+                SetObjOutlineOff(mir);
+                ModelDraw(mir);
+            }
+            break;
+        case 37:
+        case 38:
+            if (objw->_hOp != NULL) {
+                sfx = OkGetSfx((tOBJECT2 *)objw->_hOp);
+                mir = OkGetMir((tOBJECT2 *)objw->_hOp);
+                sceVu0CopyVector(scale, sfx->ScaleVector);
+                SetObjScale(mir, scale);
+                SetSfxMotionSync(mir, sfx);
+                SetObjCondition(mir, 4);
+                OkGetLight(mir, &objw->rtw, objw->posi, NULL, &ItemDrawTestCoreTestTMir_nlx, &ItemDrawTestCoreTestTMir_lcx, 0);
+                SetObjPause(mir, 1);
+                SetObjOutlineOff(mir);
+                ModelDraw(mir);
+            }
+            break;
+    }
+}
 
 typedef struct { // 0x40
     ZAKO_BORN zgene;
@@ -1301,6 +1588,73 @@ void ItemSwitchDrawDieT(OBJWORK *objw) {
     freemem(itemw->swd);
 }
 
+void OkZSubstDraw(OBJWORK *objw) {
+    sceVu0FVECTOR vf0;
+    sceVu0FVECTOR vf1;
+    sceVu0FVECTOR vf2;
+    sceVu0IVECTOR rgba;
+    ZAKO_COMMON *zakow = objw->work;
+
+    switch (objw->stat0) {
+        case 3:
+            switch (objw->stat1) {
+                default:
+                    SETVECTOR(vf0, 0.0f, 0.0f, 0.0f, 1.0f);
+                    SETVECTOR(vf1, -24.0f, -48.0f, 0.0f, 1.0f);
+                    SETVECTOR(vf2, 24.0f, -48.0f, 0.0f, 1.0f);
+                    switch (zakow->tekipic) {
+                        default:
+                            SETVECTOR(rgba, 255, 255, 255, 127);
+                            break;
+                        case 11:
+                            SETVECTOR(rgba, 0, 127, 0, 127);
+                            break;
+                        case 7:
+                            SETVECTOR(rgba, 255, 207, 0, 127);
+                            break;
+                        case 1:
+                            SETVECTOR(rgba, 255, 48, 0, 127);
+                            break;
+                        case 9:
+                            SETVECTOR(rgba, 0, 255, 0, 127);
+                            break;
+                    }
+                    break;
+                case 0x2002:
+                    SETVECTOR(vf0, 0.0f, 8.0f, 0.0f, 1.0f);
+                    SETVECTOR(vf1, -8.0f, -8.0f, 0.0f, 1.0f);
+                    SETVECTOR(vf2, 8.0f, -8.0f, 0.0f, 1.0f);
+                    SETVECTOR(rgba, 255, 255, 255, 127);
+                    break;
+                case 0x2000:
+                    SETVECTOR(vf0, 0.0f, 0.0f, 0.0f, 1.0f);
+                    SETVECTOR(vf1, -24.0f, -48.0f, 0.0f, 1.0f);
+                    SETVECTOR(vf2, 24.0f, -48.0f, 0.0f, 1.0f);
+                    SETVECTOR(rgba, 127, 127, 127, 127);
+                    break;
+                case 0x2001:
+                    SETVECTOR(vf0, 0.0f, 32.0f, 0.0f, 1.0f);
+                    SETVECTOR(vf1, -24.0f, -32.0f, 0.0f, 1.0f);
+                    SETVECTOR(vf2, 24.0f, -32.0f, 0.0f, 1.0f);
+                    SETVECTOR(rgba, 0, 0, 255, 127);
+                    break;
+            }
+            break;
+        case 2:
+            if (objw->stat1 == 0x3400) {
+                SETVECTOR(vf0, 0.0f, 0.0f, 0.0f, 1.0f);
+                SETVECTOR(vf1, -24.0f, -48.0f, 0.0f, 1.0f);
+                SETVECTOR(vf2, 24.0f, -48.0f, 0.0f, 1.0f);
+                SETVECTOR(rgba, rand() & 0xFF, rand() & 0xFF, rand() & 0xFF, 127);
+            }
+            break;
+    }
+    objw->rot[1] += M_PIf / 36.0f;
+    NORMRAD(objw->rot[1]);
+    objw->rot[3] = 1.0f;
+    objw->posi[3] = 1.0f;
+}
+
 void func_001E5878(OBJWORK *objw) {
     sceVu0IVECTOR rgba;
     sceVu0FVECTOR vf0;
@@ -1410,4 +1764,326 @@ void DeleteModelMisl(OBJWORK *objw, tOBJECT2 *hOp) {
         EraseSfxObject(hOp->pMir);
     }
     hOp->pMir = NULL;
+}
+
+// All three draws keep pos at sp+0x40 and mx at sp+0x50. DrawD2 also
+// reserves the space used for the second matrix in DrawD2M and DrawD.
+// A skipped slot advances i alone. The 0x90-byte step follows ModelDraw.
+void DrawD2(OBJWORK *objw) {
+    sceVu0FVECTOR vec;
+    sceVu0FVECTOR pow;
+    sceVu0FVECTOR rot;
+    sceVu0FVECTOR tmp;
+    sceVu0FVECTOR pos;
+    sceVu0FMATRIX mx;
+    sceVu0FMATRIX my;
+    ZM_WORK *zmw = (ZM_WORK *)objw->reg5;
+    SFXOBJ *sfx;
+    s32 i;
+
+    if ((objw->pad0 & 0xF0) == 0x20) {
+        if (zmw->pad1 > 0) {
+            sfx = zmw->hOp->pSfx;
+            sceVu0Normalize(vec, zmw->vec);
+            rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
+            NORMRAD(rot[1]);
+            SETVECTOR(pos, zmw->pos[0], zmw->pos[1], zmw->pos[2], 1.0f);
+            NORMRAD(zmw->vec[3]);
+            sceVu0UnitMatrix(mx);
+            sceVu0RotMatrixX(mx, mx, zmw->vec[3]);
+            sceVu0RotMatrixY(mx, mx, rot[1]);
+            sceVu0TransMatrix(mx, mx, pos);
+            SetBaseMatrix2(sfx, mx);
+            ModelDraw(sfx);
+        }
+        return;
+    }
+
+    for (i = 0; i < objw->reg4; i++) {
+        if (zmw->pad1 > 0) {
+            sfx = zmw->hOp->pSfx;
+            sceVu0CopyVector(vec, zmw->vec);
+            vec[3] = 1.0f;
+            sceVu0Normalize(vec, vec);
+            ee_square(pow, vec);
+            vec[3] = ee_sqrt_xz_f13(pow);
+            rot[0] = _atan2(vec[1], vec[3]) + M_PI_2f;
+            rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
+            NORMRAD(rot[0]);
+            NORMRAD(rot[1]);
+            SETVECTOR(pos, zmw->pos[0], zmw->pos[1], zmw->pos[2], 1.0f);
+            sceVu0UnitMatrix(mx);
+            sceVu0RotMatrixX(mx, mx, rot[0]);
+            sceVu0RotMatrixY(mx, mx, rot[1]);
+            sceVu0TransMatrix(mx, mx, pos);
+            SetBaseMatrix2(sfx, mx);
+            ModelDraw(sfx);
+            zmw++;
+        }
+    }
+}
+
+void DrawD2M(OBJWORK *objw) {
+    sceVu0FVECTOR vec;
+    sceVu0FVECTOR pow;
+    sceVu0FVECTOR rot;
+    sceVu0FVECTOR tmp;
+    sceVu0FVECTOR pos;
+    sceVu0FMATRIX mx;
+    sceVu0FMATRIX my;
+    ZM_WORK *zmw = (ZM_WORK *)objw->reg5;
+    SFXOBJ *sfx;
+    s32 i;
+
+    if ((objw->pad0 & 0xF0) == 0x20) {
+        if (zmw->pad1 > 0) {
+            sfx = zmw->hOp->pSfx;
+            sceVu0Normalize(vec, zmw->vec);
+            rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
+            NORMRAD(rot[1]);
+            SETVECTOR(pos, zmw->pos[0], zmw->pos[1], zmw->pos[2], 1.0f);
+            NORMRAD(zmw->vec[3]);
+            sceVu0UnitMatrix(mx);
+            sceVu0RotMatrixX(mx, mx, zmw->vec[3]);
+            sceVu0RotMatrixY(mx, mx, rot[1]);
+            sceVu0TransMatrix(mx, mx, pos);
+            SetBaseMatrix2(sfx, mx);
+            SetObjOutlineOff(sfx);
+            SetObjEffDraw(sfx);
+            ModelDraw(sfx);
+        }
+        return;
+    }
+
+    for (i = 0; i < objw->reg4; i++) {
+        if (zmw->pad1 > 0) {
+            sfx = zmw->hOp->pSfx;
+            sceVu0UnitMatrix(my);
+            sceVu0RotMatrixY(my, my, zmw->vec[3]);
+            sceVu0Normalize(vec, zmw->vec);
+            ee_square(pow, vec);
+            vec[3] = ee_sqrt_xz_f13(pow);
+            rot[0] = _atan2(vec[1], vec[3]) + M_PI_2f;
+            rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
+            NORMRAD(rot[0]);
+            NORMRAD(rot[1]);
+            SETVECTOR(pos, zmw->pos[0], zmw->pos[1], zmw->pos[2], 1.0f);
+            sceVu0UnitMatrix(mx);
+            sceVu0RotMatrixX(mx, mx, rot[0]);
+            sceVu0RotMatrixY(mx, mx, rot[1]);
+            sceVu0TransMatrix(mx, mx, pos);
+            sceVu0MulMatrix(mx, mx, my);
+            SetObjOutlineOff(sfx);
+            SetObjEffDraw(sfx);
+            SetBaseMatrix2(sfx, mx);
+            ModelDraw(sfx);
+            zmw++;
+        }
+    }
+}
+
+void DrawD(OBJWORK *objw) {
+    sceVu0FVECTOR vec;
+    sceVu0FVECTOR pow;
+    sceVu0FVECTOR rot;
+    sceVu0FVECTOR tmp;
+    sceVu0FVECTOR pos;
+    sceVu0FMATRIX mx;
+    sceVu0FMATRIX my;
+    ZM_WORK *zmw = (ZM_WORK *)objw->reg5;
+    SFXOBJ *sfx;
+    s32 i;
+
+    for (i = 0; i < objw->reg4; i++) {
+        if (zmw->pad1 >= 0) {
+            sfx = zmw->hOp->pSfx;
+            sceVu0UnitMatrix(my);
+            sceVu0RotMatrixY(my, my, zmw->vec[3]);
+            sceVu0Normalize(vec, zmw->vec);
+            ee_square(pow, vec);
+            vec[3] = ee_sqrt_xz_f13(pow);
+            rot[0] = _atan2(vec[1], vec[3]) + M_PI_2f;
+            rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
+            NORMRAD(rot[0]);
+            NORMRAD(rot[1]);
+            SETVECTOR(pos, zmw->pos[0], zmw->pos[1], zmw->pos[2], 1.0f);
+            sceVu0UnitMatrix(mx);
+            sceVu0RotMatrixX(mx, mx, rot[0]);
+            sceVu0RotMatrixY(mx, mx, rot[1]);
+            sceVu0TransMatrix(mx, mx, pos);
+            sceVu0MulMatrix(mx, mx, my);
+            SetBaseMatrix2(sfx, mx);
+            ModelDraw(sfx);
+            zmw++;
+        }
+    }
+}
+
+extern f32 OkAngDef(f32 ang0, f32 ang1);
+
+void func_001E65D0(OBJWORK *objw) {
+    sceVu0FVECTOR rot;
+    ZAKO_COMMON *zakow = objw->work;
+    OBJWORK *klo = GameGbl.klonoa;
+    f32 tmp;
+    f32 camx, camz;
+    sceVu0FVECTOR vec, pow;
+    sceVu0IVECTOR vi;
+    ROUTE *rtp = &objw->rtw.rtp[objw->rtw.plc];
+
+    if (zakow->look & 1) {
+        camx = GameGbl.cam.ang[0] * 2.0f;
+        camz = GameGbl.cam.ang[2] * 2.0f;
+        tmp = atan2(klo->posi[0] - objw->posi[0] + camx, klo->posi[2] - objw->posi[2] + camz) + M_PIf;
+        NORMRAD(tmp);
+        rot[1] = tmp;
+    } else {
+        rot[1] = atan2(objw->muki[0], objw->muki[2]) + M_PIf;
+        NORMRAD(rot[1]);
+    }
+
+    if (rtp != NULL) {
+        vi[0] = rtp->vec.x;
+        vi[1] = -rtp->vec.y;
+        vi[2] = rtp->vec.z;
+        ee_itof12(vec, vi);
+        sceVu0Normalize(vec, vec);
+        ee_square(pow, vec);
+        vec[3] = ee_sqrt(pow[0] + pow[2]);
+        rot[0] = atan2(vec[1], vec[3]);
+        NORMRAD(rot[0]);
+    }
+    objw->rot[0] = OkAngDef(objw->rot[0], rot[0]) / 16.0f;
+    objw->rot[1] = OkAngDef(objw->rot[1], rot[1]) / 16.0f;
+}
+
+void OkZWalkSetRot(OBJWORK *objw) {
+    ZAKO_COMMON *zakow = objw->work;
+    OBJWORK *klo = GameGbl.klonoa;
+    ROUTE *rtp = &objw->rtw.rtp[objw->rtw.plc];
+    sceVu0FVECTOR rot;
+    f32 div;
+    f32 camx;
+    f32 camz;
+
+    switch (zakow->tekipic) {
+        case 24:
+        case 25:
+        case 26:
+            div = 2.0f;
+            // Fall through. Retail reads tekipic but always divides by 16.
+        default:
+            div = 16.0f;
+            break;
+    }
+    if (rtp != NULL) {
+        GetMichiRotXY(objw->muki, rot);
+    }
+    if (zakow->look & 1) {
+        camx = GameGbl.cam.ang[0] * 2.0f;
+        camz = GameGbl.cam.ang[2] * 2.0f;
+        rot[1] = atan2(klo->posi[0] - objw->posi[0] + camx, klo->posi[2] - objw->posi[2] + camz) + M_PIf;
+    }
+    NORMRAD(rot[0]);
+    NORMRAD(rot[1]);
+    if (rtp != NULL) {
+        objw->rot[0] += (rot[0] - objw->rot[0]) / div;
+    }
+    objw->rot[1] += (rot[1] - objw->rot[1]) / div;
+}
+
+void OkZWalkSetRot21(OBJWORK *objw) {
+    ZAKO_COMMON *zakow = objw->work;
+    ROUTE *rtp = &objw->rtw.rtp[objw->rtw.plc];
+    sceVu0FVECTOR rot;
+    f32 div;
+    f32 camx;
+    f32 camz;
+
+    switch (zakow->tekipic) {
+        case 24:
+        case 25:
+        case 26:
+            div = 2.0f;
+            // Fall through. Retail reads tekipic but always divides by 16.
+        default:
+            div = 16.0f;
+            break;
+    }
+    if (rtp != NULL) {
+        GetMichiRotXY(objw->muki, rot);
+    }
+    NORMRAD(rot[0]);
+    NORMRAD(rot[1]);
+    if (rtp != NULL) {
+        objw->rot[0] += (rot[0] - objw->rot[0]) / div;
+    }
+    if (objw->bun0 != 3) {
+        if (zakow->look & 1) {
+            OBJWORK *klo = GameGbl.klonoa;
+
+            camx = GameGbl.cam.ang[0] * 2.0f;
+            camz = GameGbl.cam.ang[2] * 2.0f;
+            rot[1] = atan2(klo->posi[0] - objw->posi[0] + camx, klo->posi[2] - objw->posi[2] + camz) + M_PIf;
+        }
+        objw->rot[1] += OkAngDef(objw->rot[1], rot[1]) / div;
+        NORMRAD(objw->rot[1]);
+    }
+    if (zakow->juryoku < 0.0f) {
+        objw->rot[2] = M_PIf;
+    }
+}
+
+void OkZWalkSetRot21a(OBJWORK *objw, RT_WRK *rtw) {
+    ZAKO_COMMON *zakow = objw->work;
+    ROUTE *rtp = &rtw->rtp[rtw->plc];
+    sceVu0FVECTOR rot;
+    f32 div;
+    f32 camx;
+    f32 camz;
+
+    switch (zakow->tekipic) {
+        case 24:
+        case 25:
+        case 26:
+            div = 2.0f;
+            break;
+        case 12:
+        case 13:
+            div = 32.0f;
+            break;
+        default:
+            div = 16.0f;
+            break;
+    }
+    if (objw->bun0 == 6) {
+        if (zakow->look & 1) {
+            OBJWORK *klo = GameGbl.klonoa;
+
+            GetMichiRotXY(objw->muki, rot);
+            camx = GameGbl.cam.ang[0] * 2.0f;
+            camz = GameGbl.cam.ang[2] * 2.0f;
+            rot[1] = atan2(klo->posi[0] - objw->posi[0] + camx, klo->posi[2] - objw->posi[2] + camz) + M_PIf;
+            objw->rot[0] += OkAngDef(objw->rot[0], rot[0]) / div;
+            NORMRAD(objw->rot[0]);
+            objw->rot[1] += OkAngDef(objw->rot[1], rot[1]) / div;
+            NORMRAD(objw->rot[1]);
+        }
+    } else {
+        if (rtp != NULL) {
+            GetMichiRotXY(objw->muki, rot);
+        }
+        NORMRAD(rot[0]);
+        NORMRAD(rot[1]);
+        if (rtp != NULL && zakow->tekipic != 97) {
+            objw->rot[0] += OkAngDef(objw->rot[0], rot[0]) / div;
+        }
+        if (objw->bun0 != 3) {
+            objw->rot[1] += OkAngDef(objw->rot[1], rot[1]) / div;
+            NORMRAD(objw->rot[1]);
+        }
+    }
+    if (zakow->juryoku < 0.0f) {
+        objw->rot[2] = M_PIf;
+    }
 }

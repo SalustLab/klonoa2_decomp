@@ -1,5 +1,6 @@
 #include "nakano/objklo2.h"
 #include "nakano/vu0mac.h"
+#include "sdk/ee_vu0.h"
 #include "nakano/klmot.h"
 #include "nakano/main.h"
 #include "harada/hr_pall.h"
@@ -89,8 +90,8 @@ void nkKloKsslwt(OBJWORK *objw) {
         sceVu0FVECTOR vf;
         f32 var_f0, vol;
 
-        vu0_Square(vf, objw->spd);
-        var_f0 = vu0_SquareRoot(vf[0] + vf[2]) * 50.0f;
+        ee_square(vf, objw->spd);
+        var_f0 = ee_sqrt_xz_f12(vf) * 50.0f;
         vol = 0.6f + (var_f0 - 360.0f) / 220.0f * 0.4f;
         hSeSetObjVol(obj, vol);
     }
