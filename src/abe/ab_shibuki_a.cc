@@ -5,6 +5,7 @@
 
 extern "C" {
 #include <ee_vu0.h>
+#include <ee_qword.h>
 #include "nakano/k_math.h"
 #include "nakano/objfunc.h"
 }
@@ -16,10 +17,24 @@ struct CShibukiAModel {
     s16 m_texid;
 };
 
-class CObjShibukiAManager {
-    u8 m_data[0x1C70];
+struct ShibukiEntry {
+    sceVu0IVECTOR color;
+    sceVu0FVECTOR pos;
+    f32 area;
+    f32 speed;
+    f32 gravity;
+    CObjShibukiA *obj;
+};
 
+class CObjShibukiAManager {
 public:
+    WorkList list;
+    WorkList::iterator current;
+    s32 active;
+    ShibukiEntry requests[150];
+    s16 count;
+    sceVu0FVECTOR range;
+
     static CObjShibukiAManager *m_instance;
     static void Initialize();
     static bool Create(OBJWORK *&objw, CObjShibukiAManager *&work) {
@@ -171,7 +186,19 @@ extern "C" void func_002B6F68(CObjShibukiAManager *manager, OBJWORK *objw) {
 }
 
 extern "C" CObjShibukiA *func_002B6E70(CObjShibukiAManager *manager, f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color);
-extern "C" void func_002B6E10(CObjShibukiAManager *manager, f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color);
+
+extern "C" void func_002B6E10(CObjShibukiAManager *manager, f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color) {
+    if (manager->count < 150) {
+        manager->count++;
+        ShibukiEntry *entry = &manager->requests[manager->count - 1];
+        ee_copy_qword(entry->color, color);
+        ee_copy_qword(entry->pos, pos);
+        entry->area = area;
+        entry->speed = speed;
+        entry->gravity = gravity;
+        entry->obj = NULL;
+    }
+}
 
 extern "C" void *abSetShibukiA(f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color) {
     CObjShibukiAManager *manager = func_002B6AD8();

@@ -174,4 +174,9 @@ static inline void ee_add_xyz(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR 
     __asm__ volatile("lqc2 $vf3, 0(%2)\nlqc2 $vf2, 0(%1)\nvadd.xyz $vf1, $vf2, $vf3\nvmove.w $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b));
 }
 
+/* CObjFixedModel::Init at 0x0026BF9C and 0x0026BFE8 uses vf2 and vf1. */
+static inline void ee_itof4_vf2(sceVu0FVECTOR dst, sceVu0IVECTOR src) {
+    __asm__ volatile("lqc2 $vf2, 0(%1)\nvitof4.xyzw $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src));
+}
+
 #endif

@@ -1,6 +1,25 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_houshi_a.h"
+#include "sdk/ee_vu0.h"
+
+extern "C" sceVu0FMATRIX camrev;
+// 0x00276A84..0x00276A94 passes three vectors and a scalar in f12.
+// 0x00304CF0..0x00304D14 interpolates all four components.
+extern "C" void sceVu0InterVector(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR, f32);
+
+struct HoushiCommand {
+    u8 unk[0x10];
+    sceVu0IVECTOR m_color;
+    f32 m_min_xz;
+    f32 m_max_xz;
+    f32 m_min_y;
+    f32 m_max_y;
+    f32 m_size;
+    f32 m_width;
+    f32 m_near;
+    f32 m_far;
+};
 
 struct CHoushiAModel {
     u8 unk[0x50];
@@ -9,8 +28,13 @@ struct CHoushiAModel {
 };
 
 class CParticleHoushiA : public CObject {
-    // Next at 0x00277700 steps by 0x40 in retail (0x30 in the demo type).
-    u8 unk[0x3E];
+public:
+    f32 m_depth;
+    f32 m_time;
+    f32 m_dt;
+    sceVu0FVECTOR m_speed;
+    sceVu0FVECTOR m_prev;
+    sceVu0FVECTOR m_pos;
 } __attribute__((aligned(16)));
 
 extern "C" void func_00276328(CGifPacket *pp, CHoushiAModel *model) {
@@ -23,6 +47,58 @@ extern "C" void func_00276328(CGifPacket *pp, CHoushiAModel *model) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
+
+extern "C" void func_002768D8(CParticleHoushiA *p, HoushiCommand *cmd);
+
+extern "C" void func_00276760(CParticleHoushiA *p, HoushiCommand *cmd, f32 *pos) {
+    p->m_depth = pos[2];
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, GameGbl.cam.posi);
+    ee_apply_matrix(p->m_pos, *(sceVu0FMATRIX *)0x70000080, pos);
+    p->m_time = 1.0f;
+    func_002768D8(p, cmd);
+    func_002768D8(p, cmd);
+}
+
+extern "C" bool func_00276A40(CParticleHoushiA *p, HoushiCommand *cmd) {
+    p->m_time += p->m_dt;
+    if (p->m_time >= 1.0f) {
+        func_002768D8(p, cmd);
+    }
+    sceVu0InterVector((f32 *)0x70000000, p->m_speed, p->m_prev, p->m_time);
+    f32 *pos = (f32 *)0x70000000;
+    ee_add_xyzw(p->m_pos, p->m_pos, (f32 *)0x70000000);
+    ee_apply_matrix((f32 *)0x70000000, GameGbl.wvm, p->m_pos);
+    bool wrap = false;
+    if (pos[0] < -cmd->m_width * 0.5f) {
+        pos[0] += cmd->m_width;
+        wrap = true;
+    } else if (pos[0] > cmd->m_width * 0.5f) {
+        pos[0] -= cmd->m_width;
+        wrap = true;
+    }
+    if (pos[1] < -cmd->m_width * 0.5f) {
+        pos[1] += cmd->m_width;
+        wrap = true;
+    } else if (pos[1] > cmd->m_width * 0.5f) {
+        pos[1] -= cmd->m_width;
+        wrap = true;
+    }
+    if (pos[2] < cmd->m_near) {
+        pos[2] += cmd->m_far - cmd->m_near;
+        wrap = true;
+    } else if (pos[2] > cmd->m_far) {
+        pos[2] -= cmd->m_far - cmd->m_near;
+        wrap = true;
+    }
+    if (wrap) {
+        func_00276760(p, cmd, pos);
+    } else {
+        p->m_depth = pos[2];
+    }
+    return true;
 }
 
 template CParticleHoushiA *CObjwork<CParticleHoushiA>::Next(CParticleHoushiA *);

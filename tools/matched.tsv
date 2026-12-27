@@ -4216,6 +4216,7 @@ address	symbol	source	size
 0x0026BEA0	func_0026BEA0	src/abe/ab_fire_b.cc	8
 0x0026BEA8	func_0026BEA8	src/abe/ab_fire_b.cc	156
 0x0026BF48	func_0026BF48	src/abe/ab_fire_b.cc	28
+0x0026BF78	Init__14CObjFixedModelPQ211CBasicModel7CHeader	src/abe/ab_fixedmodel.cc	192
 0x0026C038	OnInit__14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	12
 0x0026C048	OnMain__14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	8
 0x0026C050	OnDelete__14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	40
@@ -4241,6 +4242,8 @@ address	symbol	source	size
 0x00273DE0	Next__t8CObjwork1Z16CParticleHanabiBP16CParticleHanabiB	src/abe/ab_hanabi_a.cc	80
 0x00273E30	CopyToSPAD__t8CObjwork1Z16CParticleHanabiBPvPt8CObjwork1Z16CParticleHanabiB	src/abe/ab_hanabi_a.cc	252
 0x00276328	func_00276328	src/abe/ab_houshi_a.cc	788
+0x00276760	func_00276760	src/abe/ab_houshi_a.cc	376
+0x00276A40	func_00276A40	src/abe/ab_houshi_a.cc	468
 0x00276F70	Initialize__11CObjHoushiA	src/abe/ab_houshi_a.cc	8
 0x00276F78	func_00276F78	src/abe/ab_houshi_a.cc	28
 0x00277400	func_00277400	src/abe/ab_houshi_a.cc	36
@@ -4612,6 +4615,7 @@ address	symbol	source	size
 0x002B6A20	func_002B6A20	src/abe/ab_shibuki_a.cc	180
 0x002B6AD8	func_002B6AD8	src/abe/ab_shibuki_a.cc	156
 0x002B6B78	Initialize__19CObjShibukiAManager	src/abe/ab_shibuki_a.cc	8
+0x002B6E10	func_002B6E10	src/abe/ab_shibuki_a.cc	96
 0x002B6F58	func_002B6F58	src/abe/ab_shibuki_a.cc	12
 0x002B6F68	func_002B6F68	src/abe/ab_shibuki_a.cc	8
 0x002B72B8	abSetShibukiA	src/abe/ab_shibuki_a.cc	124
@@ -4701,6 +4705,7 @@ address	symbol	source	size
 0x002CC9F0	Func__16CParticleSwitchAPQ216CParticleSwitchA8CCommand	src/abe/ab_switch_a.cc	120
 0x002CD498	func_002CD498	src/abe/ab_switch_a.cc	72
 0x002CD6E0	func_002CD6E0	src/abe/ab_switch_a.cc	108
+0x002CD750	func_002CD750	src/abe/ab_switch_a.cc	588
 0x002CD9A0	func_002CD9A0	src/abe/ab_switch_a.cc	108
 0x002CDA10	thunk_FUN_002cee58	src/abe/ab_switch_a.cc	8
 0x002CDAB8	func_002CDAB8	src/abe/ab_switch_a.cc	80
@@ -4718,6 +4723,9 @@ address	symbol	source	size
 0x002CF4F0	func_002CF4F0	src/abe/ab_switch_a.cc	68
 0x002D0C20	abSetTakiA	src/abe/ab_taki_a.cc	212
 0x002D0E30	CopyToSPAD__t8CObjwork1Z14CParticleTakiAPvPt8CObjwork1Z14CParticleTakiA	src/abe/ab_taki_a.cc	252
+0x002D30B0	Init__9CObjTakiBPQ211CBasicModel7CHeader	src/abe/ab_taki_b.cc	64
+0x002D30F0	func_002D30F0	src/abe/ab_taki_b.cc	28
+0x002D4158	abSetTakiB	src/abe/ab_taki_b.cc	236
 0x002D4338	Load__11CTexManagerPvT1	src/abe/ab_tex.cc	164
 0x002D6268	func_002D6268	src/abe/ab_tsumuji_a.cc	800
 0x002D7468	CopyToSPAD__t8CObjwork1Z17CParticleTsumujiAPvPt8CObjwork1Z17CParticleTsumujiA	src/abe/ab_tsumuji_a.cc	252

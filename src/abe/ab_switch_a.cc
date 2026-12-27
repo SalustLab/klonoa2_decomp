@@ -6,6 +6,8 @@
 #include "abe/ab_random.h"
 
 extern "C" {
+#include <ee_qword.h>
+#include "nakano/objfunc.h"
 #include "okanoyo/okio.h"
 #include "okanoyo/okzbios.h"
 }
@@ -144,6 +146,27 @@ struct CObjSwitchA {
     u8 unk44[0xC];
     sceVu0IVECTOR m_color;
     sceVu0FVECTOR m_dir;
+    u8 unk70[0x50];
+
+    static bool Create(OBJWORK *&objw, CObjSwitchA *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjSwitchA *)getmem(sizeof(CObjSwitchA));
+        objw->stat0 = 6;
+        objw->stat1 = 32;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 extern "C" {
@@ -170,6 +193,63 @@ void func_002CD6E0(CObjSwitchA *work, OBJWORK *objw) {
     if (func_002CDED8(work, objw)) {
         func_0026CA70(objw->posi, work->m_color, work->m_dir, 40.0f, -20.0f, 0x48, 0x73001);
     }
+}
+
+void func_002CD1C0(CObjSwitchA *, OBJWORK *, f32 *, s32, s32, s32 *, s32 *, s32);
+
+// 0x002CD754..0x002CD7C4 copies four counts (3, 4, 6, 24) from 0x003F1670.
+struct SwitchCounts { s32 values[4]; };
+extern const SwitchCounts D_3F1670;
+
+OBJWORK *func_002CD750(OBJWORK *owner, f32 *pos, s32 type, s32 time) {
+    SwitchCounts count = D_3F1670;
+    s32 blink[4] = { 0, 1, 0, 0 };
+    sceVu0IVECTOR color[4][2];
+    OBJWORK *objw;
+    CObjSwitchA *work;
+    color[0][0][0] = 255;
+    color[0][0][1] = 192;
+    color[0][0][2] = 128;
+    color[0][0][3] = 64;
+    color[0][1][0] = 128;
+    color[0][1][1] = 96;
+    color[0][1][2] = 0;
+    color[0][1][3] = 0;
+    color[1][0][0] = 128;
+    color[1][0][1] = 128;
+    color[1][0][2] = 255;
+    color[1][0][3] = 64;
+    color[1][1][0] = 0;
+    color[1][1][1] = 0;
+    color[1][1][2] = 255;
+    color[1][1][3] = 0;
+    color[2][0][0] = 128;
+    color[2][0][1] = 255;
+    color[2][0][2] = 128;
+    color[2][0][3] = 64;
+    color[2][1][0] = 0;
+    color[2][1][1] = 255;
+    color[2][1][2] = 0;
+    color[2][1][3] = 0;
+    color[3][0][0] = 255;
+    color[3][0][1] = 64;
+    color[3][0][2] = 64;
+    color[3][0][3] = 64;
+    color[3][1][0] = 128;
+    color[3][1][1] = 32;
+    color[3][1][2] = 32;
+    color[3][1][3] = 0;
+    if (!CObjSwitchA::Create(objw, work, owner->posi)) {
+        return NULL;
+    }
+    switch (type) {
+        case 24: type = 2; break;
+        case 25: type = 1; break;
+        case 26: type = 0; break;
+        default: type = 3; break;
+    }
+    func_002CD1C0(work, owner, pos, count.values[type], blink[type], color[type][0], color[type][1], time);
+    return objw;
 }
 
 void func_002CD9A0(s32 id, s32 time) {
