@@ -781,6 +781,8 @@ def test_top_level_markers_cannot_forge_compiler_functions(prefix, suffix):
 
 @pytest.mark.parametrize("instruction", [
     "sync.l", "sync\nsync.p\nei\ndi", "lqc2 $vf1,0($4)\nsqc2 $vf1,16($5)",
+    "lq $6,0($5)\nsq $6, 0($4)", "lq $31,-32768($sp)", "sq $0,32767($30)",
+    "lq $a2,-0x8000($v0)\nsq $a2,0x7fff($v1)",
     "qmtc2 $6,$vf8\nqmfc2.I $6,$vf9", "cfc2 $3,$vi1\nctc2 $4,$vi2",
     "vmulax.xyzw ACC,$vf1,$vf2x\nvaddq.xyz $vf2,$vf1,Q\nvwaitq",
 ])
@@ -791,7 +793,11 @@ def test_header_hardware_blocks_are_allowed(flagged, instruction):
 @pytest.mark.parametrize("instruction", [
     "L: sync", "1:", "b 1f", "beq $4,$0,L", "bc2t L", "j L", "jr $31", "jal f", "jalr $3",
     "vcallms 0", "vcallmsr $vi27", "vunknown.xyz $vf1", "vadd.bad $vf1,$vf2,$vf3",
-    "addiu $4,$4,1", "sw $4,0($5)", "lq $6,0($5)", "sq $6,0($4)", ".word 0", ".set noreorder",
+    "addiu $4,$4,1", "sw $4,0($5)", ".word 0", ".set noreorder",
+    "lq $6,global($5)", "sq $6,label", "lq $6,32768($5)", "sq $6,-32769($4)",
+    "lq $6,0x8000($4)", "sq $6,-0x8001($4)", "lq $vf1,0($4)", "sq $6,0($f1)",
+    "lq $32,0($5)", "sq $6,0($32)", "lq $symbol,0($5)", "sq $6,0($symbol)",
+    "lq $6,0($5)\njal f", "L: sq $6,0($4)", "lq $6,0($5)\naddiu $4,$4,16",
     "sync jal f", "lqc2 $vf1,global", "sqc2 $vf2,65536($5)", "vmaxq.xyz $vf1,$vf2,Q",
     "sync; jal f", "sync\njal f\nsync", "sync\n1: sync", "", "#APP\nsync",
 ])

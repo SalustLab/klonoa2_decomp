@@ -530,8 +530,24 @@ With the same typedef and flags, `void copy(u_long128 *d, const u_long128 *s) { 
 gave `lq $2,0($5)`, `j $31`, `sq $2,0($4)`. Casting aligned `sceVu0FVECTOR`
 pointers to the same types gave that sequence too. Assigning an aligned
 16-byte struct of four integers used two `ld`/`sd` pairs. The positive result
-supersedes the Wave 16 negative observation for a single pair. Keep `lq` and
-`sq` out of the hardware allowlist.
+supersedes the Wave 16 negative observation for a single pair.
+
+**Quadword helper decision** (2026-12-27, base `4456c35`). Wave 35 reproduced
+five adjacent pairs in pure C++ but missed offsets and scheduling. Wave 36
+reached 16 differing words in 120 bytes for Pool A. Wave 37 found repeated
+17- and 12-pair sequences. In Wave 38 the compiler still folded the addresses
+in the monitor update. These are separate observations from the copy above.
+
+In a private copy, `kl2.py asm 0x002A36D8` shows four pairs at
+0x002A36FC..0x002A3718 and one at 0x002A3724..0x002A3728.
+Two inline SDK helpers took register addresses, copied through `$6` at
+offsets 0, 16, 32 and 48 for the matrix and 0 for the camera position,
+and declared `$6` and memory clobbers. With the original checker,
+`kl2.py check src/abe/ab_pool_a.cc -f CObjPoolA::OnDrEff --diff` gave
+EXACT, 120 bytes, zero differing words, still flagged. The maintainer
+approved `lq` and `sq` only with audited header provenance, GPR operands
+and a signed 16-bit literal displacement. The policy change adds no helpers
+or ledger entries.
 
 **Origin experiment.** With `-gstabs` at `-O1` for C and `-O2 -fno-exceptions`
 for C++, `static inline void fence(void) { __asm__ volatile("sync.l"); }`
@@ -2669,7 +2685,7 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
 - **Inline asm** (updated over `3205991`). Flagged functions never count. Only compiler-generated
   functions whose every asm block has audited header provenance and exclusively allowlisted hardware
   instructions qualify for the exception (docs/matching.md). No labels, control flow or game-body
-  asm qualify. The `u_long128` experiment above excludes `lq` and `sq`.
+  asm qualify. The Pool A decision above covers quadword transfers.
 - **Sony SDK**: anyone who owns a legally obtained copy may use it locally, outside Git (`local/` or
   outside the checkout, both ignored). It is never committed or distributed. `include/sdk/` stays
   clean-room, each item with its evidence, and separate from the real SDK.

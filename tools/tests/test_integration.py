@@ -77,6 +77,8 @@ static inline int scoped(int x) {
     }
 }
 static inline void store(void) { __asm__ volatile("sw $4,0($5)"); }
+static inline void copy_qword(void) { __asm__ volatile("lq $6,0($5)\nsq $6,16($4)"); }
+#define COPY_QWORD() __asm__ volatile("lq $6,0($5)\nsq $6,16($4)")
 ''')
     for ext in ("c", "cc"):
         source = f"src/test.{ext}"
@@ -96,6 +98,9 @@ void b(void) { branch(); }
 void j(void) { jump(); }
 void jal(void) { call(); }
 void sw(void) { store(); }
+void copy_ok(void) { copy_qword(); }
+void copy_raw(void) { __asm__ volatile("lq $6,0($5)\nsq $6,16($4)"); }
+void copy_macro(void) { COPY_QWORD(); }
 __asm__(".text\n.globl hand\n.ent hand\nhand:\nsync.l\n.end hand");
 #ifdef __cplusplus
 }
@@ -106,6 +111,7 @@ __asm__(".text\n.globl hand\n.ent hand\nhand:\nsync.l\n.end hand");
         assert {r.symbol: r.inline_asm for r in results} == {
             "good": False, "twice": False, "raw": True, "macro": True, "mixed": True, "bad": True,
             "label": True, "b": True, "j": True, "jal": True, "sw": True, "hand": True,
+            "copy_ok": False, "copy_raw": True, "copy_macro": True,
         }
 
         # This compiler accepts user-written GNU line markers, including the "enter header" flag.
@@ -142,6 +148,14 @@ __asm__(".text\n#NO_APP\n.globl evil\n.ent evil\nevil:\njr $31\nnop\n.end evil\n
 ''')
         _, _, injected = cli.compile_and_check(source, tmp_path, retail, {})
         assert [(r.symbol, r.inline_asm) for r in injected] == [("evil", True)]
+
+        # These operands fail in the EE assembler before the checker can inspect the object.
+        (tmp_path / source).write_text('#include <transfer.h>\nvoid bad(void) { transfer(); }\n')
+        for instruction in ("lq $6,global($5)", "sq $6,32768($4)"):
+            (tmp_path / "include/sdk/transfer.h").write_text(
+                f'static inline void transfer(void) {{ __asm__ volatile("{instruction}"); }}\n')
+            with pytest.raises(toolchain.CompileError, match="illegal operands"):
+                toolchain.compile_source(tmp_path, source, tmp_path)
 
 
 def test_existing_c_functions_match(retail):
