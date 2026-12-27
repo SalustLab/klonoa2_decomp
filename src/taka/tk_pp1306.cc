@@ -1,4 +1,5 @@
 #include "tk_effects.h"
+#include "sdk/ee_qword.h"
 
 extern "C" {
 #include "nakano/k_math.h"
@@ -25,6 +26,83 @@ extern "C" void func_002F3AA8(CPp1306Man *man, sceVu0FVECTOR pos) {
     pos[1] = y;
     pos[2] = z;
     pos[3] = 1.0f;
+}
+
+// The update reads the lower limit at 0x002F408C and the reset Y at 0x002F41A8.
+extern f32 D_3FC140;
+extern f32 D_3FC144;
+extern "C" s32 rand();
+extern "C" void func_002F1BD0(CPartMan *man, s32 id);
+
+struct Pp1306Vector {
+    sceVu0FVECTOR v;
+
+    void Set(f32 x, f32 y, f32 z) {
+        v[0] = x;
+        v[1] = y;
+        v[2] = z;
+        v[3] = 1.0f;
+    }
+};
+
+// The initialiser steps by 0x60 and stores its two vectors at +0x40 and +0x50.
+struct Pp1306Body {
+    u16 age;
+    s8 active;
+    u8 phase;
+    u8 flag;
+    u8 mode;
+    u16 life;
+    Pp1306Vector pos;
+    RadioColor colors[2];
+    f32 size;
+    u8 unk34[0xC];
+    Pp1306Vector velocity;
+    Pp1306Vector accel;
+};
+
+struct Pp1306Emitter {
+    void Init(Pp1306Body *p, Pp1306Vector start, f32 size, s32 mode) {
+        ee_copy_qword_t6(p->pos.v, start.v);
+        p->flag = 0;
+        p->age = 0;
+        p->size = size;
+        p->active = 1;
+        p->phase = rand() % 255 + 1;
+        p->mode = mode;
+        p->pos.v[3] = 1.0f;
+        p->life = 0;
+    }
+};
+
+extern "C" void func_002F3C38(CPp1306Man *man, s32 id) {
+    func_002F1BD0(man, id);
+    for (s32 i = 0; i < 512; ++i) {
+        man->offsets[i] = ((s32)(man->rng.rand() % 401) - 200) / 1000000.0f;
+    }
+    for (s32 i = 0; i < man->GetCount(); ++i) {
+        if (man->GetPart(i)->active) {
+            man->GetPart(i)->active = 0;
+        }
+    }
+    for (s32 i = 0; i < 2048; ++i) {
+        // As in Pp2601, the emitter precedes the aligned point at sp+0x10.
+        struct Spawn {
+            Pp1306Emitter emitter;
+            Pp1306Vector pos;
+        } spawn;
+
+        func_002F3AA8(man, spawn.pos.v);
+        Pp1306Body *p = (Pp1306Body *)&man->parts[i];
+        spawn.emitter.Init(p, spawn.pos, man->params->unk00[0] + (man->rng.rand() % 40) / 10.0f,
+                           man->unk804);
+        D_3FC140 = man->params->unk00[2];
+        D_3FC144 = -man->timing->unk00[0];
+        p->colors[0].Set(man->timing->unk00[2], man->timing->life, man->timing->unk10, man->timing->delay);
+        p->colors[1].Set(0, 0, 0, 0);
+        p->velocity.Set(0.0f, -((man->rng.rand() % 40) / 10.0f + 2.0f), 0.0f);
+        p->accel.Set(0.0f, 0.0f, 0.0f);
+    }
 }
 
 extern "C" s32 func_002F4260(CPp1306Man *man) {

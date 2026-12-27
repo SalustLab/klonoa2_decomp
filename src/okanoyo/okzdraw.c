@@ -6,6 +6,7 @@
 #include "okanoyo/okzbios.h"
 #include "nakano/k_math.h"
 #include "nakano/light.h"
+#include "nakano/route.h"
 #include "nakano/vu0mac.h"
 #include "sdk/ee_vu0.h"
 #include "take/motsys.h"
@@ -15,6 +16,7 @@
 extern s32 OkRoute2World2();
 extern void abSetShadow2(sceVu0FVECTOR pos, sceVu0FVECTOR vy, SFXOBJ *sfx);
 extern s32 OkGetVmodelIdx(s32 p_id);
+extern s32 func_001DCAF8(s32 p_id);
 extern void GimDrawBS10(OBJWORK *objw);
 
 // type_override: void* -> tOBJECT2*
@@ -896,6 +898,43 @@ void OkDrawHrVpo2(OBJWORK *objw) {
     hrDrawVpoi(mx, hrget_vpoinfo(objw->sflag + 1), 0); 
 }
 
+// OkDrawHrVpo in the demo names nlx, lcx and mx at sp+0, +0x40 and +0x80.
+// Retail Vpo2 and Vpo3 put mx and rot at +0x80 and +0xC0, with the first
+// saved register at +0xE0. Only Vpo2 uses the vector at +0xD0.
+void OkDrawHrVpo3(OBJWORK *objw) {
+    GIMM_COMMON *zakow = objw->work;
+    ZSUB_WORK *zsub = objw->prim;
+    sceVu0FMATRIX nlx;
+    sceVu0FMATRIX lcx;
+    sceVu0FMATRIX mx;
+    sceVu0FVECTOR rot;
+    sceVu0FVECTOR vf;
+
+    rot[1] = objw->ang[1] + M_PI_2f;
+    NORMRAD(rot[1]);
+    rot[2] = objw->ang[3];
+    NORMRAD(rot[2]);
+    rot[1] = 0.0f;
+    OkGetLight2(NULL, &objw->rtw, objw->posi, &zsub->zltw, &zsub->zltw.nlx, &zsub->zltw.lcx, zakow->flag & 0x80, rot);
+
+    sceVu0UnitMatrix(mx);
+    sceVu0RotMatrixY(mx, mx, rot[1]);
+    sceVu0TransMatrix(mx, mx, objw->posi);
+    sceVu0MulMatrix(mx, GameGbl.wsm, mx);
+    hrDrawVpoi(mx, hrget_vpoinfo(objw->bun1), 0);
+
+    rot[1] = objw->ang[1] + M_PI_2f;
+    NORMRAD(rot[1]);
+    rot[2] = -objw->ang[3];
+    NORMRAD(rot[2]);
+    sceVu0UnitMatrix(mx);
+    sceVu0RotMatrixZ(mx, mx, rot[2]);
+    sceVu0RotMatrixY(mx, mx, rot[1]);
+    sceVu0TransMatrix(mx, mx, objw->muki);
+    sceVu0MulMatrix(mx, GameGbl.wsm, mx);
+    hrDrawVpoi(mx, hrget_vpoinfo(objw->sflag), 0);
+}
+
 void OkDrawHrVpo0(OBJWORK *objw) {
     ZAKO_COMMON *zakow = objw->work;
     ZSUB_WORK *zsub = objw->prim;
@@ -928,7 +967,37 @@ void OkVModelSet(OBJWORK *objw, s32 p_id, void *Draw, void *Draw2) {
     }
 }
 
-void OkModelSetV(/* s0 16 */ OBJWORK *objw, /* s1 17 */ int p_id, /* a2 6 */ void *Draw, /* a3 7 */ void *Draw2) {}
+void OkModelSetV(OBJWORK *objw, s32 p_id, void *Draw, void *Draw2) {
+    if (Draw != NULL) {
+        objw->draw = OkDrawHrVpo0;
+    }
+    if (Draw2 != NULL) {
+        objw->drmir = Draw2;
+    }
+    if (objw->_hOp == NULL) {
+        objw->_hOp = getmem(sizeof(tOBJECT2));
+        if ((s32)objw->_hOp == -1) {
+            objw->_hOp = NULL;
+        }
+        if (objw->_hOp != NULL) {
+            ((tOBJECT2 *)objw->_hOp)->pSfx = NULL;
+            ((tOBJECT2 *)objw->_hOp)->pMir = NULL;
+            objw->reg0 = func_001DCAF8(p_id);
+            objw->freg0 = 1.2f;
+            objw->freg1 = 1.2f;
+            objw->freg2 = 1.2f;
+        }
+    }
+}
+
+void GetMichiRotXYi(sceVu0FVECTOR vec, sceVu0FVECTOR rot) {
+    f32 sa = vec[1];
+
+    rot[0] = -_atan2(GetVectorLenXZ(vec), sa) + M_PI_2f;
+    NORMRAD(rot[0]);
+    rot[1] = _atan2(vec[0], vec[2]);
+    NORMRAD(rot[1]);
+}
 
 // Retail only allocates and releases the frame. The demo names both locals.
 void drawJL(OBJWORK *objw, ZM_WORK *zmw) {
