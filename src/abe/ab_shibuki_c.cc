@@ -1,4 +1,5 @@
 #include "abe/ab_worklist.h"
+#include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_random.h"
 #include "sdk/ee_qword.h"
@@ -106,12 +107,156 @@ extern "C" CParticleShibukiC *func_002BA648(ParticlePool<CParticleShibukiC> *poo
     return pool->Next(top);
 }
 
-class CObjShibukiC {
-    u8 m_data[0xB0] __attribute__((aligned(16)));
+extern "C" void func_0029B9B0(void *);
 
+namespace {
+struct ShibukiPool {
+    struct Cursor {
+        CParticleShibukiC *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleShibukiC *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    ShibukiPool() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_0029B9B0(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_002BB508(ShibukiPool *, s32);
+
+struct ShibukiList {
+    struct Node {
+        ShibukiPool work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const ShibukiPool &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const ShibukiPool &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                ShibukiPool x;
+                push_back(x);
+                x.Free();
+            }
+            func_002BB508(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+}
+
+class CObjShibukiC {
 public:
+    ShibukiList m_list;
+    ShibukiList::iterator m_cursor;
+    u8 unk28[8];
+    ShibukiCCommand m_cmd;
+    struct {
+        sceVu0FVECTOR min, max;
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
+
     static CObjShibukiC *m_instance;
     static void Initialize();
+    void Init();
+
+    f32 Random(f32 min, f32 max) {
+        return min + (max - min) * abFRand();
+    }
+
+    static bool Create(OBJWORK *&objw, CObjShibukiC *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        objw->work = work = (CObjShibukiC *)getmem(sizeof(CObjShibukiC));
+        objw->stat0 = 6;
+        objw->stat1 = 42;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 CObjShibukiC *CObjShibukiC::m_instance = NULL;
@@ -126,6 +271,24 @@ extern "C" void func_002BB648(OBJWORK *objw) {
     func_002BA698((CObjShibukiC *)objw->work, objw);
 }
 
+extern "C" CObjShibukiC *func_002B9EC8() {
+    if (CObjShibukiC::m_instance) {
+        return CObjShibukiC::m_instance;
+    }
+    ((f32 *)SPR_MEM)[0] = 0.0f;
+    ((f32 *)SPR_MEM)[1] = 0.0f;
+    ((f32 *)SPR_MEM)[2] = 0.0f;
+    ((f32 *)SPR_MEM)[3] = 1.0f;
+    OBJWORK *objw;
+    if (!CObjShibukiC::Create(objw, CObjShibukiC::m_instance, (f32 *)SPR_MEM)) {
+        return NULL;
+    }
+    objw->dreff = func_002BB648;
+    objw->drmiref = func_002BB648;
+    CObjShibukiC::m_instance->Init();
+    return CObjShibukiC::m_instance;
+}
+
 extern "C" void func_002BB658(CGifPacket *pp) {
     pp->m_buf->quad = 0;
     pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
@@ -136,8 +299,31 @@ extern "C" void func_002BB658(CGifPacket *pp) {
     }
 }
 
+extern "C" void func_002BA1C8(CObjShibukiC *work, f32 *pos, f32 area, f32 *speed);
+
+extern "C" void func_002BA380(f32 *pos, s32 count, f32 area, f32 scale) {
+    CObjShibukiC *work = func_002B9EC8();
+    if (work) {
+        for (s32 i = 0; i < count; i++) {
+            sceVu0FVECTOR speed;
+            speed[0] = work->Random(-0.4f, 0.4f) * scale;
+            speed[1] = work->Random(-0.5f, -2.0f) * scale;
+            speed[2] = work->Random(-0.4f, 0.4f) * scale;
+            speed[3] = 0.0f;
+            ee_scale_xyzw(speed, speed, scale);
+            func_002BA1C8(work, pos, area, speed);
+        }
+    }
+}
+
 extern "C" void func_002BB6F8(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+void CObjShibukiC::Init() {
+    m_cmd.m_color[2] = m_cmd.m_color[1] = m_cmd.m_color[0] = 64;
+    m_list.Reset(264, 44);
+    m_clip.Disable();
 }
