@@ -2865,6 +2865,9 @@ address	symbol	source	size
 0x001AF9F8	CalcNClip	src/nakano/raycrs.c	108
 0x001AFA68	NorMat	src/nakano/raycrs.c	264
 0x001AFBB8	nkMonKloHit	src/nakano/raycrs.c	8
+0x001AFBC0	DrawBlockGrid	src/nakano/raycrs.c	672
+0x001AFE60	DrawHitBlock	src/nakano/raycrs.c	1328
+0x001B0390	DrawHitPol	src/nakano/raycrs.c	800
 0x001B06B0	ChkHitPol	src/nakano/raycrs.c	1232
 0x001B1168	RayCrsJudgz	src/nakano/raycrs.c	12
 0x001B1178	RayCrsJudgzN	src/nakano/raycrs.c	252
@@ -4186,6 +4189,7 @@ address	symbol	source	size
 0x00263D00	abSetExpcntA__FPfP8EXP_DATA	src/abe/ab_expcnt_a.cc	184
 0x00263DB8	abSetExplosion	src/abe/ab_expcnt_a.cc	5548
 0x00268E40	func_00268E40	src/abe/ab_fire_b.cc	96
+0x00268EA0	func_00268EA0	src/abe/ab_fire_b.cc	276
 0x00268FB8	func_00268FB8	src/abe/ab_fire_b.cc	20
 0x00268FD0	func_00268FD0	src/abe/ab_fire_b.cc	12
 0x00268FE0	abObjFireB	src/abe/ab_fire_b.cc	8
@@ -4220,6 +4224,12 @@ address	symbol	source	size
 0x0026F7C8	func_0026F7C8	src/abe/ab_hahen_a.cc	8
 0x0026F7D0	func_0026F7D0	src/abe/ab_hahen_a.cc	156
 0x0026F870	func_0026F870	src/abe/ab_hahen_a.cc	28
+0x00270B20	func_00270B20	src/abe/ab_hamon_b.cc	252
+0x00270C20	func_00270C20	src/abe/ab_hamon_b.cc	80
+0x00272418	func_00272418	src/abe/ab_hamon_b.cc	8
+0x00272420	OnDrEff__10CObjHamonBP7OBJWORK	src/abe/ab_hamon_b.cc	12
+0x00272430	func_00272430	src/abe/ab_hamon_b.cc	156
+0x00272500	func_00272500	src/abe/ab_hamon_b.cc	32
 0x00272720	func_00272720	src/abe/ab_hanabi_a.cc	788
 0x00273DE0	Next__t8CObjwork1Z16CParticleHanabiBP16CParticleHanabiB	src/abe/ab_hanabi_a.cc	80
 0x00273E30	CopyToSPAD__t8CObjwork1Z16CParticleHanabiBPvPt8CObjwork1Z16CParticleHanabiB	src/abe/ab_hanabi_a.cc	252
@@ -4274,6 +4284,7 @@ address	symbol	source	size
 0x0027F6E8	CopyToSPAD__t8CObjwork1Z16CParticleJetimoAPvPt8CObjwork1Z16CParticleJetimoA	src/abe/ab_jetimo_a.cc	252
 0x00283D58	abJigenAnime	src/abe/ab_jigen_a.cc	52
 0x00283D90	func_00283D90	src/abe/ab_jigen_a.cc	24
+0x00283DA8	abInitJigen	src/abe/ab_jigen_a.cc	780
 0x00284530	func_00284530	src/abe/ab_kaze_a.cc	792
 0x00284848	func_00284848	src/abe/ab_kaze_a.cc	620
 0x00284AB8	func_00284AB8	src/abe/ab_kaze_a.cc	140
@@ -4516,11 +4527,18 @@ address	symbol	source	size
 0x002A2378	func_002A2378	src/abe/ab_pool_a.cc	148
 0x002A2410	func_002A2410	src/abe/ab_pool_a.cc	236
 0x002A2990	func_002A2990	src/abe/ab_pool_a.cc	228
+0x002A2ED8	func_002A2ED8	src/abe/ab_pool_a.cc	116
 0x002A2F50	Instance__9CObjPoolA	src/abe/ab_pool_a.cc	164
 0x002A2FF8	Init__9CObjPoolA	src/abe/ab_pool_a.cc	548
+0x002A3220	Attach__9CObjPoolAP6SFXOBJiff	src/abe/ab_pool_a.cc	116
 0x002A3298	Detach__9CObjPoolAP6SFXOBJi	src/abe/ab_pool_a.cc	156
+0x002A3338	Attach__9CObjPoolAP7OBJWORKff	src/abe/ab_pool_a.cc	100
 0x002A33A0	Detach__9CObjPoolAP7OBJWORK	src/abe/ab_pool_a.cc	136
+0x002A35E0	func_002A35E0	src/abe/ab_pool_a.cc	244
+0x002A36D8	OnDrEff__9CObjPoolAP7OBJWORK	src/abe/ab_pool_a.cc	120
+0x002A38D8	abAttachPoolA_Sfxobj	src/abe/ab_pool_a.cc	132
 0x002A3960	abDetachPoolA_Sfxobj	src/abe/ab_pool_a.cc	92
+0x002A39C0	abAttachPoolA_Objwork	src/abe/ab_pool_a.cc	112
 0x002A3A30	abDetachPoolA_Objwork	src/abe/ab_pool_a.cc	72
 0x002A3A78	abAttachPoolA_Klonoa	src/abe/ab_pool_a.cc	100
 0x002A3C18	func_002A3C18	src/abe/ab_pool_a.cc	252
@@ -4529,7 +4547,11 @@ address	symbol	source	size
 0x002A53D8	Next__t8CObjwork1ZQ214CParticlePoolA8CMonitorPQ214CParticlePoolA8CMonitor	src/abe/ab_pool_a.cc	80
 0x002A56D8	func_002A56D8	src/abe/ab_pool_a.cc	80
 0x002A5848	CopyToSPAD__t8CObjwork1Z14CParticlePoolAPvPt8CObjwork1Z14CParticlePoolA	src/abe/ab_pool_a.cc	252
+0x002A6730	func_002A6730	src/abe/ab_pool_a.cc	12
+0x002A6740	Init__Q214CParticlePoolA8CMonitorP7OBJWORKff	src/abe/ab_pool_a.cc	60
+0x002A6780	Init__Q214CParticlePoolA8CMonitorP6SFXOBJiff	src/abe/ab_pool_a.cc	60
 0x002A67C0	Enable__10CObjHamonB	src/abe/ab_pool_a.cc	8
+0x002A68A0	Update__Q214CParticlePoolA8CMonitor	src/abe/ab_pool_a.cc	128
 0x002A7A90	Initialize__15PtEffectManager	src/abe/ab_pteff.cc	84
 0x002A7AE8	Search__15PtEffectManageri	src/abe/ab_pteff.cc	48
 0x002A7B18	Search__15PtEffectManageriUs	src/abe/ab_pteff.cc	68
@@ -4596,6 +4618,7 @@ address	symbol	source	size
 0x002B9788	func_002B9788	src/abe/ab_shibuki_c.cc	800
 0x002BA548	CopyToSPAD__t8CObjwork1Z17CParticleShibukiCPvPt8CObjwork1Z17CParticleShibukiC	src/abe/ab_shibuki_c.cc	252
 0x002BB978	func_002BB978	src/abe/ab_shizuku_a.cc	792
+0x002BBC90	func_002BBC90	src/abe/ab_shizuku_a.cc	88
 0x002BC5D0	Initialize__12CObjShizukuA	src/abe/ab_shizuku_a.cc	8
 0x002BCD60	func_002BCD60	src/abe/ab_shizuku_a.cc	252
 0x002BCE60	func_002BCE60	src/abe/ab_shizuku_a.cc	80

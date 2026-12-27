@@ -1,0 +1,15 @@
+/* Clean-room EE quadword copies derived from retail SLUS_201.51. */
+#ifndef KL2_EE_QWORD_H
+#define KL2_EE_QWORD_H
+
+/* CObjPoolA::OnDrEff 0x002A36FC..0x002A3718 copies the display matrix. */
+static inline void ee_copy_matrix(void *dst, const void *src) {
+    __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\nlq $6, 16(%1)\nsq $6, 16(%0)\nlq $6, 32(%1)\nsq $6, 32(%0)\nlq $6, 48(%1)\nsq $6, 48(%0)\n" : : "r" (dst), "r" (src) : "$6", "memory");
+}
+
+/* CObjPoolA::OnDrEff 0x002A3724..0x002A3728 copies the camera position. */
+static inline void ee_copy_qword(void *dst, const void *src) {
+    __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst), "r" (src) : "$6", "memory");
+}
+
+#endif

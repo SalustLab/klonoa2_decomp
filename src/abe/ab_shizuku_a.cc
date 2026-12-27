@@ -1,6 +1,8 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_random.h"
+#include "sdk/ee_qword.h"
 
 struct CShizukuAModel {
     u8 unk[0x90];
@@ -10,7 +12,10 @@ struct CShizukuAModel {
 };
 
 class CParticleShizukuA : public CObject {
-    u8 unk[0x1E];
+public:
+    s16 m_life;
+    s32 m_time;
+    sceVu0FVECTOR m_pos;
 } __attribute__((aligned(16)));
 
 extern "C" void func_002BB978(CGifPacket *pp, CShizukuAModel *model) {
@@ -22,6 +27,19 @@ extern "C" void func_002BB978(CGifPacket *pp, CShizukuAModel *model) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
+
+struct ShizukuSpawn {
+    u8 unk[0x1C];
+    s32 m_life;
+    sceVu0FVECTOR m_pos;
+};
+
+extern "C" void func_002BBC90(CParticleShizukuA *drop, ShizukuSpawn *spawn) {
+    ee_copy_qword(drop->m_pos, spawn->m_pos);
+    drop->m_time = 0;
+    s32 life = spawn->m_life / 2;
+    drop->m_life = life + abRand() % life;
 }
 
 class CObjShizukuA {

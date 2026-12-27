@@ -1,5 +1,6 @@
 extern "C" {
 #include <ee_vu0.h>
+#include <ee_qword.h>
 }
 
 #include "abe/ab_worklist.h"
@@ -9,12 +10,14 @@ extern "C" {
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "take/object.h"
 #include "nakano/k_math.h"
 }
 
 class CObjHamonB {
 public:
     static void Enable();
+    static void OnDrEff(OBJWORK *objw);
 };
 
 extern "C" CObjHamonB *func_002A6920();
@@ -47,6 +50,9 @@ public:
         s16 m_type;
 
     public:
+        void Init(OBJWORK *objw, f32 offset, f32 power);
+        void Init(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power);
+        void Update();
         bool IsReserved() { return m_stat0 != 0; }
         s32 Type() { return m_type; }
         s32 Number() { return m_number; }
@@ -187,7 +193,11 @@ struct PoolCommand {
     CObjwork<CParticlePoolA::CMonitor> m_monitor;
 };
 
+class CObjPoolA;
+extern "C" void func_002A35E0(CObjPoolA *work, OBJWORK *objw);
+
 class CObjPoolA {
+    friend void func_002A35E0(CObjPoolA *, OBJWORK *);
     typedef CParticlePoolA::CMonitor CMonitor;
     PoolList m_list;
     u8 unk24[0xC];
@@ -221,8 +231,11 @@ class CObjPoolA {
 public:
     static CObjPoolA *Instance();
     static bool IsEnable() { return m_instance != NULL; }
+    void Attach(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power);
+    void Attach(OBJWORK *objw, f32 offset, f32 power);
     void Detach(SFXOBJ *sfxobj, s32 num);
     void Detach(OBJWORK *objw);
+    void OnDrEff(OBJWORK *objw);
 };
 
 CObjPoolA *CObjPoolA::m_instance;
@@ -269,6 +282,15 @@ extern "C" void func_002A2990(CParticlePoolA *p, PoolCommand *cmd) {
     ee_blend_xyzw(p->m_center, cmd->m_vertex[0], cmd->m_vertex[2], 0.5f, 0.5f);
 }
 
+extern "C" bool func_002AF3C0(PoolReflection *, CGifPacket *, PoolParam *, sceVu0FMATRIX, sceVu0FVECTOR, sceVu0IVECTOR);
+
+extern "C" bool func_002A2ED8(CParticlePoolA *p, PoolCommand *cmd, PoolModel *model, CGifPacket *pp) {
+    s32 *color = (s32 *)0x70000040;
+    ee_copy_qword(color, cmd->m_color);
+    *(s32 *)0x7000004C = p->m_alpha >> 4; // Alpha component of the scratchpad colour.
+    return func_002AF3C0(&model->m_data[p->m_tex], pp, &p->m_param, cmd->m_wsm, cmd->m_camera, color);
+}
+
 CObjPoolA *CObjPoolA::Instance() {
     OBJWORK *objw;
     if (m_instance) {
@@ -294,11 +316,31 @@ void CObjPoolA::Init() {
     m_clip.Disable();
 }
 
+// Both Attach overloads pass the first slot at +0xC8 to the 0x40-byte slot search.
+typedef ParticlePool<CParticlePoolA::CMonitor> MonitorPool;
+extern "C" CParticlePoolA::CMonitor *func_002A55B8(MonitorPool *work, CParticlePoolA::CMonitor *top);
+
+void CObjPoolA::Attach(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power) {
+    MonitorPool *pool = (MonitorPool *)&m_command.m_monitor;
+    CMonitor *p = func_002A55B8(pool, MonitorPool::iterator(pool->begin));
+    if (p) {
+        p->Init(sfxobj, num, offset, power);
+    }
+}
+
 void CObjPoolA::Detach(SFXOBJ *sfxobj, s32 num) {
     for (CMonitor *p = m_command.m_monitor.Begin(); p; p = m_command.m_monitor.Next(p)) {
         if (p->Type() == 0 && p->Sfxobj() == sfxobj && p->Number() == num) {
             p->Delete();
         }
+    }
+}
+
+void CObjPoolA::Attach(OBJWORK *objw, f32 offset, f32 power) {
+    MonitorPool *pool = (MonitorPool *)&m_command.m_monitor;
+    CMonitor *p = func_002A55B8(pool, MonitorPool::iterator(pool->begin));
+    if (p) {
+        p->Init(objw, offset, power);
     }
 }
 
@@ -310,9 +352,74 @@ void CObjPoolA::Detach(OBJWORK *objw) {
     }
 }
 
+void CParticlePoolA::CMonitor::Init(OBJWORK *objw, f32 offset, f32 power) {
+    m_type = 1;
+    m_objw = objw;
+    m_offset = offset;
+    m_power = power;
+    Update();
+    Update();
+}
+
+void CParticlePoolA::CMonitor::Init(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power) {
+    m_type = 0;
+    m_sfxobj = sfxobj;
+    m_number = num;
+    m_offset = offset;
+    m_power = power;
+    Update();
+    Update();
+}
+
+inline void CParticlePoolA::CMonitor::Update() {
+    f32 *pos = m_posi[0];
+    ee_copy_qword(m_posi[1], pos);
+    switch (m_type) {
+        case 0:
+            GetObjMatrixTrans(m_sfxobj, m_number, m_posi[0]);
+            break;
+        case 1:
+            ee_copy_qword(m_posi[0], m_objw->posi);
+            break;
+    }
+    m_posi[0][1] += m_offset;
+}
+
+extern "C" void func_002A5728(CObjPoolA *, OBJWORK *);
+
+extern "C" void func_002A35E0(CObjPoolA *work, OBJWORK *objw) {
+    CObjwork<CParticlePoolA::CMonitor> &monitor = work->m_command.m_monitor;
+    for (CParticlePoolA::CMonitor *p = monitor.Begin(); p; p = monitor.Next(p)) {
+        p->Update();
+    }
+    func_002A5728(work, objw);
+}
+
+extern "C" void abAlphaFill(int alpha);
+extern "C" void func_002A5948(CObjPoolA *work, OBJWORK *objw);
+
+void CObjPoolA::OnDrEff(OBJWORK *objw) {
+    ee_copy_matrix(m_command.m_wsm, GameGbl.d_wsm);
+    ee_copy_qword(m_command.m_camera, GameGbl.cam.posi);
+    abAlphaFill(0);
+    func_002A5948(this, objw);
+}
+
+extern "C" void abAttachPoolA_Sfxobj(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power) {
+    if (CObjPoolA::IsEnable()) {
+        CObjPoolA::Instance()->Attach(sfxobj, num, offset, power);
+    }
+}
+
 extern "C" void abDetachPoolA_Sfxobj(SFXOBJ *sfxobj, s32 num) {
     if (CObjPoolA::IsEnable()) {
         CObjPoolA::Instance()->Detach(sfxobj, num);
+    }
+}
+
+extern "C" void abAttachPoolA_Objwork(OBJWORK *objw, f32 offset, f32 power) {
+    if (CObjPoolA::IsEnable()) {
+        CObjPoolA::Instance()->Attach(objw, offset, power);
     }
 }
 
@@ -321,8 +428,6 @@ extern "C" void abDetachPoolA_Objwork(OBJWORK *objw) {
         CObjPoolA::Instance()->Detach(objw);
     }
 }
-
-extern "C" void abAttachPoolA_Sfxobj(SFXOBJ *, s32, f32, f32);
 
 extern "C" void abAttachPoolA_Klonoa(OBJWORK *klonoa, SFXOBJ *sfxobj) {
     abAttachPoolA_Sfxobj(sfxobj, 9, 8.0f, 1.0f);
@@ -367,6 +472,10 @@ extern "C" Particle70 *func_002A56D8(ParticlePool<Particle70> *work, Particle70 
 }
 
 template void CObjwork<CParticlePoolA>::CopyToSPAD(void *, CObjwork<CParticlePoolA> *);
+
+extern "C" void func_002A6730(OBJWORK *objw) {
+    ((CObjPoolA *)objw->work)->OnDrEff(objw);
+}
 
 void CObjHamonB::Enable() {
     func_002A6920();

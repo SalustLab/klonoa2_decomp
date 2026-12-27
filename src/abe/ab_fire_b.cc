@@ -1,6 +1,11 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_packet.h"
+#include "sdk/ee_qword.h"
+
+extern "C" {
+#include "nakano/objfunc.h"
+}
 
 extern "C" void func_002551C8(void *);
 extern "C" void func_002551D0(void *);
@@ -8,7 +13,31 @@ extern "C" void func_002551D0(void *);
 typedef ParticleSlot<0x50> FireParticle;
 typedef ParticleSlot<0x30> FireSlot;
 
-struct CObjFireB {};
+class CObjFireB {
+    u8 m_data[0xF0] __attribute__((aligned(16)));
+
+public:
+    static bool Create(OBJWORK *&objw, CObjFireB *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjFireB *)getmem(sizeof(CObjFireB));
+        objw->stat0 = 6;
+        objw->stat1 = 3;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
+};
+
 typedef void (CObjFireB::*FireAction)(OBJWORK *);
 extern FireAction D_3BC780[3];
 
@@ -16,7 +45,7 @@ extern "C" {
 void func_0026BE38(OBJWORK *);
 void func_0026BEA0(void *);
 void func_00269200(ParticlePool<FireParticle> *, OBJWORK *);
-OBJWORK *func_00268EA0(f32 *, f32 *, s32 *, f32, f32);
+OBJWORK *func_00268EA0(f32 *, f32 *, f32, f32, s32 *);
 void func_00268530(void *, f32, f32);
 
 OBJWORK *func_00268E40(f32 *pos) {
@@ -29,7 +58,23 @@ OBJWORK *func_00268E40(f32 *pos) {
     color[0] = 255;
     color[1] = 96;
     color[2] = 64;
-    return func_00268EA0(pos, direction, color, 100.0f, 20.0f);
+    return func_00268EA0(pos, direction, 100.0f, 20.0f, color);
+}
+
+void func_0026BE90(OBJWORK *);
+void func_002685F8(CObjFireB *, OBJWORK *, f32 *, f32 *, f32, f32, s32 *, s32);
+
+OBJWORK *func_00268EA0(f32 *pos, f32 *direction, f32 size, f32 speed, s32 *color) {
+    OBJWORK *objw;
+    CObjFireB *work;
+    if (CObjFireB::Create(objw, work, pos)) {
+        objw->dreff = func_0026BE90;
+        objw->drmiref = func_0026BE90;
+        func_002685F8(work, objw, pos, direction, size, speed, color, 1);
+    }
+    // Retail reaches this store even if SearchOBJWORK fails (0x00268F48).
+    objw->bun0 = 1;
+    return objw;
 }
 
 void func_00268FB8(OBJWORK *objw) {
