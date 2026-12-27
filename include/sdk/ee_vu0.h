@@ -91,6 +91,19 @@ static inline float ee_sqrt(float x) {
     return x;
 }
 
+/* GetDistanceXZ 0x001B26B4..0x001B26C0 uses a2 for the entire
+ * operation. GCC moves the result straight into the return register. */
+static inline float ee_sqrt_a2(float x) {
+    register float q __asm__("$6");
+    __asm__ volatile(
+        "qmtc2 %0, $vf4\n"
+        "vsqrt Q, $vf4x\n"
+        "vwaitq\n"
+        "cfc2 %0, $vi22\n"
+    : "=r" (q) : "0" (x));
+    return q;
+}
+
 /* CamInitNml 0x0018B738..0x0018B740 and CamFollow 0x0018BF84..0x0018BF8C. */
 static inline void ee_itof0(sceVu0FVECTOR dst, sceVu0IVECTOR src) {
     __asm__ volatile(
@@ -134,6 +147,21 @@ static inline void ee_cross(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b)
 /* func_002FA658, 0x002FA6D0..0x002FA6F4. */
 static inline void ee_normalize(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
     __asm__ volatile("lqc2 $vf4, 0(%1)\nvmul.xyz $vf5, $vf4, $vf4\nvaddy.x $vf5, $vf5, $vf5y\nvaddz.x $vf5, $vf5, $vf5z\nvrsqrt Q, $vf0w, $vf5x\nvsub.xyzw $vf7, $vf0, $vf0\nvaddw.xyzw $vf7, $vf7, $vf4w\nvwaitq\nvmulq.xyz $vf7, $vf4, Q\nsqc2 $vf7, 0(%0)\n" : : "r" (dst), "r" (src));
+}
+
+/* Shabon A, 0x002B2C40..0x002B2C5C. */
+static inline void ee_unit_matrix(sceVu0FMATRIX dst) {
+    __asm__ volatile("vmove.xyzw $vf6, $vf0\nsqc2 $vf6, 48(%0)\nvmr32.xyzw $vf6, $vf6\nsqc2 $vf6, 32(%0)\nvmr32.xyzw $vf6, $vf6\nsqc2 $vf6, 16(%0)\nvmr32.xyzw $vf6, $vf6\nsqc2 $vf6, 0(%0)\n" : : "r" (dst));
+}
+
+/* Shabon A, 0x002B2C84..0x002B2CF0 and 0x002B2D28..0x002B2D94. */
+static inline void ee_mul_matrix(sceVu0FMATRIX dst, sceVu0FMATRIX a, sceVu0FMATRIX b) {
+    __asm__ volatile("lqc2 $vf8, 0(%1)\nlqc2 $vf9, 16(%1)\nlqc2 $vf10, 32(%1)\nlqc2 $vf11, 48(%1)\nlqc2 $vf12, 0(%2)\nlqc2 $vf13, 16(%2)\nlqc2 $vf14, 32(%2)\nlqc2 $vf15, 48(%2)\nvmulax.xyzw ACC, $vf8, $vf12x\nvmadday.xyzw ACC, $vf9, $vf12y\nvmaddaz.xyzw ACC, $vf10, $vf12z\nvmaddw.xyzw $vf4, $vf11, $vf12w\nvmulax.xyzw ACC, $vf8, $vf13x\nvmadday.xyzw ACC, $vf9, $vf13y\nvmaddaz.xyzw ACC, $vf10, $vf13z\nvmaddw.xyzw $vf5, $vf11, $vf13w\nvmulax.xyzw ACC, $vf8, $vf14x\nvmadday.xyzw ACC, $vf9, $vf14y\nvmaddaz.xyzw ACC, $vf10, $vf14z\nvmaddw.xyzw $vf6, $vf11, $vf14w\nvmulax.xyzw ACC, $vf8, $vf15x\nvmadday.xyzw ACC, $vf9, $vf15y\nvmaddaz.xyzw ACC, $vf10, $vf15z\nvmaddw.xyzw $vf7, $vf11, $vf15w\nsqc2 $vf4, 0(%0)\nsqc2 $vf5, 16(%0)\nsqc2 $vf6, 32(%0)\nsqc2 $vf7, 48(%0)\n" : : "r" (dst), "r" (a), "r" (b));
+}
+
+/* Shabon A, 0x002B2CF8..0x002B2D1C. */
+static inline void ee_translate_matrix(sceVu0FMATRIX dst, sceVu0FMATRIX src, sceVu0FVECTOR pos) {
+    __asm__ volatile("lqc2 $vf8, 0(%1)\nlqc2 $vf9, 16(%1)\nlqc2 $vf10, 32(%1)\nlqc2 $vf11, 48(%1)\nlqc2 $vf1, 0(%2)\nvadd.xyz $vf11, $vf11, $vf1\nsqc2 $vf8, 0(%0)\nsqc2 $vf9, 16(%0)\nsqc2 $vf10, 32(%0)\nsqc2 $vf11, 48(%0)\n" : : "r" (dst), "r" (src), "r" (pos));
 }
 
 #endif

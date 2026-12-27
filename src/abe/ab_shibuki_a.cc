@@ -1,8 +1,11 @@
 #include "abe/ab_shibuki_a.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
+#include "abe/ab_random.h"
 
 extern "C" {
+#include <ee_vu0.h>
+#include "nakano/k_math.h"
 #include "nakano/objfunc.h"
 }
 
@@ -49,6 +52,60 @@ extern "C" void func_002B5B58(CGifPacket *pp, CShibukiAModel *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+struct ShibukiParticle : CObject {
+    s16 m_alpha;
+    s16 m_alpha_spd;
+    f32 m_zoom;
+    f32 m_rotation;
+    sceVu0FVECTOR m_posi;
+    sceVu0FVECTOR m_speed;
+};
+
+struct ShibukiCommand {
+    u8 unk00[0x10];
+    sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_posi;
+    f32 m_speed;
+    f32 m_area;
+    f32 m_gravity;
+    f32 m_zoom_spd;
+};
+
+extern "C" void func_002B5E58(ShibukiParticle *p, ShibukiCommand *cmd) {
+    f32 dx = abFRand() - 0.5f;
+    f32 dy = abFRand() - 0.5f;
+    f32 dz = abFRand() - 0.5f;
+    ((f32 *)SPR_MEM)[0] = dx;
+    ((f32 *)SPR_MEM)[1] = dy;
+    ((f32 *)SPR_MEM)[2] = dz;
+    ((f32 *)SPR_MEM)[3] = 0.0f;
+    ee_scale_xyzw((f32 *)SPR_MEM, (f32 *)SPR_MEM, cmd->m_area);
+    ee_add_xyzw(p->m_posi, (f32 *)SPR_MEM, cmd->m_posi);
+    f32 x = cmd->m_speed * (abFRand() - 0.5f);
+    f32 y = cmd->m_speed * (abFRand() - 0.5f);
+    f32 z = cmd->m_speed * (abFRand() - 0.5f);
+    p->m_speed[0] = x;
+    p->m_speed[1] = y;
+    p->m_speed[2] = z;
+    p->m_speed[3] = 0.0f;
+    p->m_zoom = 0.0f;
+    p->m_rotation = abFRand() * M_TWOPIf + -M_PIf;
+    p->m_alpha = 2048;
+    p->m_alpha_spd = 56 + (abRand() & 255) * 56 / 256;
+}
+
+extern "C" s32 func_002B60C8(ShibukiParticle *p, ShibukiCommand *cmd) {
+    ee_add_xyzw(p->m_posi, p->m_posi, p->m_speed);
+    p->m_speed[1] += cmd->m_gravity;
+    ee_scale_xyzw(p->m_speed, p->m_speed, 0.99f);
+    p->m_zoom += cmd->m_zoom_spd;
+    p->m_alpha -= p->m_alpha_spd;
+    if (p->m_alpha < p->m_alpha_spd) {
+        p->Delete();
+    }
+    return 1;
+}
+
 extern "C" void func_002B8800(void *data);
 extern "C" void func_002B87F8(void *node);
 extern "C" void func_002B6930(CObjShibukiA *obj);
@@ -68,6 +125,24 @@ extern "C" void func_002B69C8(CObjShibukiA *obj, void *packet) {
         obj->m_count = 0;
     }
     func_002B7558(obj, packet);
+}
+
+struct ShibukiWork {
+    u8 unk00[0x30];
+    ShibukiCommand m_cmd;
+};
+
+extern "C" void func_002B7778(ShibukiWork *obj, void *packet);
+
+extern "C" void func_002B6A20(ShibukiWork *obj, void *packet) {
+    sceVu0FVECTOR delta, square;
+    ee_sub_xyzw(delta, obj->m_cmd.m_posi, GameGbl.cam.posi);
+    ee_mul_xyzw(square, delta, delta);
+    f32 distance = _sqrt(square[0] + square[1] + square[2]);
+    if (!(distance > 10000.0f)) {
+        obj->m_cmd.m_color[3] = (s32)(255.0f - distance * 0.0255f);
+        func_002B7778(obj, packet);
+    }
 }
 
 extern "C" CObjShibukiAManager *func_002B6AD8() {

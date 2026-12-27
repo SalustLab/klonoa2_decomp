@@ -1,0 +1,170 @@
+#include "abe/ab_object.h"
+#include "abe/ab_heap.h"
+#include "abe/ab_particle_env.h"
+#include "abe/ab_drawenv.h"
+#include "sdk/ee_vu0.h"
+
+extern "C" {
+#include "nakano/objfunc.h"
+#include "nakano/k_math.h"
+#include "harada/hr_anmdt.h"
+#include "nakano/main.h"
+}
+
+struct CShabonModel {
+    u128 m_header;
+    sceVu0FVECTOR m_point[6][16];
+    sceVu0IVECTOR m_color[6][16];
+    unsigned long m_tex0;
+    s16 m_texid;
+    f32 m_size;
+};
+
+class CObjShabonA {
+public:
+    sceVu0FVECTOR m_scale;
+    static CShabonModel *modelData;
+
+    static void Initialize();
+    void Init(CFVector &scale);
+};
+
+CShabonModel *CObjShabonA::modelData = NULL;
+
+extern "C" void func_002B3168(CShabonModel *model, s32 id);
+extern "C" void func_002B2718(CObjShabonA *work, CFVector &scale);
+
+void CObjShabonA::Initialize() {
+    modelData = (CShabonModel *)getBuff(1, sizeof(CShabonModel), NULL, NULL);
+    func_002B3168(modelData, 256);
+}
+
+void CObjShabonA::Init(CFVector &scale) {
+    func_002B2718(this, scale);
+}
+
+extern "C" void func_002B2718(CObjShabonA *work, CFVector &scale) {
+    f32 t = CObjShabonA::modelData->m_size;
+    ee_scale_xyzw(work->m_scale, &scale.x, t);
+}
+
+extern "C" void func_002B2740(CObjShabonA *work, OBJWORK *objw) {
+    objw->bun0 = 1;
+}
+
+// CObjShabonA::OnMain returns immediately in retail.
+extern "C" void func_002B2750(CObjShabonA *work, OBJWORK *objw) {
+}
+
+extern "C" void func_002B3778(CObjShabonA *work);
+
+extern "C" void func_002B2758(CObjShabonA *work, OBJWORK *objw) {
+    func_002B3778(work);
+    abEraseObjwork(objw);
+}
+
+extern "C" {
+extern sceVu0FMATRIX camrev;
+bool func_002B3340(CShabonModel *model, CGifPacket *pp, sceVu0FMATRIX lsm, CIVector *color, s32 alpha);
+}
+
+static inline void ShabonLight(f32 *pos) {
+    pos[0] = hrvlight->x;
+    pos[1] = hrvlight->y;
+    pos[2] = hrvlight->z;
+    pos[3] = 1.0f;
+}
+
+// Each matrix constructs four vector rows before the stage lighting check.
+struct ShabonMatrix {
+    struct Row {
+        sceVu0FVECTOR v;
+        Row() {}
+    } rows[4];
+
+    sceVu0FMATRIX &Get() { return *(sceVu0FMATRIX *)rows; }
+};
+
+extern "C" void func_002B2780(CObjShabonA *work, OBJWORK *objw) {
+    CGifPacket pack;
+    pack.Init((void *)0x70000DA0);
+    CGifPacket *pp = &pack;
+    CShabonModel *src = CObjShabonA::modelData;
+    volatile u32 *dma = D9_CHCR;
+    dma[0x80 / 4] = 0x70000180 | 0x80000000;
+    dma[0x10 / 4] = (u32)src;
+    dma[0x20 / 4] = sizeof(CShabonModel) / 16;
+    dma[0] = 0x100;
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_ALPHA_2, 0x48);
+    pp->Add(SCE_GS_TEST_2, 0x73001);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, ParticleTex0<0, 1>(src->m_tex0));
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Add(SCE_GS_CLAMP_2, ParticleClamp(src->m_texid));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+
+    sceVu0IVECTOR color;
+    color[0] = 128;
+    color[1] = 128;
+    color[2] = 128;
+    color[3] = 128;
+    ShabonMatrix lsm, scale;
+    bool dark = (GameGbl.vision >> 8) == 13;
+    if (dark) {
+        ShabonLight((f32 *)0x70000000);
+        f32 *pos = (f32 *)0x70000000;
+        sceVu0FVECTOR delta, sq;
+        ee_sub_xyzw(delta, objw->posi, pos);
+        ee_mul_xyzw(sq, delta, delta);
+        f32 d = _sqrt(sq[0] + sq[1] + sq[2]);
+        if (d < hrvlight->n) {
+            color[3] = 128;
+        } else if (d > hrvlight->f) {
+            color[3] = 0;
+        } else {
+            color[3] = (s32)((d - hrvlight->f) / (hrvlight->n - hrvlight->f) * 128.0f);
+        }
+    }
+    ee_unit_matrix(scale.Get());
+    scale.rows[0].v[0] = work->m_scale[0];
+    scale.rows[1].v[1] = work->m_scale[1];
+    scale.rows[2].v[2] = work->m_scale[2];
+    ee_mul_matrix(lsm.Get(), scale.Get(), camrev);
+    ee_translate_matrix(lsm.Get(), lsm.Get(), objw->posi);
+    ee_mul_matrix(lsm.Get(), GameGbl.wsm, lsm.Get());
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    if (func_002B3340((CShabonModel *)0x70000180, pp, lsm.Get(), (CIVector *)color, 64)) {
+        sceDmaSync(DmaChGIF, 0, 0);
+        SetDrawEnv(pp);
+        sceDmaSync(DmaChGIF, 0, 0);
+        pp->SendFromSPAD();
+        sceDmaSync(DmaChGIF, 0, 0);
+    }
+}
+
+extern "C" void func_002B30D0(OBJWORK *objw, f32 *scale) {
+    func_002B2718((CObjShabonA *)objw->work, *(CFVector *)scale);
+}
+
+extern "C" void abSetShabonWave(f32 *posi, f32 scale);
+extern "C" void func_0027C5E0(f32 *posi, f32 scale, s32 count);
+
+extern "C" void abDeleteShabonA(OBJWORK *objw) {
+    CObjShabonA *work = (CObjShabonA *)objw->work;
+    f32 scale = (work->m_scale[0] + work->m_scale[1] + work->m_scale[2]) * (1.0f / 3.0f)
+              / CObjShabonA::modelData->m_size;
+    abSetShabonWave(objw->posi, scale);
+    func_0027C5E0(objw->posi, scale, 16);
+    if (objw) {
+        objw->bun0 = 2;
+    }
+}
+
+extern "C" void func_002B3768(OBJWORK *objw) {
+    func_002B2780((CObjShabonA *)objw->work, objw);
+}
+
+extern "C" void func_002B3778(CObjShabonA *work) {
+    freemem(work);
+}
