@@ -1,5 +1,5 @@
 #include "nakano/klohit0.h"
-#include "nakano/vu0mac.h"
+#include "sdk/ee_vu0.h"
 #include "nakano/route.h"
 #include "nakano/gmiss.h"
 #include "nakano/herosub.h"
@@ -53,12 +53,12 @@ void HeroKabeCheck(OBJWORK *objw, HERO_WORK *herow) {
         if (work2 < 65535.0f) {
             if (work2 < 65535.0f) {
                 vf[0] = work2;
-                vu0_FTOI12Vector(vi, vf);
+                ee_ftoi12(vi, vf);
                 hosei = vi[0];
                 kabeobj = NULL;
             } else {
                 vf[0] = 65535.0f;
-                vu0_FTOI12Vector(vi, vf);
+                ee_ftoi12(vi, vf);
                 hosei = vi[0];
             }
             objw->reg6 = 0x9000 - hosei;
@@ -75,12 +75,12 @@ void HeroKabeCheck(OBJWORK *objw, HERO_WORK *herow) {
             }
             if (work2 < 65535.0f) {
                 vf[0] = work2;
-                vu0_FTOI12Vector(vi, vf);
+                ee_ftoi12(vi, vf);
                 hosei = vi[0];
                 kabeobj = NULL;
             } else {
                 vf[0] = 65535.0f;
-                vu0_FTOI12Vector(vi, vf);
+                ee_ftoi12(vi, vf);
                 hosei = vi[0];
             }
             objw->reg6 = 0x7000 - hosei;
@@ -173,7 +173,7 @@ void HeroKabeCheck2(OBJWORK *objw, HERO_WORK *herow) {
 
         if (work < 65535.0f) {
             vf[0] = work;
-            vu0_FTOI12Vector(vi, vf);
+            ee_ftoi12(vi, vf);
             hosei = vi[0];
             if (i == 0) {
                 hosei = -hosei;
@@ -308,7 +308,7 @@ void HeroKabeCheck3(OBJWORK *objw, HERO_WORK *herow) {
 
     if (work < 65535.0f) {
         vf[0] = work;
-        vu0_FTOI12Vector(vi, vf);
+        ee_ftoi12(vi, vf);
         hosei = vi[0];
         if (i == 0) {
             hosei = -hosei;

@@ -1,5 +1,5 @@
 #include "nakano/evrt.h"
-#include "nakano/vu0mac.h"
+#include "sdk/ee_vu0.h"
 #include "nakano/main.h"
 
 static ROUTE *pEvRt[64];
@@ -63,21 +63,21 @@ void DrawEvRt() {
             vi[0] = rtp->posi.x;
             vi[1] = rtp->posi.y;
             vi[2] = rtp->posi.z;
-            vu0_ITOF12Vector(vf, vi);
+            ee_itof12(vf, vi);
             vf[3] = 1.0f;
-            vu0_LoadMtx(GameGbl.wsm);
-            vu0_Thing(vf0, vf);
+            ee_load_matrix(GameGbl.wsm);
+            ee_project_vector(vf0, vf);
             if (VertClip(vf0) == 0) {
-                vu0_FTOI4Vector(v0, vf0);
+                ee_ftoi4(v0, vf0);
                 vi[0] = rtp->vec.x * rtp->co + rtp->posi.x;
                 vi[1] = rtp->vec.y * rtp->co + rtp->posi.y;
                 vi[2] = rtp->vec.z * rtp->co + rtp->posi.z;
-                vu0_ITOF12Vector(vf, vi);
+                ee_itof12(vf, vi);
                 vf[3] = 1.0f;
-                vu0_LoadMtx(GameGbl.wsm);
-                vu0_Thing(vf1, vf);
+                ee_load_matrix(GameGbl.wsm);
+                ee_project_vector(vf1, vf);
                 if (VertClip(vf1) == 0) {
-                    vu0_FTOI4Vector(v1, vf1);
+                    ee_ftoi4(v1, vf1);
                     pp->size = 0;
                     pp->buf = (nkQWdata *)0x70000000;
                     if (cnt & 1) {

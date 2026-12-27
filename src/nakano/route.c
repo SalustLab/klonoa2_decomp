@@ -1,3 +1,4 @@
+#include "sdk/ee_vu0.h"
 #include "nakano/route.h"
 #include "nakano/vu0mac.h"
 #include "nakano/k_math.h"
@@ -55,7 +56,7 @@ void MichiPosi(RT_WRK *rtw, sceVu0FVECTOR vf) {
     vi[0] = rtp->posi.x + rtp->vec.x * cnt;
     vi[1] = rtp->posi.y + rtp->vec.y * cnt;
     vi[2] = rtp->posi.z + rtp->vec.z * cnt;
-    vu0_ITOF12Vector(vf, vi);
+    ee_itof12(vf, vi);
 }
 
 void MichiPosiXZ(RT_WRK *rtw, sceVu0FVECTOR vf) {
@@ -68,7 +69,7 @@ void MichiPosiXZ(RT_WRK *rtw, sceVu0FVECTOR vf) {
     rtp = &rtw->rtp[rtw->plc];
     vi[0] = rtp->posi.x + rtp->vec.x * cnt;
     vi[2] = rtp->posi.z + rtp->vec.z * cnt;
-    vu0_ITOF12Vector(vfw, vi);
+    ee_itof12(vfw, vi);
     vf[0] = vfw[0];
     vf[2] = vfw[2];
 }
@@ -82,7 +83,7 @@ f32 MichiPosiY(RT_WRK *rtw) {
     cnt = (s16)(rtw->cnt >> 12);
     rtp = &rtw->rtp[rtw->plc];
     vi[1] = rtp->posi.y + rtp->vec.y * cnt;
-    vu0_ITOF12Vector(vf, vi);
+    ee_itof12(vf, vi);
     return vf[1];
 }
 
@@ -207,7 +208,7 @@ void GetMichiVec(RT_WRK *rtw, sceVu0FVECTOR spd) {
     vi[0] = mapr->vec.x;
     vi[1] = mapr->vec.y;
     vi[2] = mapr->vec.z;
-    vu0_ITOF12Vector(spd, vi);
+    ee_itof12(spd, vi);
 }
 
 f32 GetVectorLenXZ(sceVu0FVECTOR vf) {
@@ -626,21 +627,21 @@ void DrawDebugRoute() {
             vi[0] = rtp->posi.x;
             vi[1] = rtp->posi.y;
             vi[2] = rtp->posi.z;
-            vu0_ITOF12Vector(vf, vi);
+            ee_itof12(vf, vi);
             vf[3] = 1.0f;
-            vu0_LoadMtx(GameGbl.wsm);
-            vu0_Thing(vf0, vf);
+            ee_load_matrix(GameGbl.wsm);
+            ee_project_vector(vf0, vf);
             if (!VertClip(vf0)) {
-                vu0_FTOI4Vector(v0, vf0);
+                ee_ftoi4(v0, vf0);
                 vi[0] = rtp->posi.x + rtp->vec.x * rtp->co;
                 vi[1] = rtp->posi.y + rtp->vec.y * rtp->co;
                 vi[2] = rtp->posi.z + rtp->vec.z * rtp->co;
-                vu0_ITOF12Vector(vf, vi);
+                ee_itof12(vf, vi);
                 vf[3] = 1.0f;
-                vu0_LoadMtx(GameGbl.wsm);
-                vu0_Thing(vf1, vf);
+                ee_load_matrix(GameGbl.wsm);
+                ee_project_vector(vf1, vf);
                 if (!VertClip(vf1)) {
-                    vu0_FTOI4Vector(v1, vf1);
+                    ee_ftoi4(v1, vf1);
                     pp->size = 0;
                     pp->buf = (nkQWdata *)0x70000000;
                     if (cnt & 1) {
@@ -704,5 +705,5 @@ void testmove(OBJWORK *objw) {
     vi[1] = lrtp->posi.y;
     vi[2] = lrtp->posi.z;
     v0 = objw->posi;
-    vu0_ITOF12Vector(v0, vi);
+    ee_itof12(v0, vi);
 }

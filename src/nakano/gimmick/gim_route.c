@@ -1,3 +1,4 @@
+#include "sdk/ee_vu0.h"
 #include "nakano/gimmick/gimsys.h"
 #include "nakano/route.h"
 
@@ -101,6 +102,44 @@ s32 GimMichiBunki(RT_WRK *rtw, sceVu0FVECTOR pos, sceVu0FMATRIX mat, ROUTE *rtp)
     }
 }
 
+void GimMichiPosiXZ(RT_WRK *rtw, sceVu0FVECTOR pos, OBJWORK *objw) {
+    s32 cnt = (s16)(rtw->cnt >> 12);
+    ROUTE *rtp = &rtw->rtp[rtw->plc];
+    GIMWORK *gim = (GIMWORK *)objw->gimmick;
+    sceVu0IVECTOR vi;
+    sceVu0FVECTOR vf;
+
+    if (gim != NULL) {
+        vi[0] = rtp->posi.x + rtp->vec.x * cnt;
+        vi[1] = rtp->posi.y + rtp->vec.y * cnt;
+        vi[2] = rtp->posi.z + rtp->vec.z * cnt;
+        ee_itof12(vf, vi);
+        vf[3] = 1.0f;
+        sceVu0ApplyMatrix(vf, gim->hpo_mat, vf);
+        pos[0] = vf[0];
+        pos[2] = vf[2];
+    }
+}
+
+f32 func_002208A8(RT_WRK *rtw, OBJWORK *objw) {
+    s32 cnt = (s16)(rtw->cnt >> 12);
+    ROUTE *rtp = &rtw->rtp[rtw->plc];
+    GIMWORK *gim = (GIMWORK *)objw->gimmick;
+    sceVu0IVECTOR vi;
+    sceVu0FVECTOR vf;
+
+    if (gim != NULL) {
+        vi[0] = rtp->posi.x + rtp->vec.x * cnt;
+        vi[1] = rtp->posi.y + rtp->vec.y * cnt;
+        vi[2] = rtp->posi.z + rtp->vec.z * cnt;
+        ee_itof12(vf, vi);
+        vf[3] = 1.0f;
+        sceVu0ApplyMatrix(vf, gim->hpo_mat, vf);
+        return vf[1];
+    }
+    /* Retail leaves the return register untouched without a gimmick. */
+}
+
 s32 GimGetMichiNo(OBJWORK *objw) {
     HERO_WORK *herow = objw->work;
 
@@ -118,6 +157,22 @@ s32 GimGetMichinori(OBJWORK *objw) {
         return GetMichinori(&herow->okuyuka->rtw);
     } else {
         return -1;
+    }
+}
+
+void GimGetMichiVec(RT_WRK *rtw, sceVu0FVECTOR vec, OBJWORK *objw) {
+    ROUTE *rtp = &rtw->rtp[rtw->plc];
+    GIMWORK *gim = (GIMWORK *)objw->gimmick;
+    sceVu0IVECTOR vi;
+    sceVu0FVECTOR vf;
+
+    if (gim != NULL) {
+        vi[0] = rtp->vec.x;
+        vi[1] = rtp->vec.y;
+        vi[2] = rtp->vec.z;
+        ee_itof12(vf, vi);
+        vf[3] = 0.0f;
+        sceVu0ApplyMatrix(vec, gim->hpo_mat, vf);
     }
 }
 
