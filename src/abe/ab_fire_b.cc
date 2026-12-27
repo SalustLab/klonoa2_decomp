@@ -2,6 +2,7 @@
 #include "abe/ab_heap.h"
 #include "abe/ab_packet.h"
 #include "sdk/ee_qword.h"
+#include <ee_vu0.h>
 
 extern "C" {
 #include "nakano/objfunc.h"
@@ -164,4 +165,81 @@ void func_0026BF48(CGifPacket *pp, void *buf) {
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
+}
+
+struct FireLayer {
+    f32 u, v, du, dv;
+};
+
+struct FireBParticle : CObject {
+    s16 alpha;
+    f32 size;
+    sceVu0FVECTOR pos;
+    FireLayer layers[2];
+    f32 age;
+};
+
+struct FireBCommand {
+    u8 unk0[16];
+    sceVu0IVECTOR color;
+    sceVu0FVECTOR pos;
+    sceVu0FVECTOR speed;
+    f32 size;
+    u8 unk44[0x4C];
+    s16 time, delay;
+    u8 unk94[4];
+    f32 length, start, t;
+};
+
+struct FireBState {
+    u8 unk[0x40];
+    FireBCommand cmd;
+};
+
+extern "C" {
+s32 func_002683D0(FireBParticle *p, FireBCommand *cmd) {
+    ee_add_xyz(p->pos, p->pos, cmd->speed);
+    p->size *= 0.996f;
+    if (p->age < 1.0f) {
+        p->age += 0.125f;
+        p->alpha = p->age * 128.0f;
+    } else if (p->age < 1.95f) {
+        p->age += 0.025f;
+        p->alpha = (2.0f - p->age) * 128.0f;
+    } else {
+        p->Delete();
+        return 0;
+    }
+    // 0x00268498 reads each UV pair at +0x20 and advances the base by 16.
+    struct LayerView {
+        u8 prefix[0x20];
+        FireLayer uv;
+    };
+    for (int i = 0; i < 2; i++) {
+        LayerView *row = (LayerView *)((u8 *)p + i * sizeof(FireLayer));
+        row->uv.u += row->uv.du;
+        if (row->uv.u < 1.0f) row->uv.u += 1.0f;
+        else if (row->uv.u > 2.0f) row->uv.u -= 1.0f;
+        row->uv.v += row->uv.dv;
+        if (row->uv.v < 1.0f) row->uv.v += 1.0f;
+        else if (row->uv.v > 2.0f) row->uv.v -= 1.0f;
+    }
+    return 1;
+}
+
+void func_00268530(void *work, f32 length, f32 start) {
+    FireBState *w = (FireBState *)work;
+    f32 scale = length * (1.0f / 32);
+    f32 *dir = w->cmd.speed;
+    ee_normalize_vf2((f32 *)0x70000000, dir);
+    ee_scale_xyzw(dir, (f32 *)0x70000000, scale);
+    w->cmd.speed[3] = 0;
+    w->cmd.time = 0;
+    w->cmd.delay = w->cmd.size * 3.5f / scale * 0.4f;
+    w->cmd.delay = w->cmd.delay < 24 ? w->cmd.delay : 24;
+    w->cmd.length = length * 1.2f;
+    w->cmd.start = start;
+    w->cmd.t = 0;
+}
+
 }

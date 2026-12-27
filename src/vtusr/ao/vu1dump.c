@@ -1,6 +1,38 @@
 #include "vtusr.h"
 #include "sdk/ee_vu0.h"
 
+void print_vu1_Mem(void) {
+    s32 i;
+    u32 *vu1mem = (u32 *)0x1100C000;
+
+    printf("\033[41mV U 1  M e m o r y\033[m\n");
+    for (i = 0; i < 0x2600; i += 16) {
+        if (!(i & 0xFFF)) {
+            printf("\033[1m        [128   96 95    64 63    32 31     0]\033[m\n");
+        }
+        printf("\033[1m0x%04x\033[m: [%08x %08x %08x %08x]\n", i, vu1mem[3], vu1mem[2], vu1mem[1], vu1mem[0]);
+        vu1mem += 4;
+    }
+    printf("\n");
+}
+
+void print_vu1_Micro(void) {
+    s32 i;
+    u32 *vu1micro = (u32 *)0x11008000;
+
+    printf("\033[44mV U 1  M i c r o M e m o r y\033[m\n");
+    for (i = 0; i < 0x250; i += 8) {
+        if (!(i & 0xFFF)) {
+            printf("\033[1m        [63    32 31     0]\033[m\n");
+        }
+        if (vu1micro[0] == 0x800A06BC) {
+            printf("\033[1m0x%04x\033[m: [\033[37m\03340m%08x %08x\033[m]\n", i, vu1micro[1], vu1micro[0]);
+        }
+        vu1micro += 2;
+    }
+    printf("\n");
+}
+
 void print_vu1_FloatRegister(void) {
     s32 i;
     sceVu0FVECTOR vf;
