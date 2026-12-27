@@ -250,7 +250,15 @@ PtSlot *func_002A9720(ParticlePool<PtSlot> *pool, PtSlot *top) {
 
 void func_002551C8(void *);
 void func_002551D0(void *);
+}
 
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_002A9770(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}
+
+extern "C" {
 void func_002AAD10(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
 }

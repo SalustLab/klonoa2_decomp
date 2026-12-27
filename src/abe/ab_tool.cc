@@ -21,7 +21,15 @@ void func_002D46A0(ParticlePool<ToolSlot30> *pool, void *addr, ParticlePool<Tool
 ToolSlot30 *func_002D47A0(ParticlePool<ToolSlot30> *pool, ToolSlot30 *top) {
     return pool->Next(top);
 }
+}
 
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_002D47F0(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}
+
+extern "C" {
 void func_002D5D90(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
 }

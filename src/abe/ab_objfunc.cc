@@ -9,6 +9,12 @@ extern "C" void abObjFunc(OBJWORK *objw) {
     }
 }
 
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_00296C28(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}
+
 // Rows of three non-virtual member pointers for initialisation, main and deletion.
 struct ManagedObject {};
 typedef void (ManagedObject::*Action)(OBJWORK *);

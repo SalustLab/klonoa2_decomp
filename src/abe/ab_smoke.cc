@@ -2,6 +2,7 @@
 #include "abe/ab_packet.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_mfifo.h"
+#include "abe/ab_ripple_draw.h"
 
 #include <ee_vu0.h>
 
@@ -83,6 +84,10 @@ void func_002C3EF0(ParticlePool<SmokeSlot> *pool, void *addr, ParticlePool<Smoke
 
 SmokeSlot *func_002C3FF0(ParticlePool<SmokeSlot> *pool, SmokeSlot *top) {
     return pool->Next(top);
+}
+
+s32 func_002C4040(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
 }
 
 void func_002551C8(void *);

@@ -451,6 +451,12 @@ extern "C" Particle30 *func_002A3D18(ParticlePool<Particle30> *work, Particle30 
     return work->Next(top);
 }
 
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_002A3D68(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}
+
 extern "C" void func_002551D0(void *);
 
 static inline void FreeNodes(PoolList *list) {
