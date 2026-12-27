@@ -1,5 +1,11 @@
+extern "C" {
+#include <libvu0.h>
+}
+
 #include "abe/ab_effecttable.h"
 #include <string.h>
+#include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
 
 extern EffectHandler D_003BC730[];
 
@@ -49,7 +55,62 @@ static void DeleteSmokeTK(void *obj) {
     abDeleteSmokeTK(obj);
 }
 
+struct EffectGate {
+    u8 unk[16];
+    sceVu0FVECTOR normal, position;
+    f32 distance;
+    s16 sw;
+    u8 on, reverse;
+    u8 pad[8];
+
+    void Init(f32 *pos, f32 *dir, f32 radius, s32 id, bool enabled, bool rev) {
+        ee_copy_qword(position, pos);
+        f32 *plane = normal;
+        ee_normalize_vf2(plane, dir);
+        plane[3] = -sceVu0InnerProduct(pos, plane);
+        distance = radius;
+        sw = id;
+        on = enabled;
+        reverse = rev;
+    }
+};
+
+struct GatePool {
+    struct Iterator {
+        EffectGate *ptr;
+        Iterator(EffectGate *p) : ptr(p) {}
+        Iterator(const Iterator &i) : ptr(i.ptr) {}
+    };
+    EffectGate *begin, *end;
+    s32 capacity;
+    EffectGate *available;
+};
+
+extern "C" GatePool D_3BC7A0;
+extern "C" EffectGate *func_00255350(GatePool *, EffectGate *);
+
+static void *SetGateOn(EffectStatus *status) {
+    GatePool::Iterator it(D_3BC7A0.begin);
+    EffectGate *gate = func_00255350(&D_3BC7A0, it.ptr);
+    gate->Init(&status->position.x, &status->direction.x, status->distance.x, status->sw, true, false);
+    return gate;
+}
+
 static void DeleteGate(void *obj) {
+}
+
+static void *SetGateOff(EffectStatus *status) {
+    GatePool::Iterator it(D_3BC7A0.begin);
+    EffectGate *gate = func_00255350(&D_3BC7A0, it.ptr);
+    gate->Init(&status->position.x, &status->direction.x, status->distance.x, status->sw, false, false);
+    return gate;
+}
+
+static void *SetGateRev(EffectStatus *status) {
+    GatePool::Iterator it(D_3BC7A0.begin);
+    EffectGate *gate = func_00255350(&D_3BC7A0, it.ptr);
+    gate->Init(&status->position.x, &status->direction.x, status->distance.x, status->sw, false, true);
+    return gate;
 }
 
 void CEffectTable::NoOperation(EffectStatus *, EffectCommand *) {
@@ -66,6 +127,48 @@ void CEffectTable::Delete(EffectStatus *, EffectCommand *cmd) {
     memcpy(table, abeDelTableArray, sizeof(table));
     table[cmd->effect.id](cmd->effect.object);
     cmd->effect.object = 0;
+}
+
+struct EffectXYZ {
+    EffectCommand *cmd;
+
+    EffectXYZ(EffectCommand *command) : cmd(command) {}
+
+    void Store(FVECTOR &dst) {
+        s32 x = cmd->param.xyz[0], y = cmd->param.xyz[1], z = cmd->param.xyz[2];
+        ((s32 *)0x70000040)[0] = x;
+        ((s32 *)0x70000040)[1] = y;
+        ((s32 *)0x70000040)[2] = z;
+        ee_itof0_vf2(&dst.x, (s32 *)0x70000040);
+        dst.w = 1.0f;
+    }
+};
+
+void CEffectTable::Position(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->position);
+}
+
+void CEffectTable::Scale(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->scale);
+    ee_scale_xyzw(&status->scale.x, &status->scale.x, 0.01f);
+}
+
+void CEffectTable::Direction(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->direction);
+}
+
+void CEffectTable::Scroll(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->scroll);
+    ee_scale_xyzw(&status->scroll.x, &status->scroll.x, 0.01f);
+}
+
+void CEffectTable::Distance(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->distance);
+}
+
+void CEffectTable::Power(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->power);
+    ee_scale_xyzw(&status->power.x, &status->power.x, 0.01f);
 }
 
 void CEffectTable::Color(EffectStatus *status, EffectCommand *cmd) {

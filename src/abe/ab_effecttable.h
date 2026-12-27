@@ -44,12 +44,18 @@ public:
     static void NoOperation(EffectStatus *, EffectCommand *);
     static void Set(EffectStatus *, EffectCommand *);
     static void Delete(EffectStatus *, EffectCommand *);
+    static void Position(EffectStatus *, EffectCommand *);
+    static void Scale(EffectStatus *, EffectCommand *);
+    static void Direction(EffectStatus *, EffectCommand *);
     static void Color(EffectStatus *, EffectCommand *);
     static void Switch(EffectStatus *, EffectCommand *);
     static void Group(EffectStatus *, EffectCommand *);
     static void Alpha(EffectStatus *, EffectCommand *);
     static void Life(EffectStatus *, EffectCommand *);
+    static void Scroll(EffectStatus *, EffectCommand *);
     static void Count(EffectStatus *, EffectCommand *);
+    static void Distance(EffectStatus *, EffectCommand *);
+    static void Power(EffectStatus *, EffectCommand *);
     static void End(EffectStatus *, EffectCommand *);
     void Initialize();
     void InitStatus();

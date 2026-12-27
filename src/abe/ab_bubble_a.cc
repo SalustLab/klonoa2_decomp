@@ -1,9 +1,14 @@
 #include "abe/ab_object.h"
 #include "abe/ab_objwork.h"
+#include "abe/ab_random.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
+
+extern "C" {
+#include "nakano/k_math.h"
+}
 
 extern "C" sceVu0FMATRIX camrev;
 
@@ -32,8 +37,123 @@ public:
 } __attribute__((aligned(16)));
 
 struct CBubbleACommand {
-    u8 unk[0x3C];
+    u8 unk[0x10];
+    sceVu0FVECTOR m_pos;
+    sceVu0FVECTOR m_center;
+    f32 m_speed;
+    f32 m_radius;
+    f32 m_zoom;
     f32 m_height;
+};
+
+struct CObjBubbleA;
+extern "C" void func_00247238(void *);
+
+struct BubbleWork {
+    struct Cursor {
+        CObjBubbleA *ptr;
+        Cursor() {}
+        Cursor(CObjBubbleA *p) : ptr(p) {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CObjBubbleA *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    BubbleWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_00247238(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_00246150(BubbleWork *, s32);
+
+struct Bubbles {
+    struct Node {
+        BubbleWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const BubbleWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const BubbleWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                BubbleWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_00246150(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
 };
 
 struct CBubbleAParticleWork {
@@ -47,10 +167,14 @@ struct CObjBubbleA : CBubbleAParticleWork, CObject {
 } __attribute__((aligned(16)));
 
 class CObjBubbleAManager {
+    Bubbles m_list;
+    Bubbles::iterator m_it;
+    s32 m_count;
     static CObjBubbleAManager *m_instance;
 
 public:
     static void Initialize();
+    void Init();
 };
 
 CObjBubbleAManager *CObjBubbleAManager::m_instance;
@@ -105,6 +229,10 @@ extern "C" bool func_00244D58(CParticleBubbleA *p, CBubbleACommand *cmd, CBubble
     return true;
 }
 
+void CObjBubbleAManager::Init() {
+    m_list.Reset(50, 25);
+}
+
 void CObjBubbleAManager::Initialize() {
     m_instance = NULL;
 }
@@ -143,4 +271,25 @@ extern "C" void func_002472F8(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" {
+void func_00247250(void *node) {
+    freemem(node);
+}
+
+void func_00244B28(CParticleBubbleA *p, CBubbleACommand *cmd) {
+    f32 angle = abFRand() * M_TWOPIf + -M_PIf;
+    f32 distance = abFRand() * 0.05f * cmd->m_radius;
+    f32 x = _sin(angle) * distance;
+    f32 z = _cos(angle) * distance;
+    ((f32 *)SPR_MEM)[0] = x;
+    ((f32 *)SPR_MEM)[1] = 0;
+    ((f32 *)SPR_MEM)[2] = z;
+    ((f32 *)SPR_MEM)[3] = 0;
+    ee_add_xyzw(p->m_posi, (f32 *)SPR_MEM, cmd->m_pos);
+    p->m_zoom = (abFRand() * 0.5f + 0.5f) * cmd->m_zoom;
+    p->m_rot = abFRand() * M_TWOPIf + -M_PIf;
+    p->m_speed = cmd->m_speed * p->m_zoom;
+}
 }

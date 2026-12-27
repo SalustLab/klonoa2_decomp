@@ -690,6 +690,17 @@ ENVSE *EnvSE[50][20] = {
     { dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm, dm },
 };
 
+s32 func_00168DF0(s32 grp, s32 level) {
+    s32 count = 0;
+    s32 voice = seGrp[grp].UseList[level];
+
+    while (voice != -1) {
+        voice = seVo[voice].Next;
+        count++;
+    }
+    return count;
+}
+
 void hSeLock(s32 i) {
     sD->seLock = i;
 }

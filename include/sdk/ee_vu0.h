@@ -204,4 +204,9 @@ static inline void ee_rotation_y(sceVu0FMATRIX dst, float c, float neg_s, float 
     __asm__ volatile("vmove.xyzw $vf9, $vf0\nvmr32.xyzw $vf8, $vf9\nvmr32.xyzw $vf7, $vf8\nqmtc2 %3, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.z $vf8, $vf5\nqmtc2 %1, $vf5\nvmove.x $vf8, $vf5\nvmr32.xyzw $vf6, $vf7\nqmtc2 %2, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.z $vf6, $vf5\nqmtc2 %3, $vf5\nvmove.x $vf6, $vf5\nsqc2 $vf6, 0(%0)\nsqc2 $vf7, 16(%0)\nsqc2 $vf8, 32(%0)\nsqc2 $vf9, 48(%0)\n" : : "r" (dst), "r" (s), "r" (neg_s), "r" (c));
 }
 
+/* CEffectTable::Position 0x002559F4..0x002559FC converts vf2 into vf1. */
+static inline void ee_itof0_vf2(sceVu0FVECTOR dst, sceVu0IVECTOR src) {
+    __asm__ volatile("lqc2 $vf2, 0(%1)\nvitof0.xyzw $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src));
+}
+
 #endif

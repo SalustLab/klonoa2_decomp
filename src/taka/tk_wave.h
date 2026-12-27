@@ -88,6 +88,7 @@ struct CWave : CTkEffect {
     virtual void OnHeight(s32 i, s32 j, f32 phase);
     s32 AddWave(f32 x, f32 y, f32 radius);
     void CalcAllWaveHeight();
+    void CalcNorm(WaveVector *normal, s32 i, s32 j);
     f32 GetGridHeight(s32 i, s32 j);
 };
 
