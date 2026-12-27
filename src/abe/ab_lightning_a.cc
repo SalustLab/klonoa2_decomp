@@ -3,9 +3,9 @@
 #include "abe/ab_particle_model.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
+#include "abe/ab_sound.h"
 
 extern "C" {
-#include "hoshino/h_gamesnd.h"
 #include "nakano/objfunc.h"
 }
 
@@ -62,14 +62,6 @@ extern "C" void func_00291EE8(CGifPacket *pp, CLightningModel *model) {
     pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
-
-struct CSound {
-    s32 m_obj;
-
-    void KeyOn(s64 split) {
-        m_obj = hSeKeyOn(split, NULL, 0);
-    }
-};
 
 extern "C" void func_002949C0(CSound *sound, f32 volume);
 

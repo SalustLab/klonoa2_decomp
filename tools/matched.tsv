@@ -4060,6 +4060,7 @@ address	symbol	source	size
 0x00243438	func_00243438	src/abe/ab_bosshit_a.cc	8
 0x00244828	func_00244828	src/abe/ab_bubble_a.cc	768
 0x00244D28	func_00244D28	src/abe/ab_bubble_a.cc	44
+0x00244D58	func_00244D58	src/abe/ab_bubble_a.cc	796
 0x002458B0	Initialize__18CObjBubbleAManager	src/abe/ab_bubble_a.cc	8
 0x00245B90	func_00245B90	src/abe/ab_bubble_a.cc	12
 0x00245BA0	func_00245BA0	src/abe/ab_bubble_a.cc	8
@@ -4067,6 +4068,7 @@ address	symbol	source	size
 0x00246018	func_00246018	src/abe/ab_bubble_a.cc	8
 0x00246298	Next__t8CObjwork1Z11CObjBubbleAP11CObjBubbleA	src/abe/ab_bubble_a.cc	80
 0x002462E8	CopyToSPAD__t8CObjwork1Z16CParticleBubbleAPvPt8CObjwork1Z16CParticleBubbleA	src/abe/ab_bubble_a.cc	232
+0x00247238	func_00247238	src/abe/ab_bubble_a.cc	8
 0x00247258	func_00247258	src/abe/ab_bubble_a.cc	156
 0x002472F8	func_002472F8	src/abe/ab_bubble_a.cc	28
 0x00247578	func_00247578	src/abe/ab_buppy_b.cc	680
@@ -4195,6 +4197,7 @@ address	symbol	source	size
 0x00263CC8	abObjExpcntA	src/abe/ab_expcnt_a.cc	52
 0x00263D00	abSetExpcntA__FPfP8EXP_DATA	src/abe/ab_expcnt_a.cc	184
 0x00263DB8	abSetExplosion	src/abe/ab_expcnt_a.cc	5548
+0x002659A0	On__6CSoundxPfi	src/abe/ab_expcnt_a.cc	8
 0x00268E40	func_00268E40	src/abe/ab_fire_b.cc	96
 0x00268EA0	func_00268EA0	src/abe/ab_fire_b.cc	276
 0x00268FB8	func_00268FB8	src/abe/ab_fire_b.cc	20
@@ -4239,8 +4242,13 @@ address	symbol	source	size
 0x00272430	func_00272430	src/abe/ab_hamon_b.cc	156
 0x00272500	func_00272500	src/abe/ab_hamon_b.cc	32
 0x00272720	func_00272720	src/abe/ab_hanabi_a.cc	788
+0x00272B68	func_00272B68	src/abe/ab_hanabi_a.cc	112
+0x00272BD8	func_00272BD8	src/abe/ab_hanabi_a.cc	796
+0x002732A0	Se__11CObjHanabiAPf	src/abe/ab_hanabi_a.cc	136
+0x00273A70	func_00273A70	src/abe/ab_hanabi_a.cc	564
 0x00273DE0	Next__t8CObjwork1Z16CParticleHanabiBP16CParticleHanabiB	src/abe/ab_hanabi_a.cc	80
 0x00273E30	CopyToSPAD__t8CObjwork1Z16CParticleHanabiBPvPt8CObjwork1Z16CParticleHanabiB	src/abe/ab_hanabi_a.cc	252
+0x00274DA0	func_00274DA0	src/abe/ab_hanabi_a.cc	12
 0x00276328	func_00276328	src/abe/ab_houshi_a.cc	788
 0x00276760	func_00276760	src/abe/ab_houshi_a.cc	376
 0x00276A40	func_00276A40	src/abe/ab_houshi_a.cc	468
@@ -4664,6 +4672,7 @@ address	symbol	source	size
 0x002C3FF0	func_002C3FF0	src/abe/ab_smoke.cc	80
 0x002C55E0	func_002C55E0	src/abe/ab_smoke.cc	212
 0x002C56B8	func_002C56B8	src/abe/ab_smoke.cc	80
+0x002C5708	func_002C5708	src/abe/ab_smoke.cc	288
 0x002C58B8	func_002C58B8	src/abe/ab_smoke.cc	8
 0x002C5A18	Delete__H1Z11CWorkSmokeA_4HeapPX01_v	src/abe/ab_smoke.cc	8
 0x002C5A20	deallocate__Q23ntlt9allocator1Z9CParticleP9CParticle	src/abe/ab_smoke.cc	8
