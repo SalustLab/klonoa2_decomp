@@ -1,4 +1,5 @@
 #include <sifdev.h>
+#include "sdk/ee_sync.h"
 #include "vtusr/taro/taro_movie.h"
 #include "vtusr/vtutil.h"
 
@@ -245,7 +246,7 @@ static u128* _mk1DmaTagToIPU(vtIDEC_MOVIE *movie, u64 *ptr, u32 *size) {
     *size += 1;
     *p++ &= ~0x30000000;
      p++;
-    __asm__("sync");
+    ee_sync();
 
     return (u128 *)(((u32)ptr & 0x70000000) ? p : (u64 *)((u32)p & 0x0FFFFFFF));
 }
@@ -688,7 +689,7 @@ s32 vtIPU_IDCT(vtIDEC_MOVIE *movie) {
         }
     }
 
-    asm("sync");
+    ee_sync();
     FlushCache(WRITEBACK_DCACHE);
     return 0;
 }

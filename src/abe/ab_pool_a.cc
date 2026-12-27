@@ -1,4 +1,5 @@
 #include "abe/ab_worklist.h"
+#include "abe/ab_packet.h"
 #include "sfx.h"
 #include "abe/ab_heap.h"
 
@@ -197,6 +198,11 @@ public:
 };
 
 CObjPoolA *CObjPoolA::m_instance;
+
+extern "C" void func_002A2378(CGifPacket *pp) {
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
 
 CObjPoolA *CObjPoolA::Instance() {
     OBJWORK *objw;

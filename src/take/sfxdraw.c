@@ -1,3 +1,4 @@
+#include "sdk/ee_sync.h"
 #include "take/sfxdraw.h"
 #include "take/object.h"
 #include "take/outline.h"
@@ -198,7 +199,7 @@ static void SfxPacketMake(SFXOBJ *pObj, s32 PartsNum, long_uni *pStrip, u64 *pUv
 
 // These are technically inline but whatever duuuuude
 void DmaSend_Mac(sceDmaChan *DmaChan, u128 *Addr) {
-    __asm__("sync");
+    ee_sync();
     DmaChan->tadr = (sceDmaTag *)Addr;
     DmaChan->qwc = 0;
     DmaChan->chcr.MOD = 1;

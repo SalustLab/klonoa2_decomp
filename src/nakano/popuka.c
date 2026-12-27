@@ -1,3 +1,4 @@
+#include "sdk/ee_vu0.h"
 #include "nakano/popuka.h"
 #include "nakano/light.h"
 #include "nakano/klmot.h"
@@ -293,7 +294,7 @@ static void SupRet(OBJWORK *objw, SupWORK *supw) {
         posi[0] /= f;
         posi[1] /= f;
         posi[2] /= f;
-        vu0_Square(rot, posi);
+        ee_square(rot, posi);
         objw->rot[1] = _atan2(rot[0], rot[2]) + 3.141592f;
         objw->rot[1] = nkRadMask(objw->rot[1]);
         objw->posi[0] += posi[0];

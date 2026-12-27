@@ -1,3 +1,4 @@
+#include "sdk/ee_vu0.h"
 #include "nakano/raycrs.h"
 #include "nakano/main.h"
 #include "nakano/vu0mac.h"
@@ -617,7 +618,7 @@ f32 ChkHitPol(sceVu0FVECTOR vec, sceVu0FVECTOR muki, u32 *prim) {
             vi[0] = *vp++;
             vi[1] = *vp++;
             vi[2] = *vp++;
-            vu0_ITOF4Vector(vf, vi);
+            ee_itof4(vf, vi);
             vf[3] = 1.0f;
             vf[0] += trans[0];
             vf[1] += trans[1];
@@ -629,7 +630,7 @@ f32 ChkHitPol(sceVu0FVECTOR vec, sceVu0FVECTOR muki, u32 *prim) {
             vi[0] = *vp++;
             vi[1] = *vp++;
             vi[2] = *vp++;
-            vu0_ITOF4Vector(vf, vi);
+            ee_itof4(vf, vi);
             vf[3] = 1.0f;
             vf[0] += trans[0];
             vf[1] += trans[1];
@@ -969,7 +970,7 @@ f32 sbChkHitPol(sceVu0FVECTOR rnor, sceVu0FVECTOR vec, sceVu0FVECTOR muki, u32 *
             vi[0] = *vp++;
             vi[1] = *vp++;
             vi[2] = *vp++;
-            vu0_ITOF4Vector(vf, vi);
+            ee_itof4(vf, vi);
             vf[3] = 1.0f;
             vf[0] += trans[0];
             vf[1] += trans[1];
@@ -982,7 +983,7 @@ f32 sbChkHitPol(sceVu0FVECTOR rnor, sceVu0FVECTOR vec, sceVu0FVECTOR muki, u32 *
             vi[0] = *vp++;
             vi[1] = *vp++;
             vi[2] = *vp++;
-            vu0_ITOF4Vector(vf, vi);
+            ee_itof4(vf, vi);
             vf[3] = 1.0f;
             vf[0] += trans[0];
             vf[1] += trans[1];

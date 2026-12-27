@@ -4,7 +4,7 @@
 #include "nakano/klohit0.h"
 #include "nakano/objkazd.h"
 #include "nakano/herosub.h"
-#include "nakano/vu0mac.h"
+#include "sdk/ee_vu0.h"
 #include "nakano/gmiss.h"
 #include "nakano/main.h"
 #include "nakano/nkgf.h"
@@ -21,6 +21,10 @@
 #include "hoshino/h_gamesnd.h"
 #include "hoshino/h_game.h"
 #include "okanoyo/okmain.h"
+
+extern void Hero_Hakobare_OkSub(OBJWORK *objw, HERO_WORK *herow);
+extern void Hero_TumujiJump_OkSub(OBJWORK *objw, HERO_WORK *herow);
+extern void KloSlideBehind(OBJWORK *objw);
 
 void Init_ReTry() {
     OBJWORK *klo = GameGbl.klonoa;
@@ -368,7 +372,7 @@ static void ObjMain(OBJWORK *objw) {
         Hero_Taiki_Sub,
         Hero_Dead_Sub,
         NULL,
-        NULL, // TODO: Hero_Hakobare_OkSub
+        Hero_Hakobare_OkSub,
         NULL,
         NULL,
         NULL,
@@ -395,7 +399,7 @@ static void ObjMain(OBJWORK *objw) {
         NULL,
         NULL,
         NULL,
-        NULL, // TODO: Hero_TumujiJump_OkSub
+        Hero_TumujiJump_OkSub,
         NULL,
         NULL
     };
@@ -1023,7 +1027,7 @@ static void ObjMain(OBJWORK *objw) {
     herow->mispd_buf = herow->mispd;
     if (herow->mispd != 0) {
         vi[0] = abs(herow->mispd >> 12);
-        vu0_ITOF12Vector(vf, vi);
+        ee_itof12(vf, vi);
         objw->spd[0] = objw->muki[0] * vf[0];
         objw->spd[2] = objw->muki[2] * vf[0];
     }
@@ -1302,8 +1306,8 @@ cringe:
 static void (*ObjFuncTbl[5])(OBJWORK *objw) = {
     ObjInit,
     ObjMain,
-    KloSlideSide, // TODO: KloSlideSide
-    NULL, // TODO: KloSlideBehind
+    KloSlideSide,
+    KloSlideBehind,
     KloSlidePipe
 };
 

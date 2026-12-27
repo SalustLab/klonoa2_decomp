@@ -2637,6 +2637,7 @@ address	symbol	source	size
 0x0018E048	nkInitEvRt	src/nakano/evrt.c	136
 0x0018E0D0	GetEvRtAdrs	src/nakano/evrt.c	24
 0x0018E0E8	GetEvRtNo	src/nakano/evrt.c	84
+0x0018E140	DrawEvRt	src/nakano/evrt.c	1168
 0x0018E5D0	nkCalIntpl8bit	src/nakano/filter.c	96
 0x0018E630	nkCalIntplCol	src/nakano/filter.c	180
 0x0018E6E8	nkDrawEffFr	src/nakano/filter.c	1604
@@ -2724,6 +2725,9 @@ address	symbol	source	size
 0x00199E60	nkCallMotion	src/nakano/klmot.c	56
 0x00199E98	DrawMirSfxKlonoa	src/nakano/klmot.c	132
 0x00199F20	nk_ptget_klonoa	src/nakano/klmot.c	220
+0x0019D648	HeroKabeCheck	src/nakano/klohit0.c	724
+0x0019D920	HeroKabeCheck2	src/nakano/klohit0.c	968
+0x0019DCE8	HeroKabeCheck3	src/nakano/klohit0.c	908
 0x0019E078	Ashi_HitSub	src/nakano/klohit0.c	1304
 0x0019E590	Ashi_HitCheck	src/nakano/klohit0.c	768
 0x0019E890	Hero_JumpDown_Sub	src/nakano/klohit0.c	776
@@ -2821,6 +2825,8 @@ address	symbol	source	size
 0x001A73B0	SetKlonoaPadData	src/nakano/objklo0.c	24
 0x001A73C8	PtKlonoaJump	src/nakano/objklo0.c	152
 0x001A7460	SayWahoo	src/nakano/objklo0.c	204
+0x001A7530	ObjMain	src/nakano/objklo0.c	8840
+0x001A97B8	ObjKlo	src/nakano/objklo0.c	52
 0x001A97F0	SetRtwKlonoa	src/nakano/objklo0.c	144
 0x001A9880	SetRtwKlonoaY	src/nakano/objklo0.c	160
 0x001A9920	DrawKloSide	src/nakano/objklo1.c	220
@@ -2842,6 +2848,7 @@ address	symbol	source	size
 0x001AE010	SupOnInit	src/nakano/popuka.c	156
 0x001AE0B0	ObjInit	src/nakano/popuka.c	540
 0x001AE2D0	SupOff	src/nakano/popuka.c	136
+0x001AE358	SupRet	src/nakano/popuka.c	460
 0x001AE7B0	SupJumpGo	src/nakano/popuka.c	632
 0x001AEA28	SupStiff	src/nakano/popuka.c	212
 0x001AEB00	SupAshiHitSub	src/nakano/popuka.c	304
@@ -2854,8 +2861,10 @@ address	symbol	source	size
 0x001AF518	GetHitBlocks	src/nakano/raycrs.c	1244
 0x001AF9F8	CalcNClip	src/nakano/raycrs.c	108
 0x001AFBB8	nkMonKloHit	src/nakano/raycrs.c	8
+0x001B06B0	ChkHitPol	src/nakano/raycrs.c	1232
 0x001B1168	RayCrsJudgz	src/nakano/raycrs.c	12
 0x001B1178	RayCrsJudgzN	src/nakano/raycrs.c	252
+0x001B1520	sbChkHitPol	src/nakano/raycrs.c	1456
 0x001B1AD0	sbRayCrsJudgzN	src/nakano/raycrs.c	296
 0x001B1BF8	InitHitPoly	src/nakano/raycrs.c	80
 0x001B1C48	InitHitPolyIndex	src/nakano/raycrs.c	8
@@ -2865,17 +2874,23 @@ address	symbol	source	size
 0x001B1FC0	GetMichiAdrs	src/nakano/route.c	24
 0x001B1FD8	SetRouteNo	src/nakano/route.c	48
 0x001B2008	GetMichiNo	src/nakano/route.c	84
+0x001B2060	MichiPosi	src/nakano/route.c	116
+0x001B20D8	MichiPosiXZ	src/nakano/route.c	116
+0x001B2150	MichiPosiY	src/nakano/route.c	84
 0x001B21A8	GetMichiRotXY	src/nakano/route.c	240
 0x001B2298	MichiMove	src/nakano/route.c	444
 0x001B2458	GetRouteLength	src/nakano/route.c	60
 0x001B2498	GetRootEndCode	src/nakano/route.c	76
 0x001B24E8	GetMichinori	src/nakano/route.c	100
 0x001B2550	SetMichinori	src/nakano/route.c	60
+0x001B2590	GetMichiVec	src/nakano/route.c	68
 0x001B2750	GetTaniVector	src/nakano/route.c	152
 0x001B27E8	GetTaniVector2	src/nakano/route.c	176
 0x001B2898	SetTaniVector	src/nakano/route.c	20
 0x001B28B0	noploop	src/nakano/route.c	8
 0x001B2CE0	MichiBunki1	src/nakano/route.c	1032
+0x001B3700	DrawDebugRoute	src/nakano/route.c	1172
+0x001B3B98	testmove	src/nakano/route.c	132
 0x001B3C20	nkRtConnInit	src/nakano/rtconn.c	204
 0x001B3CF0	nkSetRtConn	src/nakano/rtconn.c	392
 0x001B44C8	InitAllObjWork2	src/nakano/sinit.c	164
@@ -3726,6 +3741,7 @@ address	symbol	source	size
 0x00213EF8	SfxMimeCalc	src/take/sfxcalc.c	1564
 0x00214D48	SfxPacketMake	src/take/sfxdraw.c	564
 0x00214F80	DmaSync_Mac	src/take/sfxdraw.c	36
+0x00214FA8	DmaSend_Mac	src/take/sfxdraw.c	36
 0x00214FD0	SetSpJump	src/take/sp_jump.c	272
 0x002150E0	SpJumpEnvInit	src/take/sp_jump.c	1020
 0x002154E0	DrawSpJump	src/take/sp_jump.c	1628
@@ -3810,8 +3826,11 @@ address	symbol	source	size
 0x0021FDF0	SetGimDoor04Pazzle	src/nakano/gimmick/door04pazzle.c	132
 0x00220480	GimInitMichi	src/nakano/gimmick/gim_route.c	12
 0x00220490	GimMichiBunki	src/nakano/gimmick/gim_route.c	852
+0x002207E8	GimMichiPosiXZ	src/nakano/gimmick/gim_route.c	188
+0x002208A8	func_002208A8	src/nakano/gimmick/gim_route.c	164
 0x00220950	GimGetMichiNo	src/nakano/gimmick/gim_route.c	60
 0x00220990	GimGetMichinori	src/nakano/gimmick/gim_route.c	60
+0x002209D0	GimGetMichiVec	src/nakano/gimmick/gim_route.c	108
 0x00220A40	nkObjRouteBunki	src/nakano/gimmick/gim_route.c	172
 0x00221428	GetGimWork	src/nakano/gimmick/gimsys.c	60
 0x00221468	gmGetGimType	src/nakano/gimmick/gimsys.c	52
@@ -3947,6 +3966,7 @@ address	symbol	source	size
 0x00238478	vtIPU_getBsTags_buflen	src/vtusr/taro/taro_movie.c	28
 0x00238498	vtIPU_setWorkBuff	src/vtusr/taro/taro_movie.c	24
 0x002384B0	vtIPU_mkDmaTagToIPU	src/vtusr/taro/taro_movie.c	44
+0x002384E0	_mk1DmaTagToIPU	src/vtusr/taro/taro_movie.c	364
 0x00238650	vtIPU_sendBsdataToSPR	src/vtusr/taro/taro_movie.c	272
 0x00238760	_decodeFlag	src/vtusr/taro/taro_movie.c	184
 0x00238818	vtIPU_startDecode	src/vtusr/taro/taro_movie.c	8
@@ -3957,6 +3977,7 @@ address	symbol	source	size
 0x00238E28	vtIPU_VQ	src/vtusr/taro/taro_movie.c	68
 0x00238E70	vtIPU_SetVQ	src/vtusr/taro/taro_movie.c	212
 0x00238F48	vtIPU_VectorQuantization	src/vtusr/taro/taro_movie.c	352
+0x002390A8	vtIPU_IDCT	src/vtusr/taro/taro_movie.c	1408
 0x00239628	vtIPU_killDecode	src/vtusr/taro/taro_movie.c	12
 0x00239638	vtIPU_finish	src/vtusr/taro/taro_movie.c	8
 0x00239640	vtIPU_mkPacketVIF	src/vtusr/taro/taro_movie.c	44
@@ -4460,6 +4481,7 @@ address	symbol	source	size
 0x0029F370	func_0029F370	src/abe/ab_objfunc.cc	68
 0x0029F988	func_0029F988	src/abe/ab_ougu_a.cc	800
 0x002A1008	CopyToSPAD__t8CObjwork1Z14CParticleOuguAPvPt8CObjwork1Z14CParticleOuguA	src/abe/ab_ougu_a.cc	232
+0x002A2378	func_002A2378	src/abe/ab_pool_a.cc	148
 0x002A2F50	Instance__9CObjPoolA	src/abe/ab_pool_a.cc	164
 0x002A2FF8	Init__9CObjPoolA	src/abe/ab_pool_a.cc	548
 0x002A3298	Detach__9CObjPoolAP6SFXOBJi	src/abe/ab_pool_a.cc	156
