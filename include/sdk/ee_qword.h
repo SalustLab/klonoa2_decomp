@@ -12,4 +12,9 @@ static inline void ee_copy_qword(void *dst, const void *src) {
     __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst), "r" (src) : "$6", "memory");
 }
 
+/* CWave::CalcNorm 0x002FB22C..0x002FB230 copies the normal through t6. */
+static inline void ee_copy_qword_t6(void *dst, const void *src) {
+    __asm__ volatile("lq $14, 0(%1)\nsq $14, 0(%0)\n" : : "r" (dst), "r" (src) : "$14", "memory");
+}
+
 #endif

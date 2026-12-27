@@ -127,6 +127,25 @@ void DebugVIFcode(qword *prim) {
     }
 }
 
+void func_001A38C0(u32 *data) {
+    u32 count = data[0];
+    u32 *block;
+    u32 *head;
+    u32 i;
+
+    vpo_block_num = data[1];
+    data[2] += (u32)data;
+    vpo_block_head = (qword *)data[2];
+    block = data + 3;
+    for (i = 0; i < count * 8; i++, block++) {
+        *block += (u32)data;
+    }
+    head = (u32 *)vpo_block_head;
+    for (i = 0; i < vpo_block_num * 2; i++, head += 4) {
+        head[1] += (u32)data;
+    }
+}
+
 static void nkInitAtrVu1oIv() {
     ATR_VU1O_IV *pp = (ATR_VU1O_IV *)p1_packet;
     pp->dmatag[0] = 0x10000000 | (sizeof(ATR_VU1O_IV) / sizeof(qword) - 1);

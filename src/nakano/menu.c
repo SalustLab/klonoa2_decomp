@@ -103,8 +103,8 @@ s32 MenuInit() {
     trans.y = 0.0f;
     trans.z = 1000.0f;
     dtheta.x = M_PI / 90.0f;
-    dtheta.y = -M_PIf / 180.0f;
-    dtheta.z = M_PIf / 180.0f;
+    dtheta.y = -M_PI / 180.0f;
+    dtheta.z = M_PI / 180.0f;
     return 0;
 }
 

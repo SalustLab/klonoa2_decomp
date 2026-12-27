@@ -1,4 +1,5 @@
 #include "tk_wave.h"
+#include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
 
 extern f32 sinTable[4096];
@@ -146,6 +147,19 @@ extern "C" void func_002F2FA8(sceVu0FMATRIX matrix);
 struct WaveAxis {
     sceVu0FVECTOR vec;
 
+    WaveAxis() {}
+    WaveAxis(f32 x, f32 y, f32 z, f32 w) {
+        func_002F2FE0((WaveVector *)vec, x, y, z, w);
+    }
+
+    void operator=(const WaveAxis &rhs) {
+        ee_copy_qword_t6(vec, rhs.vec);
+    }
+
+    WaveAxis operator+(const WaveAxis &rhs) const {
+        return WaveAxis(vec[0] + rhs.vec[0], vec[1] + rhs.vec[1], vec[2] + rhs.vec[2], vec[3]);
+    }
+
     WaveAxis Cross(WaveVector &a, WaveVector &b) {
         ee_cross(vec, &a.x, &b.x);
         return *this;
@@ -183,6 +197,45 @@ extern "C" void func_002FA658(CWave *wave, WaveVector normal, WaveVector right, 
     for (s32 i = 0; i < 4; i++) {
         wave->waves[i].Init();
     }
+}
+
+struct WaveGrid {
+    s32 Active(CWave *wave) {
+        for (s32 i = 0; i < 4; i++) {
+            if (wave->waves[i].active) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+};
+
+void CWave::CalcNorm(WaveVector *normal, s32 i, s32 j) {
+    WaveAxis x, y;
+    WaveAxis a, b;
+
+    if (!WaveGrid().Active(this)) {
+        normal->Set(0.0f, 0.0f, 0.0f);
+        return;
+    }
+    f32 h0 = GetGridHeight(i, j);
+    x.vec[0] = -stepX;
+    x.vec[1] = 0.0f;
+    x.vec[2] = GetGridHeight(i - 1, j) - h0;
+    WaveVector *dy = (WaveVector *)y.vec;
+    y.vec[0] = 0.0f;
+    y.vec[1] = -stepY;
+    y.vec[2] = GetGridHeight(i, j - 1) - h0;
+    a.Cross(*dy, *(WaveVector *)x.vec);
+    x.vec[0] = stepX;
+    x.vec[1] = 0.0f;
+    x.vec[2] = GetGridHeight(i + 1, j) - h0;
+    y.vec[0] = 0.0f;
+    y.vec[1] = stepY;
+    y.vec[2] = GetGridHeight(i, j + 1) - h0;
+    b.Cross(*dy, *(WaveVector *)x.vec);
+    *(WaveAxis *)normal = a + b;
+    ee_normalize(&normal->x, &normal->x);
 }
 
 s32 CWave::AddWave(f32 x, f32 y, f32 radius) {
