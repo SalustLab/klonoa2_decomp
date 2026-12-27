@@ -377,4 +377,35 @@ static inline void ee_accum_xyz(sceVu0FVECTOR dst, sceVu0FVECTOR velocity) {
     __asm__ volatile("lqc2 $vf4, 0(%0)\nlqc2 $vf5, 0(%1)\nvadd.xyz $vf4, $vf4, $vf5\nsqc2 $vf4, 0(%0)\n" : : "r" (dst), "r" (velocity));
 }
 
+/* Retail 0x0022C7FC loads a transform for the fire vertex pipeline. */
+static inline void ee_load_matrix_vf1(sceVu0FMATRIX m) {
+    __asm__ volatile("lqc2 $vf1, 0(%0)\nlqc2 $vf2, 16(%0)\nlqc2 $vf3, 32(%0)\nlqc2 $vf4, 48(%0)\n" : : "r" (m));
+}
+
+/* Retail 0x0022CC4C assembles a packet from shared and indexed scratchpad slots. */
+static inline void ee_fire_packet(void *dst, const void *base, const void *slot) {
+    __asm__ volatile(
+        "lqc2 $vf31, 256(%1)\n"
+        "sqc2 $vf31, 0(%0)\n"
+        "lqc2 $vf31, 128(%2)\n"
+        "sqc2 $vf31, 16(%0)\n"
+        "lqc2 $vf31, 272(%2)\n"
+        "sqc2 $vf31, 32(%0)\n"
+        "lqc2 $vf31, 80(%1)\n"
+        "sqc2 $vf31, 48(%0)\n"
+    : : "r" (dst), "r" (base), "r" (slot));
+}
+
+/* Retail 0x002340C0 multiplies a vector by the matrix loaded at 0x002340A8. */
+static inline void ee_apply_matrix_vf1(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
+    __asm__ volatile(
+        "lqc2 $vf8, 0(%1)\n"
+        "vmulax.xyzw ACC, $vf1, $vf8x\n"
+        "vmadday.xyzw ACC, $vf2, $vf8y\n"
+        "vmaddaz.xyzw ACC, $vf3, $vf8z\n"
+        "vmaddw.xyzw $vf12, $vf4, $vf8w\n"
+        "sqc2 $vf12, 0(%0)\n"
+    : : "r" (dst), "r" (src));
+}
+
 #endif

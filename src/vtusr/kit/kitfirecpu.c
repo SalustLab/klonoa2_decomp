@@ -1,5 +1,7 @@
 #include "kitfire.h"
 #include "okanoyo/okio.h"
+#include "sdk/eeregs.h"
+#include "sdk/ee_vu0.h"
 
 extern kitFireStruct *D_3FBE40;
 
@@ -7,17 +9,7 @@ void func_0022F228(void);
 void func_0022CED0(void);
 extern void kitVu0ViewClipMatrix(sceVu0FMATRIX vc, f32 scrw, f32 scrh, f32 scrz, f32 zmin, f32 zmax);
 
-extern void func_0022CA30(u32 r, u32 g, u32 b, u32 a);
-extern void func_0022C968(f32 x, f32 y, f32 z, f32 w);
-extern void func_0022CB98(s32 type);
 extern f32 kitVu0InnerProduct(sceVu0FVECTOR v0, sceVu0FVECTOR v1);
-extern void func_0022C3A8(void);
-extern void func_0022C3D0(void);
-extern void func_0022BF18(void);
-extern u128 *func_0022C510(u128 *packet);
-extern u128 *func_0022C5A8(u128 *packet);
-extern void func_0022BF48(void *packet, u32 size);
-extern void func_0022C5F0(sceVu0FMATRIX m);
 extern void kitSetBaseVec(kitFireStruct *env);
 extern void kitSetInversBaseVec(kitFireStruct *env);
 extern void func_002322D8(kitFireStruct *env, s32 *turn, s32 max);
@@ -33,6 +25,356 @@ void func_0022E768(kitFireParam *param, u8 *alpha);
 void func_0022E918(kitFireParam *param, u8 *alpha);
 void func_0022EAC8(kitFireParam *param, s32 num_base);
 void func_0022F290(kitFireParam *param, f32 *inner);
+
+extern kitFireStruct *kitfirestructGBL;
+
+/* Retail 0x0022C3A8 resets the vertex count, packet index and two scratchpad cursors. */
+extern u32 D_3FC4E4;
+extern u8 D_3FC4E8;
+extern u8 D_3FC4E9;
+extern u8 D_3FC4EA;
+extern kitDMAPACKET *D_3FC4EC;
+extern kitDMAPACKET *D_3FC4F0;
+
+extern u8 *func_0022CBF8(u8 *packet, u8 *pos, u8 *data);
+extern u8 *Init_CarSel_White(u8 *packet, s32 type);
+void func_0022C818(void);
+
+void func_0022BF18(void) {
+    while (*D2_CHCR & 0x100) {
+    }
+}
+
+void func_0022BF48(void *packet, u32 size) {
+    u32 address = (u32)packet;
+    if (address & 0x70000000) {
+        address = (address & 0x0FFFFFFF) | 0x80000000;
+    }
+    while (*D2_CHCR & 0x100) {
+    }
+    if (size) {
+        *D2_MADR = address;
+        *D2_QWC = size >> 4;
+        *D2_CHCR = 0x100;
+    }
+}
+
+void func_0022BFC8(void) {
+    while (*D8_CHCR & 0x100) {
+    }
+}
+
+void func_0022BFF8(void) {
+    while (*D9_CHCR & 0x100) {
+    }
+}
+
+void func_0022C028(u16 *ipu, u8 gs[][4]) {
+    s32 i;
+    u32 red, green, blue, alpha;
+
+    for (i = 0; i < 16; i++) {
+        red = gs[i][0];
+        green = gs[i][1];
+        blue = gs[i][2];
+        alpha = gs[i][3];
+        red >>= 3;
+        green >>= 3;
+        blue >>= 3;
+        alpha >>= 7;
+        ipu[i] = red | (green << 5) | (blue << 10) | (alpha << 15);
+    }
+}
+
+u64 func_0022C098(s32 type) {
+    vtIDEC_MOVIE *movie = &vtFireGlobal.tarostruct->movie;
+
+    switch (type) {
+        case 0:
+            return SCE_GS_SET_TEX0(movie->texbp, movie->texbw, SCE_GS_PSMT4, movie->tw, movie->th, 1, 0,
+                                   movie->texbp + 72, movie->cpsm, movie->csm, movie->csa, movie->cld);
+        case 1:
+            return SCE_GS_SET_TEX0(movie->texbp, movie->texbw, SCE_GS_PSMT4, movie->tw, movie->th, 1, 0,
+                                   movie->texbp + 73, movie->cpsm, movie->csm, movie->csa + 1, movie->cld);
+        case 2:
+            return SCE_GS_SET_TEX0(movie->texbp, movie->texbw, SCE_GS_PSMT4, movie->tw, movie->th, 1, 0,
+                                   movie->cbp, movie->cpsm, movie->csm, movie->csa, movie->cld);
+        case 3:
+            return SCE_GS_SET_TEX0(movie->texbp, movie->texbw, SCE_GS_PSMT4, movie->tw, movie->th, 1, 0,
+                                   movie->texbp + 73, movie->cpsm, movie->csm, movie->csa + 1, movie->cld);
+        case 4:
+            return SCE_GS_SET_TEX0(movie->texbp + 64, 1, SCE_GS_PSMT4, 6, 6, 1, 0,
+                                   movie->texbp + 74, movie->cpsm, movie->csm, movie->csa, movie->cld);
+        case 5:
+            return SCE_GS_SET_TEX0(movie->texbp + 64, movie->texbw, SCE_GS_PSMT4, 6, 6, 1, 0,
+                                   movie->texbp + 75, movie->cpsm, movie->csm, movie->csa + 3, movie->cld);
+        case 6:
+            return SCE_GS_SET_TEX0(movie->texbp + 32, movie->texbw, SCE_GS_PSMT4, movie->tw, movie->th, 1, 0,
+                                   movie->texbp + 72, movie->cpsm, movie->csm, movie->csa, movie->cld);
+        case 7:
+            return SCE_GS_SET_TEX0(movie->texbp + 32, movie->texbw, SCE_GS_PSMT4, movie->tw, movie->th, 1, 0,
+                                   movie->texbp + 73, movie->cpsm, movie->csm, movie->csa + 1, movie->cld);
+    }
+    /* Both loops in vtInitFire limit the index to 0 through 7. */
+}
+
+void func_0022C3A8(void) {
+    D_3FC4E4 = 0;
+    D_3FC4E8 = 0;
+    D_3FC4E9 = 0;
+    D_3FC4EC = (kitDMAPACKET *)0x70001000;
+    D_3FC4F0 = (kitDMAPACKET *)0x70000300;
+}
+
+void func_0022C3D0(void) {
+    s32 count;
+    s32 n;
+    s32 remaining;
+    sceVu0FVECTOR vec[3];
+
+    if (D_3FC4E4) {
+        count = D_3FC4E4 % 120;
+        if (count) {
+            count = 120 - count;
+            n = count / 12;
+            while (n) {
+                D_3FC4F0->in[0] = D_3FC4EA;
+                D_3FC4F0++;
+                D_3FC4E9++;
+                n--;
+            }
+            remaining = count;
+            sceVu0CopyVector(vec[0], D_3FC4EC[-3].fl);
+            sceVu0CopyVector(vec[1], D_3FC4EC[-2].fl);
+            sceVu0CopyVector(vec[2], D_3FC4EC[-1].fl);
+            while (remaining) {
+                sceVu0CopyVector(D_3FC4EC->fl, vec[0]);
+                D_3FC4EC++;
+                sceVu0CopyVector(D_3FC4EC->fl, vec[1]);
+                D_3FC4EC++;
+                sceVu0CopyVector(D_3FC4EC->fl, vec[2]);
+                D_3FC4EC++;
+                remaining -= 3;
+            }
+        }
+        func_0022C818();
+        D_3FC4E8 = 1 - D_3FC4E8;
+        D_3FC4EC = (kitDMAPACKET *)0x70001000;
+        D_3FC4F0 = (kitDMAPACKET *)0x70000300;
+    }
+}
+
+u128 *func_0022C510(u128 *packet) {
+    kitADDR_DATA *p = (kitADDR_DATA *)packet;
+
+    p->data = SCE_GIF_SET_TAG(7, 1, 0, 0, SCE_GIF_PACKED, 1);
+    p->addr = SCE_GIF_PACKED_AD;
+    p++;
+    p->addr = SCE_GS_TEST_2;
+    p->data = SCE_GS_SET_TEST_2(1, 5, 1, 0, 0, 0, 1, 3);
+    p++;
+    p->addr = SCE_GS_ALPHA_2;
+    p->data = SCE_GS_SET_ALPHA_2(0, 1, 0, 1, 0);
+    p++;
+    p->addr = SCE_GS_CLAMP_2;
+    p->data = 0;
+    p++;
+    p->addr = SCE_GS_TEX0_2;
+    p->data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[0];
+    p++;
+    p->addr = SCE_GS_TEXA;
+    p->data = SCE_GS_SET_TEXA(0, 1, 128);
+    p++;
+    p->addr = SCE_GS_TEXFLUSH;
+    p++;
+    p->addr = SCE_GS_TEX1_2;
+    p->data = SCE_GS_SET_TEX1_2(0, 0, 1, 1, 0, 0, 0);
+    return (u128 *)(p + 1);
+}
+
+u128 *func_0022C5A8(u128 *packet) {
+    kitADDR_DATA *p = (kitADDR_DATA *)packet;
+
+    p->data = SCE_GIF_SET_TAG(2, 1, 0, 0, SCE_GIF_PACKED, 1);
+    p->addr = SCE_GIF_PACKED_AD;
+    p++;
+    p->addr = SCE_GS_TEST_2;
+    p->data = SCE_GS_SET_TEST_2(0, 0, 0, 0, 0, 0, 1, 3);
+    p++;
+    p->addr = SCE_GS_ZBUF_2;
+    p->data = SCE_GS_SET_ZBUF_2(0x8c, 10, 0);
+    return (u128 *)(p + 1);
+}
+
+void func_0022C5F0(sceVu0FMATRIX m) {
+    kitDMAPACKET *p = (kitDMAPACKET *)0x70000000;
+
+    p->ul128 = *(u128 *)m[0];
+    p++;
+    p->ul128 = *(u128 *)m[1];
+    p++;
+    p->ul128 = *(u128 *)m[2];
+    p++;
+    p->ul128 = *(u128 *)m[3];
+    p++;
+    p->ad.data = SCE_GIF_SET_TAG(4, 0, 1, 0x25c, SCE_GIF_PACKED, 3);
+    p->ad.addr = 0x421;
+    p++;
+    p->ad.data = SCE_GIF_SET_TAG(4, 1, 1, 0x25c, SCE_GIF_PACKED, 3);
+    p->ad.addr = 0x421;
+    p += 3;
+    p->ad.addr = SCE_GS_TEX0_2;
+    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[0];
+    p++;
+    p->ad.addr = SCE_GS_TEX0_2;
+    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[1];
+    p++;
+    p->ad.addr = SCE_GS_TEX0_2;
+    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[2];
+    p++;
+    p->ad.addr = SCE_GS_TEX0_2;
+    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[3];
+    p++;
+    p->ad.addr = SCE_GS_TEX0_2;
+    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[4];
+    p++;
+    p->ad.addr = SCE_GS_TEX0_2;
+    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[5];
+    p++;
+    p->ad.addr = SCE_GS_TEX0_2;
+    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[6];
+    p++;
+    p->ad.addr = SCE_GS_TEX0_2;
+    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[7];
+    p++;
+    p->ad.data = SCE_GIF_SET_TAG(2, 0, 1, 0x25c, SCE_GIF_PACKED, 1);
+    p->ad.addr = SCE_GIF_PACKED_AD;
+    p++;
+    p->ad.addr = SCE_GS_ZBUF_2;
+    p->ad.data = SCE_GS_SET_ZBUF_2(0x8c, 10, 1);
+    p++;
+    p->ad.addr = SCE_GS_ZBUF_2;
+    p->ad.data = SCE_GS_SET_ZBUF_2(0x8c, 10, 1);
+    p++;
+    p->ad.addr = SCE_GS_ZBUF_2;
+    p->ad.data = SCE_GS_SET_ZBUF_2(0x8c, 10, 1);
+    p++;
+    p->ad.addr = SCE_GS_ZBUF_2;
+    p->ad.data = SCE_GS_SET_ZBUF_2(0x8c, 10, 1);
+    p++;
+    p->ad.addr = SCE_GS_ZBUF_2;
+    p->ad.data = SCE_GS_SET_ZBUF_2(0x8c, 10, 1);
+    p++;
+    p->ad.addr = SCE_GS_ZBUF_2;
+    p->ad.data = SCE_GS_SET_ZBUF_2(0x8c, 10, 1);
+    p++;
+    p->ad.addr = SCE_GS_ZBUF_2;
+    p->ad.data = SCE_GS_SET_ZBUF_2(0x8c, 10, 1);
+    p++;
+    p->ad.addr = SCE_GS_ZBUF_2;
+    p->ad.data = SCE_GS_SET_ZBUF_2(0x8c, 10, 1);
+}
+
+void func_0022C7F8(void) {
+    ee_load_matrix_vf1((sceVu0FVECTOR *)0x70000000);
+}
+
+void func_0022C818(void) {
+    u8 *packet;
+    u8 *pos;
+    u8 *data;
+    s32 i;
+    s32 j;
+
+    packet = (u8 *)(!D_3FC4E8 ? 0x70002000 : 0x70002A00);
+    func_0022C7F8();
+    packet = func_0022CBF8(packet, (u8 *)0x70001020, (u8 *)0x70000FA0);
+    packet = func_0022CBF8(packet, (u8 *)0x70001050, (u8 *)0x70000FD0);
+    pos = (u8 *)0x70001080;
+    data = (u8 *)0x70001000;
+    packet = (u8 *)(!D_3FC4E8 ? 0x70002000 : 0x70002A00);
+    for (i = 0; i < 10; i++) {
+        packet = Init_CarSel_White(packet, ((kitDMAPACKET *)0x70000300)[i].in[0]);
+        for (j = 0; j < 4; j++) {
+            packet = func_0022CBF8(packet, pos, data);
+            pos += 48;
+            data += 48;
+        }
+    }
+    func_0022BF18();
+    func_0022BF48((void *)(!D_3FC4E8 ? 0x70002000 : 0x70002A00),
+                  !D_3FC4E8 ? packet - (u8 *)0x70002000 : packet - (u8 *)0x70002A00);
+}
+
+void func_0022C968(f32 x, f32 y, f32 z, f32 w) {
+    if (D_3FC4E4 % 120 == 0 && D_3FC4E4) {
+        func_0022C818();
+        D_3FC4E8 = 1 - D_3FC4E8;
+        D_3FC4EC = (kitDMAPACKET *)0x70001000;
+        D_3FC4F0 = (kitDMAPACKET *)0x70000300;
+    }
+    *(f32 *)D_3FC4EC = x;
+    D_3FC4EC->fl[1] = y;
+    D_3FC4EC->fl[2] = z;
+    D_3FC4EC->fl[3] = w;
+    D_3FC4EC++;
+    D_3FC4E4++;
+}
+
+void func_0022CA30(u32 r, u32 g, u32 b, u32 a) {
+    if (D_3FC4E4 % 120 == 0 && D_3FC4E4) {
+        func_0022C818();
+        D_3FC4E8 = 1 - D_3FC4E8;
+        D_3FC4EC = (kitDMAPACKET *)0x70001000;
+        D_3FC4F0 = (kitDMAPACKET *)0x70000300;
+    }
+    *(u32 *)D_3FC4EC = r;
+    D_3FC4EC->ui[1] = g;
+    D_3FC4EC->ui[2] = b;
+    D_3FC4EC->ui[3] = a;
+    D_3FC4EC++;
+    D_3FC4E4++;
+}
+
+void func_0022CAF8(s32 count) {
+    sceVu0FVECTOR vec[3];
+
+    sceVu0CopyVector(vec[0], D_3FC4EC[-3].fl);
+    sceVu0CopyVector(vec[1], D_3FC4EC[-2].fl);
+    sceVu0CopyVector(vec[2], D_3FC4EC[-1].fl);
+    while (count) {
+        sceVu0CopyVector(D_3FC4EC->fl, vec[0]);
+        D_3FC4EC++;
+        sceVu0CopyVector(D_3FC4EC->fl, vec[1]);
+        D_3FC4EC++;
+        sceVu0CopyVector(D_3FC4EC->fl, vec[2]);
+        D_3FC4EC++;
+        count -= 3;
+    }
+}
+
+void func_0022CB98(s32 type) {
+    D_3FC4F0->in[0] = type;
+    D_3FC4EA = type;
+    D_3FC4F0++;
+    D_3FC4E9++;
+}
+
+void func_0022CBC0(s32 count) {
+    while (count) {
+        D_3FC4F0->in[0] = D_3FC4EA;
+        D_3FC4F0++;
+        D_3FC4E9++;
+        count--;
+    }
+}
+
+u8 *Init_CarSel_White(u8 *packet, s32 type) {
+    kitDMAPACKET *base = (kitDMAPACKET *)0x70000000;
+
+    ee_fire_packet(packet, base, base + type);
+    return packet + 64;
+}
 
 kitFireStruct *func_0022CC78(s32 fire_max, s32 particle_max, f32 zmin, f32 zmax,
                             f32 lod_near, f32 lod_far, f32 alpha_near, f32 alpha_far) {

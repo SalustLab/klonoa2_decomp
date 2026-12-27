@@ -7,12 +7,31 @@ typedef struct {
     FLY_RCOMMON flypara;
 } ZAKO_FLY01;
 
+extern struct {
+    u8 unk[0x10];
+    ZAKO_FLY01 *zako_fly01;
+} tekidata;
+
 extern s32 OkRouteMove2(OBJWORK *gmp, RT_WRK *rtw, sceVu0FVECTOR pos, s32 rno, s32 mcn, s32 spd, s32 type);
 extern OBJWORK *OkGetKloPtr(void);
 extern s32 OkGetMichiNo(RT_WRK *rtw);
 extern f32 OkfGetDis(f32 xdis, f32 ydis);
+extern void OkModelSetT(OBJWORK *objw, s32 p_id, void *Draw, void *Draw2);
+extern void OkDrawGeneralT(OBJWORK *objw);
+extern void OkDrawGeneralMirT(OBJWORK *objw);
+extern s32 OkSeOnReqOnly(OBJWORK *objw, s32 se_no);
+extern s32 OkRoute2World2(OBJWORK *gmp, RT_WRK *rtw, sceVu0FVECTOR pos, s32 rno, s32 mcn, s32 type);
+extern void OkgimInit(OBJWORK *objw, s32 tekipic);
+extern void OkgimHit(OBJWORK *objw, sceVu0FVECTOR pos, s32 tekipic, s32 spd);
+extern s32 OkZHitJob(OBJWORK *objw, ZAKO_COMMON *zakow, void *zakom);
+extern void func_00257148(OBJWORK *objw);
+extern s32 OkGetMotStat(ZAKO_COMMON *zakow);
+extern s32 OkSeOffReq(OBJWORK *objw, s32 se_no);
+extern void OkZSe(OBJWORK *objw, s32 tekipic);
+extern void OkZMot(OBJWORK *objw, s32 tekipic);
 
 #define ZMOTSET(z, n) ((z)->motno = 0x80000000 | (n))
+#define ZMOTGET(z) OkGetMotStat((ZAKO_COMMON *)(z))
 
 static void func_001F1A40(OBJWORK *objw, ZAKO_WORK3 *zakow) {
     f32 work;
@@ -145,3 +164,128 @@ static void (*PargeSub[])(OBJWORK *, ZAKO_WORK3 *) = {
     OkpargeJob0,
     OkpargeJob1
 };
+
+void func_001F21A8(OBJWORK *objw) {
+    ZAKO_WORK3 *zakow = objw->work;
+    ZAKO_FLY01 *zakom;
+    sceVu0FVECTOR tmp;
+    sceVu0FVECTOR zero;
+    s32 mcn;
+    s32 mcnbak;
+
+    if (objw->bun0 == 0 || objw->bun0 == 100) {
+        zakow->movetbl = &tekidata.zako_fly01[objw->option];
+        zakom = zakow->movetbl;
+        zakow->flag = zakow->count = 0;
+        if (zakow->tekipic != 53) {
+            OkModelSetT(objw, zakow->tekipic, OkDrawGeneralT, OkDrawGeneralMirT);
+        }
+        objw->freg5 = 0.0f;
+        switch (zakow->tekipic) {
+            case 9:
+                zakow->flag = 32;
+                break;
+            case 19:
+                OkSeOnReqOnly(objw, 17);
+                objw->stat = zakom->flypara.pad;
+                if (objw->stat < 2) {
+                    objw->stat = 120;
+                }
+                break;
+            // 0x001F2238..40 separates every ID above 19 before the test for 23.
+            case 20 ... 32767:
+                break;
+        }
+        if (zakow->tekipic == 23) {
+            OkSeOnReqOnly(objw, 16);
+        }
+        tmp[1] = zakom->flypara.ofs;
+        OkRoute2World2(zakow->gmp, &objw->rtw, tmp, zakom->flypara.rno, zakom->flypara.mcn << 12, 0);
+        if (zakom->flypara.rno != -1 && (zakom->flypara.rno & 0x2000)) {
+            objw->posi[1] = zakow->gmp->posi[1] + objw->posi[1];
+            tmp[1] = zakow->gmp->posi[1] + zakom->flypara.ofs;
+        }
+        OkRoute2World2(zakow->gmp, &objw->rtw, objw->posi, objw->reg6, objw->reg7, 0);
+        if (zakom->flypara.ofsmove) {
+            objw->reg5 = zakom->flypara.mcn << 12;
+        } else {
+            objw->reg5 = (zakom->flypara.mcn << 12) - objw->reg7;
+        }
+        if (zakom->flypara.ofsmove) {
+            zakow->vec2[1] = tmp[1];
+        }
+        tmp[0] -= objw->posi[0];
+        tmp[1] -= objw->posi[1];
+        tmp[2] -= objw->posi[2];
+        zero[0] = zero[1] = zero[2] = 0.0f;
+        zakow->vec2[0] = OkGetDistanceXYZ(tmp, zero);
+        if (!zakom->flypara.ofsmove) {
+            zakow->vec2[1] = tmp[1];
+        }
+        objw->bun0 = 1;
+        zakow->vec1[1] = objw->posi[1];
+        zakow->flag2 = -1;
+        zakow->look = zakom->zgene.look;
+        zakow->gimspd = 0;
+        if (zakom->flypara.type == 1) {
+            Fly00_RouteCircle_Sub(objw, zakow);
+        }
+        if (zakow->tekipic == 90) {
+            OkgimInit(objw, zakow->tekipic);
+        }
+        if (zakom->flypara.dummy > 0.0f) {
+            zakow->gspd = 1.0f;
+        } else {
+            zakow->gspd = -1.0f;
+        }
+    }
+    zakom = zakow->movetbl;
+    mcnbak = GetMichinori(&objw->rtw);
+    zakow->gimspd = 0;
+    if (objw->bun0 == 63) {
+        return;
+    }
+    Move_Sub[objw->bun0](objw, zakow);
+    mcn = GetMichinori(&objw->rtw);
+    if (objw->gimmick != NULL) {
+        OkgimHit(objw, objw->posi, zakow->tekipic, mcn - mcnbak);
+    }
+    if (OkZHitJob(objw, (ZAKO_COMMON *)zakow, zakom) == -1) {
+        if (objw->stat0 == 0 && zakow->tekipic == 23) {
+            func_00257148(objw);
+        }
+        return;
+    }
+    if (objw->bun1 != 1) {
+        if (objw->posi[1] > objw->freg0 + 0.5) {
+            if (zakow->gspd < 0.0f) {
+                if (ZMOTGET(zakow) != 19) {
+                    ZMOTSET(zakow, 19);
+                    OkSeOnReqOnly(objw, 32);
+                }
+            } else if (ZMOTGET(zakow) != 18) {
+                ZMOTSET(zakow, 18);
+                OkSeOffReq(objw, 32);
+            }
+        } else if (objw->posi[1] < objw->freg0 + -0.5) {
+            if (zakow->gspd < 0.0f) {
+                if (ZMOTGET(zakow) != 18) {
+                    ZMOTSET(zakow, 18);
+                    OkSeOffReq(objw, 32);
+                }
+            } else if (ZMOTGET(zakow) != 19) {
+                ZMOTSET(zakow, 19);
+                OkSeOnReqOnly(objw, 32);
+            }
+        } else if (ZMOTGET(zakow) != 17) {
+            ZMOTSET(zakow, 17);
+            OkSeOnReqOnly(objw, 32);
+        }
+    }
+    objw->freg0 = objw->posi[1];
+    OkZSe(objw, zakow->tekipic);
+    OkZMot(objw, zakow->tekipic);
+    func_001F1358(objw);
+    zakow->timer++;
+    objw->freg5++;
+}

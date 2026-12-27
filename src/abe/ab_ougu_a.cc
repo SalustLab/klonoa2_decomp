@@ -44,7 +44,12 @@ extern "C" void func_0029F988(CGifPacket *pp, COuguAModel *model) {
 template void CObjwork<CParticleOuguA>::CopyToSPAD(void *, CObjwork<CParticleOuguA> *);
 
 struct OuguWork {
-    u8 unk[0x100];
+    u8 unk00[0x90];
+    f32 speed;
+    u8 unk94[0x4C];
+    f32 time;
+    f32 duration;
+    u8 unkE8[0x18];
 
     static bool Create(OBJWORK *&objw, OuguWork *&work, f32 *pos) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
@@ -217,4 +222,49 @@ extern "C" void func_002A1ED0(OBJWORK *objw) {
 
 extern "C" void func_002A1EE0(void *data) {
     freemem(data);
+}
+
+extern "C" void func_0029FCA8(CParticleOuguA *p) {
+    sceVu0FVECTOR pos;
+    pos[0] = abFRand() * 800.0f + (-400.0f);
+    pos[1] = abFRand() * 800.0f + (-400.0f);
+    pos[2] = abFRand() * 390.0f + (-400.0f);
+    pos[3] = 1.0f;
+    func_0029FDB8(p, pos);
+}
+
+extern "C" void func_002A0E60(OuguWork *, OBJWORK *);
+
+extern "C" void func_002A0728(OuguWork *work, OBJWORK *objw) {
+    if (--work->time > work->duration - 10.0f) {
+        work->speed = (work->duration - work->time) * 5.0f;
+    } else if (work->time <= 10.0f && objw) {
+        objw->bun0 = 2;
+    }
+    func_002A0E60(work, objw);
+}
+
+extern "C" void func_002A0790(OuguWork *work, OBJWORK *objw) {
+    if (--work->time <= 0.0f) {
+        func_002A0FB0(objw);
+    } else {
+        work->speed = work->time * 5.0f;
+        func_002A0E60(work, objw);
+    }
+}
+
+extern "C" void func_002A1EE8(CGifPacket *pack) {
+    pack->m_buf->quad = 0;
+    pack->m_buf->word[0] = (pack->m_end - pack->m_buf - 2) | 0x70000000;
+    if (pack->m_end - pack->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pack->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_002A1F88(CGifPacket *pack, void *buf) {
+    pack->m_buf = (CGifPacket::CData *)buf;
+    pack->m_end = pack->m_buf + 2;
+    pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
 }
