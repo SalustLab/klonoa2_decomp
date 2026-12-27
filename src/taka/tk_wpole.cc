@@ -1,4 +1,49 @@
 #include "tk_effects.h"
+#include "gbl.h"
+#include "sdk/ee_qword.h"
+
+extern s32 D_3FC110;
+extern s32 D_3FC8B4;
+
+extern "C" void func_002ECE88(CLineMan *man, s32 id);
+
+struct PoleVector {
+    sceVu0FVECTOR v;
+
+    void Set(f32 x, f32 y, f32 z) {
+        v[0] = x;
+        v[1] = y;
+        v[2] = z;
+        v[3] = 1.0f;
+    }
+};
+
+extern "C" void func_002FC620(CWpoleMan *man, PoleVector position, PoleVector direction);
+
+// CWpoleMan vtable at 0x003F2B60, Init and Execute slots at +0xC and +0x14.
+extern "C" void func_002FC4F8(CWpoleMan *man, s32 id) {
+    func_002ECE88(man, id);
+    SmokeVector src(EffectParamObj.pos[0]);
+    f32 *pos = man->pos;
+    ee_copy_qword_t6(pos, src.vec);
+    pos[3] = 1.0f;
+    D_3FC8B4 = man->timing->delay;
+}
+
+extern "C" s32 func_002FC558(CWpoleMan *man, s32 tick) {
+    if (!tick) {
+        return 1;
+    }
+    D_3FC110 = (s32)(GameGbl.cam.scr_z / 6.0f);
+    func_002ECF00(man, tick);
+    if (man->unk808 < 1400) {
+        PoleVector pos, dir;
+        ee_copy_qword_t6(pos.v, man->pos);
+        dir.Set(0.0f, 1.0f, 0.0f);
+        func_002FC620(man, pos, dir);
+    }
+    return 1;
+}
 
 extern "C" s32 func_002FC9E8(CWpoleMan *man) {
     return 1400;
