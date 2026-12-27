@@ -201,7 +201,8 @@ def kl2(*args):
 def test_cli_exit_status_reports_success_only_for_matches():
     assert kl2("check", "src/abe/ab_access.c") == 0
     assert kl2("check", "src/abe/ab_access.c", "-f", "no_such_function") == 1
-    assert kl2("check", "src/nakano/k_math.c", "-f", "_sqrt") == 1  # EXACT only through inline asm
+    assert kl2("check", "src/nakano/k_math.c", "-f", "_atan2") == 1  # EXACT only through inline asm
+    assert kl2("check", "src/nakano/k_math.c", "-f", "_sqrt") == 0  # audited VU0 helper
     assert kl2("check", "src/abe/does_not_exist.c") == 2
     assert kl2("check", "src/nakano/motip.c") == 1  # compiles to no functions: nothing was verified
     assert kl2("check", "src/abe/ab_access.c", "-f", "abGetKlonoa=0xZZ") == 2

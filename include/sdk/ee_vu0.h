@@ -209,4 +209,156 @@ static inline void ee_itof0_vf2(sceVu0FVECTOR dst, sceVu0IVECTOR src) {
     __asm__ volatile("lqc2 $vf2, 0(%1)\nvitof0.xyzw $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src));
 }
 
+/* LinerInterPolateMatrix 0x0020A2A8 and InterPolateMatrixLightTmp2
+ * 0x0020A370 set vf1.x = t, vf2.w = 1 - t through a3. */
+static inline void ee_blend_weights(float t) {
+    register float weight __asm__("$7") = t;
+    __asm__ volatile(
+        "qmtc2 %0, $vf1\n"
+        "vsubx.w $vf2, $vf0, $vf1x\n"
+    : : "r" (weight));
+}
+
+/* 0x0020A2B4..0x0020A2F0 and 0x0020A37C..0x0020A3B8 blend all four
+ * columns into vf11..vf14 with the weights in vf2.w and vf1.x. */
+static inline void ee_blend_matrix(sceVu0FMATRIX a, sceVu0FMATRIX b) {
+    __asm__ volatile(
+        "lqc2 $vf3, 0(%0)\n"
+        "lqc2 $vf4, 16(%0)\n"
+        "lqc2 $vf5, 32(%0)\n"
+        "lqc2 $vf6, 48(%0)\n"
+        "lqc2 $vf7, 0(%1)\n"
+        "lqc2 $vf8, 16(%1)\n"
+        "lqc2 $vf9, 32(%1)\n"
+        "lqc2 $vf10, 48(%1)\n"
+        "vmulaw.xyzw ACC, $vf3, $vf2w\n"
+        "vmaddx.xyzw $vf11, $vf7, $vf1x\n"
+        "vmulaw.xyzw ACC, $vf4, $vf2w\n"
+        "vmaddx.xyzw $vf12, $vf8, $vf1x\n"
+        "vmulaw.xyzw ACC, $vf5, $vf2w\n"
+        "vmaddx.xyzw $vf13, $vf9, $vf1x\n"
+        "vmulaw.xyzw ACC, $vf6, $vf2w\n"
+        "vmaddx.xyzw $vf14, $vf10, $vf1x\n"
+    : : "r" (a), "r" (b) : "memory");
+}
+
+/* InterPolateMatrixLightTmp2 0x0020A3BC..0x0020A3C8. */
+static inline void ee_store_blend(sceVu0FMATRIX dst) {
+    __asm__ volatile(
+        "sqc2 $vf11, 0(%0)\n"
+        "sqc2 $vf12, 16(%0)\n"
+        "sqc2 $vf13, 32(%0)\n"
+        "sqc2 $vf14, 48(%0)\n"
+    : : "r" (dst) : "memory");
+}
+
+/* LinerInterPolateMatrix 0x0020A2F4..0x0020A310 normalises vf11 into vf15. */
+static inline void ee_normalize_blend_x(void) {
+    __asm__ volatile(
+        "vmul.xyz $vf3, $vf11, $vf11\n"
+        "vaddy.x $vf3, $vf3, $vf3y\n"
+        "vaddz.x $vf3, $vf3, $vf3z\n"
+        "vrsqrt Q, $vf0w, $vf3x\n"
+        "vsub.xyzw $vf15, $vf0, $vf0\n"
+        "vaddw.xyzw $vf15, $vf15, $vf11w\n"
+        "vwaitq\n"
+        "vmulq.xyz $vf15, $vf11, Q\n"
+    );
+}
+
+/* 0x0020A314..0x0020A344 removes the projection of vf12 onto vf15
+ * before normalising the second axis into vf16. */
+static inline void ee_orthogonalize_blend_y(void) {
+    __asm__ volatile(
+        "vmul.xyz $vf1, $vf12, $vf15\n"
+        "vaddy.x $vf1, $vf1, $vf1y\n"
+        "vaddz.x $vf1, $vf1, $vf1z\n"
+        "vmulx.xyzw $vf2, $vf15, $vf1x\n"
+        "vsub.xyzw $vf2, $vf12, $vf2\n"
+        "vmul.xyz $vf3, $vf2, $vf2\n"
+        "vaddy.x $vf3, $vf3, $vf3y\n"
+        "vaddz.x $vf3, $vf3, $vf3z\n"
+        "vrsqrt Q, $vf0w, $vf3x\n"
+        "vsub.xyzw $vf16, $vf0, $vf0\n"
+        "vaddw.xyzw $vf16, $vf16, $vf2w\n"
+        "vwaitq\n"
+        "vmulq.xyz $vf16, $vf2, Q\n"
+    );
+}
+
+/* 0x0020A348..0x0020A364 forms the third axis from vf15 x vf16 and
+ * stores the orthonormal basis with the translation from vf14. */
+static inline void ee_store_blend_basis(sceVu0FMATRIX dst) {
+    __asm__ volatile(
+        "vopmula.xyz ACC, $vf15, $vf16\n"
+        "vopmsub.xyz $vf17, $vf16, $vf15\n"
+        "vsub.w $vf17, $vf17, $vf17\n"
+        "vmove.xyzw $vf18, $vf14\n"
+        "sqc2 $vf15, 0(%0)\n"
+        "sqc2 $vf16, 16(%0)\n"
+        "sqc2 $vf17, 32(%0)\n"
+        "sqc2 $vf18, 48(%0)\n"
+    : : "r" (dst) : "memory");
+}
+
+/* __sin 0x0020AB38..0x0020AB54 starts the series at x, with -x*x in vf10. */
+static inline void ee_sine_angle(float angle) {
+    register float x __asm__("$6") = angle;
+    __asm__ volatile("qmtc2 %0, $vf8\n" : : "r" (x));
+}
+
+static inline void ee_sine_seed(float *coeff) {
+    register float *table __asm__("$6") = coeff;
+    __asm__ volatile(
+        "lqc2 $vf11, 0(%0)\n"
+        "vmove.x $vf9, $vf8\n"
+        "vmul.x $vf10, $vf8, $vf8\n"
+        "vsub.x $vf10, $vf0, $vf10\n"
+    : : "r" (table) : "memory");
+}
+
+/* __cos 0x0020AB98..0x0020ABB8 starts the same recurrence at one. */
+static inline void ee_cosine_angle(float angle) {
+    register float x __asm__("$6") = angle;
+    __asm__ volatile("qmtc2 %0, $vf10\n" : : "r" (x));
+}
+
+static inline void ee_cosine_seed(float *coeff) {
+    register float *table __asm__("$6") = coeff;
+    __asm__ volatile(
+        "lqc2 $vf11, 0(%0)\n"
+        "vaddw.x $vf8, $vf0, $vf0w\n"
+        "vaddw.x $vf9, $vf0, $vf0w\n"
+        "vmul.x $vf10, $vf10, $vf10\n"
+        "vsub.x $vf10, $vf0, $vf10\n"
+    : : "r" (table) : "memory");
+}
+
+/* 0x0020AB58..0x0020AB8C and 0x0020ABBC..0x0020ABF0 accumulate four
+ * terms in vf8.x, scaling the last term in vf9.x by -x*x and a coefficient. */
+static inline float ee_trig_series(void) {
+    register float result __asm__("$6");
+    __asm__ volatile(
+        "vmul.x $vf9, $vf9, $vf10\n"
+        "vmulx.x $vf9, $vf9, $vf11x\n"
+        "vadd.x $vf8, $vf8, $vf9\n"
+        "vmul.x $vf9, $vf9, $vf10\n"
+        "vmuly.x $vf9, $vf9, $vf11y\n"
+        "vadd.x $vf8, $vf8, $vf9\n"
+        "vmul.x $vf9, $vf9, $vf10\n"
+        "vmulz.x $vf9, $vf9, $vf11z\n"
+        "vadd.x $vf8, $vf8, $vf9\n"
+        "vmul.x $vf9, $vf9, $vf10\n"
+        "vmulw.x $vf9, $vf9, $vf11w\n"
+        "vadd.x $vf8, $vf8, $vf9\n"
+        "qmfc2 %0, $vf8\n"
+    : "=r" (result));
+    return result;
+}
+
+/* __cos 0x0020ABF4 also exports vf8 in v0. */
+static inline void ee_export_vf8(void) {
+    __asm__ volatile("qmfc2 $2, $vf8\n" : : : "$2");
+}
+
 #endif
