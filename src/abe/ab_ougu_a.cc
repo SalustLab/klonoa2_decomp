@@ -1,4 +1,4 @@
-#include "abe/ab_object.h"
+#include "abe/ab_worklist.h"
 #include "abe/ab_random.h"
 #include <ee_qword.h>
 #include <ee_vu0.h>
@@ -7,14 +7,21 @@
 extern "C" {
 #include "nakano/objfunc.h"
 }
-#include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 
 struct COuguAModel {
-    u8 unk[0x90];
+    u8 unk[0x50];
+    sceVu0IVECTOR m_uv[4];
     unsigned long m_tex0;
     u8 unk98[8];
     s16 m_texid;
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 class CParticleOuguA : public CObject {
@@ -65,7 +72,9 @@ extern "C" void func_0029FDB8(CParticleOuguA *p, sceVu0FVECTOR pos) {
 }
 
 struct OuguMotion {
-    u8 unk[0x60];
+    u8 unk[0x10];
+    sceVu0FMATRIX matrix;
+    sceVu0IVECTOR color;
     f32 speed;
 };
 
@@ -102,4 +111,110 @@ extern "C" void abSetOuguA(sceVu0FVECTOR pos, sceVu0FVECTOR direction, s32 life)
     sceVu0FVECTOR dir;
     ee_scale_xyzw(dir, direction, -1.0f);
     func_002A0410(work, dir, life);
+}
+
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+extern "C" void func_00243508(f32 *, f32 *, f32 *);
+
+extern "C" bool func_0029FF70(CParticleOuguA *p, OuguMotion *work, COuguAModel *model, CGifPacket *pp) {
+    f32 *pos = p->pos;
+    ee_normalize_vf2((f32 *)0x70000010, pos);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, -work->speed);
+    sceVu0FVECTOR *spad = (sceVu0FVECTOR *)0x70000000;
+    spad[1][3] = 0.0f;
+    ee_normalize_vf2((f32 *)0x70000010, (f32 *)0x70000010);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, 100.0f);
+    ee_sub_xyzw((f32 *)0x70000030, pos, GameGbl.cam.posi);
+    func_00243508((f32 *)0x70000020, (f32 *)0x70000030, (f32 *)0x70000010);
+    ee_normalize_vf2((f32 *)0x70000020, (f32 *)0x70000020);
+    ee_scale_xyzw((f32 *)0x70000020, (f32 *)0x70000020, 6.0f);
+    spad[2][3] = 0.0f;
+    ee_add_xyzw((f32 *)0x700000C0, pos, (f32 *)0x70000020);
+    ee_add_xyzw((f32 *)0x700000D0, pos, (f32 *)0x70000010);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, -1.0f);
+    ee_scale_xyzw((f32 *)0x70000020, (f32 *)0x70000020, -1.0f);
+    ee_add_xyzw((f32 *)0x700000E0, pos, (f32 *)0x70000010);
+    ee_add_xyzw((f32 *)0x700000F0, pos, (f32 *)0x70000020);
+    ee_copy_qword((s32 *)0x70000040, work->color);
+    if (p->pos[2] < -40.0f) {
+        ((s32 *)0x70000040)[3] = work->speed * 2.0f;
+    } else {
+        ((s32 *)0x70000040)[3] = work->speed * 2.0f * (-10.0f - p->pos[2]) / 30.0f;
+    }
+    s32 *rgba = (s32 *)0x70000040;
+    CGifPacket::CData *r = pp->m_end;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, work->matrix, ((sceVu0FVECTOR *)0x700000C0)[i], 0);
+        v[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
+
+extern "C" CParticleOuguA *func_002A0CC8(ParticlePool<CParticleOuguA> *work, CParticleOuguA *top) {
+    return work->Next(top);
+}
+
+extern "C" void func_002A0D18(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_002A1EE0(void *);
+
+extern "C" void func_002A0D20(WorkList *list) {
+    ClearWork<func_002A1EE0, func_002A0D18>(list);
+}
+
+extern "C" void func_002A0DF8(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_002A0E00(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+extern "C" void func_002A0E08(OBJWORK *objw) {
+    if (objw) {
+        WorkList *list = (WorkList *)objw->work;
+        func_002A0D20(list);
+        func_002A0DF8(list);
+        abEraseObjwork(objw);
+    }
+}
+
+extern "C" void func_002A0FA8(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_002A0FB0(OBJWORK *objw) {
+    if (objw) {
+        WorkList *list = (WorkList *)objw->work;
+        func_002A0D20(list);
+        func_002A0FA8(list);
+        abEraseObjwork(objw);
+    }
+}
+
+extern "C" void func_002A07D8(OuguWork *, OBJWORK *);
+
+extern "C" void func_002A1ED0(OBJWORK *objw) {
+    func_002A07D8((OuguWork *)objw->work, objw);
+}
+
+extern "C" void func_002A1EE0(void *data) {
+    freemem(data);
 }

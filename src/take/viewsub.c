@@ -141,10 +141,11 @@ s32 GetChrNum(char *str) {
     return num;
 }
 
+static sceVu0IVECTOR D_64F490[8];
+
 void DrawClipZone(SFXOBJ *pObj) {
 	sceVu0FMATRIX TmpMatrix;
 	sceVu0FVECTOR TmpVector[8];
-	static sceVu0IVECTOR TmpIVector[8];
 	sceVu0IVECTOR COL0;
 	sceVu0IVECTOR XYZ0;
 	sceVu0IVECTOR XYZ1;
@@ -183,14 +184,14 @@ void DrawClipZone(SFXOBJ *pObj) {
     SETVEC(TmpVector[5], 0.0f - Radius, Radius + 0.0f, 0.0f - Radius, 1.0f);
     SETVEC(TmpVector[6], 0.0f - Radius, 0.0f - Radius, Radius + 0.0f, 1.0f);
     SETVEC(TmpVector[7], 0.0f - Radius, 0.0f - Radius, 0.0f - Radius, 1.0f);
-    sceVu0RotTransPers(TmpIVector[0], TmpMatrix, TmpVector[0], 1);
-    sceVu0RotTransPers(TmpIVector[1], TmpMatrix, TmpVector[1], 1);
-    sceVu0RotTransPers(TmpIVector[2], TmpMatrix, TmpVector[2], 1);
-    sceVu0RotTransPers(TmpIVector[3], TmpMatrix, TmpVector[3], 1);
-    sceVu0RotTransPers(TmpIVector[4], TmpMatrix, TmpVector[4], 1);
-    sceVu0RotTransPers(TmpIVector[5], TmpMatrix, TmpVector[5], 1);
-    sceVu0RotTransPers(TmpIVector[6], TmpMatrix, TmpVector[6], 1);
-    sceVu0RotTransPers(TmpIVector[7], TmpMatrix, TmpVector[7], 1);
+    sceVu0RotTransPers(D_64F490[0], TmpMatrix, TmpVector[0], 1);
+    sceVu0RotTransPers(D_64F490[1], TmpMatrix, TmpVector[1], 1);
+    sceVu0RotTransPers(D_64F490[2], TmpMatrix, TmpVector[2], 1);
+    sceVu0RotTransPers(D_64F490[3], TmpMatrix, TmpVector[3], 1);
+    sceVu0RotTransPers(D_64F490[4], TmpMatrix, TmpVector[4], 1);
+    sceVu0RotTransPers(D_64F490[5], TmpMatrix, TmpVector[5], 1);
+    sceVu0RotTransPers(D_64F490[6], TmpMatrix, TmpVector[6], 1);
+    sceVu0RotTransPers(D_64F490[7], TmpMatrix, TmpVector[7], 1);
 
     TmpCol = (GameGbl.fr * 8) & 0xFF;
     if (TmpCol > 0x80) {
@@ -232,32 +233,32 @@ void DrawClipZone(SFXOBJ *pObj) {
         (u64)SCE_GS_XYZ2 << 0x04 | (u64)SCE_GS_XYZ2 << 0x08 | (u64)SCE_GS_XYZ2 << 0x0C | (u64)SCE_GS_XYZ2 << 0x10 | (u64)SCE_GS_XYZ2 << 0x14;
     
     pPacket[PacketIndex++].u_u128 = *(u128 *)COL0;
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[4];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[5];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[7];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[6];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[4];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[4];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[5];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[7];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[6];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[4];
 
     pPacket[PacketIndex++].u_u128 = *(u128 *)COL0;
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[0];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[1];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[3];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[2];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[0];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[0];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[1];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[3];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[2];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[0];
 
     pPacket[PacketIndex++].u_u128 = *(u128 *)COL0;
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[1];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[3];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[7];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[5];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[1];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[1];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[3];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[7];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[5];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[1];
 
     pPacket[PacketIndex++].u_u128 = *(u128 *)COL0;
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[0];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[2];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[6];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[4];
-    pPacket[PacketIndex++].u_u128 = *(u128 *)TmpIVector[0];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[0];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[2];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[6];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[4];
+    pPacket[PacketIndex++].u_u128 = *(u128 *)D_64F490[0];
 
     FlushCache(WRITEBACK_DCACHE);
     pDma.Gif->chcr.TTE = 1;
