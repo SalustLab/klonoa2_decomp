@@ -36,6 +36,8 @@ struct CObjBosshitA {
     WorkList m_list;
     u8 unk24[0xA0];
     f32 m_life;
+    s16 m_step;
+    s16 m_flare;
 };
 
 extern "C" s32 func_00240FF8(CParticleBosshitA *p, void *cmd) {
@@ -54,6 +56,17 @@ extern "C" void func_00243438(void *);
 extern "C" void func_00241DD8(CObjBosshitA *work, OBJWORK *objw) {
     func_00242418(work, objw);
     work->m_life -= 1.0f;
+}
+
+// The draw pass returns zero at 0x00242ED4 or one at 0x002433E8.
+extern "C" bool func_00242648(CObjBosshitA *, OBJWORK *);
+extern "C" void abLensFlaer(sceVu0FVECTOR pos, f32 scale);
+
+extern "C" void func_00241E10(CObjBosshitA *work, OBJWORK *objw) {
+    func_00242648(work, objw);
+    if (work->m_flare && work->m_life > 150.0f) {
+        abLensFlaer(objw->posi, (work->m_life - 150.0f) * 0.02111111f);
+    }
 }
 
 template CParticleBosshitA *CObjwork<CParticleBosshitA>::Next(CParticleBosshitA *);
@@ -80,6 +93,10 @@ extern "C" void func_002423C0(OBJWORK *objw) {
 }
 
 template void CObjwork<CParticleBosshitA>::CopyToSPAD(void *, CObjwork<CParticleBosshitA> *);
+
+extern "C" void func_00243428(OBJWORK *objw) {
+    func_00241E10((CObjBosshitA *)objw->work, objw);
+}
 
 extern "C" void func_00243438(void *data) {
     freemem(data);

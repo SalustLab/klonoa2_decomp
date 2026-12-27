@@ -1,6 +1,11 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_drawenv.h"
 #include "abe/ab_heap.h"
+#include <ee_qword.h>
+
+extern "C" {
+#include "nakano/objfunc.h"
+}
 
 struct CParticleSmokeB {
     u16 m_stat0;
@@ -25,10 +30,16 @@ struct SmokeModel {
 
 struct SmokeObject : SmokePool {
     SmokeObject();
-    sceVu0FVECTOR area;
+    f32 radius;
+    s16 fade;
     sceVu0IVECTOR color;
     sceVu0FVECTOR direction;
     unsigned long alpha;
+    f32 zoom;
+    f32 dzoom;
+    sceVu0FVECTOR speed;
+    s16 count;
+    s16 frame;
 };
 
 extern "C" SmokeModel *D_3FC014;
@@ -61,6 +72,68 @@ extern "C" void func_002C7020(SmokeObject *work, OBJWORK *) {
     pp->SendFromSPAD();
     sceDmaSync(DmaChGIF, 0, 0);
 }
+
+struct SmokeE : SmokeObject {
+    f32 *offset;
+    s16 timer;
+};
+
+extern "C" void func_002C6B60(SmokeObject *work, f32 radius, s32 count, f32 zoom, f32 dzoom, f32 *speed, s32 *color, s32 fade, unsigned long alpha) {
+    work->radius = radius;
+    work->fade = fade;
+    f32 *src = speed;
+    ee_copy_qword(work->speed, src);
+    work->zoom = zoom;
+    work->dzoom = dzoom;
+    work->count = count;
+    work->frame = 0;
+    ee_copy_qword(work->color, color);
+    work->alpha = alpha;
+}
+
+extern "C" void func_002C7720(SmokeObject *work, f32 radius, f32 *direction, f32 zoom, f32 dzoom, f32 *speed, s32 *color, s32 fade, unsigned long alpha) {
+    work->radius = radius;
+    work->fade = fade;
+    ee_copy_qword(work->direction, direction);
+    work->zoom = zoom;
+    work->dzoom = dzoom;
+    ee_copy_qword(work->speed, speed);
+    ee_copy_qword(work->color, color);
+    work->alpha = alpha;
+}
+
+extern "C" void func_002C7D40(SmokeE *work, f32 radius, s32 count, f32 zoom, f32 dzoom, f32 *speed, s32 *color, s32 fade, unsigned long alpha, f32 *offset) {
+    func_002C6B60(work, radius, count, zoom, dzoom, speed, color, fade, alpha);
+    work->offset = offset;
+    work->timer = 0;
+}
+
+extern "C" void func_002C8B40(SmokePool *, s32);
+extern "C" void func_002C8C08(OBJWORK *);
+extern "C" unsigned long gs_alpha[3];
+
+template <class T, int id>
+struct SmokeCreator {
+    static bool Create(OBJWORK *&objw, T *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (T *)getmem(sizeof(T));
+        objw->stat0 = 6;
+        objw->stat1 = id;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
+};
 
 extern "C" void _abSetSmokeC2(f32 *, f32 *, f32, s32, s32 *, s32, s32);
 extern "C" void func_002C84F8(f32 *, f32 *, f32, s32 *, s32, s32);
@@ -127,10 +200,27 @@ extern "C" OBJWORK *func_002C8780(f32 *posi) {
     return func_002C87E8(posi, speed, 2.5f, color, 320, 1);
 }
 
+extern "C" OBJWORK *func_002C87F8(f32 *pos, f32 *speed, f32 scale, s32 *color, s32 life, s32 mode, f32 dzoom) {
+    OBJWORK *objw;
+    SmokeE *work;
+    if (!SmokeCreator<SmokeE, 8>::Create(objw, work, pos)) {
+        return NULL;
+    }
+    objw->dreff = func_002C8C08;
+    objw->drmiref = func_002C8C08;
+    func_002C7D40(work, 0.0f, 80, scale, dzoom, speed, color, (s32)((f32)color[3] / life * 256.0f), gs_alpha[mode], pos);
+    func_002C8B40(work, 80);
+    return objw;
+}
+
 extern "C" void func_002C8978(OBJWORK *objw) {
     if (objw) {
         objw->bun0 = 2;
     }
+}
+
+extern "C" void abLocateSmokeE(OBJWORK *objw, f32 *pos) {
+    ee_copy_qword(objw->posi, pos);
 }
 
 extern "C" CParticleSmokeB *func_002C89A8(SmokePool *pool, CParticleSmokeB *top) {
