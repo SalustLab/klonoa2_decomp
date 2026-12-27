@@ -55,17 +55,6 @@ def statuses(results):
     return {name: (r.status, r.address) for name, r in results.items()}
 
 
-@pytest.mark.parametrize("instruction", ["lq $6,global($5)", "sq $6,32768($4)"])
-def test_quadword_operands_rejected_by_ee_assembler(tmp_path, instruction):
-    (tmp_path / "include/sdk").mkdir(parents=True)
-    (tmp_path / "src").mkdir()
-    (tmp_path / "include/sdk/hw.h").write_text(
-        f'static inline void transfer(void) {{ __asm__ volatile("{instruction}"); }}\n')
-    (tmp_path / "src/test.c").write_text('#include <hw.h>\nvoid bad(void) { transfer(); }\n')
-    with pytest.raises(toolchain.CompileError, match="illegal operands"):
-        toolchain.compile_source(tmp_path, "src/test.c", tmp_path)
-
-
 def test_compiling_keeps_the_preprocessed_source(tmp_path, retail):
     # Check the same instruction through both front ends, including the .i/.ii origin used by check.
     import kl2 as cli
@@ -159,6 +148,14 @@ __asm__(".text\n#NO_APP\n.globl evil\n.ent evil\nevil:\njr $31\nnop\n.end evil\n
 ''')
         _, _, injected = cli.compile_and_check(source, tmp_path, retail, {})
         assert [(r.symbol, r.inline_asm) for r in injected] == [("evil", True)]
+
+        # These operands fail in the EE assembler before the checker can inspect the object.
+        (tmp_path / source).write_text('#include <transfer.h>\nvoid bad(void) { transfer(); }\n')
+        for instruction in ("lq $6,global($5)", "sq $6,32768($4)"):
+            (tmp_path / "include/sdk/transfer.h").write_text(
+                f'static inline void transfer(void) {{ __asm__ volatile("{instruction}"); }}\n')
+            with pytest.raises(toolchain.CompileError, match="illegal operands"):
+                toolchain.compile_source(tmp_path, source, tmp_path)
 
 
 def test_existing_c_functions_match(retail):
