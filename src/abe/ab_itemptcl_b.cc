@@ -2,15 +2,34 @@
 #include "abe/ab_object.h"
 #include "abe/ab_random.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_packet.h"
 #include "sdk/ee_qword.h"
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "nakano/main.h"
+void func_0026CA70(sceVu0FVECTOR, sceVu0IVECTOR, sceVu0FVECTOR, f32, f32, u64, u64);
+void func_0027F158(void *);
+void func_0027F160(void *);
 s32 *abGetColor(s32 color);
 }
 
+// CObjItemptclB::Initialize stores this 0x60-byte allocation at 0x0027DA28.
+struct ItemSprite {
+    CGifPacket::CData *m_regs;
+    sceVu0FVECTOR m_point[2];
+    sceVu0FVECTOR m_texel[2];
+    u64 m_tex0;
+    s16 m_texid;
+};
+
+class CObjItemptclB;
+extern "C" void func_0027E010(CObjItemptclB *, OBJWORK *);
+
 class CObjItemptclB {
 protected:
+    friend void func_0027E010(CObjItemptclB *, OBJWORK *);
+    static ItemSprite *modelData;
     static const s32 D_ALPHA = 6;
     static const s32 LOOP = 16;
     static const f32 ROT = 0.1f;
@@ -45,6 +64,8 @@ public:
     void OnInit(OBJWORK *objw);
     void OnMain(OBJWORK *objw);
 };
+
+ItemSprite *CObjItemptclB::modelData = NULL;
 
 void CObjItemptclB::InitSub(f32 dzoom) {
     m_rot = -M_PIf;
@@ -123,6 +144,42 @@ void CObjItemptclB::OnMain(OBJWORK *objw) {
     }
 }
 
+extern "C" void func_0027DFE8(CObjItemptclB *work, OBJWORK *objw) {
+    func_0027F160(work);
+    abEraseObjwork(objw);
+}
+
+extern "C" void func_0027E148(CObjItemptclB *, OBJWORK *);
+
+extern "C" void func_0027E010(CObjItemptclB *work, OBJWORK *objw) {
+    volatile u32 *dma = D9_CHCR;
+    dma[0x80 / 4] = 0xF00009E0;
+    dma[0x10 / 4] = (u32)CObjItemptclB::modelData;
+    dma[0x20 / 4] = sizeof(ItemSprite) / 16;
+    dma[0] = 0x100;
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    dma[0x80 / 4] = 0xF0000A40;
+    dma[0x10 / 4] = (u32)work;
+    dma[0x20 / 4] = sizeof(CObjItemptclB) / 16;
+    dma[0] = 0x100;
+    func_0027E148((CObjItemptclB *)0x70000A40, objw);
+
+    s32 alpha = work->m_color.a;
+    ((s32 *)0x70000040)[0] = 255;
+    ((s32 *)0x70000040)[1] = 255;
+    ((s32 *)0x70000040)[2] = 255;
+    ((s32 *)0x70000040)[3] = alpha;
+    s32 r = work->m_color.r;
+    s32 g = work->m_color.g;
+    s32 b = work->m_color.b;
+    ((s32 *)0x70000050)[0] = r;
+    ((s32 *)0x70000050)[1] = g;
+    ((s32 *)0x70000050)[2] = b;
+    ((s32 *)0x70000050)[3] = 0;
+    func_0026CA70(objw->posi, (s32 *)0x70000040, (f32 *)0x70000050, work->m_zoom * 0.5f,
+                  -30.0f, 0x48, 0x73001);
+}
+
 void CObjItemptclC::Init(s32 color) {
     CObjItemptclB *p = m_itemptclB;
     f32 dzoom = 3.0f;
@@ -144,8 +201,12 @@ void CObjItemptclC::OnMain(OBJWORK *objw) {
     } while ((s32)++p < (s32)&m_itemptclB[N_CIRCLE]);
 }
 
+extern "C" void func_0027EDE0(CObjItemptclC *work, OBJWORK *objw) {
+    func_0027F158(work);
+    abEraseObjwork(objw);
+}
+
 extern "C" {
-void func_0027E010(CObjItemptclB *, OBJWORK *);
 void func_0027EE08(CObjItemptclC *, OBJWORK *);
 void func_0027F138(OBJWORK *);
 void func_0027F148(OBJWORK *);
@@ -194,10 +255,38 @@ extern "C" void abSetItemptclC(f32 *pos, s32 color) {
     }
 }
 
+extern "C" void func_0027F130(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
 extern "C" void func_0027F138(OBJWORK *objw) {
     func_0027EE08((CObjItemptclC *)objw->work, objw);
 }
 
 extern "C" void func_0027F148(OBJWORK *objw) {
     func_0027E010((CObjItemptclB *)objw->work, objw);
+}
+
+extern "C" void func_0027F158(void *p) {
+    freemem(p);
+}
+
+extern "C" void func_0027F160(void *p) {
+    freemem(p);
+}
+
+extern "C" void func_0027F168(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_0027F208(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
