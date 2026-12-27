@@ -4788,6 +4788,8 @@ address	symbol	source	size
 0x00266A30	func_00266A30	src/abe/ab_file.cc	5520
 0x002683D0	func_002683D0	src/abe/ab_fire_b.cc	348
 0x00268530	func_00268530	src/abe/ab_fire_b.cc	200
+0x002685F8	func_002685F8	src/abe/ab_fire_b.cc	1080
+0x00268B20	func_00268B20	src/abe/ab_fire_b.cc	396
 0x00268E40	func_00268E40	src/abe/ab_fire_b.cc	96
 0x00268EA0	func_00268EA0	src/abe/ab_fire_b.cc	276
 0x00268FB8	func_00268FB8	src/abe/ab_fire_b.cc	20
@@ -4802,6 +4804,7 @@ address	symbol	source	size
 0x0026A4E8	func_0026A4E8	src/abe/ab_fire_b.cc	80
 0x0026A670	func_0026A670	src/abe/ab_fire_b.cc	252
 0x0026A770	func_0026A770	src/abe/ab_fire_b.cc	80
+0x0026A7C0	func_0026A7C0	src/abe/ab_fire_b.cc	5520
 0x0026BD60	func_0026BD60	src/abe/ab_fire_b.cc	212
 0x0026BE38	func_0026BE38	src/abe/ab_fire_b.cc	68
 0x0026BE80	func_0026BE80	src/abe/ab_fire_b.cc	8
@@ -5111,6 +5114,7 @@ address	symbol	source	size
 0x00296950	func_00296950	src/abe/ab_objfunc.cc	80
 0x00296AD8	func_00296AD8	src/abe/ab_objfunc.cc	252
 0x00296BD8	func_00296BD8	src/abe/ab_objfunc.cc	80
+0x00296C28	func_00296C28	src/abe/ab_objfunc.cc	5520
 0x002981C8	func_002981C8	src/abe/ab_objfunc.cc	212
 0x002982A0	func_002982A0	src/abe/ab_objfunc.cc	68
 0x002982E8	Update__t14CObjectManager1Z10CObjSmokeBP7OBJWORK	src/abe/ab_objfunc.cc	68
@@ -5340,6 +5344,7 @@ address	symbol	source	size
 0x002A3A78	abAttachPoolA_Klonoa	src/abe/ab_pool_a.cc	100
 0x002A3C18	func_002A3C18	src/abe/ab_pool_a.cc	252
 0x002A3D18	func_002A3D18	src/abe/ab_pool_a.cc	80
+0x002A3D68	func_002A3D68	src/abe/ab_pool_a.cc	5520
 0x002A5300	func_002A5300	src/abe/ab_pool_a.cc	212
 0x002A53D8	Next__t8CObjwork1ZQ214CParticlePoolA8CMonitorPQ214CParticlePoolA8CMonitor	src/abe/ab_pool_a.cc	80
 0x002A56D8	func_002A56D8	src/abe/ab_pool_a.cc	80
@@ -5369,6 +5374,7 @@ address	symbol	source	size
 0x002A9498	func_002A9498	src/abe/ab_pteff.cc	80
 0x002A9620	func_002A9620	src/abe/ab_pteff.cc	252
 0x002A9720	func_002A9720	src/abe/ab_pteff.cc	80
+0x002A9770	func_002A9770	src/abe/ab_pteff.cc	5520
 0x002AAD10	func_002AAD10	src/abe/ab_pteff.cc	212
 0x002AADE8	func_002AADE8	src/abe/ab_pteff.cc	8
 0x002AADF0	func_002AADF0	src/abe/ab_pteff.cc	68
@@ -5530,6 +5536,7 @@ address	symbol	source	size
 0x002C3D68	func_002C3D68	src/abe/ab_smoke.cc	80
 0x002C3EF0	func_002C3EF0	src/abe/ab_smoke.cc	252
 0x002C3FF0	func_002C3FF0	src/abe/ab_smoke.cc	80
+0x002C4040	func_002C4040	src/abe/ab_smoke.cc	5520
 0x002C55E0	func_002C55E0	src/abe/ab_smoke.cc	212
 0x002C56B8	func_002C56B8	src/abe/ab_smoke.cc	80
 0x002C5708	func_002C5708	src/abe/ab_smoke.cc	288
@@ -5643,6 +5650,7 @@ address	symbol	source	size
 0x002D4518	func_002D4518	src/abe/ab_tool.cc	80
 0x002D46A0	func_002D46A0	src/abe/ab_tool.cc	252
 0x002D47A0	func_002D47A0	src/abe/ab_tool.cc	80
+0x002D47F0	func_002D47F0	src/abe/ab_tool.cc	5520
 0x002D5D90	func_002D5D90	src/abe/ab_tool.cc	212
 0x002D5F98	func_002D5F98	src/abe/ab_tool.cc	156
 0x002D6038	func_002D6038	src/abe/ab_tool.cc	28

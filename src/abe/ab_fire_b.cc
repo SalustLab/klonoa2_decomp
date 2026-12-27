@@ -225,15 +225,202 @@ struct FireBCommand {
     sceVu0FVECTOR pos;
     sceVu0FVECTOR speed;
     f32 size;
-    u8 unk44[0x4C];
+    u8 unk44[4];
+    s16 active;
+    u8 unk4A[6];
+
+    struct Bounds : ParticleBounds {
+        void SetMatrix(sceVu0FVECTOR *m) {
+            matrix = (sceVu0FMATRIX *)m;
+            count = 1;
+        }
+        void Enable() { enabled = 1; }
+    } bounds;
+
+    u8 unk80[0x10];
     s16 time, delay;
-    u8 unk94[4];
+    s16 unk94, mode;
     f32 length, start, t;
 };
 
+// The pool owns a raw allocation. Its end iterator advances in 0x50-byte slots.
+struct FireBWork {
+    template <class T>
+    struct iterator {
+        T *ptr;
+        iterator() {}
+        iterator(T *p) : ptr(p) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(T *p) { ptr = p; return *this; }
+    };
+
+    typedef iterator<void> Cursor;
+    Cursor data;
+    iterator<FireBParticle> end;
+    s32 capacity;
+    u8 unk0C[4]; // 0x00269060 installs the free cursor after insertion.
+
+    FireBWork() {
+        data = Cursor(NULL);
+        end.ptr = NULL;
+        capacity = 0;
+    }
+
+    void Free() {
+        if (data.ptr) {
+            func_0026BEA0(data.ptr);
+        }
+        data = NULL;
+        end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_00268FE8(FireBWork *, s32);
+
+struct FireBList {
+    struct Node {
+        FireBWork work;
+        void *prev;
+        void *next;
+    };
+    struct iterator {
+        void *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ((Node *)ptr)->next;
+            return old;
+        }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ((Node *)ptr)->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return (Node *)ptr; }
+        Node *operator->() { return (Node *)ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const FireBWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        ((Node *)it->prev)->next = it;
+        ((Node *)it->next)->prev = it;
+        capacity++;
+    }
+
+    void push_back(const FireBWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            ((Node *)it->next)->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                FireBWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_00268FE8(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+extern "C" void func_00243508(f32 *, f32 *, f32 *);
+
+extern "C" {
+void func_00268190(FireBParticle *, FireBCommand *);
+FireBParticle *func_0026A118(FireBList::Node *, FireBParticle *);
+}
+
+struct FireBPool {
+    FireBList list;
+    FireBList::iterator current;
+    s32 count;
+
+    FireBParticle *Reserve(FireBParticle *top) {
+        FireBParticle *p = NULL;
+        bool active = current != list.end();
+        if (active) {
+            do {
+                p = func_0026A118(current, top);
+                if (p) break;
+                current++;
+                if (current.ptr == list.end().ptr) break;
+                top = (FireBParticle *)current->work.data.ptr;
+            } while (current != list.end());
+        }
+        return p;
+    }
+
+    FireBParticle *Reserve() {
+        current = list.begin();
+        FireBList::Node *node = current;
+        FireBWork::Cursor top(node->work.data);
+        return Reserve((FireBParticle *)top.ptr);
+    }
+};
+
+extern "C" void func_0026A1A8(FireBPool *, OBJWORK *);
+
 struct FireBState {
-    u8 unk[0x40];
+    u8 unk0[0x10];
+    FireBPool pool;
     FireBCommand cmd;
+
+    static void BuildBasis(sceVu0FMATRIX base, f32 *dir) {
+        sceVu0FVECTOR axes[3];
+        ((f32 *)0x70000000)[0] = 0;
+        ((f32 *)0x70000000)[1] = -1;
+        ((f32 *)0x70000000)[2] = 0.001f;
+        ((f32 *)0x70000000)[3] = 0;
+        func_00243508((f32 *)0x70000000, (f32 *)0x70000000, dir);
+        ee_normalize_vf2(axes[0], (f32 *)0x70000000);
+        ee_normalize_vf2(axes[1], dir);
+        func_00243508(axes[2], axes[0], axes[1]);
+        f32 *x = axes[0];
+        f32 *y = axes[1];
+        f32 *z = axes[2];
+        ee_unit_matrix(base);
+        ee_copy_basis_rows(base, x, y, z);
+    }
 };
 
 extern "C" {
@@ -282,4 +469,59 @@ void func_00268530(void *work, f32 length, f32 start) {
     w->cmd.t = 0;
 }
 
+void func_002685F8(CObjFireB *work, OBJWORK *objw, f32 *pos, f32 *direction,
+                   f32 size, f32 speed, s32 *color, s32 mode) {
+    FireBState *w = (FireBState *)work;
+    ee_copy_qword(w->cmd.pos, pos);
+    w->cmd.size = speed;
+    w->cmd.active = 1;
+    ee_copy_qword(w->cmd.color, color);
+    w->cmd.mode = mode;
+    ee_copy_qword(w->cmd.speed, direction);
+    func_00268530(w, size, 0.0f);
+    sceVu0FMATRIX &basis = *(sceVu0FMATRIX *)0x70000080;
+    sceVu0FVECTOR *base = (sceVu0FVECTOR *)0x70000080;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)getmem(sizeof(sceVu0FMATRIX));
+    objw->prim = mat;
+    FireBState::BuildBasis(base, w->cmd.speed);
+    basis[0][3] = basis[1][3] = basis[2][3] = 0;
+    ee_translate_matrix(mat, *(sceVu0FMATRIX *)0x70000080, pos);
+    w->pool.list.Reset(7 * 5, 7);
+    w->cmd.bounds.min[0] = -speed * 1.25f;
+    w->cmd.bounds.min[1] = -speed;
+    w->cmd.bounds.min[2] = -speed * 1.25f;
+    w->cmd.bounds.min[3] = 1;
+    w->cmd.bounds.max[0] = speed * 1.25f;
+    w->cmd.bounds.max[1] = speed + size;
+    w->cmd.bounds.max[2] = speed * 1.25f;
+    w->cmd.bounds.max[3] = 1;
+    w->cmd.bounds.SetMatrix(mat);
+    w->cmd.bounds.Enable();
+}
+
+void func_00268B20(FireBState *w, OBJWORK *objw) {
+    objw->freg3 = w->cmd.size;
+    f32 &length = objw->freg2;
+    if (w->cmd.t < 1.0f) {
+        length = w->cmd.start + (w->cmd.length - w->cmd.start) * w->cmd.t;
+        w->cmd.t += 0.027083332f;
+    } else {
+        length = w->cmd.length;
+    }
+    if (w->cmd.time-- <= 0) {
+        w->cmd.time = w->cmd.delay;
+        FireBParticle *p = w->pool.Reserve();
+        if (p) func_00268190(p, &w->cmd);
+    }
+    w->cmd.bounds.max[1] = length + w->cmd.size;
+    w->cmd.bounds.max[2] = w->cmd.bounds.max[0] = w->cmd.size * 1.25f;
+    w->cmd.bounds.max[3] = 1.0f;
+    func_0026A1A8(&w->pool, objw);
+}
+}
+
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_0026A7C0(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
 }
