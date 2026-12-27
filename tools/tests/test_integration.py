@@ -68,6 +68,14 @@ static inline void branch(void) { __asm__ volatile("b 1f\nnop\n1:"); }
 static inline void jump(void) { __asm__ volatile("jr $31"); }
 static inline void call(void) { __asm__ volatile("jal target"); }
 static inline void alu(void) { __asm__ volatile("addiu $4,$4,1"); }
+static inline int scoped(int x) {
+    int y = x + 1;
+    {
+        int z = y + 2;
+        __asm__ volatile("sync.l");
+        return z;
+    }
+}
 static inline void store(void) { __asm__ volatile("sw $4,0($5)"); }
 ''')
     for ext in ("c", "cc"):
@@ -106,6 +114,34 @@ __asm__(".text\n.globl hand\n.ent hand\nhand:\nsync.l\n.end hand");
             f'    __asm__ volatile("sync.l");\n# 4 "{tmp_path}/{source}" 2\n}}\n')
         _, _, remapped = cli.compile_and_check(source, tmp_path, retail, {})
         assert len(remapped) == 1 and remapped[0].inline_asm
+
+        # The pinned preprocessor emits "# 1 ... 1" for a user-written "# 2 ... 1".
+        # Even targeting the real line of fence() must not give a local header SDK provenance.
+        local = tmp_path / "src/local.h"
+        local.write_text(
+            'static inline void fake(void) {\n'
+            f'# 2 "{tmp_path}/include/sdk/hw.h" 1\n'
+            '    __asm__ volatile("sync.l");\n'
+            f'# 5 "{local}" 2\n}}\n')
+        (tmp_path / source).write_text('#include "local.h"\nvoid spoof(void) { fake(); }\n')
+        compiled, _, forged = cli.compile_and_check(source, tmp_path, retail, {})
+        assert f'# 1 "{tmp_path}/include/sdk/hw.h" 1' in compiled.preprocessed.read_text()
+        assert len(forged) == 1 and forged[0].inline_asm
+
+        (tmp_path / source).write_text(r'''
+#include <hw.h>
+// #1
+const char *tag = "#0"; /* # 2 */
+int valid(int x) { fence(); return scoped(x); }
+''')
+        _, _, valid = cli.compile_and_check(source, tmp_path, retail, {})
+        assert len(valid) == 1 and not valid[0].inline_asm
+
+        (tmp_path / source).write_text(r'''
+__asm__(".text\n#NO_APP\n.globl evil\n.ent evil\nevil:\njr $31\nnop\n.end evil\n#APP");
+''')
+        _, _, injected = cli.compile_and_check(source, tmp_path, retail, {})
+        assert [(r.symbol, r.inline_asm) for r in injected] == [("evil", True)]
 
 
 def test_existing_c_functions_match(retail):

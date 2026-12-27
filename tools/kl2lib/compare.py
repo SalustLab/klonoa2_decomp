@@ -547,15 +547,40 @@ FILE_STAB = re.compile(r'\.stabs\s+"([^"]*)",(?:100|132),0,0,\S+')
 LINE_STAB = re.compile(r'\.stabn\s+68,0,(\d{1,10}),\S+')
 CPP_MARKER = re.compile(r'# (\d{1,10}) "([^"]+)"(.*)')
 ASM_TOKEN = re.compile(r'\b(?:asm|__asm|__asm__)\b')
+COMMENTS_AND_LITERALS = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.S)
+
+
+def _has_line_directive(source: str) -> bool:
+    code = COMMENTS_AND_LITERALS.sub(" ", source.replace("\\\n", ""))
+    return bool(re.search(r"(?m)^[ \t]*#[ \t]*(?:line\b|\d)", code))
+
+
+def _header_asm_lines(root: Path, filename: str) -> set[int] | None:
+    """Read only real headers under the build root. None means we cannot trust this inclusion."""
+    path = Path(filename)
+    try:
+        relative = path.relative_to(root)
+        real = path.resolve(strict=True)
+        if real != root.resolve() / relative or not real.is_file():
+            return None
+        source = real.read_text(errors="replace")
+    except (OSError, ValueError, RuntimeError):
+        return None
+    if _has_line_directive(source):
+        return None
+    # Preserve physical line numbers across block comments and continued strings.
+    code = COMMENTS_AND_LITERALS.sub(lambda m: " " + "\n" * m[0].count("\n"), source)
+    return {i for i, line in enumerate(code.split("\n"), 1) if ASM_TOKEN.search(line)}
 
 
 def _hardware_sites(root: Path, preprocessed: str, source: str) -> set[tuple[str, int]]:
     """Only asm lines inside header inclusions. A macro expands at the caller's site."""
     # ee-gcc accepts user-written line markers even with the GNU "enter file" flag.
-    if re.search(r"#\s*(?:line\b|\d|/)", source.replace("\\\n", "")):
+    if _has_line_directive(source):
         return set()
     sites, parents = set(), []
     filename, number, allowed = "", 0, False
+    headers: dict[str, set[int]] = {}
     for line in preprocessed.splitlines():
         if marker := CPP_MARKER.fullmatch(line):
             number = int(marker[1])
@@ -574,7 +599,15 @@ def _hardware_sites(root: Path, preprocessed: str, source: str) -> set[tuple[str
             filename = path
         else:
             if allowed and ASM_TOKEN.search(line):
-                sites.add((filename, number))
+                # A local header can forge balanced markers, even for a real SDK asm line.
+                for name in [p for p, _ in parents[1:]] + [filename]:
+                    if name not in headers:
+                        lines = _header_asm_lines(root, name)
+                        if lines is None:
+                            return set()
+                        headers[name] = lines
+                if number in headers[filename]:
+                    sites.add((filename, number))
             number += 1
     return set() if parents else sites
 
@@ -623,7 +656,9 @@ def functions_with_inline_asm(asm: str, obj: ObjectFile, *, root: Path | None = 
                               preprocessed: str = "", source: str = "") -> set[str]:
     """Flag every function except compiler output with zero or exclusively audited asm blocks."""
     sites = _hardware_sites(root, preprocessed, source) if root and preprocessed and source else set()
+    functions = {s.name for s in obj.symbols if s.kind == "func"}
     generated, found = set(), set()
+    between_blocks = None
     current = block = None
     filename, number = "", 0
     for line in asm.splitlines():
@@ -640,25 +675,33 @@ def functions_with_inline_asm(asm: str, obj: ObjectFile, *, root: Path | None = 
             continue
         parts = text.split()
         if text == "#APP":
+            if current is None:
+                # Two top-level blocks can be one asm string with forged delimiters.
+                # No intervening .ent proves compiler origin, even with balanced markers.
+                if between_blocks is not None:
+                    found.update(between_blocks)
+                between_blocks = set()
             block = []
-        elif text == "#NO_APP" and current:
-            found.add(current)
+        elif text == "#NO_APP":
+            return functions  # unmatched delimiter: function boundaries cannot be trusted
         elif parts[:1] == [".ent"] and len(parts) > 1:
             current = parts[1]
             generated.add(current)
+            if between_blocks is not None:
+                between_blocks.add(current)
             filename, number = "", 0
         elif parts[:1] == [".end"]:
             current = None
-        elif current and text.startswith(".stabs"):
+        elif current and parts[:1] == [".stabs"] and re.search(r'"\s*,\s*(?:100|132)\b', text):
             marker = FILE_STAB.fullmatch(text)
             filename, number = (marker[1] if marker else ""), 0
-        elif current and text.startswith(".stabn"):
+        elif current and parts[:1] == [".stabn"] and re.match(r"\.stabn\s+68\b", text):
             marker = LINE_STAB.fullmatch(text)
             number = int(marker[1]) if marker else 0
     if current and block is not None:
         found.add(current)
     # A top-level asm or included .s cannot supply its own compiler .ent.
-    return found | {s.name for s in obj.symbols if s.kind == "func"} - generated
+    return found | (functions - generated)
 
 
 def read_object(path) -> ObjectFile:

@@ -104,7 +104,10 @@ lone function, stays ambiguous. Otherwise it reports ERROR; pin the address with
 The checker reports byte equality and assembly use separately. A function with
 `inline_asm=True` can be EXACT, but `check` exits 1 for it, `--record` refuses it and
 `verify` rejects it. A function defined by top-level assembly or an included `.s` file
-has no compiler `.ent` outside `#APP` and is always flagged.
+has no compiler `.ent` outside `#APP` and is always flagged. Two top-level blocks
+can be one asm statement with embedded delimiters, so the checker also flags
+functions between them. An unmatched `#NO_APP` makes all function boundaries
+in the TU untrustworthy and flags every function.
 
 A compiler-generated function is exempt only if **every** `#APP` … `#NO_APP` block
 meets both rules below. One rejected block flags the entire function.
@@ -114,10 +117,13 @@ meets both rules below. One rejected block flags the entire function.
    and `cmath` in `include/sdk/` under the actual build root. Neither
    `src/abe/ab_vu0.h` nor `include/vu0_macro.h` is admitted. Each additional header
    needs an explicit entry, audit and test. The compiler's STABS file and line
-   must identify an asm statement inside that header's inclusion in `.i` or `.ii`.
+   must identify an asm statement both in the header's inclusion in `.i` or `.ii`
+   and on the same physical line in the real header under the build root.
+   Local variable and scope records leave this location intact. The checker
+   rejects line remapping in the TU or its include chain. Comments and strings
+   such as `// #1` and `"#0"` are harmless.
    A header macro expanded in game code has the caller's location, just like
-   raw asm in `.c` or `.cc`. Missing or ambiguous evidence, including source line
-   remapping, gives no exemption.
+   raw asm in `.c` or `.cc`. Missing or ambiguous evidence gives no exemption.
 2. **Hardware instructions only.** Each block must be complete and contain at
    least one instruction. Use one instruction per line. The exact sets are
    `HARDWARE_OPS`, `VECTOR_OPS` and the explicit cases in `_hardware_instruction`.

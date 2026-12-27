@@ -5,7 +5,6 @@ states exactly what the original and the candidate contain.
 """
 
 import struct
-from pathlib import Path
 
 import pytest
 
@@ -704,9 +703,80 @@ def helper_asm(instruction):
     """
 
 
-def flagged(asm, preprocessed=PREPROCESSED):
-    return functions_with_inline_asm(asm, functions("f"), root=Path("/build"), preprocessed=preprocessed,
-                                     source='#include <hw.h>\nvoid f(void) { fence(); }')
+@pytest.fixture
+def flagged(tmp_path):
+    header = tmp_path / "include/sdk/hw.h"
+    header.parent.mkdir(parents=True)
+    header.write_text('static inline void fence(void) {\n    __asm__ volatile("sync.l");\n}\n')
+
+    def check(asm, preprocessed=PREPROCESSED, source='#include <hw.h>\nvoid f(void) { fence(); }'):
+        return functions_with_inline_asm(asm.replace("/build/", f"{tmp_path}/"), functions("f"), root=tmp_path,
+                                         preprocessed=preprocessed.replace("/build/", f"{tmp_path}/"), source=source)
+    return check
+
+
+@pytest.mark.parametrize("contents", [
+    None, "", "int x;\nint y;\n", '__asm__("sync.l");\n', '\n/* __asm__ */', '\nconst char *s = "asm";',
+])
+def test_header_line_must_exist_on_disk(tmp_path, flagged, contents):
+    header = tmp_path / "include/sdk/hw.h"
+    if contents is None:
+        header.unlink()
+    else:
+        header.write_text(contents)
+    assert flagged(helper_asm("sync.l")) == {"f"}
+
+
+def test_header_cannot_resolve_outside_build_root(tmp_path):
+    root = tmp_path / "build"
+    header = root / "include/sdk/hw.h"
+    header.parent.mkdir(parents=True)
+    outside = tmp_path / "external.h"
+    outside.write_text('\n__asm__("sync.l");\n')
+    header.symlink_to(outside)
+    asm = helper_asm("sync.l").replace("/build/", f"{root}/")
+    pre = PREPROCESSED.replace("/build/", f"{root}/")
+    assert functions_with_inline_asm(asm, functions("f"), root=root, preprocessed=pre,
+                                     source="#include <hw.h>") == {"f"}
+
+
+def test_local_header_cannot_claim_an_existing_sdk_asm_line(tmp_path, flagged):
+    local = tmp_path / "src/local.h"
+    local.parent.mkdir()
+    local.write_text(f'# 2 "{tmp_path}/include/sdk/hw.h" 1\n__asm__("sync.l");\n# 4 "{local}" 2\n')
+    pre = PREPROCESSED.replace(f'# 1 "{SDK_HEADER}" 1', f'# 1 "/build/src/local.h" 1\n# 1 "{SDK_HEADER}" 1')
+    pre = pre.replace('# 1 "/build/src/test.c" 2', '# 3 "/build/src/local.h" 2\n# 1 "/build/src/test.c" 2')
+    assert flagged(helper_asm("sync.l"), pre, '#include "local.h"') == {"f"}
+
+
+@pytest.mark.parametrize("source", ['// #1', '/* # 2 */', 'const char *s = "#0";', '/*\n#line 2\n*/'])
+def test_comments_and_strings_are_not_line_directives(flagged, source):
+    assert flagged(helper_asm("sync.l"), source=source + "\n#include <hw.h>") == set()
+
+
+@pytest.mark.parametrize("records", [
+    '.stabs "x:1",128,0,0,0\n.stabn 192,0,0,$LBB2',
+    '.stabs "x:r1",64,0,0,2\n.stabs "arg:p1",160,0,0,0',
+    '.stabs "f:F1",36,0,0,f\n.stabn 224,0,0,$LBE2',
+])
+def test_other_debug_records_preserve_file_and_line(flagged, records):
+    assert flagged(helper_asm("sync.l").replace("#APP", records + "\n#APP")) == set()
+
+
+@pytest.mark.parametrize("record", ['.stabs "bad",100,0,0,', '.stabs "bad",132,0,0,', '.stabn 68,0,bad,$LM4'])
+def test_malformed_location_invalidates_origin(flagged, record):
+    assert flagged(helper_asm("sync.l").replace("#APP", record + "\n#APP")) == {"f"}
+
+
+@pytest.mark.parametrize("prefix, suffix", [
+    ("#APP\n#NO_APP", "#APP\n#NO_APP"),
+    ("#APP\n.globl evil\n#NO_APP", "#APP\n.word 0\n#NO_APP"),
+    ("#NO_APP", ""),
+    ("", "#NO_APP"),
+])
+def test_top_level_markers_cannot_forge_compiler_functions(prefix, suffix):
+    asm = f"{prefix}\n.ent evil\nevil:\njr $31\n.end evil\n{suffix}"
+    assert functions_with_inline_asm(asm, functions("evil")) == {"evil"}
 
 
 @pytest.mark.parametrize("instruction", [
@@ -714,7 +784,7 @@ def flagged(asm, preprocessed=PREPROCESSED):
     "qmtc2 $6,$vf8\nqmfc2.I $6,$vf9", "cfc2 $3,$vi1\nctc2 $4,$vi2",
     "vmulax.xyzw ACC,$vf1,$vf2x\nvaddq.xyz $vf2,$vf1,Q\nvwaitq",
 ])
-def test_header_hardware_blocks_are_allowed(instruction):
+def test_header_hardware_blocks_are_allowed(flagged, instruction):
     assert flagged(helper_asm(instruction)) == set()
 
 
@@ -725,7 +795,7 @@ def test_header_hardware_blocks_are_allowed(instruction):
     "sync jal f", "lqc2 $vf1,global", "sqc2 $vf2,65536($5)", "vmaxq.xyz $vf1,$vf2,Q",
     "sync; jal f", "sync\njal f\nsync", "sync\n1: sync", "", "#APP\nsync",
 ])
-def test_reject_non_hardware_even_in_sdk_header(instruction):
+def test_reject_non_hardware_even_in_sdk_header(flagged, instruction):
     assert flagged(helper_asm(instruction)) == {"f"}
 
 
@@ -733,12 +803,12 @@ def test_reject_non_hardware_even_in_sdk_header(instruction):
     "/build/src/test.c", "/build/src/test.cc", "/build/src/abe/ab_vu0.h", "/build/include/vu0_macro.h",
     "/build/src/include/sdk/hw.h", "/other/include/sdk/hw.h", "/build/include/sdk/../../src/hw.h",
 ])
-def test_header_must_be_on_the_build_roots_list(path):
+def test_header_must_be_on_the_build_roots_list(flagged, path):
     assert flagged(helper_asm("sync.l").replace(SDK_HEADER, path),
                    PREPROCESSED.replace(SDK_HEADER, path)) == {"f"}
 
 
-def test_require_matching_header_and_line_for_every_complete_block():
+def test_require_matching_header_and_line_for_every_complete_block(flagged):
     good = helper_asm("sync.l")
     assert flagged(good, PREPROCESSED.split('# 1 "/build/src/test.c" 2')[0]) == {"f"}
     assert flagged(good, "") == {"f"}
