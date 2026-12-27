@@ -42,7 +42,7 @@ extern f32 gravity;
 
 extern "C" {
 
-void func_0024F188(CGifPacket *pp) {
+void func_0024F188(CGifPacket *pp, void *) {
     pp->Add(SCE_GS_ALPHA_2, 0x48);
     pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
     pp->Add(SCE_GS_TEST_2, 0x73001);
@@ -237,9 +237,42 @@ void abSetEnemyBreak(OBJWORK *objw) {
     abDetachPoolA_Objwork(objw);
 }
 
-void func_00251480(WorkList *, OBJWORK *);
+s32 func_00251480(WorkList *, OBJWORK *);
 void func_002523B8(void *);
+}
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern void *D_3FBE94;
+bool func_0024F960(CParticleEbMonoA *, MonoCommand *, void *, CGifPacket *);
+}
+
+struct EbMonoADraw {
+    typedef CParticleEbMonoA Particle;
+    typedef void ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBE94; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0024F188(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0024F960(p, (MonoCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00251480(WorkList *work, OBJWORK *objw) {
+    ParticleDraw<EbMonoADraw, 11, 67, 0x70000660, 0x70000680, 0x680, 0x300> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
 void func_00252260(void *ptr) {
     freemem(ptr);
 }

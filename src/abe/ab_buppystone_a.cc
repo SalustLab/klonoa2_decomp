@@ -1,4 +1,4 @@
-#include "abe/ab_object.h"
+#include "abe/ab_worklist.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
@@ -265,11 +265,37 @@ template void CObjwork<CParticleBuppyStoneA>::CopyToSPAD(void *, CObjwork<CParti
 extern CBuppyStoneAModel *D_3FBE84;
 extern CBuppyStoneAModel *D_3FBE88;
 
-extern "C" void func_0024B498(CObjBuppyStoneA *, OBJWORK *);
+extern "C" s32 func_0024B498(CObjBuppyStoneA *, OBJWORK *);
 
 extern "C" void func_0024AFB8(CObjBuppyStoneA *work, OBJWORK *objw) {
     D_3FBE88 = &D_3FBE84[work->m_texture];
     func_0024B498(work, objw);
+}
+
+#include "abe/ab_particle_draw.h"
+
+struct BuppyStoneADraw {
+    typedef CParticleBuppyStoneA Particle;
+    typedef CBuppyStoneAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBE88; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0024A180(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0024A738(p, (StoneCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_0024B498(CObjBuppyStoneA *work, OBJWORK *objw) {
+    ParticleDraw<BuppyStoneADraw, 9, 11, 0x700002C0, 0x700002E0, 0x1470, 0x320> draw;
+    return draw.Draw(work, objw);
 }
 
 extern "C" void func_0024C278(OBJWORK *objw) {
