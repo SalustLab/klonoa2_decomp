@@ -1,5 +1,7 @@
 #include "tk_line.h"
 #include "tk_gif.h"
+#include "sdk/ee_qword.h"
+#include <libdma.h>
 
 extern "C" {
 
@@ -109,6 +111,16 @@ void func_002EDD08(CLine *line) {
     line->active = 0;
 }
 
+void func_002EDD10(CLine *line, sceVu0FVECTOR start, sceVu0FVECTOR end, s32 mode) {
+    ee_copy_qword_t6(line->start, start);
+    ee_copy_qword_t6(line->end, end);
+    line->end[3] = 1.0f;
+    line->unk03 = mode;
+    line->active = 1;
+    line->start[3] = 1.0f;
+    line->age = 0;
+}
+
 void func_002EDD50(CLine *line, u16 age) {
     line->age = age;
 }
@@ -119,6 +131,24 @@ u16 func_002EDD58(CLine *line) {
 
 s32 func_002EDD60(CLine *line) {
     return line->active != 0;
+}
+
+// CLine::Draw calls these adjacent copies at 0x002ECAF4 and 0x002ECB00.
+void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+    ee_copy_matrix_gpr(dst, src);
+}
+
+void thunk_FUN_002eddd8(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+    func_002EDDD8(dst, src);
+}
+
+// The same packet submission follows the matrix helpers in tk_partman.
+void func_002EDE08(GifPacket *packet, sceDmaChan *channel) {
+    u32 addr = (u32)packet->base;
+    if (addr >= 0x70000000) {
+        addr = (addr & 0x0FFFFFFF) | 0x80000000;
+    }
+    sceDmaSend(channel, (void *)addr);
 }
 
 }
