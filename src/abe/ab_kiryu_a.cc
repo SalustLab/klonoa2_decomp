@@ -181,7 +181,38 @@ extern "C" void abDeleteKiryuA() {
 template CParticleKiryuA *CObjwork<CParticleKiryuA>::Next(CParticleKiryuA *);
 template void CObjwork<CParticleKiryuA>::CopyToSPAD(void *, CObjwork<CParticleKiryuA> *);
 
-extern "C" void func_0028CE98(CObjKiryuA *work, OBJWORK *objw);
+extern "C" s32 func_0028CE98(CObjKiryuA *work, OBJWORK *objw);
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+bool func_0028BC68(CParticleKiryuA *, KiryuParam *, CKiryuAModel *, CGifPacket *);
+extern CKiryuAModel *D_3FBF94;
+}
+
+struct KiryuADraw {
+    typedef CParticleKiryuA Particle;
+    typedef CKiryuAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBF94; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0028B3F8(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0028BC68(p, (KiryuParam *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_0028CE98(CObjKiryuA *work, OBJWORK *objw) {
+    ParticleDraw<KiryuADraw, 5, 11, 0x70000280, 0x700002A0, 0x16E0, 0x700> draw;
+    return draw.Draw(work, objw);
+}
 
 extern "C" void func_0028DC78(OBJWORK *objw) {
     func_0028CE98((CObjKiryuA *)objw->work, objw);

@@ -4693,6 +4693,7 @@ address	symbol	source	size
 0x00257638	func_00257638	src/abe/ab_elvil_a.cc	260
 0x002579E8	Next__t8CObjwork1Z15CParticleElvilAP15CParticleElvilA	src/abe/ab_elvil_a.cc	80
 0x00257A38	CopyToSPAD__t8CObjwork1Z15CParticleElvilAPvPt8CObjwork1Z15CParticleElvilA	src/abe/ab_elvil_a.cc	252
+0x00257B38	func_00257B38	src/abe/ab_elvil_a.cc	3560
 0x00258920	func_00258920	src/abe/ab_elvil_a.cc	144
 0x002589B0	func_002589B0	src/abe/ab_elvil_a.cc	32
 0x002589D0	func_002589D0	src/abe/ab_elvil_a.cc	8
@@ -4722,6 +4723,7 @@ address	symbol	source	size
 0x00259AE0	func_00259AE0	src/abe/ab_elvil_c.cc	52
 0x00259C90	Next__t8CObjwork1Z15CParticleElvilCP15CParticleElvilC	src/abe/ab_elvil_c.cc	80
 0x00259CE0	CopyToSPAD__t8CObjwork1Z15CParticleElvilCPvPt8CObjwork1Z15CParticleElvilC	src/abe/ab_elvil_c.cc	252
+0x00259DE0	func_00259DE0	src/abe/ab_elvil_c.cc	3548
 0x0025ABC8	func_0025ABC8	src/abe/ab_elvil_c.cc	156
 0x0025AC68	func_0025AC68	src/abe/ab_elvil_c.cc	28
 0x0025AC90	Initialize__15CParticleElvilD	src/abe/ab_elvil_d.cc	216
@@ -4731,6 +4733,7 @@ address	symbol	source	size
 0x0025BAE8	func_0025BAE8	src/abe/ab_elvil_d.cc	52
 0x0025BC98	Next__t8CObjwork1Z15CParticleElvilDP15CParticleElvilD	src/abe/ab_elvil_d.cc	80
 0x0025BCE8	CopyToSPAD__t8CObjwork1Z15CParticleElvilDPvPt8CObjwork1Z15CParticleElvilD	src/abe/ab_elvil_d.cc	252
+0x0025BDE8	func_0025BDE8	src/abe/ab_elvil_d.cc	3540
 0x0025CBC0	func_0025CBC0	src/abe/ab_elvil_d.cc	8
 0x0025CC98	Initialize__11CObjEbWaveA	src/abe/ab_enemywave_a.cc	488
 0x0025CE80	Init__11CObjEbWaveAPA3_fT1fPifi	src/abe/ab_enemywave_a.cc	96
@@ -5055,6 +5058,7 @@ address	symbol	source	size
 0x0028CCD0	func_0028CCD0	src/abe/ab_kiryu_a.cc	144
 0x0028CD60	Next__t8CObjwork1Z15CParticleKiryuAP15CParticleKiryuA	src/abe/ab_kiryu_a.cc	80
 0x0028CDB0	CopyToSPAD__t8CObjwork1Z15CParticleKiryuAPvPt8CObjwork1Z15CParticleKiryuA	src/abe/ab_kiryu_a.cc	232
+0x0028CE98	func_0028CE98	src/abe/ab_kiryu_a.cc	3548
 0x0028DC78	func_0028DC78	src/abe/ab_kiryu_a.cc	12
 0x0028DD60	func_0028DD60	src/abe/ab_laser1208.cc	124
 0x0028DE10	func_0028DE10	src/abe/ab_laser1208.cc	148
@@ -5085,6 +5089,7 @@ address	symbol	source	size
 0x00293860	func_00293860	src/abe/ab_lightning_a.cc	8
 0x00293868	func_00293868	src/abe/ab_lightning_a.cc	88
 0x00293A08	CopyToSPAD__t8CObjwork1Z19CParticleLightningAPvPt8CObjwork1Z19CParticleLightningA	src/abe/ab_lightning_a.cc	252
+0x00293B08	func_00293B08	src/abe/ab_lightning_a.cc	3548
 0x002948E8	func_002948E8	src/abe/ab_lightning_a.cc	12
 0x002948F8	func_002948F8	src/abe/ab_lightning_a.cc	8
 0x00294900	func_00294900	src/abe/ab_lightning_a.cc	156
@@ -5305,6 +5310,7 @@ address	symbol	source	size
 0x002A0FA8	func_002A0FA8	src/abe/ab_ougu_a.cc	8
 0x002A0FB0	func_002A0FB0	src/abe/ab_ougu_a.cc	88
 0x002A1008	CopyToSPAD__t8CObjwork1Z14CParticleOuguAPvPt8CObjwork1Z14CParticleOuguA	src/abe/ab_ougu_a.cc	232
+0x002A10F0	func_002A10F0	src/abe/ab_ougu_a.cc	3548
 0x002A1ED0	func_002A1ED0	src/abe/ab_ougu_a.cc	12
 0x002A1EE0	func_002A1EE0	src/abe/ab_ougu_a.cc	8
 0x002A1EE8	func_002A1EE8	src/abe/ab_ougu_a.cc	156
@@ -5332,6 +5338,7 @@ address	symbol	source	size
 0x002A53D8	Next__t8CObjwork1ZQ214CParticlePoolA8CMonitorPQ214CParticlePoolA8CMonitor	src/abe/ab_pool_a.cc	80
 0x002A56D8	func_002A56D8	src/abe/ab_pool_a.cc	80
 0x002A5848	CopyToSPAD__t8CObjwork1Z14CParticlePoolAPvPt8CObjwork1Z14CParticlePoolA	src/abe/ab_pool_a.cc	252
+0x002A5948	func_002A5948	src/abe/ab_pool_a.cc	3548
 0x002A6730	func_002A6730	src/abe/ab_pool_a.cc	12
 0x002A6740	Init__Q214CParticlePoolA8CMonitorP7OBJWORKff	src/abe/ab_pool_a.cc	60
 0x002A6780	Init__Q214CParticlePoolA8CMonitorP6SFXOBJiff	src/abe/ab_pool_a.cc	60

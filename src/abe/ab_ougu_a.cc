@@ -216,6 +216,37 @@ extern "C" void func_002A0FB0(OBJWORK *objw) {
 
 extern "C" void func_002A07D8(OuguWork *, OBJWORK *);
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern COuguAModel *D_3FBFB0;
+ParticleSlot<0x20> *func_0029CDD0(ParticlePool<ParticleSlot<0x20> > *, ParticleSlot<0x20> *);
+}
+
+struct OuguADraw {
+    typedef CParticleOuguA Particle;
+    typedef COuguAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBFB0; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return (Particle *)func_0029CDD0((ParticlePool<ParticleSlot<0x20> > *)p, (ParticleSlot<0x20> *)top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0029F988(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0029FF70(p, (OuguMotion *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002A10F0(void *work, OBJWORK *objw) {
+    ParticleDraw<OuguADraw, 7, 11, 0x700002A0, 0x700002C0, 0x1880, 0x3C0> draw;
+    return draw.Draw(work, objw);
+}
+
 extern "C" void func_002A1ED0(OBJWORK *objw) {
     func_002A07D8((OuguWork *)objw->work, objw);
 }
