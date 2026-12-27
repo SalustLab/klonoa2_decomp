@@ -60,3 +60,9 @@ extern "C" {
         ClearWork<func_002551C8, func_002551D0>(list);
     }
 }
+
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_00279620(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}

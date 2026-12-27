@@ -157,6 +157,12 @@ extern "C" EffectSlot *func_00253BE8(EffectPool *pool, EffectSlot *top) {
     return pool->Next(top);
 }
 
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_00253C38(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}
+
 extern "C" void func_002551C8(void *data) {
     freemem(data);
 }

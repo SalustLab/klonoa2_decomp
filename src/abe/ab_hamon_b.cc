@@ -23,6 +23,12 @@ extern "C" HamonParticle *func_00270C20(HamonPool *pool, HamonParticle *top) {
     return pool->Next(top);
 }
 
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_00270C70(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}
+
 extern "C" void func_00272418(void *ptr) {
     freemem(ptr);
 }
