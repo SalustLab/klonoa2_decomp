@@ -7,13 +7,15 @@
 
 extern "C" {
 #include "nakano/k_math.h"
+#include "okanoyo/okzbios.h"
+#include "okanoyo/okio.h"
 }
 
 struct CKazeAModel {
     u8 unk[0x10];
     sceVu0FVECTOR m_point[4];
-    sceVu0IVECTOR m_uv[4];
-    unsigned long m_tex0;
+    sceVu0FVECTOR m_uv[4];
+    u64 m_tex0;
     u8 unk98[8];
     s16 m_texid;
 
@@ -56,6 +58,85 @@ public:
         }
     };
 } __attribute__((aligned(16)));
+
+extern CKazeAModel *D_3FBF60;
+extern CKazeAModel *D_3FBF64;
+extern unsigned long D_3BC870[3];
+extern u8 D_3BC888[3][4];
+
+struct KazeEnv {
+    f32 x, y, w, h, tw, th;
+
+    void Load(s32 id) {
+        CTexManager *mgr = &CTexManager::m_instance;
+        TEXINFO *info = &texinfo[mgr->Index(id)];
+        tw = 1 << ((info->tex0 >> 26) & 15);
+        th = 1 << ((info->tex0 >> 30) & 15);
+        x = info->px / tw;
+        y = info->py / th;
+        s32 t = mgr->Index(id);
+        w = Pw(t) / tw;
+        h = Ph(t) / th;
+    }
+};
+
+extern "C" void func_002841B8(s32 *textures, sceVu0IVECTOR *colors, s32 *modes) {
+    D_3FBF60 = (CKazeAModel *)getBuff(1, sizeof(CKazeAModel) * 3, NULL, NULL);
+    for (s32 i = 0; i < 3; i++) {
+        CKazeAModel *model = &D_3FBF60[i];
+        s32 id = textures[i];
+        model->m_texid = id;
+        CTexManager *mgr = &CTexManager::m_instance;
+        model->m_tex0 = texinfo[mgr->Index(id)].tex0;
+        KazeEnv env;
+        env.Load(id);
+        f32 width = env.w;
+        f32 height = env.h;
+        f32 u0 = env.x + 0.0f;
+        f32 v0 = env.y + 0.0f;
+        model->m_uv[0][2] = 1.0f;
+        model->m_uv[0][0] = u0;
+        model->m_uv[0][1] = v0;
+        f32 u1 = env.x + width;
+        f32 v1 = env.y + 0.0f;
+        model->m_uv[1][2] = 1.0f;
+        model->m_uv[1][0] = u1;
+        model->m_uv[1][1] = v1;
+        f32 u2 = env.x + 0.0f;
+        f32 v2 = env.y + height;
+        model->m_uv[2][2] = 1.0f;
+        model->m_uv[2][0] = u2;
+        model->m_uv[2][1] = v2;
+        f32 u3 = env.x + width;
+        f32 v3 = env.y + height;
+        model->m_uv[3][2] = 1.0f;
+        model->m_uv[3][0] = u3;
+        model->m_uv[3][1] = v3;
+        model->m_point[0][0] = -0.5f;
+        model->m_point[0][1] = -0.5f;
+        model->m_point[0][2] = 0.0f;
+        model->m_point[0][3] = 1.0f;
+        model->m_point[1][0] = 0.5f;
+        model->m_point[1][1] = -0.5f;
+        model->m_point[1][2] = 0.0f;
+        model->m_point[1][3] = 1.0f;
+        model->m_point[2][0] = -0.5f;
+        model->m_point[2][1] = 0.5f;
+        model->m_point[2][2] = 0.0f;
+        model->m_point[2][3] = 1.0f;
+        model->m_point[3][0] = 0.5f;
+        model->m_point[3][1] = 0.5f;
+        model->m_point[3][2] = 0.0f;
+        model->m_point[3][3] = 1.0f;
+        for (s32 j = 0; j < 4; j++)
+            D_3BC888[i][j] = colors[i][j];
+        switch (modes[i]) {
+        case 0: D_3BC870[i] = 0x48; break;
+        case 1: D_3BC870[i] = 0x42; break;
+        case 2: D_3BC870[i] = 0x44; break;
+        }
+    }
+}
 
 extern "C" void func_00284530(CGifPacket *pp, CKazeAModel *model) {
     pp->Add(SCE_GS_ALPHA_2, D_3FBF58);
@@ -148,12 +229,39 @@ extern "C" bool func_00284B48(CParticleKazeA *p, CParticleKazeA::CCommand *cmd, 
     return visible;
 }
 
-struct KazeWork;
+// The draw callback reads the model index at +0xB8. The owner lookup uses +0xB0.
+struct KazeWork {
+    u8 unk[0xB0];
+    OBJWORK *owner;
+    OBJWORK *klonoa;
+    s16 type;
+};
+
+extern "C" void func_00285B18(KazeWork *, OBJWORK *);
+
+extern "C" void func_002855D8(KazeWork *work, OBJWORK *objw) {
+    D_3FBF58 = D_3BC870[work->type];
+    D_3FBF64 = &D_3FBF60[work->type];
+    func_00285B18(work, objw);
+}
+
+extern "C" bool func_002868F8(OBJWORK **objw, KazeWork **work, OBJWORK **owner, s32 *next) {
+    while ((*objw = OkGetOBJWORKD(6, 51, *next, next))) {
+        *work = (KazeWork *)(*objw)->work;
+        if ((*work)->owner == *owner) {
+            return true;
+        }
+    }
+    *objw = NULL;
+    *work = NULL;
+    return false;
+}
+
+extern "C" void func_002869B8(void *data) {
+    freemem(data);
+}
 
 extern "C" {
-void func_002855D8(KazeWork *, OBJWORK *);
-bool func_002868F8(OBJWORK **, KazeWork **, OBJWORK **, s32 *);
-
 void func_002869A8(OBJWORK *objw) {
     func_002855D8((KazeWork *)objw->work, objw);
 }

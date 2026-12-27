@@ -3,6 +3,7 @@ extern "C" {
 }
 
 #include "tk_partman.h"
+#include "sdk/ee_qword.h"
 #include "tk_gif.h"
 #include <libdma.h>
 
@@ -192,6 +193,31 @@ s32 func_002F2C10(CPartMan *man) {
     return -1;
 }
 
+s32 rand();
+
+struct ParticleStart {
+    void Init(CPart *part, SmokeVector pos, s32 flags, u16 mode, f32 size) {
+        ee_copy_qword_t6((u8 *)part + 0x10, pos.vec);
+        part->unk30 = size;
+        part->age = 0;
+        part->unk03[1] = mode;
+        part->active = 1;
+        part->unk03[0] = rand() % 255 + 1;
+        part->unk03[2] = flags;
+        *(f32 *)part->unk1C = 1.0f;
+    }
+};
+
+CPart *func_002F2C90(CPartMan *man, SmokeVector pos, s32 mode, f32 size) {
+    s32 i = func_002F2C10(man);
+    if (i != -1) {
+        CPart *part = man->GetPart(i);
+        ParticleStart().Init(part, pos, man->unk804, mode, size);
+        return man->GetPart(i);
+    }
+    return 0;
+}
+
 s32 func_002F2E50(CPart *part, s32 tick) {
     part->age += tick;
     if (part->life && part->age >= part->life) {
@@ -203,6 +229,10 @@ s32 func_002F2E50(CPart *part, s32 tick) {
 
 void func_002F2E88(CPart *part) {
     part->active = 0;
+}
+
+void func_002F2E90(CPart *part, const SmokeVector &pos, s32 flags, s32 mode, f32 size) {
+    ParticleStart().Init(part, pos, flags, mode, size);
 }
 
 void func_002F2F20(CPart *part, u16 age) {
@@ -225,6 +255,16 @@ void func_002F2FA0(sceVu0FVECTOR dest, sceVu0FVECTOR src) {
 
 void func_002F2FA8(sceVu0FMATRIX matrix) {
     sceVu0UnitMatrix(matrix);
+}
+
+void func_002F2FB0(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+    ee_copy_matrix_gpr(dst, src);
+}
+
+void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+
+void func_002F2FD8(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+    func_002EDDD8(dst, src);
 }
 
 void func_002F2FE0(sceVu0FVECTOR vec, f32 x, f32 y, f32 z, f32 w) {

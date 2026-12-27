@@ -2,6 +2,7 @@
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
+#include "sdk/ee_qword.h"
 
 extern "C" {
 #include "nakano/objfunc.h"
@@ -96,47 +97,38 @@ extern "C" bool func_0023AC90(CParticleAuraA *p, CParticleAuraA::CCommand *cmd, 
     return func_0023AD58(cmd, model, pp, &color[4], p->m_zoom, p->m_rot);
 }
 
-struct CObjAuraA {
-    u8 unk00[0xD0];
-    u16 m_stat0;
-    u8 unkD2[0x5E];
+extern "C" void func_0023DCA0(void *);
 
-    bool IsReserved() { return m_stat0 != 0; }
-};
-
-extern "C" void func_0023DC88(void *);
-
-struct AuraWork {
+template<class T, void (*release)(void *)>
+struct AuraPool {
     struct Cursor {
-        CObjAuraA *ptr;
+        T *ptr;
         Cursor() {}
         Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CObjAuraA *p) { ptr = p; return *this; }
+        Cursor operator=(T *p) { ptr = p; return *this; }
     };
     Cursor data;
     Cursor end;
     s32 capacity;
     u8 unk0C[4];
 
-    AuraWork() {
+    AuraPool() {
         data = end = NULL;
         capacity = 0;
     }
     void Free() {
         if (data.ptr) {
-            func_0023DC88(data.ptr);
+            release(data.ptr);
         }
         data = end = NULL;
         capacity = 0;
     }
 };
 
-
-extern "C" void func_0023DAF0(AuraWork *, s32);
-
+template<class Pool, void (*alloc)(Pool *, s32)>
 struct AuraList {
     struct Node {
-        AuraWork work;
+        Pool work;
         Node *prev;
         Node *next;
     };
@@ -181,7 +173,7 @@ struct AuraList {
         capacity = 0;
     }
 
-    void insert(iterator position, const AuraWork &x) {
+    void insert(iterator position, const Pool &x) {
         iterator it = (Node *)getmem(sizeof(Node));
         it->work = x;
         Node *prev = position;
@@ -192,7 +184,7 @@ struct AuraList {
         capacity++;
     }
 
-    void push_back(const AuraWork &x) {
+    void push_back(const Pool &x) {
         if (begin()) {
             insert(end() - 1, x);
         } else {
@@ -210,17 +202,119 @@ struct AuraList {
         init();
         for (; size > 0; size -= block) {
             {
-                AuraWork x;
+                Pool x;
                 push_back(x);
                 x.Free();
             }
-            func_0023DAF0(&(end() - 1)->work, size < block ? size : block);
+            alloc(&(end() - 1)->work, size < block ? size : block);
         }
     }
 };
 
+typedef AuraPool<CParticleAuraA, func_0023DCA0> AuraParticleWork;
+extern "C" void func_0023C878(AuraParticleWork *, s32);
+typedef AuraList<AuraParticleWork, func_0023C878> AuraParticleList;
+
+struct AuraParticles {
+    AuraParticleList m_list;
+    AuraParticleList::iterator m_cursor;
+    s32 m_count;
+    AuraParticles() { m_list.init(); }
+};
+
+struct CObjAuraA : AuraParticles {
+    CParticleAuraA::CCommand m_cmd;
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
+    u16 m_stat0;
+    u8 unkD2[0xE];
+    s16 m_state;
+    s16 m_counter;
+    s16 m_time;
+    u8 unkE6[0xA];
+    struct Column {
+        sceVu0FVECTOR v;
+        Column() {}
+    } m_mat[4];
+
+    CObjAuraA();
+
+    bool IsReserved() { return m_stat0 != 0; }
+};
+
+CObjAuraA::CObjAuraA() {}
+
+extern "C" void func_0023B3A0(CObjAuraA *, f32 *, s32 *, f32, f32, f32, f32, f32, s32);
+
+extern "C" void func_0023B340(CObjAuraA *work, OBJWORK *objw, f32 *offset, s32 *color, f32 scale,
+                              f32 priority, f32 min, f32 max, f32 speed) {
+    func_0023B3A0(work, objw->posi, color, scale, priority, min, max, speed, 0);
+    work->m_cmd.m_objw = objw;
+    work->m_state = 0;
+    ee_copy_qword(work->m_cmd.m_offset, offset);
+}
+
+extern "C" void func_0023B3A0(CObjAuraA *work, f32 *pos, s32 *color, f32 scale,
+                              f32 priority, f32 min, f32 max, f32 speed, s32 time) {
+    work->m_cmd.m_objw = NULL;
+    ee_copy_qword(work->m_cmd.m_posi, pos);
+    ee_copy_qword(work->m_cmd.m_color, color);
+    work->m_cmd.m_scale = scale;
+    work->m_cmd.m_priolity = priority;
+    work->m_cmd.m_zoom_speed_min = min;
+    work->m_cmd.m_zoom_speed_max = max;
+    work->m_cmd.m_rot_speed = speed;
+    work->m_state = time > 0;
+    work->m_time = time;
+    work->m_counter = 0;
+    work->m_list.Reset(56, 28);
+    work->m_clip.Disable();
+}
+
+extern "C" void func_0023B5E8(CObjAuraA *work) {
+    work->m_state = 2;
+    if (work->m_cmd.m_objw) {
+        ee_copy_qword(work->m_cmd.m_posi, work->m_cmd.m_objw->posi);
+        work->m_cmd.m_objw = NULL;
+    }
+}
+
+struct AuraModel {
+    u8 unk00[0xB0];
+    CBillBoard billboard;
+};
+extern "C" AuraModel *D_003FBE64;
+extern "C" void func_0023CBE0(CObjAuraA *, OBJWORK *);
+
+extern "C" void func_0023B898(CObjAuraA *work, OBJWORK *objw) {
+    AuraModel *model = D_003FBE64;
+    CGifPacket pp;
+    pp.Init((void *)0x700002B0);
+    pp.Add(SCE_GS_ALPHA_2, 0x4A);
+    pp.Add(SCE_GS_TEST_2, 0x71001);
+    pp.Add(SCE_GS_TEXFLUSH, 0);
+    pp.Add(SCE_GS_TEX0_2, ParticleTex0<1, 0>(model->billboard.m_tex0));
+    pp.Add(SCE_GS_TEX1_2, 0x60);
+    pp.Add(SCE_GS_CLAMP_2, ParticleRepeat(model->billboard.m_texid));
+    pp.Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    ((CIVector *)0x70000000)[4].a = work->m_cmd.m_color[3];
+    pp.SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
+    func_0023CBE0(work, objw);
+}
+
+extern "C" void func_0023DC88(void *);
+
+typedef AuraPool<CObjAuraA, func_0023DC88> AuraWork;
+extern "C" void func_0023DAF0(AuraWork *, s32);
+typedef AuraList<AuraWork, func_0023DAF0> AuraManagerList;
+
 struct CObjAuraAManager {
-    AuraList m_work;
+    AuraManagerList m_work;
     u8 unk24[8];
 
     static CObjAuraAManager *m_instance;
@@ -248,10 +342,8 @@ extern "C" {
 void func_0023BC68(CObjAuraAManager *);
 void func_0023BE58(CObjAuraAManager *, OBJWORK *);
 void func_0023DC90(OBJWORK *);
-void func_0023DCA0(void *);
 void func_0023C0A8(CObjAuraAManager *, OBJWORK *);
 void *func_0023C1D8(OBJWORK *, f32 *, s32);
-void func_0023B5E8(CObjAuraA *);
 
 CObjAuraAManager *func_0023BBC0() {
     OBJWORK *objw;

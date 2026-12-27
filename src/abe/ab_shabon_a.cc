@@ -15,10 +15,26 @@ extern "C" {
 struct CShabonModel {
     u128 m_header;
     sceVu0FVECTOR m_point[6][16];
-    sceVu0IVECTOR m_color[6][16];
+    struct CColor {
+        s32 r, g, b, a;
+
+        void Set(s32 red, s32 green, s32 blue, s32 alpha) {
+            r = red;
+            g = green;
+            b = blue;
+            a = alpha;
+        }
+    } m_color[6][16];
     unsigned long m_tex0;
     s16 m_texid;
     f32 m_size;
+
+    bool Visible(s32 *v) {
+        if (v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00) {
+            return true;
+        }
+        return false;
+    }
 };
 
 class CObjShabonA {
@@ -194,6 +210,102 @@ extern "C" void abDeleteShabonA(OBJWORK *objw) {
     if (objw) {
         objw->bun0 = 2;
     }
+}
+
+extern "C" void func_002B3168(CShabonModel *model, s32 id) {
+    f32 scale = 1.0f;
+    model->m_texid = id;
+    model->m_tex0 = texinfo[CTexManager::m_instance.Index(id)].tex0;
+    f32 angle = 0.0f;
+    f32 radius;
+    sceVu0FVECTOR (*points)[16] = model->m_point;
+    s32 i, j;
+    for (i = 0; i < 6; i++) {
+        radius = _sin(angle) * scale;
+        f32 z = -_cos(angle);
+        f32 rot = -M_PIf;
+        for (j = 0; j < 16; j++) {
+            f32 x = _cos(rot) * radius;
+            f32 y = _sin(rot) * radius;
+            points[i][j][0] = x;
+            points[i][j][1] = y;
+            points[i][j][2] = z;
+            points[i][j][3] = 1.0f;
+            rot += M_TWOPIf / 16;
+        }
+        angle += M_PI_2f / 5;
+    }
+    model->m_size = 1.0f / radius;
+    for (i = 0; i < 6; i++) {
+        for (j = 0; j < 16; j++) {
+            model->m_color[i][j].Set(127, 127, 127, 128 - (i + 1) * 21);
+        }
+    }
+}
+
+// Same object erase as 0x0024DF70, after the model initialiser and before the packet builder.
+extern "C" void func_002B3338(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+struct ShabonEnv {
+    f32 x, y, w, h, tw, th;
+
+    void Load(s32 id) {
+        CTexManager *mgr = &CTexManager::m_instance;
+        TEXINFO *info = &texinfo[mgr->Index(id)];
+        tw = 1 << ((info->tex0 >> 26) & 15);
+        th = 1 << ((info->tex0 >> 30) & 15);
+        x = info->px / tw;
+        y = info->py / th;
+        s32 t = mgr->Index(id);
+        w = Pw(t) / tw;
+        h = Ph(t) / th;
+    }
+};
+
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+extern "C" bool func_002B3340(CShabonModel *model, CGifPacket *pp, sceVu0FMATRIX lsm, CIVector *color, s32 alpha) {
+    bool visible = false;
+    ShabonEnv env;
+    env.Load(model->m_texid);
+    struct REGS {
+        f32 u, t, q, pad;
+        sceVu0IVECTOR rgba;
+        sceVu0IVECTOR xyz;
+    };
+    REGS *r = (REGS *)pp->m_end;
+    for (s32 i = 0; i < 5; i++) {
+        for (s32 j = 0; j <= 16; j++) {
+            for (s32 k = 0; k < 2; k++) {
+                f32 *point = model->m_point[i + k][j % 16];
+                s32 *v = r->xyz;
+                abVu0RotTransPers(v, lsm, point, 0);
+                if (((v[0] | v[1] | (v[2] >> 4)) >> 16) != 0)
+                    return false;
+                if (model->Visible(v))
+                    visible = true;
+                f32 u = point[0] * model->m_size + 1.0f;
+                f32 t = point[1] * model->m_size + 1.0f;
+                f32 q = 16.0f / v[3];
+                v[3] = 0;
+                f32 sCoord = env.x + env.w * u * 0.475f * q;
+                f32 tCoord = env.y + env.h * t * 0.475f * q;
+                r->u = sCoord;
+                r->t = tCoord;
+                r->q = q;
+                ee_copy_qword(r->rgba, color);
+                r->rgba[3] = (r->rgba[3] * alpha) >> 7;
+                r++;
+            }
+        }
+    }
+    if (visible) {
+        pp->m_end = (CGifPacket::CData *)r;
+        pp->Terminate(0x412, 3, 0x25C);
+    }
+    return visible;
 }
 
 extern "C" void func_002B3768(OBJWORK *objw) {
