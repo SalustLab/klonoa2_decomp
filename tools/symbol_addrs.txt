@@ -2134,7 +2134,6 @@ htDeletePtBoss = 0x0015DAE0; // type:func
 htPtBoss08 = 0x0015DB60; // type:func
 htPtBoss23 = 0x0015DB68; // type:func
 htPtBoss24 = 0x0015DBC8; // type:func
-htPtBoss21 = 0x0015DBF4; // type:func
 htPtBoss21 = 0x0015DC00; // type:func
 htPtBossNull = 0x0015DC08; // type:func
 htPtBoss = 0x0015DC10; // type:func

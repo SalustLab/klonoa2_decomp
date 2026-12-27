@@ -1,5 +1,7 @@
-#include "abe/ab_object.h"
-#include "abe/ab_objwork.h"
+#include "abe/ab_worklist.h"
+extern "C" {
+#include "nakano/k_math.h"
+}
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
@@ -11,10 +13,18 @@ extern "C" {
 }
 
 struct CKiryuAModel {
-    u8 unk[0x90];
+    u8 unk[0x10];
+    sceVu0FVECTOR m_point[4];
+    sceVu0FVECTOR m_uv[4];
     unsigned long m_tex0;
     u8 unk98[8];
     s16 m_texid;
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 extern "C" sceVu0FMATRIX camrev;
@@ -92,8 +102,11 @@ extern "C" void func_0028B968(CParticleKiryuA *particle, f32 *pos) {
 }
 
 struct KiryuParam {
-    u8 unk[0x30];
+    u8 unk[0x10];
+    sceVu0IVECTOR color;
+    u8 unk20[0x10];
     sceVu0FVECTOR delta;
+    f32 alpha;
 };
 
 extern "C" bool func_0028BAB8(CParticleKiryuA *particle, KiryuParam *param) {
@@ -172,4 +185,120 @@ extern "C" void func_0028CE98(CObjKiryuA *work, OBJWORK *objw);
 
 extern "C" void func_0028DC78(OBJWORK *objw) {
     func_0028CE98((CObjKiryuA *)objw->work, objw);
+}
+
+extern "C" void func_00243508(f32 *, f32 *, f32 *);
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+extern "C" bool func_0028BAB0() {
+    return false;
+}
+
+extern "C" bool func_0028BC68(CParticleKiryuA *p, KiryuParam *param, CKiryuAModel *model, CGifPacket *pp) {
+    ee_copy_qword((f32 *)0x70000010, param->delta);
+    ee_normalize_vf2((f32 *)0x70000010, (f32 *)0x70000010);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, 1600.0f);
+    f32 *pos = p->m_pos;
+    ee_sub_xyzw((f32 *)0x70000030, pos, GameGbl.cam.posi);
+    func_00243508((f32 *)0x70000020, (f32 *)0x70000030, (f32 *)0x70000010);
+    ee_normalize_vf2((f32 *)0x70000020, (f32 *)0x70000020);
+    ee_scale_xyzw((f32 *)0x70000020, (f32 *)0x70000020, 20.0f);
+    ((f32 *)0x70000020)[3] = 0.0f;
+    ee_add_xyzw((f32 *)0x700000C0, pos, (f32 *)0x70000020);
+    ee_add_xyzw((f32 *)0x700000D0, pos, (f32 *)0x70000010);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, -1.0f);
+    ee_scale_xyzw((f32 *)0x70000020, (f32 *)0x70000020, -1.0f);
+    ee_add_xyzw((f32 *)0x700000E0, pos, (f32 *)0x70000010);
+    ee_add_xyzw((f32 *)0x700000F0, pos, (f32 *)0x70000020);
+    ee_copy_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm);
+    ee_copy_qword((s32 *)0x70000040, param->color);
+    if (p->m_local[2] < 3000.0f) {
+        ((s32 *)0x70000040)[3] = param->alpha;
+    } else {
+        ((s32 *)0x70000040)[3] = param->alpha * (4000.0f - p->m_local[2]) / 1000.0f;
+    }
+    s32 *rgba = (s32 *)0x70000040;
+    CGifPacket::CData *r = pp->m_end;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, *(sceVu0FMATRIX *)0x70000080, ((sceVu0FVECTOR *)0x700000C0)[i], 0);
+        v[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
+
+extern "C" bool func_0028C0C8(CParticleKiryuA *p, KiryuParam *param, CKiryuAModel *model, CGifPacket *pp) {
+    f32 *pos = p->m_local;
+    ee_sub_xyzw((f32 *)0x70000010, pos, p->m_previous);
+    sceVu0FVECTOR sq;
+    f32 *vel = (f32 *)0x70000010;
+    ee_mul_xyzw(sq, vel, vel);
+    f32 length = _sqrt(sq[0] + sq[1] + sq[2]);
+    ee_normalize_vf2((f32 *)0x70000010, (f32 *)0x70000010);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, 1600.0f);
+    func_00243508((f32 *)0x70000020, pos, (f32 *)0x70000010);
+    ee_normalize_vf2((f32 *)0x70000020, (f32 *)0x70000020);
+    ee_scale_xyzw((f32 *)0x70000020, (f32 *)0x70000020, 20.0f);
+    ((f32 *)0x70000020)[3] = 0.0f;
+    ee_add_xyzw((f32 *)0x700000C0, pos, (f32 *)0x70000020);
+    ee_add_xyzw((f32 *)0x700000D0, pos, (f32 *)0x70000010);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, -1.0f);
+    ee_scale_xyzw((f32 *)0x70000020, (f32 *)0x70000020, -1.0f);
+    ee_add_xyzw((f32 *)0x700000E0, pos, (f32 *)0x70000010);
+    ee_add_xyzw((f32 *)0x700000F0, pos, (f32 *)0x70000020);
+    ee_copy_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.vsm);
+    ee_copy_qword((s32 *)0x70000040, param->color);
+    s32 alpha;
+    if (p->m_local[2] < 3000.0f) {
+        alpha = length;
+    } else {
+        alpha = length * (4000.0f - p->m_local[2]) / 1000.0f;
+    }
+    ((CIVector *)0x70000040)->a = alpha;
+    s32 *rgba = (s32 *)0x70000040;
+    CGifPacket::CData *r = pp->m_end;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, *(sceVu0FMATRIX *)0x70000080, ((sceVu0FVECTOR *)0x700000C0)[i], 0);
+        v[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
+
+typedef ParticlePool<CParticleKiryuA> KiryuPool;
+
+extern "C" void func_0028CCD0(KiryuPool *pool) {
+    KiryuPool::iterator it = pool->begin;
+    for (int i = 0; i < 5 && it != KiryuPool::iterator(pool->end); i++) {
+        // Retail walks up to five batches of 50 without accessing the particles.
+        for (int j = 0; j < 50 && it != KiryuPool::iterator(pool->end); j++, it++) {
+        }
+    }
 }
