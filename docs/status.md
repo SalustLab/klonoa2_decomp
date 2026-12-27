@@ -442,7 +442,7 @@ resolved the rest of the second group that names a retail item, and the repeated
   one, find the retail address (for example from a caller's `jal`, or a table that points at it) and add
   it to the map with that evidence. A pin (`-f NAME=0xADDR`) places only a function the checked TU
   defines, so it cannot clear the ERROR of a caller in another TU. `abJigenAnime` is DIFFER 14w.
-- **Inline asm** (never counted):
+- **Flagged inline asm** (never counted):
   - DIFFER: `HeroKabeCheck`, `sbHeroKabeCheck`, `GetInterPolateAxis`, `__cos` 1w, and the five
     listed above;
   - EXACT but not counted: `_atan2`, `_sin`, `_cos`, `_sqrt` (`src/nakano/k_math.c`),
@@ -450,6 +450,70 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+### Hardware helpers (base `3205991`)
+
+**Quadword copy experiment.** The pinned `ee-gcc 2.9-ee-991111-01` produced a
+retail-style adjacent pair through `$6` (`$a2`) in pure C++. Reproduce with
+`ee-gcc -O2 -gstabs -fno-exceptions -DSCE -DRETAIL -S verdict.cc -o verdict.cc.s`.
+This is the complete input and the instruction stream from the resulting `.s`
+(debug records, labels and assembler directives omitted). There was no `#APP`.
+
+```cpp
+typedef unsigned int u_long128 __attribute__((mode(TI)));
+struct Item { int a, b, c, d; u_long128 v[4]; };
+int copy(Item *d, const Item *s) {
+    int a = s->a;
+    d->v[0] = s->v[0];
+    d->v[1] = s->v[1];
+    d->v[2] = s->v[2];
+    d->v[3] = s->v[3];
+    d->a = a;
+    return a;
+}
+```
+
+```asm
+	lq $3,16($5)
+	lw	$2,0($5)
+	sq $3,16($4)
+	sw	$2,0($4)
+	lq $3,32($5)
+	sq $3,32($4)
+	lq $6,48($5)
+	sq $6,48($4)
+	lq $3,64($5)
+	j	$31
+	sq $3,64($4)
+```
+
+The third vector uses `$a2` at offset 48. The other copies show why this
+does not establish a fixed scratch register or a match for any Abe function.
+With the same typedef and flags, `void copy(u_long128 *d, const u_long128 *s) { *d = *s; }`
+gave `lq $2,0($5)`, `j $31`, `sq $2,0($4)`. Casting aligned `sceVu0FVECTOR`
+pointers to the same types gave that sequence too. Assigning an aligned
+16-byte struct of four integers used two `ld`/`sd` pairs. The positive result
+supersedes the Wave 16 negative observation for a single pair. Keep `lq` and
+`sq` out of the hardware allowlist.
+
+**Origin experiment.** With `-gstabs` at `-O1` for C and `-O2 -fno-exceptions`
+for C++, `static inline void fence(void) { __asm__ volatile("sync.l"); }`
+in `include/sdk/hw.h` switched `.stabs` to the header (132, N_SOL) and
+`.stabn` to its line (68, N_SLINE) before `#APP`. A macro expanding to the
+same asm and a direct statement both used the caller's file. In `.i`/`.ii`
+the helper's asm lies between header entry (flag 1) and return (flag 2).
+The macro's asm follows the return. Two inlined calls can share a block
+in C++. The compiler also accepts explicit GNU line markers in a TU,
+so the checker withholds the exception on remapping. The regression test
+`test_compiling_keeps_the_preprocessed_source` exercises both front ends.
+
+**Policy check.** `verify` re-proved 5,110/5,110 ledger entries. The two
+`check --all --json` reports were byte-identical across 362 TUs and 5,368
+functions. `compare` found zero changes. All 66 flagged EXACT (including
+`_atan2`), 13 flagged DIFFER and one flagged ERROR kept their flags.
+No match was recorded.
+
+### Earlier findings
 
 - **Xenosaga and Project Zohar** (2026-12-11, [research note](research-xenosaga.md)): reviewed
   public sources and CI reports for object ownership and validation ahead of Phase 3B.
@@ -2445,8 +2509,10 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   guessing. Ambiguous names stay ERROR. For example, the 22 `src/nakano/nkpad.cc` entries are declared
   `extern "C"` by the source; the demo's symbol table names 21 of them unmangled (audit), which is
   auxiliary evidence only.
-- **Inline asm** never counts toward matched functions or bytes. It may get a separate status of its own
-  later, reported apart from progress.
+- **Inline asm** (updated over `3205991`). Flagged functions never count. Only compiler-generated
+  functions whose every asm block has audited header provenance and exclusively allowlisted hardware
+  instructions qualify for the exception (docs/matching.md). No labels, control flow or game-body
+  asm qualify. The `u_long128` experiment above excludes `lq` and `sq`.
 - **Sony SDK**: anyone who owns a legally obtained copy may use it locally, outside Git (`local/` or
   outside the checkout, both ignored). It is never committed or distributed. `include/sdk/` stays
   clean-room, each item with its evidence, and separate from the real SDK.

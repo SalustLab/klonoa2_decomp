@@ -11,7 +11,7 @@ Read this before you claim, count or record a match, interpret a DIFFER or ERROR
 | Reconstructed | Source exists, but its TU does not compile with the project toolchain | `check` prints the compiler error |
 | Unverifiable | ERROR: it compiles, but the checker cannot decide (for example, a referenced name is not in the map) | `check` notes |
 | Partial match | DIFFER: compiled and compared; the number of differing words is its distance. It is 0 when only the TU's data placement disagrees, and the notes name the section | `check --diff` |
-| Inline-asm match | EXACT only through `asm` statements in the source; **not counted** | `check` flags it and exits 1; `--record` refuses it |
+| Inline-asm match | EXACT with `inline_asm=True`; **not counted** | `check` flags it and exits 1; `--record` refuses it |
 | Matching | EXACT and recorded in `tools/matched.tsv` | `check SRC --record` |
 | Integrated and validated | Matching, committed, and `verify` passes on that commit | `verify` |
 | TU match | Every function and every data item of the TU match, and they imply one place per section, code included | not reported by any tool yet; a recorded layout inconsistency rules it out (docs/status.md) |
@@ -99,17 +99,51 @@ their distances in the object gives it; the copies' code never decides, and a ti
 lone function, stays ambiguous. Otherwise it reports ERROR; pin the address with `-f NAME=0xADDRESS`.
 `verify` pins every ledger entry to its recorded address.
 
-**Inline asm.** A function is flagged when its compiler output has `#APP` inside it, or when the object
-defines it but the compiler did not generate it (a top-level `asm` statement or an included `.s` file).
-It can reach EXACT, but `check` exits 1 for it, `--record` refuses it and progress does not count it.
+### Inline asm and hardware helpers
+
+The checker reports byte equality and assembly use separately. A function with
+`inline_asm=True` can be EXACT, but `check` exits 1 for it, `--record` refuses it and
+`verify` rejects it. A function defined by top-level assembly or an included `.s` file
+has no compiler `.ent` outside `#APP` and is always flagged. Two top-level blocks
+can be one asm statement with embedded delimiters, so the checker also flags
+functions between them. An unmatched `#NO_APP` makes all function boundaries
+in the TU untrustworthy and flags every function.
+
+A compiler-generated function is exempt only if **every** `#APP` … `#NO_APP` block
+meets both rules below. One rejected block flags the entire function.
+
+1. **Header origin.** Put hardware operations in an audited `static inline` helper.
+   `HARDWARE_HEADERS` in `tools/kl2lib/compare.py` currently covers direct `.h` files
+   and `cmath` in `include/sdk/` under the actual build root. Neither
+   `src/abe/ab_vu0.h` nor `include/vu0_macro.h` is admitted. Each additional header
+   needs an explicit entry, audit and test. The compiler's STABS file and line
+   must identify an asm statement both in the header's inclusion in `.i` or `.ii`
+   and on the same physical line in the real header under the build root.
+   Local variable and scope records leave this location intact. The checker
+   rejects line remapping in the TU or its include chain. Comments and strings
+   such as `// #1` and `"#0"` are harmless.
+   A header macro expanded in game code has the caller's location, just like
+   raw asm in `.c` or `.cc`. Missing or ambiguous evidence gives no exemption.
+2. **Hardware instructions only.** Each block must be complete and contain at
+   least one instruction. Use one instruction per line. The exact sets are
+   `HARDWARE_OPS`, `VECTOR_OPS` and the explicit cases in `_hardware_instruction`.
+   They cover VU0 arithmetic and transfers with ordered component masks,
+   `lqc2`/`sqc2` with a signed 16-bit displacement and base register,
+   `qmtc2`/`qmfc2`, `cfc2`/`ctc2`, `sync` (also `.l` and `.p`), `ei` and `di`.
+   Labels, directives, statement separators, branches, jumps, calls (including
+   `vcallms`), general-purpose arithmetic and ordinary loads/stores are excluded.
+   Pure C++ `u_long128` already produces adjacent `lq`/`sq` via `$a2` (docs/status.md),
+   so neither opcode is allowed in a block.
+
+The exception changes only the flag. All retail, address and ledger checks still apply.
 
 ## The ledger
 
 `tools/matched.tsv` lists what `check --record` proved: address, symbol, source and size. It counts only
 while `verify`, which re-proves every line, passes on the same tree.
 
-- Lines are added only by `check SRC --record`. It refuses, and exits 1, for a function that matches
-  through inline asm, for an address where the map does not give the function's name (a pin can make
+- Lines are added only by `check SRC --record`. It refuses, and exits 1, for a function flagged
+  for inline asm, for an address where the map does not give the function's name (a pin can make
   code EXACT at another function's identical bytes), and for an address another source already holds.
   A function of the same source that moved or was renamed keeps a single line.
 - The ledger never lists one address, or one function of one source, twice. `verify` also fails a line
@@ -153,11 +187,12 @@ while `verify`, which re-proves every line, passes on the same tree.
 ## Tests
 
 `tools/tests/test_compare.py` builds objects and retail images by hand, so every case states exactly
-what both sides contain. `tools/tests/test_integration.py` compiles real TUs and shows that two
-deliberate regressions in private copies are caught: a field swapped for its neighbour, which a checker
-that masks relocations would accept, and a changed constant. It also checks the exit status of `check`
-(matches, mismatches, inline asm, a TU without functions, bad input) and that `verify` fails on a ledger
-line that does not hold. `tools/tests/test_cli.py` checks that a source path cannot leave `src/` and what `compare` lists, and `tools/tests/test_binary.py`
+what both sides contain. Its assembly fixtures test the header and opcode rules.
+`tools/tests/test_integration.py` compiles real TUs. It checks hardware helper provenance in C and C++
+and catches two deliberate regressions in private copies, a field swapped for its neighbour (which a
+checker that masks relocations would accept) and a changed constant. It also checks the exit status of
+`check` (matches, mismatches, flagged asm, a TU without functions, bad input) and that `verify` fails on
+a ledger line that does not hold. `tools/tests/test_cli.py` checks that a source path cannot leave `src/` and what `compare` lists, and `tools/tests/test_binary.py`
 that an executable other than the retail revision is refused. `tools/tests/test_progress.py` covers the
 ledger rules above. A change to the checker needs a test that fails without it. Run the tests as shown in
 docs/toolchain.md; on Linux/WSL after `setup`, none may be skipped.
