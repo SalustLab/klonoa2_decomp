@@ -1,5 +1,7 @@
 #include "abe/ab_init.h"
 #include "abe/ab_drawenv.h"
+#include "abe/ab_worklist.h"
+#include "abe/ab_heap.h"
 #include "taka/tk_effect.h"
 #include <ee_qword.h>
 #include <ee_vu0.h>
@@ -136,4 +138,55 @@ void abEff2End() {
     func_00287A98();
 }
 
+}
+
+// The template copies after abScreenFlush use 0x30-byte slots. JetimoA
+// calls the first Next at 0x280598 and HamonB the second at 0x271AC4.
+typedef ParticleSlot<0x30> EffectSlot;
+typedef ParticlePool<EffectSlot> EffectPool;
+
+extern "C" EffectSlot *func_00253960(EffectPool *pool, EffectSlot *top) {
+    return pool->Next(top);
+}
+
+extern "C" void func_00253AE8(EffectPool *pool, void *addr, EffectPool *dst) {
+    pool->CopyToSPAD(addr, dst);
+}
+
+extern "C" EffectSlot *func_00253BE8(EffectPool *pool, EffectSlot *top) {
+    return pool->Next(top);
+}
+
+extern "C" void func_002551C8(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_002551D0(void *node) {
+    freemem(node);
+}
+
+extern "C" void func_002551D8(WorkList *list) {
+    ClearWork<func_002551C8, func_002551D0>(list);
+}
+
+extern "C" void func_002553E8(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_00255488(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_002554B0(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }
