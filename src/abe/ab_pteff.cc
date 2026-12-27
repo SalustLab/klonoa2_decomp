@@ -1,3 +1,4 @@
+#include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
 #include "objwork.h"
 #include "harada.h"
@@ -228,5 +229,67 @@ extern "C" void abCleanUpPtEffect() {
                 break;
         }
         PtEffectManager::Instance()->Delete(p);
+    }
+}
+
+extern "C" {
+// The two Next loops and the transfer at 0x002A96A4 use 0x30-byte slots.
+typedef ParticleSlot<0x30> PtSlot;
+
+PtSlot *func_002A9498(ParticlePool<PtSlot> *pool, PtSlot *top) {
+    return pool->Next(top);
+}
+
+void func_002A9620(ParticlePool<PtSlot> *pool, void *addr, ParticlePool<PtSlot> *dst) {
+    pool->CopyToSPAD(addr, dst);
+}
+
+PtSlot *func_002A9720(ParticlePool<PtSlot> *pool, PtSlot *top) {
+    return pool->Next(top);
+}
+
+void func_002551C8(void *);
+void func_002551D0(void *);
+
+void func_002AAD10(WorkList *list) {
+    ClearWork<func_002551C8, func_002551D0>(list);
+}
+
+void func_002AADE8(void *data) {
+    freemem(data);
+}
+
+void func_002AADF0(WorkList::Node *node) {
+    ClearPool<func_002AADE8>(node);
+}
+
+void func_002AAE38(void *data) {
+    freemem(data);
+}
+
+void func_002AAE40(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+}
+
+extern "C" void func_002AAE48(OBJWORK *objw) {
+    if (objw) {
+        WorkList::Node *node = (WorkList::Node *)objw->work;
+        func_002AADF0(node);
+        func_002AAE38(node);
+        abEraseObjwork(objw);
+    }
+}
+
+extern "C" void func_002AAEA0(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_0026DE38(void *);
+
+extern "C" void func_002AAEA8(OBJWORK *objw) {
+    if (objw) {
+        func_0026DE38(objw->work);
+        abEraseObjwork(objw);
     }
 }

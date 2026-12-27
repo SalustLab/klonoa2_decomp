@@ -1,8 +1,11 @@
 #include "abe/ab_object.h"
 #include "abe/ab_objwork.h"
+#include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_particle_model.h"
 #include "abe/ab_random.h"
+#include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
 
 extern "C" {
 #include "okanoyo/okio.h"
@@ -16,10 +19,20 @@ class CParticleElvilC : public CObject {
     f32 m_dscale;
 
 public:
-    struct CCommand;
+    struct CCommand {
+        u8 unk00[0x10];
+        sceVu0FMATRIX m_vsm;
+        u8 unk50[0xA0];
+        sceVu0FVECTOR m_dir;
+        sceVu0IVECTOR m_color;
+        sceVu0FMATRIX *m_end;
+        sceVu0FMATRIX *m_start;
+    };
 
     static void Initialize();
     void Init(CCommand *cmd);
+    s32 Update(CCommand *cmd);
+    s32 Draw(CCommand *cmd, CLightningModel *model, CGifPacket *pp);
 };
 
 CLightningModel *CParticleElvilC::ptclModelData = NULL;
@@ -56,3 +69,195 @@ void CParticleElvilC::Init(CCommand *cmd) {
 
 template CParticleElvilC *CObjwork<CParticleElvilC>::Next(CParticleElvilC *);
 template void CObjwork<CParticleElvilC>::CopyToSPAD(void *, CObjwork<CParticleElvilC> *);
+
+inline s32 CParticleElvilC::Update(CCommand *cmd) {
+    if (--m_life <= 0) {
+        Delete();
+    }
+    m_param.m_scale += m_dscale;
+    ee_scale_xyz((f32 *)0x70000010, cmd->m_dir, _cos(GameGbl.cam.ang[2]));
+    ee_add_xyzw(m_param.m_posi[0], (*cmd->m_start)[3], (f32 *)0x70000010);
+    ee_copy_qword(m_param.m_posi[1], (*cmd->m_end)[3]);
+    m_param.m_puru[0][3] = 0.0f;
+    m_param.m_puru[0][0] = 0.0f;
+    m_param.m_puru[0][1] = 0.0f;
+    m_param.m_puru[0][2] = 0.0f;
+    sceVu0FVECTOR *p = &m_param.m_puru[1];
+    f32 scale = 0.8f;
+    for (s32 i = 15; i != 0; i--, p++) {
+        f32 x = abFRand() - 0.5f;
+        f32 y = abFRand() - 0.5f;
+        f32 z = abFRand() - 0.5f;
+        (*p)[0] = x;
+        (*p)[1] = y;
+        (*p)[2] = z;
+        (*p)[3] = 0.0f;
+        ee_scale_xyzw(*p, *p, scale);
+    }
+    (*p)[0] = 0.0f;
+    (*p)[1] = 0.0f;
+    (*p)[2] = 0.0f;
+    (*p)[3] = 0.0f;
+    return 1;
+}
+
+extern "C" s32 func_00259390(CParticleElvilC *particle, CParticleElvilC::CCommand *cmd) {
+    return particle->Update(cmd);
+}
+
+extern "C" s32 func_002A6C10(CLightningModel *, CGifPacket *, CLightningModel::CParam *,
+                              sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FMATRIX);
+
+inline s32 CParticleElvilC::Draw(CCommand *cmd, CLightningModel *model, CGifPacket *pp) {
+    return func_002A6C10(model, pp, &m_param, cmd->m_color, cmd->m_vsm, GameGbl.wvm);
+}
+
+extern "C" s32 func_00259580(CParticleElvilC *particle, CParticleElvilC::CCommand *cmd,
+                              CLightningModel *model, CGifPacket *pp) {
+    return particle->Draw(cmd, model, pp);
+}
+
+extern "C" void func_00258BC8(void *);
+
+struct ElvilCWork {
+    struct Cursor {
+        CParticleElvilC *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleElvilC *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    ElvilCWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_00258BC8(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_00259B18(ElvilCWork *, s32);
+
+struct ElvilCList {
+    struct Node {
+        ElvilCWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const ElvilCWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const ElvilCWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                ElvilCWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_00259B18(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+struct CObjElvilC {
+    ElvilCList m_list;
+    ElvilCList::iterator m_cursor;
+    u8 unk28[8];
+    CParticleElvilC::CCommand m_cmd;
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
+    sceVu0IVECTOR m_color0;
+    sceVu0IVECTOR m_color1;
+    s16 m_create;
+};
+
+extern "C" void func_002595C0(CObjElvilC *work, sceVu0FMATRIX *start, sceVu0FMATRIX *end,
+                              s32 create, sceVu0FVECTOR dir, sceVu0IVECTOR color0, sceVu0IVECTOR color1) {
+    work->m_cmd.m_start = start;
+    work->m_cmd.m_end = end;
+    work->m_cmd.m_color[3] = 64;
+    ee_copy_qword(work->m_cmd.m_dir, dir);
+    work->m_create = create;
+    ee_copy_qword(work->m_color0, color0);
+    ee_copy_qword(work->m_color1, color1);
+    work->m_list.Reset(6, 3);
+    work->m_clip.Disable();
+}
+
+extern "C" void func_00259DE0(CObjElvilC *, OBJWORK *);
+
+extern "C" void func_00259AE0(void *ptr, OBJWORK *objw) {
+    CObjElvilC *work = (CObjElvilC *)ptr;
+    ee_copy_matrix(work->m_cmd.m_vsm, GameGbl.vsm);
+    func_00259DE0(work, objw);
+}
