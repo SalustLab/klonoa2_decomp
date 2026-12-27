@@ -33,7 +33,7 @@ struct RainCommand {
 extern "C" {
 extern OBJWORK *D_3FBFD0[2];
 
-void func_002ACBF0(CGifPacket *pp) {
+void func_002ACBF0(CGifPacket *pp, void *) {
     pp->Add(SCE_GS_ALPHA_2, 0x44);
     pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
     pp->Add(SCE_GS_TEST_2, 0x73001);
@@ -69,7 +69,41 @@ void thunk_FUN_002ad2f0() {
 void func_002ADCF8(void *ptr) {
     freemem(ptr);
 }
+}
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern void *D_3FBFC8;
+ParticleSlot<0x20> *func_0029C2B0(ParticlePool<ParticleSlot<0x20> > *, ParticleSlot<0x20> *);
+bool func_002AD0A8(CParticleRainA *, RainCommand *, void *, CGifPacket *);
+}
+
+struct RainADraw {
+    typedef CParticleRainA Particle;
+    typedef void ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBFC8; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return (Particle *)func_0029C2B0((ParticlePool<ParticleSlot<0x20> > *)p, (ParticleSlot<0x20> *)top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002ACBF0(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_002AD0A8(p, (RainCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002ADF28(void *work, OBJWORK *objw) {
+    ParticleDraw<RainADraw, 4, 1, 0x700001C4, 0x700001F0, 0x12A0, 0x8C0, 0x41, 2, 0x249> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
 void func_002AEDA8(void *ptr) {
     freemem(ptr);
 }

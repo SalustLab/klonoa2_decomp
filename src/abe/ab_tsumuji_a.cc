@@ -357,6 +357,37 @@ extern "C" CParticleTsumujiA *func_002D7418(ParticlePool<CParticleTsumujiA> *poo
     return pool->Next(top);
 }
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CTsumujiAModel *D_3FC064;
+ParticleSlot<0x30> *func_00299148(ParticlePool<ParticleSlot<0x30> > *, ParticleSlot<0x30> *);
+}
+
+struct TsumujiADraw {
+    typedef CParticleTsumujiA Particle;
+    typedef CTsumujiAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FC064; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return (Particle *)func_00299148((ParticlePool<ParticleSlot<0x30> > *)p, (ParticleSlot<0x30> *)top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002D6268(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_002D6680(p, (TsumujiCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002D7568(CObjTsumujiA *work, OBJWORK *objw) {
+    ParticleDraw<TsumujiADraw, 8, 6, 0x70000260, 0x70000280, 0x1200, 0x870, 0x412, 3, 0x256> draw;
+    return draw.Draw(work, objw);
+}
+
 extern "C" bool func_002D83D8(OBJWORK **objw, CObjTsumujiA **work, s64 *id, s32 *index) {
     while ((*objw = OkGetOBJWORKD(6, 29, *index, index))) {
         *work = (CObjTsumujiA *)(*objw)->work;
@@ -370,7 +401,7 @@ extern "C" bool func_002D83D8(OBJWORK **objw, CObjTsumujiA **work, s64 *id, s32 
     return false;
 }
 
-extern "C" void func_002D7568(CObjTsumujiA *, OBJWORK *);
+extern "C" s32 func_002D7568(CObjTsumujiA *, OBJWORK *);
 
 extern "C" void func_002D8478(OBJWORK *objw) {
     func_002D7568((CObjTsumujiA *)objw->work, objw);

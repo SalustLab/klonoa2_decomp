@@ -162,7 +162,7 @@ struct CObjectManager {
 template void CObjwork<CParticleShizukuA>::CopyToSPAD(void *, CObjwork<CParticleShizukuA> *);
 template CParticleShizukuA *CObjwork<CParticleShizukuA>::Next(CParticleShizukuA *);
 
-extern "C" void func_002BE6B0(CObjShizukuA *work, OBJWORK *objw);
+extern "C" s32 func_002BE6B0(CObjShizukuA *work, OBJWORK *objw);
 
 template <> void CObjectManager<CObjShizukuA>::DrEff(OBJWORK *objw) {
     func_002BE6B0((CObjShizukuA *)objw->work, objw);
@@ -188,4 +188,35 @@ extern "C" void func_002551D0(void *);
 
 extern "C" void func_002BE450(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
+}
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CShizukuAModel *D_3FBFFC;
+ParticleSlot<0x20> *func_0029DBD8(ParticlePool<ParticleSlot<0x20> > *, ParticleSlot<0x20> *);
+}
+
+struct ShizukuADraw {
+    typedef CParticleShizukuA Particle;
+    typedef CShizukuAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBFFC; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return (Particle *)func_0029DBD8((ParticlePool<ParticleSlot<0x20> > *)p, (ParticleSlot<0x20> *)top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002BB978(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_002BC268(p, (ShizukuCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002BE6B0(CObjShizukuA *work, OBJWORK *objw) {
+    ParticleDraw<ShizukuADraw, 4, 11, 0x70000270, 0x70000290, 0x1470, 0x320> draw;
+    return draw.Draw(work, objw);
 }

@@ -351,7 +351,7 @@ struct ShibukiWork {
     ShibukiCommand m_cmd;
 };
 
-extern "C" void func_002B7778(ShibukiWork *obj, void *packet);
+extern "C" s32 func_002B7778(ShibukiWork *obj, OBJWORK *objw);
 
 extern "C" void func_002B6A20(ShibukiWork *obj, void *packet) {
     sceVu0FVECTOR delta, square;
@@ -360,7 +360,7 @@ extern "C" void func_002B6A20(ShibukiWork *obj, void *packet) {
     f32 distance = _sqrt(square[0] + square[1] + square[2]);
     if (!(distance > 10000.0f)) {
         obj->m_cmd.m_color[3] = (s32)(255.0f - distance * 0.0255f);
-        func_002B7778(obj, packet);
+        func_002B7778(obj, (OBJWORK *)packet);
     }
 }
 
@@ -448,6 +448,36 @@ extern "C" void abDeleteShibukiA(void *obj) {
 
 template CParticleShibukiA *CObjwork<CParticleShibukiA>::Next(CParticleShibukiA *);
 template void CObjwork<CParticleShibukiA>::CopyToSPAD(void *, CObjwork<CParticleShibukiA> *);
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CShibukiAModel *D_3FBFE4;
+}
+
+struct ShibukiADraw {
+    typedef CParticleShibukiA Particle;
+    typedef CShibukiAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBFE4; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002B5B58(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_002B6148((ShibukiParticle *)p, (ShibukiCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002B7778(ShibukiWork *work, OBJWORK *objw) {
+    ParticleDraw<ShibukiADraw, 4, 11, 0x70000270, 0x70000290, 0x1880, 0x5A0> draw;
+    return draw.Draw(work, objw);
+}
 
 extern "C" CObjShibukiA *func_002B8790(ParticlePool<CObjShibukiA> *pool, CObjShibukiA *top) {
     return pool->Next(top);

@@ -13,6 +13,7 @@ extern "C" {
 }
 
 class CParticleSwitchA : public CObject {
+    friend struct SwitchADraw;
     static CSonicModel *ptclModelData;
     s16 m_alpha;
     f32 m_rot;
@@ -173,7 +174,7 @@ extern "C" {
 
 void func_002CD4E0(CObjSwitchA *, OBJWORK *);
 void func_002CDB08(CObjSwitchA *, OBJWORK *);
-bool func_002CDED8(CObjSwitchA *, OBJWORK *);
+s32 func_002CDED8(CObjSwitchA *, OBJWORK *);
 void func_002CEEB0(OBJWORK *);
 void func_0026CA70(sceVu0FVECTOR, sceVu0IVECTOR, sceVu0FVECTOR, f32, f32, u64, u64);
 void func_00299C10(void *);
@@ -271,7 +272,40 @@ void thunk_FUN_002cee58(OBJWORK *objw) {
 Particle10 *func_002CDAB8(ParticlePool<Particle10> *work, Particle10 *top) {
     return work->Next(top);
 }
+}
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+ParticleSlot<0x10> *func_00299BC0(ParticlePool<ParticleSlot<0x10> > *, ParticleSlot<0x10> *);
+bool func_002CCA68(CParticleSwitchA *, CParticleSwitchA::CCommand *, CSonicModel *, CGifPacket *);
+}
+
+struct SwitchADraw {
+    typedef CParticleSwitchA Particle;
+    typedef CSonicModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return Particle::ptclModelData; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return (Particle *)func_00299BC0((ParticlePool<ParticleSlot<0x10> > *)p, (ParticleSlot<0x10> *)top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002CC678(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_002CCA68(p, (CParticleSwitchA::CCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002CDED8(CObjSwitchA *work, OBJWORK *objw) {
+    ParticleDraw<SwitchADraw, 4, 50, 0x700004E0, 0x70000500, 0x1C70, 0x30> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
 bool func_002CECB8(OBJWORK **objw, CObjSwitchA **work, s32 *id, s32 *index) {
     while ((*objw = OkGetOBJWORKD(6, 32, *index, index))) {
         *work = (CObjSwitchA *)(*objw)->work;

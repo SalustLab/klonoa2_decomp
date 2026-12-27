@@ -5043,6 +5043,7 @@ address	symbol	source	size
 0x002895D8	func_002895D8	src/abe/ab_kazedama_b.cc	8
 0x002895E0	func_002895E0	src/abe/ab_kazedama_b.cc	156
 0x00289680	func_00289680	src/abe/ab_kazedama_b.cc	28
+0x0028A118	func_0028A118	src/abe/ab_kazedama_c.cc	3692
 0x0028B3F8	func_0028B3F8	src/abe/ab_kiryu_a.cc	800
 0x0028B718	func_0028B718	src/abe/ab_kiryu_a.cc	264
 0x0028B820	func_0028B820	src/abe/ab_kiryu_a.cc	324
@@ -5390,6 +5391,7 @@ address	symbol	source	size
 0x002ADDE0	func_002ADDE0	src/abe/ab_rain_a.cc	8
 0x002ADDE8	func_002ADDE8	src/abe/ab_rain_a.cc	88
 0x002ADE40	CopyToSPAD__t8CObjwork1Z14CParticleRainAPvPt8CObjwork1Z14CParticleRainA	src/abe/ab_rain_a.cc	232
+0x002ADF28	func_002ADF28	src/abe/ab_rain_a.cc	3692
 0x002AED98	func_002AED98	src/abe/ab_rain_a.cc	12
 0x002AEDA8	func_002AEDA8	src/abe/ab_rain_a.cc	8
 0x002AEDB0	func_002AEDB0	src/abe/ab_rain_a.cc	156
@@ -5407,6 +5409,7 @@ address	symbol	source	size
 0x002B15F8	func_002B15F8	src/abe/ab_rikristone.cc	8
 0x002B1600	func_002B1600	src/abe/ab_rikristone.cc	88
 0x002B1658	CopyToSPAD__t8CObjwork1Z20CParticleRikriStoneAPvPt8CObjwork1Z20CParticleRikriStoneA	src/abe/ab_rikristone.cc	252
+0x002B1758	func_002B1758	src/abe/ab_rikristone.cc	3692
 0x002B25F8	func_002B25F8	src/abe/ab_rikristone.cc	12
 0x002B2608	func_002B2608	src/abe/ab_rikristone.cc	8
 0x002B2610	func_002B2610	src/abe/ab_rikristone.cc	156
@@ -5451,6 +5454,7 @@ address	symbol	source	size
 0x002B73C8	abDeleteShibukiA	src/abe/ab_shibuki_a.cc	8
 0x002B7508	Next__t8CObjwork1Z17CParticleShibukiAP17CParticleShibukiA	src/abe/ab_shibuki_a.cc	80
 0x002B7678	CopyToSPAD__t8CObjwork1Z17CParticleShibukiAPvPt8CObjwork1Z17CParticleShibukiA	src/abe/ab_shibuki_a.cc	252
+0x002B7778	func_002B7778	src/abe/ab_shibuki_a.cc	3548
 0x002B8558	func_002B8558	src/abe/ab_shibuki_a.cc	200
 0x002B8790	func_002B8790	src/abe/ab_shibuki_a.cc	80
 0x002B87E0	func_002B87E0	src/abe/ab_shibuki_a.cc	8
@@ -5498,6 +5502,7 @@ address	symbol	source	size
 0x002BE528	func_002BE528	src/abe/ab_shizuku_a.cc	80
 0x002BE578	CopyToSPAD__t8CObjwork1Z17CParticleShizukuAPvPt8CObjwork1Z17CParticleShizukuA	src/abe/ab_shizuku_a.cc	232
 0x002BE660	Next__t8CObjwork1Z17CParticleShizukuAP17CParticleShizukuA	src/abe/ab_shizuku_a.cc	80
+0x002BE6B0	func_002BE6B0	src/abe/ab_shizuku_a.cc	3548
 0x002BF6E8	DrEff__t14CObjectManager1Z12CObjShizukuAP7OBJWORK	src/abe/ab_shizuku_a.cc	12
 0x002C0440	func_002C0440	src/abe/ab_shougrd_a.cc	12
 0x002C0450	func_002C0450	src/abe/ab_shougrd_a.cc	648
@@ -5586,6 +5591,7 @@ address	symbol	source	size
 0x002CDA10	thunk_FUN_002cee58	src/abe/ab_switch_a.cc	8
 0x002CDAB8	func_002CDAB8	src/abe/ab_switch_a.cc	80
 0x002CDDF0	CopyToSPAD__t8CObjwork1Z16CParticleSwitchAPvPt8CObjwork1Z16CParticleSwitchA	src/abe/ab_switch_a.cc	232
+0x002CDED8	func_002CDED8	src/abe/ab_switch_a.cc	3548
 0x002CECB8	func_002CECB8	src/abe/ab_switch_a.cc	144
 0x002CED48	func_002CED48	src/abe/ab_switch_a.cc	32
 0x002CED68	func_002CED68	src/abe/ab_switch_a.cc	8
@@ -5646,6 +5652,7 @@ address	symbol	source	size
 0x002D7278	func_002D7278	src/abe/ab_tsumuji_a.cc	104
 0x002D7418	func_002D7418	src/abe/ab_tsumuji_a.cc	80
 0x002D7468	CopyToSPAD__t8CObjwork1Z17CParticleTsumujiAPvPt8CObjwork1Z17CParticleTsumujiA	src/abe/ab_tsumuji_a.cc	252
+0x002D7568	func_002D7568	src/abe/ab_tsumuji_a.cc	3692
 0x002D83D8	func_002D83D8	src/abe/ab_tsumuji_a.cc	160
 0x002D8478	func_002D8478	src/abe/ab_tsumuji_a.cc	12
 0x002D8488	func_002D8488	src/abe/ab_tsumuji_a.cc	8
