@@ -65,7 +65,7 @@ void SfxDrawOutLine(SFXOBJ *pObj) {
                 {
                     u128 *tmp_buf = UNCACHED(PacketBuffer1);
                     packet = OutlinePreRoutine(tmp_buf, &OutlineEnv, &LineObjEnv);
-                    __asm__("sync");
+                    ee_sync_packet();
                     PacketKickPath3((u32)tmp_buf, ((u32)packet - (u32)tmp_buf) / 16);
                 }
 
@@ -80,7 +80,7 @@ void SfxDrawOutLine(SFXOBJ *pObj) {
                 {
                     u128 *tmp_buf = UNCACHED(PacketBuffer2);
                     packet = OutlineExecution(tmp_buf, &OutlineEnv);
-                    __asm__("sync");
+                    ee_sync_packet();
                     PacketKickPath3((u32)tmp_buf, ((u32)packet - (u32)tmp_buf) / 16);
                 }
                

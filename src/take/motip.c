@@ -1,4 +1,5 @@
 #include "take/motip.h"
+#include <ee_vu0.h>
 
 void TkGetLpMAtrix(sceVu0FMATRIX Mtx, sceVu0FVECTOR Pos, sceVu0FVECTOR Norm, sceVu0FVECTOR Rot) {
     sceVu0FVECTOR v;
@@ -101,97 +102,17 @@ void LinerInterPolateMatrixBuff(sceVu0FMATRIX dm, sceVu0FMATRIX m0, sceVu0FMATRI
 }
 
 void LinerInterPolateMatrix(sceVu0FMATRIX dm, sceVu0FMATRIX m0, sceVu0FMATRIX m1, f32 Weight) {
-    __asm__ volatile(
-        "mfc1        $7, %3\n"
-        "qmtc2       $7, $vf1\n"             // vf1.x = Weight
-        "vsubx.w     $vf2, $vf0, $vf1x\n"    // vf2.w = 1.0 - Weight
-        "lqc2        $vf3, 0x0(%1)\n"        // vf3  = m0[0]
-        "lqc2        $vf4, 0x10(%1)\n"       // vf4  = m0[1]
-        "lqc2        $vf5, 0x20(%1)\n"       // vf5  = m0[2]
-        "lqc2        $vf6, 0x30(%1)\n"       // vf6  = m0[3]
-        "lqc2        $vf7, 0x0(%2)\n"        // vf7  = m1[0]
-        "lqc2        $vf8, 0x10(%2)\n"       // vf8  = m1[1]
-        "lqc2        $vf9, 0x20(%2)\n"       // vf9  = m1[2]
-        "lqc2        $vf10, 0x30(%2)\n"      // vf10 = m1[3]
-
-        "vmulaw.xyzw ACC, $vf3, $vf2w\n"     // vf11 = m0[0] * (1.0 - Weight) + m0[0] * Weight
-        "vmaddx.xyzw $vf11, $vf7, $vf1x\n"
-        "vmulaw.xyzw ACC, $vf4, $vf2w\n"     // vf12 = m0[1] * (1.0 - Weight) + m0[1] * Weight
-        "vmaddx.xyzw $vf12, $vf8, $vf1x\n"
-        "vmulaw.xyzw ACC, $vf5, $vf2w\n"     // vf13 = m0[2] * (1.0 - Weight) + m0[2] * Weight
-        "vmaddx.xyzw $vf13, $vf9, $vf1x\n"
-        "vmulaw.xyzw ACC, $vf6, $vf2w\n"     // vf14 = m0[3] * (1.0 - Weight) + m0[3] * Weight
-        "vmaddx.xyzw $vf14, $vf10, $vf1x\n"
-
-        "vmul.xyz    $vf3, $vf11, $vf11\n"   // vf3 = vf11 ^ 2
-        "vaddy.x     $vf3, $vf3, $vf3y\n"    // vf3.x += vf3.y
-        "vaddz.x     $vf3, $vf3, $vf3z\n"    // vf3.x += vf3.z
-        "vrsqrt      Q, $vf0w, $vf3x\n"      // Q = 1 / sqrt(vf3.x)
-        "vsub.xyzw   $vf15, $vf0, $vf0\n"    // vf15 = 0
-        "vaddw.xyzw  $vf15, $vf15, $vf11w\n" // vf15.w = vf11.w
-        "vwaitq\n"
-        "vmulq.xyz   $vf15, $vf11, Q\n"      // vf15.xyz = vf11 * Q
-
-        "vmul.xyz    $vf1, $vf12, $vf15\n"   // vf1 = vf12 * vf15
-        "vaddy.x     $vf1, $vf1, $vf1y\n"    // vf1.x += vf1.y
-        "vaddz.x     $vf1, $vf1, $vf1z\n"    // vf1.x += vf1.z
-
-        "vmulx.xyzw  $vf2, $vf15, $vf1x\n"   // vf2 = vf15 * vf1.x
-        "vsub.xyzw   $vf2, $vf12, $vf2\n"    // vf2 = vf12 - vf2
-
-        "vmul.xyz    $vf3, $vf2, $vf2\n"     // vf3 = vf2 ^ 2
-        "vaddy.x     $vf3, $vf3, $vf3y\n"    // vf3.x += vf3.y
-        "vaddz.x     $vf3, $vf3, $vf3z\n"    // vf3.x += vf3.z
-        "vrsqrt      Q, $vf0w, $vf3x\n"      // Q = 1 / sqrt(vf3.x)
-        "vsub.xyzw   $vf16, $vf0, $vf0\n"    // vf16 = 0
-        "vaddw.xyzw  $vf16, $vf16, $vf2w\n"  // vf16.w = vf2.w
-        "vwaitq\n"
-        "vmulq.xyz   $vf16, $vf2, Q\n"       // vf16.xyz = vf2 * Q
-
-        // vf17 = vf15 x vf16 (cross product)
-        // vf17.x = vf15.y * vf16.z - vf16.y * vf15.z
-        // vf17.y = vf15.z * vf16.x - vf16.z * vf15.x
-        // vf17.z = vf15.x * vf16.y - vf16.x * vf15.y
-        // vf17.w = 0
-        "vopmula.xyz ACC, $vf15, $vf16\n"
-        "vopmsub.xyz $vf17, $vf16, $vf15\n"
-        "vsub.w      $vf17, $vf17, $vf17\n"
-        
-        "vmove.xyzw  $vf18, $vf14\n"         // vf18 = vf14
-
-        "sqc2        $vf15, 0x0(%0)\n"
-        "sqc2        $vf16, 0x10(%0)\n"
-        "sqc2        $vf17, 0x20(%0)\n"
-        "sqc2        $vf18, 0x30(%0)\n"
-    : : "r" (dm), "r" (m0), "r" (m1), "f" (Weight));
+    ee_blend_weights(Weight);
+    ee_blend_matrix(m0, m1);
+    ee_normalize_blend_x();
+    ee_orthogonalize_blend_y();
+    ee_store_blend_basis(dm);
 }
 
 void InterPolateMatrixLightTmp2(sceVu0FMATRIX dm, sceVu0FMATRIX m0, sceVu0FMATRIX m1, f32 Weight) {
-    __asm__ volatile(
-        "mfc1        $7, $f12\n"
-        "qmtc2       $7, $vf1\n"
-        "vsubx.w     $vf2, $vf0, $vf1x\n"
-        "lqc2        $vf3, 0x0(%1)\n"
-        "lqc2        $vf4, 0x10(%1)\n"
-        "lqc2        $vf5, 0x20(%1)\n"
-        "lqc2        $vf6, 0x30(%1)\n"
-        "lqc2        $vf7, 0x0(%2)\n"
-        "lqc2        $vf8, 0x10(%2)\n"
-        "lqc2        $vf9, 0x20(%2)\n"
-        "lqc2        $vf10, 0x30(%2)\n"
-        "vmulaw.xyzw ACC, $vf3, $vf2w\n"
-        "vmaddx.xyzw $vf11, $vf7, $vf1x\n"
-        "vmulaw.xyzw ACC, $vf4, $vf2w\n"
-        "vmaddx.xyzw $vf12, $vf8, $vf1x\n"
-        "vmulaw.xyzw ACC, $vf5, $vf2w\n"
-        "vmaddx.xyzw $vf13, $vf9, $vf1x\n"
-        "vmulaw.xyzw ACC, $vf6, $vf2w\n"
-        "vmaddx.xyzw $vf14, $vf10, $vf1x\n"
-        "sqc2        $vf11, 0x0(%0)\n"
-        "sqc2        $vf12, 0x10(%0)\n"
-        "sqc2        $vf13, 0x20(%0)\n"
-        "sqc2        $vf14, 0x30(%0)\n"
-    : : "r" (dm), "r" (m0), "r" (m1), "f" (Weight));
+    ee_blend_weights(Weight);
+    ee_blend_matrix(m0, m1);
+    ee_store_blend(dm);
 }
 
 static void axis2mat(sceVu0FMATRIX m, sceVu0FVECTOR axis);
@@ -573,61 +494,20 @@ void GetInterPolateAxis(sceVu0FVECTOR Axis, sceVu0FMATRIX StartMtx, sceVu0FMATRI
 }
 
 f32 __sin(f32 rad) {
-    __asm__ volatile(
-    ".data\n"
-        "STBL: .word 0x3E2AAAAB, 0x3D4CCCCD, 0x3CC30C31, 0x3C638E39\n"
-    ".text\n"
-        "mfc1        $6, %0\n"
-        "qmtc2       $6, $vf8\n"
-        "la          $6, STBL\n"
-        "lqc2        $vf11, 0x0($6)\n"
-        "vmove.x     $vf9, $vf8\n"
-        "vmul.x      $vf10, $vf8, $vf8\n"
-        "vsub.x      $vf10, $vf0, $vf10\n"
-        "vmul.x      $vf9, $vf9, $vf10\n"
-        "vmulx.x     $vf9, $vf9, $vf11x\n"
-        "vadd.x      $vf8, $vf8, $vf9\n"
-        "vmul.x      $vf9, $vf9, $vf10\n"
-        "vmuly.x     $vf9, $vf9, $vf11y\n"
-        "vadd.x      $vf8, $vf8, $vf9\n"
-        "vmul.x      $vf9, $vf9, $vf10\n"
-        "vmulz.x     $vf9, $vf9, $vf11z\n"
-        "vadd.x      $vf8, $vf8, $vf9\n"
-        "vmul.x      $vf9, $vf9, $vf10\n"
-        "vmulw.x     $vf9, $vf9, $vf11w\n"
-        "vadd.x      $vf8, $vf8, $vf9\n"
-        "qmfc2       $6, $vf8\n"
-        "mtc1        $6, $f0\n"
-    : : "f" (rad));
+    static sceVu0FVECTOR STBL = { 1.0f / 6, 1.0f / 20, 1.0f / 42, 1.0f / 72 };
+
+    ee_sine_angle(rad);
+    ee_sine_seed(STBL);
+    return ee_trig_series();
 }
 
 f32 __cos(f32 rad) {
-    __asm__ volatile(
-    ".data\n"
-        "CTBL: .word 0x3F000000, 0x3DAAAAAB, 0x3D088889, 0x3C924925, 0x0, 0x0, 0x0, 0x0\n"
-    ".text\n"
-        "mfc1        $6, %0\n"
-        "qmtc2       $6, $vf10\n"
-        "la          $6, CTBL\n"
-        "lqc2        $vf11, 0x0($6)\n"
-        "vaddw.x     $vf8, $vf0, $vf0w\n"
-        "vaddw.x     $vf9, $vf0, $vf0w\n"
-        "vmul.x      $vf10, $vf10, $vf10\n"
-        "vsub.x      $vf10, $vf0, $vf10\n"
-        "vmul.x      $vf9, $vf9, $vf10\n"
-        "vmulx.x     $vf9, $vf9, $vf11x\n"
-        "vadd.x      $vf8, $vf8, $vf9\n"
-        "vmul.x      $vf9, $vf9, $vf10\n"
-        "vmuly.x     $vf9, $vf9, $vf11y\n"
-        "vadd.x      $vf8, $vf8, $vf9\n"
-        "vmul.x      $vf9, $vf9, $vf10\n"
-        "vmulz.x     $vf9, $vf9, $vf11z\n"
-        "vadd.x      $vf8, $vf8, $vf9\n"
-        "vmul.x      $vf9, $vf9, $vf10\n"
-        "vmulw.x     $vf9, $vf9, $vf11w\n"
-        "vadd.x      $vf8, $vf8, $vf9\n"
-        "qmfc2       $6, $vf8\n"
-        "mtc1        $6, $f0\n"
-        "qmfc2       $2, $vf8\n"
-    : : "f" (rad));
+    static sceVu0FVECTOR CTBL = { 1.0f / 2, 1.0f / 12, 1.0f / 30, 1.0f / 56 };
+    register f32 result __asm__("$f0");
+
+    ee_cosine_angle(rad);
+    ee_cosine_seed(CTBL);
+    result = ee_trig_series();
+    ee_export_vf8();
+    return result;
 }

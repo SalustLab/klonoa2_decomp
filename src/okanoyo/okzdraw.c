@@ -7,6 +7,7 @@
 #include "nakano/k_math.h"
 #include "nakano/light.h"
 #include "nakano/vu0mac.h"
+#include "sdk/ee_vu0.h"
 #include "take/motsys.h"
 #include "take/object.h"
 
@@ -315,6 +316,28 @@ void GetMichiRotXY4(sceVu0FVECTOR vec, sceVu0FVECTOR rot) {
     rot[0] = -_atan2(vec[1], vu0_SquareRoot(vf[0] + vf[2])) + M_PI_2f;
     NORMRAD(rot[0]);
     rot[1] = _atan2(vec[0], vec[2]) + M_PIf;
+    NORMRAD(rot[1]);
+}
+
+void GetMichiRotXY2(sceVu0FVECTOR vec, sceVu0FVECTOR rot) {
+    sceVu0FVECTOR vf;
+
+    ee_square(vf, vec);
+    rot[0] = atan2(vec[1], ee_sqrt_a2(vf[0] + vf[2]));
+    NORMRAD(rot[0]);
+    rot[1] = _atan2(vec[0], vec[2]);
+    NORMRAD(rot[1]);
+}
+
+void GetMichiRotXY21(sceVu0FVECTOR vec, sceVu0FVECTOR rot) {
+    sceVu0FVECTOR vf;
+
+    vf[0] = vec[0] * vec[0];
+    vf[2] = vec[2] * vec[2];
+    rot[0] = atan2(vec[1], ee_sqrt_a2(vf[0] + vf[2]));
+    NORMRAD(rot[0]);
+    NORMRAD(rot[0]);
+    rot[1] = _atan2(vec[0], vec[2]);
     NORMRAD(rot[1]);
 }
 

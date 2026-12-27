@@ -1,4 +1,5 @@
 #include "ab_jigen_a.h"
+#include "abe/ab_util.h"
 
 #include "abe/ab_particle_model.h"
 #include "abe/ab_heap.h"
@@ -6,6 +7,7 @@
 #include "sdk/ee_vu0.h"
 
 extern "C" {
+#include "nakano/main.h"
     void abJigenDraw(OBJWORK *objw, JIGEN_WORK *jgnw) {
         // TODO
     }
@@ -199,4 +201,24 @@ extern "C" void abInitJigen(s8 *buffer) {
     jigenModel->Init();
     hoshiModel = hoshiModelData = (CHoshiModel *)getBuff(1, sizeof(CHoshiModel), NULL, NULL);
     hoshiModel->Init();
+}
+
+// The static initialiser at 0x002840B8 stores these bounds at 0x0064F7F0 and 0x0064F7E0.
+static CFVector vMax(-1.0f, -1.0f, -2.0f, 1.0f);
+static CFVector vMin(1.0f, 1.0f, 0.0f, 1.0f);
+
+extern "C" void func_00284108(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+// The tail jump at 0x002841B0 targets 0x00304B78. The demo gives three vector arguments.
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+extern "C" void func_002841B0(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }

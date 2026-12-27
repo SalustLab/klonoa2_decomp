@@ -1,4 +1,5 @@
 #include "nakano/k_math.h"
+#include "sdk/ee_vu0.h"
 
 f32 TBL[4]  = { 1.0f / 3.0f, 1.0f / 5.0f,  1.0f / 7.0f,  1.0f / 9.0f  };
 f32 STBL[4] = { 1.0f / 6.0f, 1.0f / 20.0f, 1.0f / 42.0f, 1.0f / 72.0f };
@@ -77,65 +78,17 @@ f32 _atan2(f32 y, f32 x) {
 }
 
 f32 _sin(f32 rad) {
-    __asm__ volatile(
-        "mfc1    $6, %0\n"
-        "qmtc2   $6, $vf8\n"
-        "la      $6, STBL\n"
-        "lqc2    $vf11, 0x0($6)\n"
-        "vmove.x $vf9, $vf8\n"
-        "vmul.x  $vf10, $vf8, $vf8\n"
-        "vsub.x  $vf10, $vf0, $vf10\n"
-        "vmul.x  $vf9, $vf9, $vf10\n"
-        "vmulx.x $vf9, $vf9, $vf11x\n"
-        "vadd.x  $vf8, $vf8, $vf9\n"
-        "vmul.x  $vf9, $vf9, $vf10\n"
-        "vmuly.x $vf9, $vf9, $vf11y\n"
-        "vadd.x  $vf8, $vf8, $vf9\n"
-        "vmul.x  $vf9, $vf9, $vf10\n"
-        "vmulz.x $vf9, $vf9, $vf11z\n"
-        "vadd.x  $vf8, $vf8, $vf9\n"
-        "vmul.x  $vf9, $vf9, $vf10\n"
-        "vmulw.x $vf9, $vf9, $vf11w\n"
-        "vadd.x  $vf8, $vf8, $vf9\n"
-        "qmfc2   $6, $vf8\n"
-        "mtc1    $6, $f0\n"
-    : : "f" (rad));
+    ee_sine_angle(rad);
+    ee_sine_seed(STBL);
+    return ee_trig_series();
 }
 
 f32 _cos(f32 rad) {
-    __asm__ volatile(
-        "mfc1    $6, %0\n"
-        "qmtc2   $6, $vf10\n"
-        "la      $6, CTBL\n"
-        "lqc2    $vf11, 0x0($6)\n"
-        "vaddw.x $vf8, $vf0, $vf0w\n"
-        "vaddw.x $vf9, $vf0, $vf0w\n"
-        "vmul.x  $vf10, $vf10, $vf10\n"
-        "vsub.x  $vf10, $vf0, $vf10\n"
-        "vmul.x  $vf9, $vf9, $vf10\n"
-        "vmulx.x $vf9, $vf9, $vf11x\n"
-        "vadd.x  $vf8, $vf8, $vf9\n"
-        "vmul.x  $vf9, $vf9, $vf10\n"
-        "vmuly.x $vf9, $vf9, $vf11y\n"
-        "vadd.x  $vf8, $vf8, $vf9\n"
-        "vmul.x  $vf9, $vf9, $vf10\n"
-        "vmulz.x $vf9, $vf9, $vf11z\n"
-        "vadd.x  $vf8, $vf8, $vf9\n"
-        "vmul.x  $vf9, $vf9, $vf10\n"
-        "vmulw.x $vf9, $vf9, $vf11w\n"
-        "vadd.x  $vf8, $vf8, $vf9\n"
-        "qmfc2   $6, $vf8\n"
-        "mtc1    $6, $f0\n"
-    : : "f" (rad));
+    ee_cosine_angle(rad);
+    ee_cosine_seed(CTBL);
+    return ee_trig_series();
 }
 
 f32 _sqrt(f32 x) {
-    __asm__ volatile(
-        "mfc1        $6, %0\n"
-        "qmtc2       $6, $vf4\n"
-        "vsqrt       Q, $vf4x\n"
-        "vwaitq\n"
-        "cfc2        $6, $vi22\n"
-        "mtc1        $6, $f0\n"
-    : : "f" (x));
+    return ee_sqrt_a2(x);
 }

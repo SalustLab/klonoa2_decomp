@@ -133,6 +133,11 @@ void CDomeModel::Init(s32 id) {
     }
 }
 
+// Demo places the abEraseObjwork instantiation between Init and MakePacket.
+extern "C" void func_0024DF70(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
 extern "C" void func_0024E3A8(OBJWORK *objw);
 
 extern "C" void abSetCoreA(sceVu0FVECTOR pos) {

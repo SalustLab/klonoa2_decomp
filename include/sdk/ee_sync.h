@@ -7,4 +7,9 @@ static inline void ee_sync(void) {
     __asm__ volatile("sync" : : : "memory");
 }
 
+/* SfxDrawOutLine 0x00214998 and 0x00214A50 issue sync after packet setup. */
+static inline void ee_sync_packet(void) {
+    __asm__ volatile("sync");
+}
+
 #endif

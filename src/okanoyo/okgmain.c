@@ -6,8 +6,9 @@
 #include "harada/hr_vpa.h"
 #include "nakano/dma.h"
 #include "nakano/route.h"
+#include <ee_vu0.h>
 
-extern void OkGimPolyScale(OBJWORK *objw, sceVu0FVECTOR scale, s32 tekipic);
+extern f32 RayCrsObj(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, u32 *hpo, sceVu0FMATRIX mat);
 extern void nkObjPhInit(GIMWORK *gim);
 extern OBJWORK *OkGetGimRideKlo(OBJWORK *objw);
 extern void OkScaleffXZ2A(OBJWORK *objw, f32 rad, f32 mult);
@@ -83,6 +84,9 @@ void OkVpoStageInit(void) {
     OkDPBVpo = getBuff(1, sizeof(VPOINFO), NULL, &flg);
     DecodeVpo2(vpoptr, OkDPGVpo);
     DecodeVpo2(vpoptr1, OkDPBVpo);
+}
+
+void OkVpoAreaInit(void) {
 }
 
 void func_001CCEF8(void) {
@@ -193,6 +197,155 @@ u32 *unk_FUN_001cd180(s32 id) {
     }
 }
 
+void OkGimPolyScale(OBJWORK *objw, sceVu0FVECTOR scale, s32 tekipic) {
+    switch (tekipic) {
+        case 2160:
+        case 2180:
+        case 2183:
+        case 2187:
+        case 2199:
+            scale[0] = 1.0f;
+            scale[1] = 1.0f;
+            scale[2] = 1.0f;
+            scale[3] = 1.0f;
+            break;
+        case 2171:
+        case 2172:
+        case 2173:
+        case 2174:
+        case 2175:
+            scale[0] = 0.5f;
+            scale[1] = 0.5f;
+            scale[2] = 0.5f;
+            scale[3] = 1.0f;
+            break;
+        case 562:
+            scale[0] = 0.4f;
+            scale[1] = 0.15f;
+            scale[2] = 0.4f;
+            scale[3] = 1.0f;
+            break;
+        case 563:
+            scale[0] = 0.8f;
+            scale[1] = 0.15f;
+            scale[2] = 0.8f;
+            scale[3] = 1.0f;
+            break;
+        case 2144:
+        case 2145:
+        case 2146:
+        case 2147:
+        case 2150:
+        case 2208:
+            scale[0] = 1.0f;
+            scale[1] = 0.2f;
+            scale[2] = 1.0f;
+            scale[3] = 1.0f;
+            break;
+        case 2151:
+        case 2152:
+        case 2153:
+        case 2168:
+        case 2181:
+        case 2182:
+        case 2202:
+        case 2203:
+        case 2204:
+            scale[0] = 0.5f;
+            scale[1] = 0.2f;
+            scale[2] = 0.5f;
+            scale[3] = 1.0f;
+            break;
+        case 2211:
+            scale[0] = 1.0f;
+            scale[1] = 0.15f;
+            scale[2] = 1.0f;
+            scale[3] = 1.0f;
+            break;
+        case 2154:
+        case 2194:
+            scale[0] = 2.0f;
+            scale[1] = 0.5f;
+            scale[2] = 2.0f;
+            scale[3] = 1.0f;
+            break;
+        case 2161:
+        case 2198:
+            scale[0] = 1.2f;
+            scale[1] = 0.5f;
+            scale[2] = 1.2f;
+            scale[3] = 1.0f;
+            break;
+        case 512:
+        case 513:
+        case 514:
+        case 515:
+        case 518:
+        case 522:
+        case 524:
+        case 525:
+        case 526:
+        case 527:
+        case 2224:
+        case 2225:
+        case 2226:
+        case 2227:
+            scale[0] = 0.2f;
+            scale[1] = 1.0f;
+            scale[2] = 1.0f;
+            scale[3] = 1.0f;
+            break;
+        case 523:
+            scale[0] = 0.05f;
+            scale[1] = 1.0f;
+            scale[2] = 0.5f;
+            scale[3] = 1.0f;
+            break;
+        case 519:
+            scale[0] = 0.05f;
+            scale[1] = 0.4f;
+            scale[2] = 0.5f;
+            scale[3] = 1.0f;
+            break;
+        case 517:
+        case 520:
+        case 521:
+        case 2188:
+        case 2190:
+            scale[0] = 0.2f;
+            scale[1] = 2.0f;
+            scale[2] = 1.5f;
+            scale[3] = 1.0f;
+            break;
+        case 548:
+            scale[0] = 0.3f;
+            scale[1] = 4.0f;
+            scale[2] = 4.0f;
+            scale[3] = 1.0f;
+            break;
+        case 2191:
+            scale[0] = 0.2f;
+            scale[1] = 5.0f;
+            scale[2] = 1.5f;
+            scale[3] = 1.0f;
+            break;
+        case 545:
+        case 546:
+        case 547:
+            scale[0] = 2.5f;
+            scale[1] = 0.2f;
+            scale[2] = 2.5f;
+            scale[3] = 1.0f;
+            break;
+        case 544:
+            scale[0] = 1.75f;
+            scale[1] = 0.2f;
+            scale[2] = 1.75f;
+            scale[3] = 1.0f;
+            break;
+    }
+}
+
 void OkGimInitX(OBJWORK *objw, s32 tekipic) {
     GIMWORK *gmw;
 
@@ -276,6 +429,101 @@ void OkGimInitX(OBJWORK *objw, s32 tekipic) {
     objw->prty = 0x81;
     objw->reg3 = 0;
     objw->freg3 = 0.0f;
+}
+
+f32 OkObjPolyHit(OBJWORK *objw, sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK **movebox) {
+    f32 min = 65535.0f;
+    OBJWORK *obj = SysGbl.objwork;
+    OBJWORK *hit = NULL;
+    GIMWORK *gmw;
+    s32 i;
+    f32 dist;
+    f32 radius;
+    sceVu0FVECTOR v;
+
+    for (i = 0; i < SysGbl.n_objw; i++, obj++) {
+        if (!obj->gimmick)
+            continue;
+        gmw = (GIMWORK *)obj->gimmick;
+        if (gmw->ph_dist != 0.0f) {
+            sceVu0SubVector(v, obj->posi, objw->posi);
+            ee_square(v, v);
+            radius = ee_sqrt(v[0] + v[1] + v[2]);
+            if (radius > gmw->ph_dist + 48.0f)
+                continue;
+        }
+        dist = RayCrsObj(vec0, vec1, gmw->hpo, gmw->hpo_mat);
+        if (dist < min) {
+            min = dist;
+            hit = obj;
+        }
+    }
+    *movebox = hit;
+    return min;
+}
+
+f32 OkObjPolyHitB(OBJWORK *objw, sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK **movebox) {
+    f32 min = 65535.0f;
+    OBJWORK *obj = SysGbl.objwork;
+    OBJWORK *hit = NULL;
+    GIMWORK *gmw;
+    s32 i;
+    f32 dist;
+    f32 radius;
+    sceVu0FVECTOR v;
+
+    for (i = 0; i < SysGbl.n_objw; i++, obj++) {
+        if (!obj->gimmick)
+            continue;
+        gmw = (GIMWORK *)obj->gimmick;
+        if (gmw->ph_dist != 0.0f) {
+            if (objw->posi[1] + 20.0f < obj->posi[1])
+                continue;
+            sceVu0SubVector(v, obj->posi, objw->posi);
+            ee_square(v, v);
+            radius = ee_sqrt(v[0] + v[1] + v[2]);
+            if (radius > gmw->ph_dist + 48.0f)
+                continue;
+        }
+        dist = RayCrsObj(vec0, vec1, gmw->hpo, gmw->hpo_mat);
+        if (dist < min) {
+            min = dist;
+            hit = obj;
+        }
+    }
+    *movebox = hit;
+    return min;
+}
+
+f32 OkObjPolyHit2(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK **movebox) {
+    f32 min = 65535.0f;
+    OBJWORK *obj = SysGbl.objwork;
+    OBJWORK *hit = NULL;
+    GIMWORK *gmw;
+    s32 i;
+    f32 dist;
+    f32 radius;
+    sceVu0FVECTOR v;
+
+    for (i = 0; i < SysGbl.n_objw; i++, obj++) {
+        if (!obj->gimmick)
+            continue;
+        gmw = (GIMWORK *)obj->gimmick;
+        if (gmw->ph_dist != 0.0f) {
+            sceVu0SubVector(v, obj->posi, vec0);
+            ee_square(v, v);
+            radius = ee_sqrt(v[0] + v[1] + v[2]);
+            if (radius > gmw->ph_dist + 48.0f)
+                continue;
+        }
+        dist = RayCrsObj(vec0, vec1, gmw->hpo, gmw->hpo_mat);
+        if (dist < min) {
+            min = dist;
+            hit = obj;
+        }
+    }
+    *movebox = hit;
+    return min;
 }
 
 void OkPolHitInit(OBJWORK *objw, s32 id) {

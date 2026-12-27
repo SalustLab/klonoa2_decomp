@@ -2727,6 +2727,9 @@ address	symbol	source	size
 0x001991A0	decode_table	src/nakano/hlzdeco.c	828
 0x001994E0	init_config_system	src/nakano/init.c	128
 0x00199560	nkInitSys	src/nakano/init.c	128
+0x00199710	_sin	src/nakano/k_math.c	96
+0x00199770	_cos	src/nakano/k_math.c	100
+0x001997D8	_sqrt	src/nakano/k_math.c	32
 0x001997F8	nkKeyFrameSet	src/nakano/keyfsv.c	24
 0x00199810	nkKeyFrameStart	src/nakano/keyfsv.c	16
 0x00199820	nkKeyFramePlay	src/nakano/keyfsv.c	84
@@ -3110,12 +3113,14 @@ address	symbol	source	size
 0x001CC9F0	func_001CC9F0	src/okanoyo/okgjmp00.c	820
 0x001CCD28	OkHpoInit	src/okanoyo/okgmain.c	280
 0x001CCE40	OkVpoStageInit	src/okanoyo/okgmain.c	176
+0x001CCEF0	OkVpoAreaInit	src/okanoyo/okgmain.c	8
 0x001CCEF8	func_001CCEF8	src/okanoyo/okgmain.c	176
 0x001CCFA8	OkGrtInit	src/okanoyo/okgmain.c	80
 0x001CCFF8	OkInitMichiG	src/okanoyo/okgmain.c	136
 0x001CD080	OkCopyVpoinfo	src/okanoyo/okgmain.c	48
 0x001CD0B0	OkGimmInit	src/okanoyo/okgmain.c	208
 0x001CD180	unk_FUN_001cd180	src/okanoyo/okgmain.c	144
+0x001CD210	OkGimPolyScale	src/okanoyo/okgmain.c	992
 0x001CD5F0	OkGimInitX	src/okanoyo/okgmain.c	668
 0x001CDD30	OkPolHitInit	src/okanoyo/okgmain.c	136
 0x001CDDB8	OkGimInit	src/okanoyo/okgmain.c	268
@@ -3321,6 +3326,8 @@ address	symbol	source	size
 0x001E22E8	OkhObjScaleUpXZ	src/okanoyo/okzdraw.c	140
 0x001E2378	OkhObjScaleYxz	src/okanoyo/okzdraw.c	88
 0x001E23D0	OkhObjScaleUp0	src/okanoyo/okzdraw.c	56
+0x001E2408	OkTObjScaleff	src/okanoyo/okzdraw.c	364
+0x001E2578	OkTObjScaleffo	src/okanoyo/okzdraw.c	348
 0x001E26D8	OkTObjScaleffXZ	src/okanoyo/okzdraw.c	128
 0x001E2758	OkTObjScaleffXZ21	src/okanoyo/okzdraw.c	56
 0x001E2790	OkTObjScaleffXZ2	src/okanoyo/okzdraw.c	176
@@ -3332,9 +3339,13 @@ address	symbol	source	size
 0x001E2998	OkModelSetNT	src/okanoyo/okzdraw.c	24
 0x001E29B0	OkModelSet2T	src/okanoyo/okzdraw.c	252
 0x001E2AB0	OkModelSetBigT	src/okanoyo/okzdraw.c	156
+0x001E2B50	OkModelSetBlnT	src/okanoyo/okzdraw.c	672
 0x001E2DF0	OkSetOutLineOff	src/okanoyo/okzdraw.c	52
 0x001E2E28	OkDrawGeneralT	src/okanoyo/okzdraw.c	300
+0x001E2F58	OkDrawGeneralFT	src/okanoyo/okzdraw.c	436
 0x001E3110	OkDrawGeneralTG	src/okanoyo/okzdraw.c	308
+0x001E3248	OkDrawHrVpo	src/okanoyo/okzdraw.c	492
+0x001E3438	OkDrawHrVpoX	src/okanoyo/okzdraw.c	284
 0x001E3AE8	OkDrawHrVpo0	src/okanoyo/okzdraw.c	232
 0x001E3BD0	OkVModelSet	src/okanoyo/okzdraw.c	116
 0x001E4368	drawJL	src/okanoyo/okzdraw.c	12
@@ -3678,8 +3689,12 @@ address	symbol	source	size
 0x00209E28	MimeSet	src/take/mimesys.c	560
 0x0020A058	TkGetLpMAtrix	src/take/motip.c	184
 0x0020A110	GetJetMatrix	src/take/motip.c	168
+0x0020A2A8	LinerInterPolateMatrix	src/take/motip.c	200
+0x0020A370	InterPolateMatrixLightTmp2	src/take/motip.c	100
 0x0020A3D8	AxisInterPolate	src/take/motip.c	276
 0x0020A4F0	axis2mat	src/take/motip.c	428
+0x0020AB38	__sin	src/take/motip.c	96
+0x0020AB98	__cos	src/take/motip.c	104
 0x0020AC00	GetMotion	src/take/motsys.c	88
 0x0020AC58	GetMotionSimple	src/take/motsys.c	40
 0x0020AC80	GetLocalMotion	src/take/motsys.c	4144
@@ -3794,6 +3809,7 @@ address	symbol	source	size
 0x00213680	SfxFixCalc	src/take/sfxcalc.c	848
 0x002139D0	SfxSkinCalc	src/take/sfxcalc.c	1316
 0x00213EF8	SfxMimeCalc	src/take/sfxcalc.c	1564
+0x00214790	SfxDrawOutLine	src/take/sfxdraw.c	888
 0x00214D48	SfxPacketMake	src/take/sfxdraw.c	564
 0x00214F80	DmaSync_Mac	src/take/sfxdraw.c	36
 0x00214FA8	DmaSend_Mac	src/take/sfxdraw.c	36
@@ -4172,6 +4188,7 @@ address	symbol	source	size
 0x0024D550	OnDelete__9CObjCoreAP7OBJWORK	src/abe/ab_core_a.cc	40
 0x0024DCC0	abSetCoreA	src/abe/ab_core_a.cc	188
 0x0024DD80	Init__10CDomeModeli	src/abe/ab_core_a.cc	492
+0x0024DF70	func_0024DF70	src/abe/ab_core_a.cc	8
 0x0024E3B8	Delete__H1Z9CObjCoreA_4HeapPX01_v	src/abe/ab_core_a.cc	8
 0x0024E3C0	CoreA_SendFromSPAD	src/abe/ab_core_a.cc	156
 0x0024E460	CoreA_InitPacket	src/abe/ab_core_a.cc	28
@@ -4445,6 +4462,9 @@ address	symbol	source	size
 0x00283D58	abJigenAnime	src/abe/ab_jigen_a.cc	52
 0x00283D90	func_00283D90	src/abe/ab_jigen_a.cc	24
 0x00283DA8	abInitJigen	src/abe/ab_jigen_a.cc	780
+0x002840B8	_GLOBAL_$I$abJigenDraw	src/abe/ab_jigen_a.cc	76
+0x00284108	func_00284108	src/abe/ab_jigen_a.cc	156
+0x002841B0	func_002841B0	src/abe/ab_jigen_a.cc	8
 0x00284530	func_00284530	src/abe/ab_kaze_a.cc	792
 0x00284848	func_00284848	src/abe/ab_kaze_a.cc	620
 0x00284AB8	func_00284AB8	src/abe/ab_kaze_a.cc	140
