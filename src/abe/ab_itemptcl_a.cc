@@ -309,7 +309,7 @@ void CObjItemptclA::Init(s32 texture, f32 gravity) {
     m_clip.Disable();
 }
 
-extern "C" void func_0027CA40(CObjItemptclA *work, OBJWORK *objw);
+extern "C" s32 func_0027CA40(CObjItemptclA *work, OBJWORK *objw);
 
 extern "C" void func_0027C158(CObjItemptclA *work, OBJWORK *objw) {
     CParticleItemptclA::ptclModelData = &CParticleItemptclA::ptclModelTable[work->m_texture];
@@ -428,6 +428,32 @@ extern "C" void func_0027C780() {
 
 template CParticleItemptclA *CObjwork<CParticleItemptclA>::Next(CParticleItemptclA *);
 template void CObjwork<CParticleItemptclA>::CopyToSPAD(void *, CObjwork<CParticleItemptclA> *);
+
+#include "abe/ab_particle_draw.h"
+
+struct ItemptclADraw {
+    typedef CParticleItemptclA Particle;
+    typedef CBillBoardSprite ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return Particle::ptclModelData; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        Particle::MakeDrawEnv(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return p->MakePacket((ItemCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_0027CA40(CObjItemptclA *work, OBJWORK *objw) {
+    ParticleDraw<ItemptclADraw, 5, 6, 0x70000230, 0x70000250, 0x11A0, 0xB00, 0x412, 3, 0x256> draw;
+    return draw.Draw(work, objw);
+}
 
 extern "C" void func_0027D8F0(OBJWORK *objw) {
     func_0027C158((CObjBubbleB *)objw->work, objw);

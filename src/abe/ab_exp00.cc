@@ -29,7 +29,7 @@ struct ExpCommand {
     s16 enabled;
 };
 extern "C" {
-void func_0025E7A0() {
+void func_0025E7A0(CGifPacket *, void *) {
 }
 
 s32 func_0025EA20(CParticle *p, ExpCommand *cmd) {
@@ -84,7 +84,7 @@ struct CObjExp00 {
 };
 
 extern "C" {
-void func_0025FFE0(CObjExp00 *, OBJWORK *);
+s32 func_0025FFE0(CObjExp00 *, OBJWORK *);
 
 void func_0025F728(CObjExp00 *, f32 *, f32, f32, s32, s32, bool);
 void func_00260DB8(OBJWORK *objw);
@@ -110,7 +110,40 @@ void func_0025FB00(f32 *pos, f32 radius, f32 speed, s32 count, s32 wait, s32 ena
 void abSetBuppyA(f32 *pos) {
     func_0025FAF8(pos, 60.0f, 8.0f, 6, 0);
 }
+}
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern void *D_3FBEB8;
+bool func_0025EB48(void *, void *, void *, CGifPacket *);
+}
+
+struct Exp00Draw {
+    typedef CParticle Particle;
+    typedef void ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBEB8; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0025E7A0(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0025EB48(p, cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_0025FFE0(CObjExp00 *work, OBJWORK *objw) {
+    ParticleDraw<Exp00Draw, 5, 9, 0x70000260, 0x70000280, 0x1CA0, 0x200> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
 void func_00260DB8(OBJWORK *objw) {
     func_0025FFE0((CObjExp00 *)objw->work, objw);
 }

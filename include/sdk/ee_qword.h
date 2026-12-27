@@ -22,4 +22,16 @@ static inline void ee_copy_matrix_gpr(void *dst, const void *src) {
     __asm__ volatile("lq $6, 0(%1)\nlq $7, 16(%1)\nlq $8, 32(%1)\nlq $9, 48(%1)\nsq $6, 0(%0)\nsq $7, 16(%0)\nsq $8, 32(%0)\nsq $9, 48(%0)\n" : : "r" (dst), "r" (src) : "$6", "$7", "$8", "$9", "memory");
 }
 
+/* func_0027CA40 at 0x0027CE78..0x0027CE88 copies the next vector to the current one. */
+static inline void ee_copy_next_qword(void *dst) {
+    __asm__ volatile("lq $6, 0(%0)\nsq $6, 0(%1)\n" : : "r" ((const unsigned char *)dst + 16), "r" (dst) : "$6", "memory");
+}
+
+/* 0x002BDE7C..0x002BDE98 copies the three basis vectors through a2. */
+static inline void ee_copy_basis_rows(float (*dst)[4], const void *x, const void *y, const void *z) {
+    __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst[0]), "r" (x) : "$6", "memory");
+    __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst[1]), "r" (y) : "$6", "memory");
+    __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst[2]), "r" (z) : "$6", "memory");
+}
+
 #endif

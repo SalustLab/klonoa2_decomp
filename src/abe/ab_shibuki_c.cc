@@ -265,7 +265,38 @@ void CObjShibukiC::Initialize() {
     m_instance = NULL;
 }
 
-extern "C" void func_002BA698(CObjShibukiC *work, OBJWORK *objw);
+extern "C" s32 func_002BA698(CObjShibukiC *work, OBJWORK *objw);
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CShibukiCModel *D_3FBFF4;
+ParticleSlot<0x30> *func_0029B708(ParticlePool<ParticleSlot<0x30> > *, ParticleSlot<0x30> *);
+}
+
+struct ShibukiCDraw {
+    typedef CParticleShibukiC Particle;
+    typedef CShibukiCModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBFF4; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return (Particle *)func_0029B708((ParticlePool<ParticleSlot<0x30> > *)p, (ParticleSlot<0x30> *)top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002B9788(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_002B9BB0(p, (ShibukiCCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002BA698(CObjShibukiC *work, OBJWORK *objw) {
+    ParticleDraw<ShibukiCDraw, 4, 6, 0x70000220, 0x70000240, 0x11A0, 0x840, 0x412, 3, 0x256> draw;
+    return draw.Draw(work, objw);
+}
 
 extern "C" void func_002BB648(OBJWORK *objw) {
     func_002BA698((CObjShibukiC *)objw->work, objw);

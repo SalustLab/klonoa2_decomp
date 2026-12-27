@@ -1,4 +1,4 @@
-#include "abe/ab_object.h"
+#include "abe/ab_worklist.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
@@ -327,7 +327,37 @@ extern "C" void func_00273A70(f32 *pos) {
 template CParticleHanabiB *CObjwork<CParticleHanabiB>::Next(CParticleHanabiB *);
 template void CObjwork<CParticleHanabiB>::CopyToSPAD(void *, CObjwork<CParticleHanabiB> *);
 
-extern "C" void func_00273F30(CObjHanabiA *, OBJWORK *);
+extern "C" s32 func_00273F30(CObjHanabiA *, OBJWORK *);
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CHanabiAModel *D_3FBF24;
+}
+
+struct HanabiADraw {
+    typedef CParticleHanabiB Particle;
+    typedef CHanabiAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBF24; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00272720(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00272BD8(p, (HanabiCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00273F30(CObjHanabiA *work, OBJWORK *objw) {
+    ParticleDraw<HanabiADraw, 4, 6, 0x70000220, 0x70000240, 0x1320, 0x900, 0x412, 3, 0x256> draw;
+    return draw.Draw(work, objw);
+}
 
 extern "C" void func_00274DA0(OBJWORK *objw) {
     func_00273F30((CObjHanabiA *)objw->work, objw);

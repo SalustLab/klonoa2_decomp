@@ -45,7 +45,7 @@ extern FireAction D_3BC780[3];
 extern "C" {
 void func_0026BE38(OBJWORK *);
 void func_0026BEA0(void *);
-void func_00269200(ParticlePool<FireParticle> *, OBJWORK *);
+s32 func_00269200(ParticlePool<FireParticle> *, OBJWORK *);
 OBJWORK *func_00268EA0(f32 *, f32 *, f32, f32, s32 *);
 void func_00268530(void *, f32, f32);
 
@@ -100,7 +100,47 @@ void func_002690B0(ParticlePool<FireParticle> *pool, void *addr, ParticlePool<Fi
 FireParticle *func_002691B0(ParticlePool<FireParticle> *pool, FireParticle *top) {
     return pool->Next(top);
 }
+}
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern void *D_3FBEB8;
+void func_0025E7A0(CGifPacket *, void *);
+bool func_0025EB48(void *, void *, void *, CGifPacket *);
+}
+
+struct FireBDraw {
+    typedef FireParticle Particle;
+    typedef void ModelType;
+    struct Pool : ParticlePool<Particle> {
+        Pool();
+        Pool *CopyToSPAD(void *addr, Pool *dst) {
+            func_002690B0(this, addr, dst);
+            return dst;
+        }
+    };
+
+    static void *Model() { return D_3FBEB8; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return func_002691B0(p, top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0025E7A0(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0025EB48(p, cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00269200(ParticlePool<FireParticle> *work, OBJWORK *objw) {
+    ParticleDraw<FireBDraw, 5, 9, 0x70000260, 0x70000280, 0x1910, 0x230> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
 void func_0026A2C8(void *node) {
     freemem(node);
 }

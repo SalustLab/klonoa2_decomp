@@ -131,7 +131,7 @@ void func_00276F98(CObjHoushiA *, OBJWORK *, f32, f32, f32, f32, f32, s32, sceVu
 void func_00277750(CObjHoushiA *, OBJWORK *);
 void func_00277960(OBJWORK *);
 void func_00277A18(CObjHoushiA *, OBJWORK *);
-void func_00277C48(CObjHoushiA *, OBJWORK *);
+s32 func_00277C48(CObjHoushiA *, OBJWORK *);
 void func_00278AB8(OBJWORK *);
 void func_00278AC8(void *);
 
@@ -213,7 +213,40 @@ void func_002779C0(OBJWORK *objw) {
         abEraseObjwork(objw);
     }
 }
+}
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CHoushiAModel *D_3FBF30;
+bool func_00276C18(CParticleHoushiA *, HoushiCommand *, CHoushiAModel *, CGifPacket *);
+}
+
+struct HoushiADraw {
+    typedef CParticleHoushiA Particle;
+    typedef CHoushiAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBF30; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00276328(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00276C18(p, (HoushiCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00277C48(CObjHoushiA *work, OBJWORK *objw) {
+    ParticleDraw<HoushiADraw, 5, 6, 0x70000230, 0x70000250, 0x11A0, 0xB00, 0x412, 3, 0x256> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
 void func_00278AB8(OBJWORK *objw) {
     func_00277C48((CObjHoushiA *)objw->work, objw);
 }
