@@ -1,4 +1,4 @@
-#include "abe/ab_object.h"
+#include "abe/ab_worklist.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
@@ -12,6 +12,7 @@ extern "C" {
 }
 
 class CParticleElvilC : public CObject {
+    friend struct ElvilCDraw;
     static CLightningModel *ptclModelData;
 
     CLightningModel::CParam m_param;
@@ -254,12 +255,38 @@ extern "C" void func_002595C0(CObjElvilC *work, sceVu0FMATRIX *start, sceVu0FMAT
     work->m_clip.Disable();
 }
 
-extern "C" void func_00259DE0(CObjElvilC *, OBJWORK *);
+extern "C" s32 func_00259DE0(CObjElvilC *, OBJWORK *);
 
 extern "C" void func_00259AE0(void *ptr, OBJWORK *objw) {
     CObjElvilC *work = (CObjElvilC *)ptr;
     ee_copy_matrix(work->m_cmd.m_vsm, GameGbl.vsm);
     func_00259DE0(work, objw);
+}
+
+#include "abe/ab_particle_draw.h"
+
+struct ElvilCDraw {
+    typedef CParticleElvilC Particle;
+    typedef CLightningModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return Particle::ptclModelData; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00258EE8(pp, model);
+        return model;
+    }
+    static s32 MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00259580(p, (CParticleElvilC::CCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00259DE0(CObjElvilC *work, OBJWORK *objw) {
+    ParticleDraw<ElvilCDraw, 18, 19, 0x700003D0, 0x700003F0, 0x1370, 0x450> draw;
+    return draw.Draw(work, objw);
 }
 
 extern "C" void func_0025ABC8(CGifPacket *pack) {

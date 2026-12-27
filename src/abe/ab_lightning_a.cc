@@ -11,6 +11,7 @@ extern "C" {
 }
 
 class CParticleLightningA : public CObject {
+    friend struct LightningADraw;
     static CLightningModel *ptclModelData;
     u8 unk[0x16E];
 
@@ -275,12 +276,42 @@ extern "C" void func_00293868(OBJWORK *objw) {
     }
 }
 
-extern "C" void func_00293B08(CObjLightningA *, OBJWORK *);
+extern "C" s32 func_00293B08(CObjLightningA *, OBJWORK *);
 
 extern "C" void func_00293408(CObjLightningA *work, OBJWORK *objw) {
     ee_copy_matrix(work->cmd.wvm, GameGbl.wvm);
     ee_copy_matrix(work->cmd.vsm, GameGbl.vsm);
     func_00293B08(work, objw);
+}
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+bool func_00292CB8(CParticleLightningA *, LightningCommand *, CLightningModel *, CGifPacket *);
+}
+
+struct LightningADraw {
+    typedef CParticleLightningA Particle;
+    typedef CLightningModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return Particle::ptclModelData; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00291EE8(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00292CB8(p, (LightningCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00293B08(CObjLightningA *work, OBJWORK *objw) {
+    ParticleDraw<LightningADraw, 20, 19, 0x700003F0, 0x70000410, 0x1730, 0x450> draw;
+    return draw.Draw(work, objw);
 }
 
 extern "C" void func_002948E8(OBJWORK *objw) {

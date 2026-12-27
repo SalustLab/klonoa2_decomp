@@ -246,7 +246,7 @@ public:
 
 CObjPoolA *CObjPoolA::m_instance;
 
-extern "C" void func_002A2378(CGifPacket *pp) {
+extern "C" void func_002A2378(CGifPacket *pp, struct PoolModel *) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
@@ -402,7 +402,7 @@ extern "C" void func_002A35E0(CObjPoolA *work, OBJWORK *objw) {
 }
 
 extern "C" void abAlphaFill(int alpha);
-extern "C" void func_002A5948(CObjPoolA *work, OBJWORK *objw);
+extern "C" s32 func_002A5948(CObjPoolA *work, OBJWORK *objw);
 
 void CObjPoolA::OnDrEff(OBJWORK *objw) {
     ee_copy_matrix(m_command.m_wsm, GameGbl.d_wsm);
@@ -478,6 +478,36 @@ extern "C" Particle70 *func_002A56D8(ParticlePool<Particle70> *work, Particle70 
 }
 
 template void CObjwork<CParticlePoolA>::CopyToSPAD(void *, CObjwork<CParticlePoolA> *);
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+ParticleSlot<0x70> *func_0029D860(ParticlePool<ParticleSlot<0x70> > *, ParticleSlot<0x70> *);
+}
+
+struct PoolADraw {
+    typedef CParticlePoolA Particle;
+    typedef PoolModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return ptclModelData; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return (Particle *)func_0029D860((ParticlePool<ParticleSlot<0x70> > *)p, (ParticleSlot<0x70> *)top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002A2378(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_002A2ED8(p, (PoolCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002A5948(CObjPoolA *work, OBJWORK *objw) {
+    ParticleDraw<PoolADraw, 11, 43, 0x700004E0, 0x70000500, 0x17C0, 0x3F0> draw;
+    return draw.Draw(work, objw);
+}
 
 extern "C" void func_002A6730(OBJWORK *objw) {
     ((CObjPoolA *)objw->work)->OnDrEff(objw);
