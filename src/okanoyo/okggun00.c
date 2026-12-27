@@ -1,3 +1,5 @@
+#include "sdk/ee_vu0.h"
+#include "nakano/calc3d.h"
 #include "okanoyo/okmain.h"
 #include "okanoyo/okzbios.h"
 #include "nakano/route.h"
@@ -51,8 +53,38 @@ extern s32 OkDisappearChk(OBJWORK *objw);
 extern void OkKillObj(OBJWORK *objw, void (*ini)(OBJWORK *));
 extern void OkZSe(OBJWORK *objw, s32 tekipic);
 extern void OkZMot(OBJWORK *objw, s32 tekipic);
-extern void func_001CB1D8(OBJWORK *objw);
 extern void Gun_KloSpin(OBJWORK *objw, ITEM_WORK3 *itemw);
+
+void func_001CB1D8(OBJWORK *objw) {
+    ZAKO_COMMON *zakow = objw->work;
+    sceVu0FVECTOR vec, rot, pow;
+    f32 div;
+
+    if (nkVu0ClipScreen(objw->posi))
+        return;
+    if (objw->bun0 == 2) {
+        vec[0] = objw->spd[0];
+        vec[1] = objw->spd[1];
+        vec[2] = objw->spd[2];
+        vec[3] = 1.0f;
+        sceVu0Normalize(vec, vec);
+        div = zakow->tekipic == 66 ? 8.0f : 2.0f;
+        rot[1] = atan2(vec[0], vec[2]) + M_PIf;
+        NORMRAD(rot[1]);
+        objw->rot[1] += (rot[1] - objw->rot[1]) / div;
+        ee_square(pow, vec);
+        vec[3] = ee_sqrt(pow[0] + pow[2]);
+        rot[0] = atan2(vec[1], vec[3]);
+        NORMRAD(rot[0]);
+        objw->rot[0] += (rot[0] - objw->rot[0]) / div;
+        if (objw->reg1 == 0 && zakow->tekipic == 66 && objw->reg4 == 30) {
+            zakow->motno = 0x80000101;
+            OkSeOnReq(objw, 19);
+        }
+    }
+    objw->rot[2] = 0.0f;
+    objw->rot[3] = 1.0f;
+}
 
 void OkOBJCamReset(OBJWORK *objw) {
     s32 i;
@@ -278,6 +310,9 @@ static void Gun_Reaction(OBJWORK *objw, ITEM_WORK3 *itemw) {
         objw->ZnorigimmStat = 0x1000;
     }
     objw->Zintime++;
+}
+
+void Gun_KloSpin(OBJWORK *objw, ITEM_WORK3 *itemw) {
 }
 
 static void Gun_KloSpin0(OBJWORK *objw, ITEM_WORK3 *itemw) {
