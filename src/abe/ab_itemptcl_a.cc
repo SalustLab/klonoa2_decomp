@@ -3,6 +3,24 @@
 #include "abe/ab_heap.h"
 #include "abe/ab_worklist.h"
 
+extern "C" {
+#include "nakano/objfunc.h"
+}
+
+#include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
+
+extern "C" f32 gravity;
+
+struct ItemCommand {
+    u8 unk[0x10];
+    sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_posi;
+    sceVu0FVECTOR m_speed;
+    f32 m_zoom;
+    f32 m_gravity;
+};
+
 class CBillBoardSprite {
 protected:
     struct REGS;
@@ -24,15 +42,158 @@ class CParticleItemptclA : public CObject {
 public:
     static CBillBoardSprite *ptclModelData;
     static CBillBoardSprite *ptclModelTable;
+    s32 Func(ItemCommand *cmd);
     static void MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model);
 };
 
+extern "C" void func_0027D900(void *);
+
+struct ItemWork {
+    struct Cursor {
+        CParticleItemptclA *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleItemptclA *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    ItemWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_0027D900(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_0027C7D8(ItemWork *, s32);
+
+struct ItemList {
+    struct Node {
+        ItemWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const ItemWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const ItemWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                ItemWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_0027C7D8(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
 class CObjItemptclA {
-    u8 unk[0xC0];
+    ItemList m_list;
+    u8 unk24[0xC];
+    ItemCommand m_command;
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
 
 public:
     s8 m_texture;
     static CObjItemptclA *m_instance;
+    void Init(s32 texture, f32 gravity);
+    template<class T> static bool Create(OBJWORK *&objw, T *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (T *)getmem(sizeof(T));
+        objw->work = work;
+        objw->stat0 = 6;
+        objw->stat1 = 33;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
     static void Initialize();
 };
 
@@ -58,8 +219,46 @@ void CParticleItemptclA::MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+s32 CParticleItemptclA::Func(ItemCommand *cmd) {
+    ee_add_xyzw(m_posi, m_posi, m_speed);
+    m_speed[1] += cmd->m_gravity * gravity;
+    ee_scale_xyzw(m_speed, m_speed, 0.99f);
+    m_color[3] -= 2;
+    if (m_color[3] < 2) {
+        Delete();
+    }
+    return 1;
+}
+
+extern "C" void func_0027D908(OBJWORK *objw);
+
+extern "C" CObjItemptclA *func_0027BAF8() {
+    if (CObjItemptclA::m_instance) {
+        return CObjItemptclA::m_instance;
+    }
+    ((f32 *)0x70000000)[0] = 0;
+    ((f32 *)0x70000000)[1] = 0;
+    ((f32 *)0x70000000)[2] = 0;
+    ((f32 *)0x70000000)[3] = 1;
+    OBJWORK *objw;
+    if (!CObjItemptclA::Create(objw, CObjItemptclA::m_instance, (f32 *)0x70000000)) {
+        return NULL;
+    }
+    objw->dreff = func_0027D908;
+    objw->drmiref = func_0027D908;
+    CObjItemptclA::m_instance->Init(0, 0.0025f);
+    return CObjItemptclA::m_instance;
+}
+
 void CObjItemptclA::Initialize() {
     m_instance = NULL;
+}
+
+void CObjItemptclA::Init(s32 texture, f32 gravity) {
+    m_command.m_gravity = gravity;
+    m_texture = texture;
+    m_list.Reset(308, 44);
+    m_clip.Disable();
 }
 
 extern "C" void func_0027CA40(CObjItemptclA *work, OBJWORK *objw);
@@ -67,6 +266,26 @@ extern "C" void func_0027CA40(CObjItemptclA *work, OBJWORK *objw);
 extern "C" void func_0027C158(CObjItemptclA *work, OBJWORK *objw) {
     CParticleItemptclA::ptclModelData = &CParticleItemptclA::ptclModelTable[work->m_texture];
     func_0027CA40(work, objw);
+}
+
+extern "C" void func_0027D8F0(OBJWORK *objw);
+
+extern "C" CObjBubbleB *func_0027C178() {
+    if (CObjBubbleB::m_instance) {
+        return CObjBubbleB::m_instance;
+    }
+    ((f32 *)0x70000000)[0] = 0;
+    ((f32 *)0x70000000)[1] = 0;
+    ((f32 *)0x70000000)[2] = 0;
+    ((f32 *)0x70000000)[3] = 1;
+    OBJWORK *objw;
+    if (!CObjBubbleB::Create(objw, CObjBubbleB::m_instance, (f32 *)0x70000000)) {
+        return NULL;
+    }
+    objw->dreff = func_0027D8F0;
+    objw->drmiref = func_0027D8F0;
+    CObjBubbleB::m_instance->Init(1, -0.1f);
+    return CObjBubbleB::m_instance;
 }
 
 void CObjBubbleB::Initialize() {
@@ -93,8 +312,25 @@ extern "C" s32 *abGetColor(s32 color) {
     return color_tbl[color_id[abRand() % n_color]];
 }
 
-extern "C" CObjItemptclA *func_0027BAF8();
 extern "C" void func_0027BDF8(CObjItemptclA *work, f32 *vf, f32 area, s32 *color, f32 *speed, f32 zoom);
+
+extern "C" void abSetItemptclA(f32 *vf, f32 area, s32 color, s32 count) {
+    CObjItemptclA *instance = func_0027BAF8();
+    if (instance) {
+        for (s32 i = 0; i < count; i++) {
+            sceVu0FVECTOR speed;
+            f32 x = abFRand() - 0.5f;
+            f32 y = abFRand() - 0.5f;
+            f32 z = abFRand() - 0.5f;
+            speed[0] = x;
+            speed[1] = y;
+            speed[2] = z;
+            speed[3] = 0.0f;
+            ee_scale_xyzw(speed, speed, 3.0f);
+            func_0027BDF8(instance, vf, area, abGetColor(color), speed, 20.0f);
+        }
+    }
+}
 
 extern "C" void abSetItemptclA2(f32 *vf, f32 area, s32 color, f32 *speed) {
     CObjItemptclA *instance = func_0027BAF8();
@@ -107,6 +343,29 @@ extern "C" void abSetItemptclA3(f32 *vf, f32 area, s32 color, f32 *speed, f32 zo
     CObjItemptclA *instance = func_0027BAF8();
     if (instance) {
         func_0027BDF8(instance, vf, area, abGetColor(color), speed, zoom);
+    }
+}
+
+extern "C" void func_0027C5E0(f32 *vf, f32 area, s32 count) {
+    CObjBubbleB *instance = func_0027C178();
+    sceVu0IVECTOR color;
+    color[0] = 128;
+    color[1] = 128;
+    color[2] = 128;
+    color[3] = 96;
+    if (instance) {
+        for (s32 i = 0; i < count; i++) {
+            sceVu0FVECTOR speed;
+            f32 x = abFRand() - 0.5f;
+            f32 y = abFRand() - 0.5f;
+            f32 z = abFRand() - 0.5f;
+            speed[0] = x;
+            speed[1] = y;
+            speed[2] = z;
+            speed[3] = 0.0f;
+            ee_scale_xyzw(speed, speed, 2.5f);
+            func_0027BDF8(instance, vf, area, color, speed, 20.0f);
+        }
     }
 }
 

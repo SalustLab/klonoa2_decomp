@@ -1,6 +1,13 @@
 #include "common.h"
 #include "abe/ab_object.h"
 #include "abe/ab_random.h"
+#include "abe/ab_heap.h"
+#include "sdk/ee_qword.h"
+
+extern "C" {
+#include "nakano/objfunc.h"
+s32 *abGetColor(s32 color);
+}
 
 class CObjItemptclB {
 protected:
@@ -22,16 +29,19 @@ protected:
     void InitSub(f32 dzoom);
 
 public:
+    void Init(s32 color);
+    void Init(s32 color, f32 dzoom);
     void OnInit(OBJWORK *objw);
     void OnMain(OBJWORK *objw);
 };
 
 class CObjItemptclC {
 protected:
-    static const s32 N_CIRCLE = 3;
+    static const s32 N_CIRCLE = 2;
     CObjItemptclB m_itemptclB[N_CIRCLE];
 
 public:
+    void Init(s32 color);
     void OnInit(OBJWORK *objw);
     void OnMain(OBJWORK *objw);
 };
@@ -45,6 +55,51 @@ void CObjItemptclB::InitSub(f32 dzoom) {
     m_rotz = -M_PIf + abFRand() * M_TWOPIf;
     for (s32 i = 0; i < LOOP; i++) {
         m_scale[i] = (abFRand() * 10.0f + 1.0f) * SCALE;
+    }
+}
+
+void CObjItemptclB::Init(s32 color) {
+    InitSub(1.5f);
+    ee_copy_qword(&m_color, abGetColor(color));
+    m_color.a = 255;
+    CIVector *work = m_color2;
+    for (s32 i = 0; i < LOOP; i++) {
+        ee_copy_qword(work++, &m_color);
+    }
+}
+
+void CObjItemptclB::Init(s32 color, f32 dzoom) {
+    InitSub(dzoom);
+    ee_copy_qword(&m_color, abGetColor(color));
+    m_color.a = 255;
+    sceVu0IVECTOR col[5];
+    col[0][0] = 255;
+    col[0][1] = 0;
+    col[0][2] = 0;
+    col[0][3] = 128;
+    col[1][0] = 255;
+    col[1][1] = 255;
+    col[1][2] = 0;
+    col[1][3] = 128;
+    col[2][0] = 0;
+    col[2][1] = 255;
+    col[2][2] = 0;
+    col[2][3] = 128;
+    col[3][0] = 0;
+    col[3][1] = 0;
+    col[3][2] = 255;
+    col[3][3] = 128;
+    col[4][0] = 255;
+    col[4][1] = 0;
+    col[4][2] = 0;
+    col[4][3] = 128;
+    CIVector *work = m_color2;
+    for (s32 i = 0; i < 4; i++) {
+        for (s32 j = 0; j < 4; work++, j++) {
+            work->r = col[i][0] + (col[i + 1][0] - col[i][0]) * j / 4;
+            work->g = col[i][1] + (col[i + 1][1] - col[i][1]) * j / 4;
+            work->b = col[i][2] + (col[i + 1][2] - col[i][2]) * j / 4;
+        }
     }
 }
 
@@ -68,14 +123,81 @@ void CObjItemptclB::OnMain(OBJWORK *objw) {
     }
 }
 
+void CObjItemptclC::Init(s32 color) {
+    CObjItemptclB *p = m_itemptclB;
+    f32 dzoom = 3.0f;
+    do {
+        p->Init(color, dzoom);
+        dzoom += 1.5f;
+    } while ((s32)++p < (s32)&m_itemptclB[N_CIRCLE]);
+}
+
 void CObjItemptclC::OnInit(OBJWORK *objw) {
     objw->bun0 = 1;
 }
 
 void CObjItemptclC::OnMain(OBJWORK *objw) {
-    // Retail stops at +0x2E0, the start of the last element.
+    // Retail allocates 0x2E0 bytes at 0x0027F0A4, two 0x170-byte rings.
     CObjItemptclB *p = m_itemptclB;
     do {
         p->OnMain(objw);
-    } while ((s32)++p < (s32)&m_itemptclB[N_CIRCLE - 1]);
+    } while ((s32)++p < (s32)&m_itemptclB[N_CIRCLE]);
+}
+
+extern "C" {
+void func_0027E010(CObjItemptclB *, OBJWORK *);
+void func_0027EE08(CObjItemptclC *, OBJWORK *);
+void func_0027F138(OBJWORK *);
+void func_0027F148(OBJWORK *);
+}
+
+template <class T, int id>
+struct ItemCreator {
+    static bool Create(OBJWORK *&objw, T *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (T *)getmem(sizeof(T));
+        objw->stat0 = 6;
+        objw->stat1 = id;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
+};
+
+extern "C" void abSetItemptclB(f32 *pos, s32 color) {
+    OBJWORK *objw;
+    CObjItemptclB *work;
+    if (ItemCreator<CObjItemptclB, 34>::Create(objw, work, pos)) {
+        objw->dreff = func_0027F148;
+        objw->drmiref = func_0027F148;
+        work->Init(color);
+    }
+}
+
+extern "C" void abSetItemptclC(f32 *pos, s32 color) {
+    OBJWORK *objw;
+    CObjItemptclC *work;
+    if (ItemCreator<CObjItemptclC, 35>::Create(objw, work, pos)) {
+        objw->dreff = func_0027F138;
+        objw->drmiref = func_0027F138;
+        work->Init(color);
+    }
+}
+
+extern "C" void func_0027F138(OBJWORK *objw) {
+    func_0027EE08((CObjItemptclC *)objw->work, objw);
+}
+
+extern "C" void func_0027F148(OBJWORK *objw) {
+    func_0027E010((CObjItemptclB *)objw->work, objw);
 }

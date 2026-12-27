@@ -3,6 +3,7 @@
 #include "abe/ab_particle_env.h"
 #include "abe/ab_drawenv.h"
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_qword.h"
 
 extern "C" {
 #include "nakano/objfunc.h"
@@ -27,6 +28,26 @@ public:
 
     static void Initialize();
     void Init(CFVector &scale);
+
+    static bool Create(OBJWORK *&objw, CObjShabonA *&work, f32 *posi) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjShabonA *)getmem(sizeof(CObjShabonA));
+        objw->stat0 = 6;
+        objw->stat1 = 62;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (posi) {
+            ee_copy_qword(objw->posi, posi);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 CShabonModel *CObjShabonA::modelData = NULL;
@@ -141,6 +162,20 @@ extern "C" void func_002B2780(CObjShabonA *work, OBJWORK *objw) {
         pp->SendFromSPAD();
         sceDmaSync(DmaChGIF, 0, 0);
     }
+}
+
+extern "C" void func_002B3768(OBJWORK *objw);
+
+extern "C" OBJWORK *abSetShabonA(f32 *posi, f32 *scale) {
+    OBJWORK *objw;
+    CObjShabonA *work;
+    if (!CObjShabonA::Create(objw, work, posi)) {
+        return NULL;
+    }
+    objw->dreff = func_002B3768;
+    objw->drmiref = func_002B3768;
+    work->Init(*(CFVector *)scale);
+    return objw;
 }
 
 extern "C" void func_002B30D0(OBJWORK *objw, f32 *scale) {
