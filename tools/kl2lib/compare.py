@@ -612,7 +612,8 @@ def _hardware_sites(root: Path, preprocessed: str, source: str) -> set[tuple[str
     return set() if parents else sites
 
 
-# Exact EE macro-mode mnemonics. In particular, no vcallms/vcallmsr, bc2*, lq or sq.
+# Exact EE macro-mode mnemonics. No vcallms/vcallmsr or bc2*. Check memory operands separately.
+GPR = r"\$(?:[0-9]|[12][0-9]|3[01]|zero|at|v[01]|a[0-3]|t[0-9]|s[0-8]|k[01]|gp|sp|fp|ra)"
 HARDWARE_OPS = frozenset("""
     qmtc2 qmfc2 cfc2 ctc2
     qmtc2.i qmfc2.i cfc2.i ctc2.i qmtc2.ni qmfc2.ni cfc2.ni ctc2.ni
@@ -639,9 +640,10 @@ def _hardware_instruction(text: str) -> bool:
     op = parts[0]
     if len(parts) == 1:
         return op in {"sync", "sync.l", "sync.p", "ei", "di", "vwaitq", "vnop"}
-    if op in ("lqc2", "sqc2"):
+    if op in ("lqc2", "sqc2", "lq", "sq"):
         # A symbol or large displacement can make the assembler synthesize address arithmetic.
-        mem = re.fullmatch(r"\$vf\d+,\s*(-?(?:0x[0-9a-f]{1,4}|\d{1,5}))\(\$\w+\)", parts[1])
+        reg, base = (GPR, GPR) if op in ("lq", "sq") else (r"\$vf\d+", r"\$\w+")
+        mem = re.fullmatch(reg + r",\s*(-?(?:0x[0-9a-f]{1,4}|\d{1,5}))\(" + base + r"\)", parts[1])
         if not mem:
             return False
         offset = int(mem[1], 16 if "x" in mem[1] else 10)

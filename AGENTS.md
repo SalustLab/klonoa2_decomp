@@ -153,8 +153,8 @@ that matched functions prove.
     exempt. Every `#APP` block needs a compiler `.ent` outside asm, matching header and line evidence
     in STABS and `.i`/`.ii` (currently `include/sdk/`), and only allowlisted hardware operations.
     Use `static inline` helpers. Raw game asm, macros expanded there, labels, control flow and general
-    CPU operations stay flagged. Pure C++ `u_long128` can emit adjacent `lq`/`sq` via `$a2`, so both
-    are excluded. See docs/matching.md for the rule and docs/status.md for the experiment.
+    CPU operations stay flagged. Audited SDK helpers may use `lq`/`sq` with a GPR, a signed 16-bit
+    literal displacement and a GPR base. See docs/matching.md and the Pool A proof in docs/status.md.
   - no code paths that exist only for the checker, and no edits to compiler output;
   - no special cases in the tools, and no exclusions to raise percentages.
 - A changed status rule, denominator or tolerance is a policy change. It needs a maintainer decision

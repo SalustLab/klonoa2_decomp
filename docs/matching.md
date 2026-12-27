@@ -128,12 +128,14 @@ meets both rules below. One rejected block flags the entire function.
    least one instruction. Use one instruction per line. The exact sets are
    `HARDWARE_OPS`, `VECTOR_OPS` and the explicit cases in `_hardware_instruction`.
    They cover VU0 arithmetic and transfers with ordered component masks,
-   `lqc2`/`sqc2` with a signed 16-bit displacement and base register,
+   `lqc2`/`sqc2` with a vector register and `lq`/`sq` with a general-purpose register,
    `qmtc2`/`qmfc2`, `cfc2`/`ctc2`, `sync` (also `.l` and `.p`), `ei` and `di`.
    Labels, directives, statement separators, branches, jumps, calls (including
    `vcallms`), general-purpose arithmetic and ordinary loads/stores are excluded.
-   Pure C++ `u_long128` already produces adjacent `lq`/`sq` via `$a2` (docs/status.md),
-   so neither opcode is allowed in a block.
+   All four quadword transfers require a decimal or hexadecimal literal in
+   `-32768..32767` followed by a base register in parentheses. For example,
+   `lq $6,0($5)` and `sq $6,16($4)` use GPRs for both operands. Symbols and
+   larger offsets can require extra address arithmetic and are rejected.
 
 The exception changes only the flag. All retail, address and ledger checks still apply.
 
