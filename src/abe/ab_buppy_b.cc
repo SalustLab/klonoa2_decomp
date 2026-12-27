@@ -47,12 +47,125 @@ struct BuppyCommand {
     s16 m_mode;
 };
 
+extern "C" void func_00249A10(void *);
+
+struct BuppyBWork {
+    struct Cursor {
+        CParticleBuppyB *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleBuppyB *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    BuppyBWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_00249A10(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_002486A0(BuppyBWork *, s32);
+
+struct BuppyBList {
+    struct Node {
+        BuppyBWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const BuppyBWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const BuppyBWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                BuppyBWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_002486A0(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
 struct CObjBuppyB {
-    WorkList m_list;
-    WorkList::iterator m_current;
+    BuppyBList m_list;
+    BuppyBList::iterator m_current;
     s32 m_active;
     BuppyCommand m_cmd;
-    u8 unkB0[0x40];
+    struct Clip {
+        sceVu0FVECTOR min, max;
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
     s16 m_timer;
     s16 m_count;
 
@@ -96,7 +209,23 @@ extern "C" void func_002481D8(CObjBuppyB *work, f32 radius, f32 speed) {
     work->m_cmd.m_halfWidth = radius * (1.0f / 240.0f);
 }
 
-extern "C" void func_00247F88(CObjBuppyB *, OBJWORK *, s32 *, f32, f32, f32, s32, s32);
+extern "C" void func_00247F88(CObjBuppyB *work, OBJWORK *owner, s32 *color, f32 radius, f32 speed,
+                              f32 width, s32 fade, s32 mode) {
+    work->m_cmd.m_parent = owner;
+    ee_copy_qword(work->m_cmd.m_color, color);
+    work->m_cmd.m_radius = radius;
+    work->m_cmd.m_speed = speed;
+    work->m_cmd.m_width = width;
+    work->m_cmd.m_halfWidth = width * 0.5f;
+    work->m_cmd.m_fade = fade;
+    work->m_cmd.m_mode = mode;
+    work->m_count = 20;
+    work->m_timer = 0;
+    CObjBuppyB::Clip *clip = &work->m_clip;
+    work->m_list.Reset(60, 30);
+    clip->Disable();
+}
+
 extern "C" void func_00249A00(OBJWORK *objw);
 extern "C" void func_002482E8(CObjBuppyB *work, OBJWORK *objw);
 
@@ -152,8 +281,6 @@ extern "C" bool func_00249898(OBJWORK **objw, CObjBuppyB **work, OBJWORK **owner
 extern "C" void func_002498B8(void *node) {
     freemem(node);
 }
-
-extern "C" void func_00249A10(void *data);
 
 extern "C" void func_002498C0(void *work) {
     ClearWork<func_00249A10, func_002498B8>((WorkList *)work);
