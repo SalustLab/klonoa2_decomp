@@ -3,12 +3,34 @@
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
 #include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
+
+extern "C" {
+#include "abe/ab_access.h"
+#include "nakano/k_math.h"
+}
+
+extern "C" sceVu0FMATRIX camrev;
+
+struct ShizukuCommand {
+    u8 unk[0x10];
+    sceVu0IVECTOR m_color;
+};
 
 struct CShizukuAModel {
-    u8 unk[0x90];
+    u8 unk[0x10];
+    sceVu0FVECTOR m_point[4];
+    sceVu0IVECTOR m_uv[4];
     unsigned long m_tex0;
     u8 unk98[8];
     s16 m_texid;
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 class CParticleShizukuA : public CObject {
@@ -42,14 +64,94 @@ extern "C" void func_002BBC90(CParticleShizukuA *drop, ShizukuSpawn *spawn) {
     drop->m_life = life + abRand() % life;
 }
 
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+extern "C" bool func_002BC268(CParticleShizukuA *p, ShizukuCommand *cmd, CShizukuAModel *model, CGifPacket *pp) {
+    ee_copy_qword((s32 *)0x70000040, cmd->m_color);
+    ((s32 *)0x70000040)[3] = p->m_life;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = 20.0f;
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->m_pos);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    s32 *rgba = (s32 *)0x70000040;
+    CGifPacket::CData *r = pp->m_end;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, *(sceVu0FMATRIX *)0x70000080, model->m_point[i], 0);
+        v[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
+
 class CObjShizukuA {
     static CObjShizukuA *m_instance;
+
 public:
+    u8 unk00[0xB0];
+    s16 m_timer;
+    u8 unkB2[0xE];
+
     static void Initialize();
 };
+
 CObjShizukuA *CObjShizukuA::m_instance;
+
 void CObjShizukuA::Initialize() {
     m_instance = NULL;
+}
+
+extern "C" void func_002BC898(CObjShizukuA *, sceVu0FVECTOR);
+extern "C" void func_002BF5C0(CObjShizukuA *, OBJWORK *);
+
+extern "C" void func_002BC940(CObjShizukuA *work, OBJWORK *objw) {
+    if (--work->m_timer < 0) {
+        work->m_timer = abRand() % 90 + 30;
+        s32 type = abRand() % 256;
+        sceVu0FVECTOR pos;
+        if (type < 12) {
+            ee_copy_qword(pos, abGetKlonoa(0)->posi);
+            pos[1] = GameGbl.cam.posi[1] + (-300.0f);
+            pos[3] = 1.0f;
+        } else {
+            sceVu0FVECTOR delta, square;
+            f32 *dir = delta;
+            ee_sub_xyzw(dir, abGetKlonoa(0)->posi, GameGbl.cam.posi);
+            delta[1] = 0.0f;
+            ee_mul_xyzw(square, dir, dir);
+            f32 distance = _sqrt(square[0] + square[1] + square[2]);
+            if (type < 100) {
+                distance *= abFRand() * (1.1f - 0.9f) + 0.9f;
+            } else {
+                distance *= abFRand() * 1.5f + 0.5f;
+            }
+            f32 angle = -GameGbl.cam.ang[1] + (abFRand() * 0.94247764f + (-0.47123882f));
+            f32 x = distance * _sin(angle);
+            f32 z = distance * _cos(angle);
+            pos[0] = x;
+            pos[1] = -300.0f;
+            pos[2] = z;
+            pos[3] = 0.0f;
+            ee_add_xyzw(pos, pos, GameGbl.cam.posi);
+        }
+        func_002BC898(work, pos);
+    }
+    func_002BF5C0(work, objw);
 }
 
 template <class T>
