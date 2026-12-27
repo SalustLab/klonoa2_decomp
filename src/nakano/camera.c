@@ -1,6 +1,7 @@
 #include "nakano/camera.h"
 #include "nakano/main.h"
 #include "nakano/vu0mac.h"
+#include "sdk/ee_vu0.h"
 #include "nakano/k_math.h"
 #include "nakano/route.h"
 #include "okanoyo/okmain.h"
@@ -355,8 +356,8 @@ void CamInitNml(nkCamNOR *nml, OBJWORK *objw, CAM_WORK *cam) {
     vi[0] = rtp->vec.x;
     vi[1] = rtp->vec.y;
     vi[2] = rtp->vec.z;
-    vu0_ITOF0Vector(rtv, vi);
-    vwrk->wangy = _atan2(rtv[0], rtv[2]) + M_3PI_2f + vwrk->angy;
+    ee_itof0(rtv, vi);
+    vwrk->wangy = _atan2(rtv[0], rtv[2]) + 3.0f * M_PI_2f + vwrk->angy;
     vwrk->wangx = -vwrk->angx;
     if (vwrk->wangx < -M_PIf) {
         vwrk->wangx += M_TWOPIf;
@@ -526,7 +527,7 @@ void CamFollow(OBJWORK *objw, CAM_WORK *cam) {
     vi[0] = rtp->vec.x;
     vi[1] = rtp->vec.y;
     vi[2] = rtp->vec.z;
-    vu0_ITOF0Vector(rtv, vi);
+    ee_itof0(rtv, vi);
     if (objw->bun1 == 4) {
         CamPipe(objw, cam);
     } else {
@@ -547,7 +548,7 @@ void CamFollow(OBJWORK *objw, CAM_WORK *cam) {
             CamScrLim(objw, objw->posi, vwrk->tposi);
         }
 
-        wang[1] = _atan2(rtv[0], rtv[2]) + M_3PI_2f + vwrk->angy;
+        wang[1] = _atan2(rtv[0], rtv[2]) + 3.0f * M_PI_2f + vwrk->angy;
         if (wang[1] < -M_PIf) {
             wang[1] += M_TWOPIf;
         } else if (wang[1] > M_PIf) {

@@ -189,7 +189,7 @@ void NorMat(sceVu0FMATRIX mat, sceVu0FVECTOR vf) {
     f32 ret;
 
     sceVu0UnitMatrix(mat);
-    ret = vu0_SquareRoot(vf[0] * vf[0] + vf[2] * vf[2]);
+    ret = ee_sqrt(vf[0] * vf[0] + vf[2] * vf[2]);
     s = vf[1];
     sceVu0UnitMatrix(m);
     m[1][1] = ret;
@@ -870,8 +870,8 @@ f32 RayCrsJudgzNL(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1) {
     n_prim = GetHitBlocks(vec0, vec1);
     sceVu0SubVector(muki, vec1, vec0);
     sceVu0MulVector(vf, muki, muki);
-    vu0_Square(vf, muki);
-    len = vu0_SquareRoot(vf[0] + vf[1] + vf[2]);
+    ee_square(vf, muki);
+    len = ee_sqrt(vf[0] + vf[1] + vf[2]);
     sceVu0Normalize(vf, muki);
     NorMat(mat, vf);
     for (lp0 = 0; lp0 < n_prim; lp0++) {
@@ -903,8 +903,8 @@ f32 RayCrsJudgzNLcol(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, u32 *hitcolor, sceV
     n_prim = GetHitBlocks(vec0, vec1);
     sceVu0SubVector(muki, vec1, vec0);
     sceVu0MulVector(vf, muki, muki);
-    vu0_Square(vf, muki);
-    len = vu0_SquareRoot(vf[0] + vf[1] + vf[2]);
+    ee_square(vf, muki);
+    len = ee_sqrt(vf[0] + vf[1] + vf[2]);
     sceVu0Normalize(vf, muki);
     NorMat(mat, vf);
     for (lp0 = 0; lp0 < n_prim; lp0++) {

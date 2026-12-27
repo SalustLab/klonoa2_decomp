@@ -76,4 +76,54 @@ static inline void ee_square(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
     : : "r" (dst), "r" (src));
 }
 
+/* CamCCD2 0x001BE5AC..0x001BE5C0 and CamCCD4 0x001BEBF8..0x001BEC0C
+ * transfer both operands through a2. The compiler moves them to and from COP1. */
+static inline float ee_sqrt(float x) {
+    register float q __asm__("$6");
+    __asm__ volatile(
+        "qmtc2 %0, $vf4\n"
+        "vsqrt Q, $vf4x\n"
+    : "=r" (q) : "0" (x));
+    __asm__ volatile(
+        "vwaitq\n"
+        "cfc2 %0, $vi22\n"
+    : "=r" (x) : "0" (q));
+    return x;
+}
+
+/* CamInitNml 0x0018B738..0x0018B740 and CamFollow 0x0018BF84..0x0018BF8C. */
+static inline void ee_itof0(sceVu0FVECTOR dst, sceVu0IVECTOR src) {
+    __asm__ volatile(
+        "lqc2 $vf8, 0(%1)\n"
+        "vitof0.xyzw $vf5, $vf8\n"
+        "sqc2 $vf5, 0(%0)\n"
+    : : "r" (dst), "r" (src));
+}
+
+/* The C++ compiler attributes each asm statement to its closing line. */
+/* Pool A segment-plane intersection at 0x002A2444..0x002A2450. */
+static inline void ee_sub_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    __asm__ volatile("lqc2 $vf3, 0(%2)\nlqc2 $vf2, 0(%1)\nvsub.xyzw $vf1, $vf2, $vf3\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b));
+}
+
+/* Pool A at 0x002A2488..0x002A2494 broadcasts the scale in vf3.x. */
+static inline void ee_scale_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, float scale) {
+    __asm__ volatile("qmtc2 %2, $vf3\nlqc2 $vf2, 0(%1)\nvmulx.xyzw $vf1, $vf2, $vf3x\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (scale));
+}
+
+/* Pool A at 0x002A2498..0x002A24A4. */
+static inline void ee_add_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    __asm__ volatile("lqc2 $vf3, 0(%2)\nlqc2 $vf2, 0(%1)\nvadd.xyzw $vf1, $vf2, $vf3\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b));
+}
+
+/* Pool A at 0x002A29C4..0x002A29D0 multiplies the difference by itself. */
+static inline void ee_mul_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    __asm__ volatile("lqc2 $vf3, 0(%2)\nlqc2 $vf2, 0(%1)\nvmul.xyzw $vf1, $vf2, $vf3\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b));
+}
+
+/* Pool A at 0x002A2A44..0x002A2A5C uses 0.5 for both weights. */
+static inline void ee_blend_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b, float wa, float wb) {
+    __asm__ volatile("lqc2 $vf2, 0(%1)\nlqc2 $vf3, 0(%2)\nqmtc2 %3, $vf4\nqmtc2 %4, $vf5\nvmulax.xyzw ACC, $vf2, $vf4x\nvmaddx.xyzw $vf1, $vf3, $vf5x\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b), "r" (wa), "r" (wb));
+}
+
 #endif
