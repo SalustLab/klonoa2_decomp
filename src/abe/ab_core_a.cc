@@ -1,8 +1,11 @@
 #include "ab_util.h"
 #include "abe/ab_packet.h"
+#include <ee_qword.h>
 
 extern "C" {
 #include "nakano/k_math.h"
+#include "nakano/objfunc.h"
+#include "nakano/main.h"
 }
 
 class CDomeModel {
@@ -41,6 +44,26 @@ public:
     void OnInit(OBJWORK *objw);
     void OnMain(OBJWORK *objw);
     void OnDelete(OBJWORK *objw);
+
+    static bool Create(OBJWORK *&objw, CObjCoreA *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjCoreA *)getmem(sizeof(CObjCoreA));
+        objw->stat0 = 6;
+        objw->stat1 = 10;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 CDomeModel *CObjCoreA::modelData;
@@ -108,4 +131,31 @@ void CDomeModel::Init(s32 id) {
             m_color[i][j].Set(c, c, c, 128 - (i + 1) * 16);
         }
     }
+}
+
+extern "C" void func_0024E3A8(OBJWORK *objw);
+
+extern "C" void abSetCoreA(sceVu0FVECTOR pos) {
+    OBJWORK *objw;
+    CObjCoreA *work;
+    if (!CObjCoreA::Create(objw, work, pos))
+        return;
+    objw->drmiref = objw->dreff = func_0024E3A8;
+    work->Init();
+}
+
+extern "C" void CoreA_SendFromSPAD(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void CoreA_InitPacket(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
