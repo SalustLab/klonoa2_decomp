@@ -179,4 +179,9 @@ static inline void ee_itof4_vf2(sceVu0FVECTOR dst, sceVu0IVECTOR src) {
     __asm__ volatile("lqc2 $vf2, 0(%1)\nvitof4.xyzw $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src));
 }
 
+/* abSetKazedamaB2 at 0x00289324..0x00289350 preserves the input w. */
+static inline void ee_normalize_vf2(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
+    __asm__ volatile("lqc2 $vf2, 0(%1)\nvmove.xyzw $vf31, $vf2\nvmul.xyz $vf16, $vf2, $vf31\nvmr32.xyzw $vf31, $vf16\nvadd.x $vf29, $vf16, $vf31\nvmr32.xyzw $vf30, $vf31\nvadd.x $vf16, $vf29, $vf30\nvrsqrt Q, $vf0w, $vf16x\nvwaitq\nvmulq.xyzw $vf1, $vf2, Q\nvmove.w $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src));
+}
+
 #endif

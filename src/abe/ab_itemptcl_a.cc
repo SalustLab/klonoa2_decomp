@@ -23,8 +23,15 @@ struct ItemCommand {
 
 class CBillBoardSprite {
 protected:
-    struct REGS;
-    REGS *m_regs;
+    friend class CParticleItemptclA;
+    CGifPacket::CData *m_regs;
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 
 public:
     sceVu0FVECTOR m_point[2];
@@ -43,8 +50,49 @@ public:
     static CBillBoardSprite *ptclModelData;
     static CBillBoardSprite *ptclModelTable;
     s32 Func(ItemCommand *cmd);
+    bool MakePacket(ItemCommand *cmd, CBillBoardSprite *model, CGifPacket *pp);
     static void MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model);
 };
+
+extern "C" sceVu0FMATRIX camrev;
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+bool CParticleItemptclA::MakePacket(ItemCommand *cmd, CBillBoardSprite *model, CGifPacket *pp) {
+    s32 *color = (s32 *)0x70000040;
+    for (s32 i = 0; i < 3; i++) {
+        color[i] = m_color[i] + m_color[3];
+        if (color[i] > 255) {
+            color[i] = 255;
+        }
+    }
+    ((s32 *)0x70000040)[3] = m_color[3];
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    // The scratchpad draw reads zoom after the colour loop at 0x0027B860.
+    f32 zoom = ((volatile CParticleItemptclA *)this)->m_zoom;
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = zoom;
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, m_posi);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    s32 *rgba = (s32 *)0x70000040;
+    s32 valid = 0, visible = 0;
+    for (s32 i = 0; i < 2; i++) {
+        // 0x0027D544 passes the model at 0x700001D0. Reload its cursor at 0x0027B9E8.
+        CGifPacket::CData *r = ((volatile CBillBoardSprite *)model)->m_regs;
+        ee_copy_qword(&r[0], model->m_texel[i]);
+        ee_copy_qword(&r[1], rgba);
+        abVu0RotTransPers((s32 *)r[2].word, *(sceVu0FMATRIX *)0x70000080, model->m_point[i], 0);
+        model->m_regs[2].word[3] = 0;
+        s32 *v = (s32 *)model->m_regs[2].word;
+        valid |= model->Valid(v) << 1;
+        visible |= model->Visible(v) << 1;
+        model->m_regs[2].word[3] = (valid != 3 || !visible) << 15;
+        valid >>= 1;
+        visible >>= 1;
+        model->m_regs += 3;
+    }
+    return true;
+}
 
 extern "C" void func_0027D900(void *);
 
