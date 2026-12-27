@@ -214,8 +214,8 @@ void GetMichiVec(RT_WRK *rtw, sceVu0FVECTOR spd) {
 f32 GetVectorLenXZ(sceVu0FVECTOR vf) {
     sceVu0FVECTOR vfw;
 
-    vu0_Square(vfw, vf);
-    vfw[3] = vu0_SquareRoot(vfw[0] + vfw[2]);
+    ee_square(vfw, vf);
+    vfw[3] = ee_sqrt(vfw[0] + vfw[2]);
     return vfw[3];
 }
 
@@ -229,7 +229,7 @@ f32 GetMichiSaka(RT_WRK *rtw, s32 michimuki) {
         vf[1] = -vf[1];
     }
     vf[2] = xzlen;
-    vf[0] = _atan2(vf[1], vf[2]);
+    vf[0] = atan2f(vf[1], vf[2]);
     return vf[0];
 }
 
@@ -250,8 +250,8 @@ f32 GetDistanceXYZ(sceVu0FVECTOR pos1, sceVu0FVECTOR pos2) {
     vf[0] = pos1[0] - pos2[0];
     vf[1] = pos1[1] - pos2[1];
     vf[2] = pos1[2] - pos2[2];
-    vu0_Square(vw, vf);
-    vf[3] = vu0_SquareRoot(vw[0] + vw[1] + vw[2]);
+    ee_square(vw, vf);
+    vf[3] = ee_sqrt(vw[0] + vw[1] + vw[2]);
     return vf[3];
 }
 

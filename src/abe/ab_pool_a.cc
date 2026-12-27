@@ -1,3 +1,7 @@
+extern "C" {
+#include <ee_vu0.h>
+}
+
 #include "abe/ab_worklist.h"
 #include "abe/ab_packet.h"
 #include "sfx.h"
@@ -5,6 +9,7 @@
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "nakano/k_math.h"
 }
 
 class CObjHamonB {
@@ -15,10 +20,20 @@ public:
 extern "C" CObjHamonB *func_002A6920();
 extern "C" void func_002A6730(OBJWORK *objw);
 
-class CParticlePoolA {
-    u8 m_data[0x70] __attribute__((aligned(16)));
+struct PoolParam {
+    sceVu0FVECTOR m_plane;
+    sceVu0FVECTOR m_point[4];
+};
 
+class CParticlePoolA : public CObject {
 public:
+    s16 m_alpha;
+    s16 m_alpha_spd;
+    s8 m_tex;
+    f32 m_scale;
+    sceVu0FVECTOR m_center;
+    PoolParam m_param;
+
     class CMonitor {
         u16 m_stat0;
         sceVu0FVECTOR m_posi[2];
@@ -156,14 +171,27 @@ struct PoolList {
     }
 };
 
+struct PoolCommand {
+    u8 unk00[0x10];
+    sceVu0FMATRIX m_wsm;
+    sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_camera;
+    sceVu0FVECTOR m_posi;
+    sceVu0FVECTOR m_normal;
+    union {
+        f32 m_scale;
+        sceVu0FVECTOR *m_vertex;
+    };
+    s16 m_alpha_spd;
+    s8 m_tex;
+    CObjwork<CParticlePoolA::CMonitor> m_monitor;
+};
+
 class CObjPoolA {
     typedef CParticlePoolA::CMonitor CMonitor;
     PoolList m_list;
-    u8 unk24[0x5C];
-    sceVu0IVECTOR m_color;
-    u8 unk90[0x38];
-    CObjwork<CMonitor> m_monitor;
-    u8 unkD8[8];
+    u8 unk24[0xC];
+    PoolCommand m_command;
     struct {
         u8 unk00[0x20];
         s16 enable;
@@ -204,6 +232,43 @@ extern "C" void func_002A2378(CGifPacket *pp) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+extern "C" void func_002A2410(CParticlePoolA *p, s32 *hit, sceVu0FVECTOR out, sceVu0FVECTOR start, sceVu0FVECTOR end) {
+    sceVu0FVECTOR dir;
+    f32 *plane = p->m_param.m_plane;
+    f32 d = plane[3];
+    ee_sub_xyzw(dir, end, start);
+    f32 a = sceVu0InnerProduct(start, plane);
+    f32 b = sceVu0InnerProduct(dir, plane);
+    f32 t = -(a + d) / b;
+    ee_scale_xyzw(dir, dir, t);
+    ee_add_xyzw(out, dir, start);
+    *hit = t >= 0.0f && t <= 1.0f;
+}
+
+struct PoolReflection {
+    u8 data[0xE0];
+};
+
+struct PoolModel {
+    u8 unk00[0x10];
+    PoolReflection m_data[3];
+};
+
+extern PoolModel *ptclModelData;
+extern "C" void func_002AEF70(PoolParam *param, PoolReflection *model, sceVu0FVECTOR *corners);
+
+extern "C" void func_002A2990(CParticlePoolA *p, PoolCommand *cmd) {
+    sceVu0FVECTOR delta, square;
+    ee_sub_xyzw(delta, cmd->m_vertex[0], cmd->m_vertex[1]);
+    ee_mul_xyzw(square, delta, delta);
+    p->m_scale = _sqrt(square[0] + square[1] + square[2]);
+    p->m_alpha = cmd->m_color[3] << 4;
+    p->m_alpha_spd = cmd->m_alpha_spd;
+    p->m_tex = cmd->m_tex;
+    func_002AEF70(&p->m_param, &ptclModelData->m_data[p->m_tex], cmd->m_vertex);
+    ee_blend_xyzw(p->m_center, cmd->m_vertex[0], cmd->m_vertex[2], 0.5f, 0.5f);
+}
+
 CObjPoolA *CObjPoolA::Instance() {
     OBJWORK *objw;
     if (m_instance) {
@@ -220,17 +285,17 @@ CObjPoolA *CObjPoolA::Instance() {
 }
 
 void CObjPoolA::Init() {
-    m_color[0] = 80;
-    m_color[1] = 80;
-    m_color[2] = 80;
-    m_color[3] = 64;
-    func_002A5428(&m_monitor, 32);
+    m_command.m_color[0] = 80;
+    m_command.m_color[1] = 80;
+    m_command.m_color[2] = 80;
+    m_command.m_color[3] = 64;
+    func_002A5428(&m_command.m_monitor, 32);
     m_list.Reset(36, 9);
     m_clip.Disable();
 }
 
 void CObjPoolA::Detach(SFXOBJ *sfxobj, s32 num) {
-    for (CMonitor *p = m_monitor.Begin(); p; p = m_monitor.Next(p)) {
+    for (CMonitor *p = m_command.m_monitor.Begin(); p; p = m_command.m_monitor.Next(p)) {
         if (p->Type() == 0 && p->Sfxobj() == sfxobj && p->Number() == num) {
             p->Delete();
         }
@@ -238,7 +303,7 @@ void CObjPoolA::Detach(SFXOBJ *sfxobj, s32 num) {
 }
 
 void CObjPoolA::Detach(OBJWORK *objw) {
-    for (CMonitor *p = m_monitor.Begin(); p; p = m_monitor.Next(p)) {
+    for (CMonitor *p = m_command.m_monitor.Begin(); p; p = m_command.m_monitor.Next(p)) {
         if (p->Type() == 1 && p->Objw() == objw) {
             p->Delete();
         }

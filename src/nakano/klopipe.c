@@ -1,6 +1,7 @@
 #include "nakano/klopipe.h"
 #include "nakano/gmiss.h"
 #include "nakano/vu0mac.h"
+#include "sdk/ee_vu0.h"
 #include "nakano/route.h"
 #include "nakano/herosub.h"
 #include "nakano/k_math.h"
@@ -208,8 +209,8 @@ void KloSlidePipe(OBJWORK *objw) {
             herow->se_id6 = hSeKeyOn(0x4b04b00da1a100, objw->posi, 0);
         }
     } else {
-        vu0_Square(vec, objw->spd);
-        hSePitch(herow->se_id6, vu0_SquareRoot(vec[0] + vec[2]) * 50.0f);
+        ee_square(vec, objw->spd);
+        hSePitch(herow->se_id6, ee_sqrt(vec[0] + vec[2]) * 50.0f);
     }
 
     if (herow->gimm_flag & 0x1000) {
@@ -357,7 +358,7 @@ void KloSlidePipe(OBJWORK *objw) {
         objw->freg6 = ang[2];
 
         wf = vf[0] * vf[0] + vf[1] * vf[1];
-        wf = vu0_SquareRoot(wf);
+        wf = ee_sqrt(wf);
         ang[0] = _atan2(vf[2], wf);
         if (ang[0] < -3.141592f) {
             ang[0] += 6.283184f;
@@ -396,7 +397,7 @@ void KloSlidePipe(OBJWORK *objw) {
     kspd[3] = 1.0f;
 
     if (pPAD_LVL_UP(herow)) {
-        kspd[2] += 0.3f;
+        kspd[2] += 0.03f;
     } else if (pPAD_LVL_DOWN(herow)) {
         kspd[2] -= 0.1f;
     }
