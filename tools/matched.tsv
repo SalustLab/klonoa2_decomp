@@ -2221,6 +2221,10 @@ address	symbol	source	size
 0x0016C448	hPadMake	src/hoshino/h_pad.c	468
 0x0016C620	hPadGet	src/hoshino/h_pad.c	200
 0x0016C6E8	hSndRpcRet	src/hoshino/h_rpc.c	144
+0x0016C778	hRpcSync	src/hoshino/h_rpc.c	32
+0x0016C798	hRpcInit	src/hoshino/h_rpc.c	152
+0x0016C830	hRpc	src/hoshino/h_rpc.c	392
+0x0016C9B8	hTrans2IOP	src/hoshino/h_rpc.c	104
 0x0016CA20	JamGetHdSize	src/hoshino/h_sound.c	8
 0x0016CA28	JamGetBdSize	src/hoshino/h_sound.c	8
 0x0016CA30	hSndPkEffect	src/hoshino/h_sound.c	272
@@ -2616,6 +2620,7 @@ address	symbol	source	size
 0x0018D2A8	_CamChangeOku	src/nakano/camera.c	16
 0x0018D2B8	_CamChangeTemae	src/nakano/camera.c	16
 0x0018D2C8	CamControl	src/nakano/camera.c	1004
+0x0018D6B8	WriteVram	src/nakano/capture.c	652
 0x0018D948	jDmaPauseOn	src/nakano/dma.c	76
 0x0018D998	jDmaPauseOff	src/nakano/dma.c	76
 0x0018D9E8	nkInitDma	src/nakano/dma.c	132
@@ -2645,6 +2650,7 @@ address	symbol	source	size
 0x0018E6E8	nkDrawEffFr	src/nakano/filter.c	1604
 0x0018ED30	make_flt_Div	src/nakano/filter.c	572
 0x0018EF70	make_flt_Acc	src/nakano/filter.c	628
+0x0018F1E8	nkDrawFilterShadeOff	src/nakano/filter.c	1308
 0x0018F708	nkDrawBlackIn	src/nakano/filter2.c	1024
 0x0018FB20	_nkGetMapBuf	src/nakano/game.c	8
 0x0018FB28	nkDrawFilter	src/nakano/game.c	240
@@ -2754,6 +2760,7 @@ address	symbol	source	size
 0x001A1960	LgtDataNone	src/nakano/light.c	52
 0x001A1998	LgtDataInit	src/nakano/light.c	180
 0x001A1B70	nkCalcLightMatrix	src/nakano/light.c	348
+0x001A1CD0	_nkLightInit	src/nakano/light.c	1096
 0x001A2118	nkLightIp	src/nakano/light.c	396
 0x001A22A8	nkLightWork2F	src/nakano/light.c	328
 0x001A23F0	nkMngLight	src/nakano/light.c	896
@@ -2928,6 +2935,7 @@ address	symbol	source	size
 0x001B6150	nkResetMeter	src/nakano/wmeter.c	76
 0x001B61A0	nkMeter	src/nakano/wmeter.c	116
 0x001B6218	nkSetMeter	src/nakano/wmeter.c	16
+0x001B6228	nkDrawWorkMeter	src/nakano/wmeter.c	2344
 0x001B6B50	camtest	src/okanoyo/init.c	8
 0x001B6B58	OkReStartFlag	src/okanoyo/init.c	12
 0x001B6B68	OkReStartKloRouteNo	src/okanoyo/init.c	12
@@ -3641,6 +3649,7 @@ address	symbol	source	size
 0x00207A30	SetKabe	src/take/kabe.c	132
 0x00207AB8	EraseKabe	src/take/kabe.c	12
 0x00207AC8	SetKabeMode	src/take/kabe.c	12
+0x00207AD8	DrawKabe	src/take/kabe.c	1168
 0x00207F68	SetKurosuke	src/take/kurosuke.c	900
 0x002082F0	KurosukeEnvInit	src/take/kurosuke.c	344
 0x00208448	DrawKurosuke	src/take/kurosuke.c	5128
@@ -3700,7 +3709,9 @@ address	symbol	source	size
 0x0020E538	SetActCnt	src/take/motsys2.c	392
 0x0020E6C0	SetActSpeed	src/take/motsys2.c	28
 0x0020E6E0	WorldIpMotion	src/take/motsys2.c	804
+0x0020EA08	SetNdhit	src/take/ndhit.c	324
 0x0020EB50	NdhitEnvInit	src/take/ndhit.c	388
+0x0020ECD8	DrawNdhit	src/take/ndhit.c	1268
 0x0020F1D0	DrawNdhitSub	src/take/ndhit.c	432
 0x0020F380	DrawNdhitSub2	src/take/ndhit.c	200
 0x0020F818	GetSfxOutFlag	src/take/object.c	8
@@ -3817,6 +3828,7 @@ address	symbol	source	size
 0x0021C2D8	ViewClip_	src/take/view.c	720
 0x0021C5A8	ViewerInit	src/take/viewer.c	260
 0x0021C6B0	ViewerMain	src/take/viewer.c	476
+0x0021C890	BaseMove	src/take/viewsub.c	900
 0x0021CC18	BgDraw	src/take/viewsub.c	644
 0x0021CEA0	GetChrNum	src/take/viewsub.c	68
 0x0021DD30	vtFileRead	src/vtusr/vtutil.c	216

@@ -39,13 +39,13 @@ void BaseMove(SFXOBJ *pObj, sceVu0FVECTOR Rot, sceVu0FVECTOR Trans) {
         Trans[0] += 2.5;
     }
     if (PAD_LVL_LEFT(GameGbl.kpd[0])) {
-        Trans[0] += 2.5;
+        Trans[0] -= 2.5;
     }
     if (PAD_LVL_R1(GameGbl.kpd[0])) {
-        Trans[2] += 2.5;
+        Trans[2] -= 2.5;
     }
     if (PAD_LVL_R2(GameGbl.kpd[0])) {
-        Trans[2] -= 2.5;
+        Trans[2] += 2.5;
     }
 
     SetBaseMatrix(pObj, Rot, Trans, 0);
