@@ -3,11 +3,78 @@
 #include "abe/ab_particle_model.h"
 #include "abe/ab_heap.h"
 #include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
 
 extern "C" {
     void abJigenDraw(OBJWORK *objw, JIGEN_WORK *jgnw) {
         // TODO
     }
+
+    OBJWORK *abSetTsumujiA(OBJWORK *);
+
+    struct JigenTsumuji {
+        u8 unk[0x60];
+        sceVu0FMATRIX matrix;
+
+        void RotateY(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+            sceVu0FMATRIX rot;
+            f32 sn = _sin(angle);
+            f32 cs = _cos(angle);
+            ee_rotation_y(rot, cs, -sn, sn);
+            ee_mul_matrix(dst, rot, src);
+        }
+
+        void RotateX(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+            sceVu0FMATRIX rot;
+            f32 sn = _sin(angle);
+            f32 cs = _cos(angle);
+            ee_rotation_x(rot, cs, -sn, sn);
+            ee_mul_matrix(dst, rot, src);
+        }
+    };
+
+    static void ObjInit(OBJWORK *objw, JIGEN_WORK *w) {
+        w->m_prev_scale = 0;
+        w->bun0 = 1;
+        w->m_count = 1.0f;
+        w->m_particle = NULL;
+    }
+
+    static void ObjMain(OBJWORK *objw, JIGEN_WORK *w) {
+        w->m_count -= 0.01f;
+        if (w->m_count <= 0.0f)
+            w->m_count += 1.0f;
+        s32 scale = objw->reg5;
+        s32 target = objw->reg4;
+        s32 prev = w->m_prev_scale;
+        if (!w->m_particle && prev <= 0 && scale > 0) {
+            w->m_particle = abSetTsumujiA(objw);
+        } else if (w->m_particle && prev >= target && scale < target) {
+            if (w->m_particle)
+                w->m_particle->bun0 = 2;
+            w->m_particle = NULL;
+        }
+        w->m_prev_scale = scale;
+        if (w->m_particle) {
+            JigenTsumuji *work = (JigenTsumuji *)w->m_particle->work;
+            ((f32 *)0x70000000)[0] = 0.0f;
+            ((f32 *)0x70000000)[1] = 0.0f;
+            ((f32 *)0x70000000)[2] = -0.3f;
+            ((f32 *)0x70000000)[3] = 1.0f;
+            sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x700000C0;
+            ee_unit_matrix(*(sceVu0FMATRIX *)0x700000C0);
+            ee_translate_matrix(*(sceVu0FMATRIX *)0x700000C0, *(sceVu0FMATRIX *)0x700000C0, (f32 *)0x70000000);
+            mat[0][0] = 75.0f;
+            (*(sceVu0FMATRIX *)0x700000C0)[1][1] = 75.0f;
+            (*(sceVu0FMATRIX *)0x700000C0)[2][2] = 50.0f;
+            work->RotateY(*(sceVu0FMATRIX *)0x700000C0, *(sceVu0FMATRIX *)0x700000C0, objw->rot[1]);
+            work->RotateX(*(sceVu0FMATRIX *)0x700000C0, *(sceVu0FMATRIX *)0x700000C0, objw->rot[0]);
+            ee_translate_matrix(*(sceVu0FMATRIX *)0x700000C0, *(sceVu0FMATRIX *)0x700000C0, objw->posi);
+            ee_copy_matrix(work->matrix, (void *)0x700000C0);
+        }
+    }
+
+    static void ObjDelete(OBJWORK *objw, JIGEN_WORK *w) {}
 
     extern void (*__abJigenAnimeTbl[])(OBJWORK *, JIGEN_WORK *);
 

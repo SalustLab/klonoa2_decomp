@@ -3,16 +3,33 @@
 #include "abe/ab_particle_env.h"
 #include "abe/ab_random.h"
 #include <ee_vu0.h>
+#include <ee_qword.h>
 
 extern "C" {
 #include "nakano/k_math.h"
 }
 
 struct CKazeAModel {
-    u8 unk[0x90];
+    u8 unk[0x10];
+    sceVu0FVECTOR m_point[4];
+    sceVu0IVECTOR m_uv[4];
     unsigned long m_tex0;
     u8 unk98[8];
     s16 m_texid;
+
+    void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 extern unsigned long D_3FBF58;
@@ -27,11 +44,16 @@ public:
     sceVu0FVECTOR m_speed;
 
     struct CCommand {
-        u8 unk00[0x20];
+        u8 unk00[0x10];
+        sceVu0IVECTOR m_color;
         sceVu0FVECTOR m_posi;
         f32 m_radius;
         f32 m_height;
         f32 m_offset;
+
+        void Fade(f32 delta) {
+            ((s32 *)0x70000040)[3] = (s32)(((s32 *)0x70000040)[3] * delta * (1.0f / 60.0f));
+        }
     };
 } __attribute__((aligned(16)));
 
@@ -83,3 +105,68 @@ extern "C" bool func_00284AB8(CParticleKazeA *p, CParticleKazeA::CCommand *cmd) 
 
 template CParticleKazeA *CObjwork<CParticleKazeA>::Next(CParticleKazeA *);
 template void CObjwork<CParticleKazeA>::CopyToSPAD(void *, CObjwork<CParticleKazeA> *);
+
+extern "C" sceVu0FMATRIX camrev;
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+extern "C" bool func_00284B48(CParticleKazeA *p, CParticleKazeA::CCommand *cmd, CKazeAModel *model, CGifPacket *pp) {
+    ee_copy_qword((s32 *)0x70000040, cmd->m_color);
+    if (p->m_posi[1] > cmd->m_posi[1] - 60.0f) {
+        cmd->Fade(cmd->m_posi[1] - p->m_posi[1]);
+    } else if (p->m_posi[1] < cmd->m_posi[1] - cmd->m_height + 60.0f) {
+        cmd->Fade(p->m_posi[1] - (cmd->m_posi[1] - cmd->m_height));
+    }
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = p->m_scale;
+    model->Rotate(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->m_rot);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_copy_qword((f32 *)0x70000000, p->m_posi);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, (f32 *)0x70000000);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    s32 *rgba = (s32 *)0x70000040;
+    CGifPacket::CData *r = pp->m_end;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, *(sceVu0FMATRIX *)0x70000080, model->m_point[i], 0);
+        v[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
+
+struct KazeWork;
+
+extern "C" {
+void func_002855D8(KazeWork *, OBJWORK *);
+bool func_002868F8(OBJWORK **, KazeWork **, OBJWORK **, s32 *);
+
+void func_002869A8(OBJWORK *objw) {
+    func_002855D8((KazeWork *)objw->work, objw);
+}
+
+bool func_00286988(OBJWORK **objw, KazeWork **work, OBJWORK **owner) {
+    s32 index = 0;
+    return func_002868F8(objw, work, owner, &index);
+}
+
+void func_00285750(OBJWORK *owner) {
+    OBJWORK *objw;
+    KazeWork *work;
+    if (func_00286988(&objw, &work, &owner) && objw)
+        objw->bun0 = 2;
+}
+}
