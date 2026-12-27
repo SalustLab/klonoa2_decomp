@@ -126,7 +126,145 @@ void OkClrTex() {
     sceDmaSync(DmaChGIF, 0, 0);
 }
 
-extern s16 OkLoad_gim(u32 *addr, TEXINFO *info, s32 index);
+s16 OkLoad_gim(u32 *addr, TEXINFO *info, s32 index) {
+    sceGsLoadImage lp;
+    char divid[5] = { 32, 24, 16, 8, 4 };
+    GIM_TAG *g_tag;
+    s32 ofs;
+    s32 wx = 0;
+    s32 hx = 0;
+    s32 i;
+    s16 psm, pw, ph, tbw, px, py;
+    s16 cpsm, cw, ch, cbw, cx, cy;
+    s32 check = 0;
+    s32 dw;
+    s32 nextbp = 0;
+
+    info->flag = 1;
+    g_tag = (GIM_TAG *)(addr + 4);
+    if (g_tag->bp != 0) {
+        check = 1;
+    }
+    if (check == 1) {
+        nextbp = info->pbp;
+        psm = g_tag->psm;
+        pw = g_tag->w;
+        ph = g_tag->h;
+        px = g_tag->x;
+        py = g_tag->y;
+        tbw = g_tag->bw;
+        info->pbp = g_tag->bp;
+        info->px = px;
+        info->py = py;
+    } else {
+        psm = g_tag->psm;
+        pw = g_tag->w;
+        ph = g_tag->h;
+        px = 0;
+        py = 0;
+        tbw = g_tag->bw;
+        info->px = px;
+        info->py = py;
+    }
+    info->pw = pw;
+    info->ph = ph;
+    g_tag++;
+    sceGsSetDefLoadImage(&lp, info->pbp, tbw, psm, px, py, pw, ph);
+    FlushCache(0);
+    sceGsExecLoadImage(&lp, (u128 *)g_tag);
+    sceGsSyncPath(0, 0);
+
+    if (tbw == 4) {
+        dw = ((pw * divid[psm & 7] + 31) / 32) * 32;
+    } else {
+        dw = ((pw * divid[psm & 7] + 63) / 64) * 64;
+    }
+    ofs = ph * dw / 128;
+    g_tag += ofs;
+    cpsm = g_tag->psm;
+    cw = g_tag->w;
+    ch = g_tag->h;
+    if (check == 1) {
+        info->cbp = g_tag->bp;
+        cx = g_tag->x;
+        cy = g_tag->y;
+        cbw = g_tag->bw;
+    } else {
+        info->cbp = info->pbp + ofs / 4;
+        cx = 0;
+        cy = 0;
+        cbw = (g_tag->w + 63) / 64;
+    }
+    info->cx = cx;
+    info->cy = cy;
+    g_tag++;
+
+    for (i = 10; i > 0; i--) {
+        if (((px + pw) >> i) & 1) {
+            if (wx != 0) {
+                wx++;
+                break;
+            }
+            wx = i;
+        }
+    }
+    for (i = 10; i > 0; i--) {
+        if (((py + ph) >> i) & 1) {
+            if (hx != 0) {
+                hx++;
+                break;
+            }
+            hx = i;
+        }
+    }
+
+    {
+        s32 tbl[4][8] = {
+            { 0, 1, 4, 5, 16, 17, 20, 21 },
+            { 2, 3, 6, 7, 18, 19, 22, 23 },
+            { 8, 9, 12, 13, 24, 25, 28, 29 },
+            { 10, 11, 14, 15, 26, 27, 30, 31 }
+        };
+        s32 cox;
+        s32 coy;
+        s32 cofs;
+
+        if (cx == 0) {
+            cox = 0;
+        } else {
+            cox = cx / 8;
+        }
+        coy = 0;
+        if (cy != 0) {
+            coy = (cy / 8) % 4;
+        }
+        cofs = tbl[coy][cox] + (cy / 32) * 32;
+
+        info->tex0 = SCE_GS_SET_TEX0(info->pbp, tbw, psm, wx, hx, 0, 1, info->cbp + cofs, cpsm, 0, 0, 1);
+    }
+
+    if ((psm & 0x10) == 0) {
+        ofs = info->cbp;
+    } else {
+        sceGsSetDefLoadImage(&lp, info->cbp, cbw, cpsm, cx, cy, cw, ch);
+        FlushCache(0);
+        sceGsSyncPath(0, 0);
+        sceGsExecLoadImage(&lp, (u128 *)g_tag);
+        ofs = ch * ((cw * divid[cpsm & 7] + 127) / 128);
+        ofs /= 4;
+        ofs *= 4;
+        ofs += info->cbp;
+    }
+    texinfocnt++;
+    info++;
+    if (check == 1) {
+        info->pbp = nextbp;
+    } else {
+        info->pbp = ofs;
+    }
+    sceGsSyncPath(0, 0);
+    return ofs;
+}
 
 void OkGet_gim_wh(u32 *addr, TEXINFODEB *deb) {
     GIM_TAG *g_tag = (GIM_TAG *)(addr + 4);
@@ -136,6 +274,10 @@ void OkGet_gim_wh(u32 *addr, TEXINFODEB *deb) {
     deb->px = 0;
     deb->py = 0;
 }
+
+// OkLoad_tim at 0x001D27C0 loads the TIM pixel formats from 0x003EDCC8.
+// Its four entries precede the width multipliers used by OkGet_tim_wh.
+static const s32 tim_psm[4] = { 20, 19, 2, 1 };
 
 extern s16 OkLoad_tim(u32 *addr, TEXINFO *info);
 

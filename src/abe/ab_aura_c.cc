@@ -3,12 +3,36 @@
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
 #include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
+
+extern "C" {
+#include "nakano/k_math.h"
+}
+
+extern "C" sceVu0FMATRIX camrev;
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 
 struct CBillBoard {
-    u8 unk[0x90];
+    // The vertex array starts one quadword after the model base.
+    sceVu0FVECTOR m_data[5];
+    sceVu0IVECTOR m_uv[4];
     u64 m_tex0;
     u64 m_clamp;
     s16 m_texid;
+
+    void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 } __attribute__((aligned(16)));
 
 struct CParticleAuraC : CObject {
@@ -66,7 +90,54 @@ extern "C" bool func_0023E5A8(CParticleAuraC *p, CParticleAuraC::CCommand *cmd) 
     return true;
 }
 
-extern "C" bool func_0023E718(CParticleAuraC::CCommand *, CBillBoard *, CGifPacket *, CIVector *, f32, f32);
+extern "C" bool func_0023E718(CParticleAuraC::CCommand *cmd, CBillBoard *model, CGifPacket *pp,
+                              CIVector *color, f32 zoom, f32 angle) {
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = zoom;
+    model->Rotate(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, angle);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    if (cmd->m_objw) {
+        ee_add_xyzw((f32 *)0x70000000, cmd->m_objw->posi, cmd->m_offset);
+        ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, (f32 *)0x70000000);
+    } else {
+        ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, cmd->m_posi);
+    }
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x700000C0);
+    f32 depth = cmd->m_priolity;
+    ((f32 *)0x70000000)[0] = 0.0f;
+    ((f32 *)0x70000000)[1] = 0.0f;
+    ((f32 *)0x70000000)[2] = depth;
+    ((f32 *)0x70000000)[3] = 1.0f;
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x700000C0, *(sceVu0FMATRIX *)0x700000C0, (f32 *)0x70000000);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x700000C0, *(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x700000C0);
+    CGifPacket::CData *r = pp->m_end;
+    abVu0RotTransPers((s32 *)r[2].word, *(sceVu0FMATRIX *)0x700000C0, model->m_data[1], 0);
+    s32 z = r[2].word[2];
+    s32 *rgba = (s32 *)0x70000040;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, *(sceVu0FMATRIX *)0x70000080, (f32 *)(i * sizeof(sceVu0FVECTOR) + (u32)model + sizeof(sceVu0FVECTOR)), 0);
+        r[2].word[2] = z;
+        r[2].word[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
 
 extern "C" bool func_0023E628(CParticleAuraC *p, CParticleAuraC::CCommand *cmd, CBillBoard *model, CGifPacket *pp) {
     f32 factor[2];
