@@ -1,6 +1,13 @@
-#include "abe/ab_object.h"
-#include "abe/ab_objwork.h"
+#include "abe/ab_worklist.h"
+#include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
+#include <ee_vu0.h>
+#include <ee_qword.h>
+
+extern "C" {
+#include "nakano/objfunc.h"
+#include "okanoyo/okzbios.h"
+}
 
 struct CBuppyBModel {
     u8 unk[0x90];
@@ -10,7 +17,10 @@ struct CBuppyBModel {
 };
 
 class CParticleBuppyB : public CObject {
-    u8 unk[0x1E];
+public:
+    f32 m_speed;
+    s16 m_alpha;
+    sceVu0FVECTOR m_pos;
 } __attribute__((aligned(16)));
 
 extern "C" void func_00247578(CGifPacket *pp, CBuppyBModel *model) {
@@ -23,3 +33,183 @@ extern "C" void func_00247578(CGifPacket *pp, CBuppyBModel *model) {
 
 template CParticleBuppyB *CObjwork<CParticleBuppyB>::Next(CParticleBuppyB *);
 template void CObjwork<CParticleBuppyB>::CopyToSPAD(void *, CObjwork<CParticleBuppyB> *);
+
+struct BuppyCommand {
+    u8 unk[0x10];
+    sceVu0FMATRIX m_matrix;
+    sceVu0IVECTOR m_color;
+    OBJWORK *m_parent;
+    f32 m_radius;
+    f32 m_speed;
+    f32 m_width;
+    f32 m_halfWidth;
+    s16 m_fade;
+    s16 m_mode;
+};
+
+struct CObjBuppyB {
+    WorkList m_list;
+    WorkList::iterator m_current;
+    s32 m_active;
+    BuppyCommand m_cmd;
+    u8 unkB0[0x40];
+    s16 m_timer;
+    s16 m_count;
+
+    static bool Create(OBJWORK *&objw, CObjBuppyB *&work) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjBuppyB *)getmem(sizeof(CObjBuppyB));
+        objw->stat0 = 6;
+        objw->stat1 = 55;
+        objw->work = work;
+        objw->bun0 = 0;
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
+};
+
+extern "C" s32 func_002479D8(CParticleBuppyB *p, BuppyCommand *cmd) {
+    ee_normalize_vf2((f32 *)SPR_MEM, p->m_pos);
+    ee_scale_xyz((f32 *)SPR_MEM, (f32 *)SPR_MEM, p->m_speed);
+    ee_add_xyzw(p->m_pos, p->m_pos, (f32 *)SPR_MEM);
+    p->m_speed *= 0.85f;
+    p->m_alpha -= cmd->m_fade;
+    if (p->m_alpha < cmd->m_fade) {
+        p->Delete();
+    }
+    return 1;
+}
+
+extern "C" void func_002481D0(CObjBuppyB *work, OBJWORK *parent) {
+    work->m_cmd.m_parent = parent;
+}
+
+extern "C" void func_002481D8(CObjBuppyB *work, f32 radius, f32 speed) {
+    work->m_cmd.m_radius = radius;
+    work->m_cmd.m_speed = speed;
+    work->m_cmd.m_width = radius * (1.0f / 120.0f);
+    work->m_cmd.m_halfWidth = radius * (1.0f / 240.0f);
+}
+
+extern "C" void func_00247F88(CObjBuppyB *, OBJWORK *, s32 *, f32, f32, f32, s32, s32);
+extern "C" void func_00249A00(OBJWORK *objw);
+extern "C" void func_002482E8(CObjBuppyB *work, OBJWORK *objw);
+
+extern "C" OBJWORK *func_00248530(OBJWORK *owner, f32 radius, f32 speed, f32 width, s32 mode) {
+    sceVu0IVECTOR color;
+    color[0] = 128;
+    color[1] = 128;
+    color[2] = 128;
+    color[3] = 64;
+    OBJWORK *objw;
+    CObjBuppyB *work;
+    if (!CObjBuppyB::Create(objw, work)) {
+        return NULL;
+    }
+    objw->dreff = func_00249A00;
+    objw->drmiref = func_00249A00;
+    func_00247F88(work, owner, color, radius, speed, width, 4, mode);
+    return objw;
+}
+
+extern "C" OBJWORK *func_002484F8(OBJWORK *owner) {
+    return func_00248530(owner, 1.0f, 30.0f, 2.5f, 0);
+}
+
+extern "C" void func_00248678(OBJWORK *objw, OBJWORK *parent) {
+    CObjBuppyB *work = (CObjBuppyB *)objw->work;
+    ee_copy_qword(objw->posi, parent->posi);
+    func_002481D0(work, parent);
+}
+
+extern "C" void func_00248698(void *effect, f32 radius, f32 speed) {
+    OBJWORK *objw = (OBJWORK *)effect;
+    func_002481D8((CObjBuppyB *)objw->work, radius, speed);
+}
+
+extern "C" bool func_00249808(OBJWORK **objw, CObjBuppyB **work, OBJWORK **owner, s32 *next) {
+    while ((*objw = OkGetOBJWORKD(6, 55, *next, next))) {
+        *work = (CObjBuppyB *)(*objw)->work;
+        if ((*work)->m_cmd.m_parent == *owner) {
+            return true;
+        }
+    }
+    *objw = NULL;
+    *work = NULL;
+    return false;
+}
+
+extern "C" bool func_00249898(OBJWORK **objw, CObjBuppyB **work, OBJWORK **owner) {
+    s32 next = 0;
+    return func_00249808(objw, work, owner, &next);
+}
+
+extern "C" void func_002498B8(void *node) {
+    freemem(node);
+}
+
+extern "C" void func_00249A10(void *data);
+
+extern "C" void func_002498C0(void *work) {
+    ClearWork<func_00249A10, func_002498B8>((WorkList *)work);
+}
+
+extern "C" void func_00249998(void *work) {
+    freemem(work);
+}
+
+extern "C" void func_002499A0(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+extern "C" void func_002499A8(OBJWORK *objw) {
+    if (objw) {
+        CObjBuppyB *work = (CObjBuppyB *)objw->work;
+        func_002498C0(work);
+        func_00249998(work);
+        abEraseObjwork(objw);
+    }
+}
+
+extern "C" void func_00248640(OBJWORK *owner) {
+    OBJWORK *objw;
+    CObjBuppyB *work;
+    if (func_00249898(&objw, &work, &owner)) {
+        func_002499A8(objw);
+    }
+}
+
+extern "C" void func_00249A00(OBJWORK *objw) {
+    func_002482E8((CObjBuppyB *)objw->work, objw);
+}
+
+extern "C" void func_00249A10(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_00249A18(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_00249AB8(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_00249AE0(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
+}

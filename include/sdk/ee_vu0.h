@@ -184,4 +184,14 @@ static inline void ee_normalize_vf2(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
     __asm__ volatile("lqc2 $vf2, 0(%1)\nvmove.xyzw $vf31, $vf2\nvmul.xyz $vf16, $vf2, $vf31\nvmr32.xyzw $vf31, $vf16\nvadd.x $vf29, $vf16, $vf31\nvmr32.xyzw $vf30, $vf31\nvadd.x $vf16, $vf29, $vf30\nvrsqrt Q, $vf0w, $vf16x\nvwaitq\nvmulq.xyzw $vf1, $vf2, Q\nvmove.w $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src));
 }
 
+/* Buppy B at 0x00247A24..0x00247A34 preserves the input w. */
+static inline void ee_scale_xyz(sceVu0FVECTOR dst, sceVu0FVECTOR src, float scale) {
+    __asm__ volatile("qmtc2 %2, $vf3\nlqc2 $vf2, 0(%1)\nvmulx.xyz $vf1, $vf2, $vf3x\nvmove.w $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src), "r" (scale));
+}
+
+/* BuppyStone A, 0x0024A818..0x0024A86C. */
+static inline void ee_rotation_z(sceVu0FMATRIX dst, float c, float neg_s, float s) {
+    __asm__ volatile("vmove.xyzw $vf9, $vf0\nvmr32.xyzw $vf8, $vf9\nvmr32.xyzw $vf7, $vf8\nqmtc2 %3, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.y $vf7, $vf5\nqmtc2 %2, $vf5\nvmove.x $vf7, $vf5\nvmr32.xyzw $vf6, $vf8\nqmtc2 %1, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.y $vf6, $vf5\nqmtc2 %3, $vf5\nvmove.x $vf6, $vf5\nsqc2 $vf6, 0(%0)\nsqc2 $vf7, 16(%0)\nsqc2 $vf8, 32(%0)\nsqc2 $vf9, 48(%0)\n" : : "r" (dst), "r" (s), "r" (neg_s), "r" (c));
+}
+
 #endif

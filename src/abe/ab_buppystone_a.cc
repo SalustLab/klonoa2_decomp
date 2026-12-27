@@ -1,16 +1,54 @@
 #include "abe/ab_object.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
+#include "abe/ab_heap.h"
+#include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
+
+extern "C" {
+#include "nakano/k_math.h"
+}
+
+extern "C" sceVu0FMATRIX camrev;
+
+struct StoneCommand {
+    u8 unk00[0x10];
+    sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_pos;
+    f32 m_radius;
+    u8 unk34[0xC];
+    sceVu0FMATRIX m_matrix;
+};
 
 struct CBuppyStoneAModel {
-    u8 unk[0x90];
+    u8 unk[0x10];
+    sceVu0FVECTOR m_point[4];
+    sceVu0IVECTOR m_uv[4];
     unsigned long m_tex0;
     u8 unk98[8];
     s16 m_texid;
+
+    void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 class CParticleBuppyStoneA : public CObject {
-    u8 unk[0x1E];
+public:
+    s16 m_alpha;
+    f32 m_angle;
+    f32 m_size;
+    sceVu0FVECTOR m_pos;
 } __attribute__((aligned(16)));
 
 extern "C" void func_0024A180(CGifPacket *pp, CBuppyStoneAModel *model) {
@@ -24,5 +62,228 @@ extern "C" void func_0024A180(CGifPacket *pp, CBuppyStoneAModel *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+extern "C" bool func_0024A708(CParticleBuppyStoneA *p, StoneCommand *cmd) {
+    if (p->m_alpha > 16) {
+        p->m_alpha -= 16;
+    } else {
+        p->m_alpha = 0;
+        p->Delete();
+    }
+    return true;
+}
+
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+extern "C" bool func_0024A738(CParticleBuppyStoneA *p, StoneCommand *cmd, CBuppyStoneAModel *model, CGifPacket *pp) {
+    ee_copy_qword((s32 *)0x70000040, cmd->m_color);
+    ((s32 *)0x70000040)[3] = p->m_alpha;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = p->m_size;
+    model->Rotate(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->m_angle);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->m_pos);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    s32 *rgba = (s32 *)0x70000040;
+    CGifPacket::CData *r = pp->m_end;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, *(sceVu0FMATRIX *)0x70000080, model->m_point[i], 0);
+        v[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
+
+extern "C" void func_0024C288(void *);
+
+struct StoneWork {
+    struct Cursor {
+        CParticleBuppyStoneA *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleBuppyStoneA *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    StoneWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_0024C288(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_0024B110(StoneWork *, s32);
+
+struct StoneList {
+    struct Node {
+        StoneWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const StoneWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const StoneWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                StoneWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_0024B110(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+struct CObjBuppyStoneA {
+    StoneList m_list;
+    u8 unk24[0xC];
+    StoneCommand m_cmd;
+    s16 m_texture;
+    u8 unkB2[0xE];
+    struct {
+        sceVu0FVECTOR min, max;
+        s16 enabled, type;
+        sceVu0FVECTOR *matrix;
+        u8 unk28[0x18];
+        void SetMatrix(sceVu0FMATRIX mat) {
+            matrix = mat;
+            type = 1;
+        }
+        void Enable() {
+            enabled = 1;
+        }
+    } m_clip;
+    s16 m_life;
+    u8 unk102[0xE];
+};
+
+extern "C" void func_0024ABB0(CObjBuppyStoneA *work, f32 *pos, f32 size, sceVu0IVECTOR color, s32 tex) {
+    ee_copy_qword(work->m_cmd.m_pos, pos);
+    work->m_cmd.m_radius = size * 0.5f;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = work->m_cmd.m_radius;
+    (*(sceVu0FMATRIX *)0x70000080)[1][1] = work->m_cmd.m_radius;
+    (*(sceVu0FMATRIX *)0x70000080)[2][2] = work->m_cmd.m_radius;
+    ee_translate_matrix(work->m_cmd.m_matrix, *(sceVu0FMATRIX *)0x70000080, pos);
+    ee_copy_qword(work->m_cmd.m_color, color);
+    work->m_texture = tex;
+    work->m_life = 100;
+    work->m_list.Reset(12, 25);
+    work->m_clip.min[2] = work->m_clip.min[1] = work->m_clip.min[0] = -1.0f;
+    work->m_clip.min[3] = 1.0f;
+    work->m_clip.max[3] = work->m_clip.max[2] = work->m_clip.max[1] = work->m_clip.max[0] = 1.0f;
+    work->m_clip.SetMatrix(work->m_cmd.m_matrix);
+    work->m_clip.Enable();
+}
+
 template CParticleBuppyStoneA *CObjwork<CParticleBuppyStoneA>::Next(CParticleBuppyStoneA *);
 template void CObjwork<CParticleBuppyStoneA>::CopyToSPAD(void *, CObjwork<CParticleBuppyStoneA> *);
+
+extern "C" void func_0024AFB8(CObjBuppyStoneA *, OBJWORK *);
+
+extern "C" void func_0024C278(OBJWORK *objw) {
+    func_0024AFB8((CObjBuppyStoneA *)objw->work, objw);
+}
+
+extern "C" void func_0024C288(void *node) {
+    freemem(node);
+}
+
+extern "C" void func_0024C290(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_0024C330(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
