@@ -361,4 +361,15 @@ static inline void ee_export_vf8(void) {
     __asm__ volatile("qmfc2 $2, $vf8\n" : : : "$2");
 }
 
+/* VU1 register dumps at 0x0022BB64, 0x0022BC4C and 0x0022BCC8 set vi1. */
+static inline void ee_vu1_seek(int offset) {
+    __asm__ volatile("ctc2 %0, $vi1" : : "r" (offset));
+}
+
+/* 0x0022BB78..7C and 0x0022BC58..5C and 0x0022BCD0..D8 read one quadword and advance vi1. */
+static inline void ee_vu1_read(void *dst) {
+    __asm__ volatile("vlqi.xyzw $vf2, ($vi1++)");
+    __asm__ volatile("sqc2 $vf2, 0(%0)\n" : : "r" (dst) : "memory");
+}
+
 #endif

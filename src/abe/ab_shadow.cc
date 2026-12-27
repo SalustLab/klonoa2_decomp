@@ -1,4 +1,6 @@
 #include "abe.h"
+#include <ee_qword.h>
+#include <ee_vu0.h>
 
 extern "C" {
 #include "nakano/k_math.h"
@@ -7,6 +9,7 @@ extern "C" {
 struct CShadowTable {
     sceVu0FMATRIX matrix[128];
     s32 draw_num;
+    bool Full() { return draw_num == 128; }
     void Clear() { draw_num = 0; }
 };
 
@@ -73,6 +76,50 @@ void func_002B4520(CShadowTable *&a, CShadowTable *&b);
 extern "C" void abClearShadowMatrixTable() {
     func_002B4520(D_3FC764, D_3FC768);
     D_3FC764->Clear();
+}
+
+extern "C" void func_00243508(f32 *, f32 *, f32 *);
+
+extern "C" void func_002B41F0(f32 *pos, f32 *x, f32 *y, f32 *scale) {
+    CShadowTable *table = D_3FC764;
+    if (table->Full())
+        return;
+    sceVu0FMATRIX &dst = table->matrix[table->draw_num++];
+    sceVu0FVECTOR z;
+    func_00243508(z, x, y);
+    ee_normalize_vf2(z, z);
+    ee_scale_xyzw(x, x, scale[0]);
+    ee_scale_xyzw(y, y, scale[1]);
+    ee_scale_xyzw(z, z, scale[2]);
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    ee_copy_qword((void *)0x70000080, x);
+    ee_copy_qword((void *)0x70000090, y);
+    ee_copy_qword((void *)0x700000A0, z);
+    ee_translate_matrix(dst, *(sceVu0FMATRIX *)0x70000080, pos);
+}
+
+template<class T> class CMatrix;
+
+template<>
+struct CMatrix<f32> {
+    sceVu0FMATRIX m;
+    void MakePacket();
+};
+
+extern "C" void func_002B4538(CShadowModel *, CMatrix<f32> *, CShadowModel::Color *, s32);
+
+void CMatrix<f32>::MakePacket() {
+    CShadowModel::Color color;
+    color.Set(128, 128, 128, 96);
+    func_002B4538(&shadow_model, this, &color, 1);
+}
+
+extern "C" void abDrawAllShadows() {
+    ee_copy_matrix((void *)0x700003F0, GameGbl.d_wvm);
+    for (sceVu0FMATRIX *p = D_3FC768->matrix; p < D_3FC768->matrix + D_3FC768->draw_num; p++) {
+        ee_mul_matrix(((CMatrix<f32> *)0x700003B0)->m, *(sceVu0FMATRIX *)0x700003F0, *p);
+        ((CMatrix<f32> *)0x700003B0)->MakePacket();
+    }
 }
 
 void func_002B4520(CShadowTable *&a, CShadowTable *&b) {

@@ -17,4 +17,9 @@ static inline void ee_copy_qword_t6(void *dst, const void *src) {
     __asm__ volatile("lq $14, 0(%1)\nsq $14, 0(%0)\n" : : "r" (dst), "r" (src) : "$14", "memory");
 }
 
+/* func_002F2FB0 at 0x002F2FB0..0x002F2FCC reads all four columns before storing. */
+static inline void ee_copy_matrix_gpr(void *dst, const void *src) {
+    __asm__ volatile("lq $6, 0(%1)\nlq $7, 16(%1)\nlq $8, 32(%1)\nlq $9, 48(%1)\nsq $6, 0(%0)\nsq $7, 16(%0)\nsq $8, 32(%0)\nsq $9, 48(%0)\n" : : "r" (dst), "r" (src) : "$6", "$7", "$8", "$9", "memory");
+}
+
 #endif
