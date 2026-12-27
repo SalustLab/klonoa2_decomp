@@ -1,4 +1,5 @@
 #include "tk_wave.h"
+#include "sdk/ee_vu0.h"
 
 extern f32 sinTable[4096];
 
@@ -137,6 +138,50 @@ extern "C" void func_002FA178(CWave *wave, s32 id) {
             }
             wave->AddWave(wave->origin[0], wave->origin[1], wave->params->radius);
             break;
+    }
+}
+
+extern "C" void func_002F2FA8(sceVu0FMATRIX matrix);
+
+struct WaveAxis {
+    sceVu0FVECTOR vec;
+
+    WaveAxis Cross(WaveVector &a, WaveVector &b) {
+        ee_cross(vec, &a.x, &b.x);
+        return *this;
+    }
+} __attribute__((aligned(16)));
+
+struct WaveAxes {
+    sceVu0FMATRIX matrix;
+
+    void SetAxis(s32 col, WaveVector v) {
+        matrix[col][0] = v.x;
+        matrix[col][1] = v.y;
+        matrix[col][2] = v.z;
+    }
+};
+
+extern "C" void func_002FA658(CWave *wave, WaveVector normal, WaveVector right, f32 radius) {
+    WaveAxis up;
+    WaveAxes *axes = (WaveAxes *)(wave->unk8C4 + 12);
+
+    func_002F2FA8(axes->matrix);
+    up.Cross(normal, right);
+    ee_normalize(&right.x, &right.x);
+    ee_normalize(up.vec, up.vec);
+    ee_normalize(&normal.x, &normal.x);
+    axes->SetAxis(0, right);
+    axes->SetAxis(1, *(WaveVector *)up.vec);
+    axes->SetAxis(2, normal);
+    axes->SetAxis(3, *(WaveVector *)wave->origin);
+    for (u32 j = 0; j <= wave->rows + 1; j++) {
+        for (u32 i = 0; i <= wave->columns + 1; i++) {
+            wave->heights[i][j] = 0.0f;
+        }
+    }
+    for (s32 i = 0; i < 4; i++) {
+        wave->waves[i].Init();
     }
 }
 
