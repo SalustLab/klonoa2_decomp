@@ -261,7 +261,7 @@ extern "C" void func_00241DD8(CObjBosshitA *work, OBJWORK *objw) {
 }
 
 // The draw pass returns zero at 0x00242ED4 or one at 0x002433E8.
-extern "C" bool func_00242648(CObjBosshitA *, OBJWORK *);
+extern "C" s32 func_00242648(CObjBosshitA *, OBJWORK *);
 extern "C" void abLensFlaer(sceVu0FVECTOR pos, f32 scale);
 
 extern "C" void func_00241E10(CObjBosshitA *work, OBJWORK *objw) {
@@ -299,6 +299,36 @@ extern "C" void func_002423C0(OBJWORK *objw) {
 }
 
 template void CObjwork<CParticleBosshitA>::CopyToSPAD(void *, CObjwork<CParticleBosshitA> *);
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CBosshitAModel *D_3FBE70;
+}
+
+struct BosshitADraw {
+    typedef CParticleBosshitA Particle;
+    typedef CBosshitAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBE70; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00240BB8(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00241050(p, (BosshitCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00242648(CObjBosshitA *work, OBJWORK *objw) {
+    ParticleDraw<BosshitADraw, 5, 11, 0x70000280, 0x700002A0, 0x16E0, 0x700> draw;
+    return draw.Draw(work, objw);
+}
 
 extern "C" void func_00243428(OBJWORK *objw) {
     func_00241E10((CObjBosshitA *)objw->work, objw);

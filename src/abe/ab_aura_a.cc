@@ -288,7 +288,7 @@ struct AuraModel {
     CBillBoard billboard;
 };
 extern "C" AuraModel *D_003FBE64;
-extern "C" void func_0023CBE0(CObjAuraA *, OBJWORK *);
+extern "C" s32 func_0023CBE0(CObjAuraA *, OBJWORK *);
 
 extern "C" void func_0023B898(CObjAuraA *work, OBJWORK *objw) {
     AuraModel *model = D_003FBE64;
@@ -404,7 +404,41 @@ void func_0023CA08(WorkList *list) {
 void func_0023CAE0(ParticlePool<CParticleAuraA> *pool, void *addr, ParticlePool<CParticleAuraA> *dst) {
     pool->CopyToSPAD(addr, dst);
 }
+}
 
+#include "abe/ab_particle_draw.h"
+
+struct AuraADraw {
+    typedef CParticleAuraA Particle;
+    typedef CBillBoard ModelType;
+    struct Pool : ParticlePool<Particle> {
+        Pool();
+        Pool *CopyToSPAD(void *addr, Pool *dst) {
+            func_0023CAE0(this, addr, dst);
+            return dst;
+        }
+    };
+
+    static void *Model() { return D_003FBE64; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return func_0023C9B0(p, top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0023A860(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0023AC90(p, (CParticleAuraA::CCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_0023CBE0(CObjAuraA *work, OBJWORK *objw) {
+    ParticleDraw<AuraADraw, 6, 11, 0x70000290, 0x700002B0, 0x16E0, 0x230> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
 CObjAuraA *func_0023DBA8(ParticlePool<CObjAuraA> *pool, CObjAuraA *top) {
     return pool->Next(top);
 }

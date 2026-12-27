@@ -269,6 +269,42 @@ template<class T> void abEraseObjwork(T *objw) {
 
 template void abEraseObjwork(OBJWORK *objw);
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CBillBoard *D_3FBE68;
+}
+
+struct AuraCDraw {
+    typedef CParticleAuraC Particle;
+    typedef CBillBoard ModelType;
+    struct Pool : ParticlePool<Particle> {
+        Pool();
+        Pool *CopyToSPAD(void *addr, Pool *dst) {
+            func_0023F9A0(this, addr, dst);
+            return dst;
+        }
+    };
+
+    static void *Model() { return D_3FBE68; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return func_0023F948(p, top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0023E1E8(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0023E628(p, (CParticleAuraC::CCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_0023FAA0(CObjAuraC *work, OBJWORK *objw) {
+    ParticleDraw<AuraCDraw, 6, 11, 0x70000290, 0x700002B0, 0x16E0, 0x230> draw;
+    return draw.Draw(work, objw);
+}
+
 extern "C" void func_00240880(OBJWORK *objw) {
     func_0023F278((CObjAuraC *)objw->work, objw);
 }

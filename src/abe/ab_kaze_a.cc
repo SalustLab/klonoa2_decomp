@@ -1,5 +1,5 @@
 #include "abe/ab_packet.h"
-#include "abe/ab_object.h"
+#include "abe/ab_worklist.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_random.h"
@@ -238,12 +238,38 @@ struct KazeWork {
     s16 type;
 };
 
-extern "C" void func_00285B18(KazeWork *, OBJWORK *);
+extern "C" s32 func_00285B18(KazeWork *, OBJWORK *);
 
 extern "C" void func_002855D8(KazeWork *work, OBJWORK *objw) {
     D_3FBF58 = D_3BC870[work->type];
     D_3FBF64 = &D_3FBF60[work->type];
     func_00285B18(work, objw);
+}
+
+#include "abe/ab_particle_draw.h"
+
+struct KazeADraw {
+    typedef CParticleKazeA Particle;
+    typedef CKazeAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBF64; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00284530(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00284B48(p, (CParticleKazeA::CCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00285B18(KazeWork *work, OBJWORK *objw) {
+    ParticleDraw<KazeADraw, 9, 11, 0x700002C0, 0x700002E0, 0x1470, 0x640> draw;
+    return draw.Draw(work, objw);
 }
 
 extern "C" bool func_002868F8(OBJWORK **objw, KazeWork **work, OBJWORK **owner, s32 *next) {

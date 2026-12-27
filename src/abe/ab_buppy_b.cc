@@ -261,6 +261,37 @@ extern "C" void func_00248698(void *effect, f32 radius, f32 speed) {
     func_002481D8((CObjBuppyB *)objw->work, radius, speed);
 }
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CBuppyBModel *D_3FBE80;
+bool func_00247A88(CParticleBuppyB *, BuppyCommand *, CBuppyBModel *, CGifPacket *);
+}
+
+struct BuppyBDraw {
+    typedef CParticleBuppyB Particle;
+    typedef CBuppyBModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBE80; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00247578(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00247A88(p, (BuppyCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00248A28(CObjBuppyB *work, OBJWORK *objw) {
+    ParticleDraw<BuppyBDraw, 8, 11, 0x700002B0, 0x700002D0, 0x1880, 0x3C0> draw;
+    return draw.Draw(work, objw);
+}
+
 extern "C" bool func_00249808(OBJWORK **objw, CObjBuppyB **work, OBJWORK **owner, s32 *next) {
     while ((*objw = OkGetOBJWORKD(6, 55, *next, next))) {
         *work = (CObjBuppyB *)(*objw)->work;
