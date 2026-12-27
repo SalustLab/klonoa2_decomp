@@ -11,6 +11,7 @@ import re
 import struct
 from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .binary import Retail
 
@@ -67,7 +68,7 @@ class Result:
     status: str = EXACT
     notes: list[str] = field(default_factory=list)
     diffs: dict[int, str] = field(default_factory=dict)  # function offset -> reason
-    inline_asm: bool = False  # the source contains asm statements: a match does not count as decompiled
+    inline_asm: bool = False  # non-exempt assembly prevents a match from counting
     # For the rules check_object applies to the whole file: where this function places each data section,
     # and the items it uses there, (section, start) -> (name, confirmed: the map places it there, or
     # retail holds its bytes there and they are not all zeros).
@@ -539,28 +540,124 @@ def link_problems(objects: dict[str, ObjectFile]) -> list[str]:
     return problems
 
 
-def functions_with_inline_asm(asm: str, obj: ObjectFile) -> set[str]:
-    """Functions with asm statements (#APP blocks) in their compiler output, or that assembly defines.
+# Relative to the actual compiler input tree (which can be the WSL mirror). Add individual
+# audited headers here, never a basename or a suffix match against an arbitrary build path.
+HARDWARE_HEADERS = (r"include/sdk/(?:[\w.-]+\.h|cmath)",)
+FILE_STAB = re.compile(r'\.stabs\s+"([^"]*)",(?:100|132),0,0,\S+')
+LINE_STAB = re.compile(r'\.stabn\s+68,0,(\d{1,10}),\S+')
+CPP_MARKER = re.compile(r'# (\d{1,10}) "([^"]+)"(.*)')
+ASM_TOKEN = re.compile(r'\b(?:asm|__asm|__asm__)\b')
 
-    A function the object defines but the compiler did not generate (no .ent outside #APP blocks)
-    came from assembly: a top-level asm statement or an included .s file.
-    """
-    generated, found, current, in_app = set(), set(), None, False
+
+def _hardware_sites(root: Path, preprocessed: str, source: str) -> set[tuple[str, int]]:
+    """Only asm lines inside header inclusions. A macro expands at the caller's site."""
+    # ee-gcc accepts user-written line markers even with the GNU "enter file" flag.
+    if re.search(r"#\s*(?:line\b|\d|/)", source.replace("\\\n", "")):
+        return set()
+    sites, parents = set(), []
+    filename, number, allowed = "", 0, False
+    for line in preprocessed.splitlines():
+        if marker := CPP_MARKER.fullmatch(line):
+            number = int(marker[1])
+            path, flags = marker[2], marker[3].split()
+            if "1" in flags:
+                parents.append((filename, allowed))
+                relative = path.removeprefix(f"{root}/")
+                allowed = (number == 1 and relative != path
+                           and any(re.fullmatch(pattern, relative) for pattern in HARDWARE_HEADERS))
+            elif "2" in flags:
+                if not parents or parents[-1][0] != path:
+                    return set()
+                _, allowed = parents.pop()
+            elif filename and path != filename:
+                return set()  # remapped filename, not an include
+            filename = path
+        else:
+            if allowed and ASM_TOKEN.search(line):
+                sites.add((filename, number))
+            number += 1
+    return set() if parents else sites
+
+
+# Exact EE macro-mode mnemonics. In particular, no vcallms/vcallmsr, bc2*, lq or sq.
+HARDWARE_OPS = frozenset("""
+    qmtc2 qmfc2 cfc2 ctc2
+    qmtc2.i qmfc2.i cfc2.i ctc2.i qmtc2.ni qmfc2.ni cfc2.ni ctc2.ni
+    vdiv vrsqrt vsqrt viadd viaddi visub viand vior
+    vrinit vrxor vclipw.xyz
+""".split())
+VECTOR_OPS = frozenset("""
+    vabs vmove vmr32 vmfir vmtir vlqi vlqd vsqi vsqd vilwr viswr vrget vrnext
+    vftoi0 vftoi4 vftoi12 vftoi15 vitof0 vitof4 vitof12 vitof15 vopmula vopmsub
+""".split()) | {
+    op + suffix
+    for op in ("vadd", "vadda", "vsub", "vsuba", "vmul", "vmula", "vmadd", "vmadda", "vmsub", "vmsuba",
+               "vmax", "vmini")
+    for suffix in ("", "x", "y", "z", "w", "i", "q")
+    if suffix != "q" or op not in ("vmax", "vmini")
+}
+
+
+def _hardware_instruction(text: str) -> bool:
+    # One instruction per line. Reject labels, directives, statement separators and continuations.
+    if not re.fullmatch(r"[a-zA-Z0-9.$,()+ \t-]+", text):
+        return False
+    parts = text.lower().split(maxsplit=1)
+    op = parts[0]
+    if len(parts) == 1:
+        return op in {"sync", "sync.l", "sync.p", "ei", "di", "vwaitq", "vnop"}
+    if op in ("lqc2", "sqc2"):
+        # A symbol or large displacement can make the assembler synthesize address arithmetic.
+        mem = re.fullmatch(r"\$vf\d+,\s*(-?(?:0x[0-9a-f]{1,4}|\d{1,5}))\(\$\w+\)", parts[1])
+        if not mem:
+            return False
+        offset = int(mem[1], 16 if "x" in mem[1] else 10)
+        return -32768 <= offset <= 32767
+    if op in HARDWARE_OPS:
+        return True
+    base, dot, mask = op.partition(".")
+    return base in VECTOR_OPS and (not dot or bool(mask and re.fullmatch("x?y?z?w?", mask)))
+
+
+def functions_with_inline_asm(asm: str, obj: ObjectFile, *, root: Path | None = None,
+                              preprocessed: str = "", source: str = "") -> set[str]:
+    """Flag every function except compiler output with zero or exclusively audited asm blocks."""
+    sites = _hardware_sites(root, preprocessed, source) if root and preprocessed and source else set()
+    generated, found = set(), set()
+    current = block = None
+    filename, number = "", 0
     for line in asm.splitlines():
         text = line.strip()
-        if text in ("#APP", "#NO_APP"):
-            in_app = text == "#APP"
-            if in_app and current:
-                found.add(current)
-            continue
-        if in_app:
+        if block is not None:
+            if text == "#NO_APP":
+                if current and (not block or (filename, number) not in sites
+                                or not all(_hardware_instruction(ins) for ins in block)):
+                    found.add(current)
+                block = None
+                number = 0  # another block needs its own line record
+            elif text:
+                block.append(text)
             continue
         parts = text.split()
-        if parts[:1] == [".ent"] and len(parts) > 1:
+        if text == "#APP":
+            block = []
+        elif text == "#NO_APP" and current:
+            found.add(current)
+        elif parts[:1] == [".ent"] and len(parts) > 1:
             current = parts[1]
             generated.add(current)
+            filename, number = "", 0
         elif parts[:1] == [".end"]:
             current = None
+        elif current and text.startswith(".stabs"):
+            marker = FILE_STAB.fullmatch(text)
+            filename, number = (marker[1] if marker else ""), 0
+        elif current and text.startswith(".stabn"):
+            marker = LINE_STAB.fullmatch(text)
+            number = int(marker[1]) if marker else 0
+    if current and block is not None:
+        found.add(current)
+    # A top-level asm or included .s cannot supply its own compiler .ent.
     return found | {s.name for s in obj.symbols if s.kind == "func"} - generated
 
 

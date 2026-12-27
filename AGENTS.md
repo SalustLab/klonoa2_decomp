@@ -52,7 +52,7 @@ inferences, hypotheses and unknowns apart, and give the command behind each fact
 ## Commands
 
 Run them from the repository root. From Windows, `python tools\kl2.py ...` re-runs itself inside WSL.
-Exit status: 0 success, 1 something not proven (a mismatch, a compile failure, inline asm, a TU without
+Exit status: 0 success, 1 something not proven (a mismatch, a compile failure, flagged asm, a TU without
 functions) or a failed verification, 2 a usage or environment error.
 
 ```sh
@@ -87,9 +87,9 @@ Follow every step for every matching task. If a step cannot run, say so in your 
    the time would have written, in the function's original TU and position.
 7. **Compile and compare** with `check SRC -f NAME --diff`.
 8. **Iterate** on the differences you observe, one hypothesis per change. Stop by the rules below.
-9. **Validate**: EXACT, no inline asm, at the expected address.
+9. **Validate**: EXACT, `inline_asm=False`, at the expected address.
 10. **Check for regressions**: `verify` passes, and the totals `check --all` prints are no worse than the
-    "Now" column of docs/status.md. It exits 1 while any function is not EXACT, uses inline asm or does not
+    "Now" column of docs/status.md. It exits 1 while any function is not EXACT, has flagged asm or does not
     compile, so read the totals, not the exit status, and check that its link report names nothing you
     added. For a change to headers, the map or the tools, keep `check --all --json` from before and after
     and list what changed with `compare`. Headers are shared.
@@ -99,7 +99,7 @@ Follow every step for every matching task. If a step cannot run, say so in your 
     `<subsystem>: <what>` (for example `take: Decompile view.c`). Commit only when the maintainer
     asks, and never push.
 
-**Done** means the function is EXACT without inline asm, recorded, and `verify` passes on the same tree.
+**Done** means the function is EXACT with `inline_asm=False`, recorded, and `verify` passes on the same tree.
 A task is done when every function it claims is done, the `check --all` totals did not get worse, the
 tool tests pass if tools changed, and docs/status.md records what changed.
 
@@ -149,7 +149,12 @@ that matched functions prove.
 ## Integrity
 
 - No artificial matching:
-  - no instruction blobs, and no inline asm in place of C (it matches but is not counted);
+  - no instruction blobs or inline asm in place of game code. Only audited hardware helpers are
+    exempt. Every `#APP` block needs a compiler `.ent` outside asm, matching header and line evidence
+    in STABS and `.i`/`.ii` (currently `include/sdk/`), and only allowlisted hardware operations.
+    Use `static inline` helpers. Raw game asm, macros expanded there, labels, control flow and general
+    CPU operations stay flagged. Pure C++ `u_long128` can emit adjacent `lq`/`sq` via `$a2`, so both
+    are excluded. See docs/matching.md for the rule and docs/status.md for the experiment.
   - no code paths that exist only for the checker, and no edits to compiler output;
   - no special cases in the tools, and no exclusions to raise percentages.
 - A changed status rule, denominator or tolerance is a policy change. It needs a maintainer decision

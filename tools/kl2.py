@@ -99,7 +99,10 @@ def compile_and_check(src: str, root: Path, retail, pins: dict[str, int]):
     from kl2lib import compare, toolchain
     compiled = toolchain.compile_source(REPO, src, root)
     obj = compare.read_object(compiled.obj)
-    asm = compare.functions_with_inline_asm(compiled.asm.read_text(errors="replace"), obj)
+    output = compiled.asm.read_text(errors="replace")
+    preprocessed = compiled.preprocessed.read_text(errors="replace") if "#APP" in output else ""
+    source = (root / src).read_text(errors="replace") if preprocessed else ""
+    asm = compare.functions_with_inline_asm(output, obj, root=root, preprocessed=preprocessed, source=source)
     return compiled, obj, compare.check_object(obj, retail, pins, asm)
 
 

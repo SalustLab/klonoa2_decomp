@@ -39,10 +39,9 @@ def tree(tmp_path):
 
 
 def check(repo, source, retail):
-    compiled = toolchain.compile_source(repo, source)
-    obj = compare.read_object(compiled.obj)
-    asm = compare.functions_with_inline_asm(compiled.asm.read_text(errors="replace"), obj)
-    return {r.symbol: r for r in compare.check_object(obj, retail, inline_asm=asm)}
+    import kl2 as cli
+    _, _, results = cli.compile_and_check(source, toolchain.build_root(repo), retail, {})
+    return {r.symbol: r for r in results}
 
 
 def edit(tree, source, old, new):
@@ -56,9 +55,57 @@ def statuses(results):
     return {name: (r.status, r.address) for name, r in results.items()}
 
 
-def test_compiling_keeps_the_preprocessed_source(tmp_path):
-    compiled = toolchain.compile_source(REPO, "src/abe/ab_access.c")
-    assert "abGetKlonoa" in compiled.preprocessed.read_text()
+def test_compiling_keeps_the_preprocessed_source(tmp_path, retail):
+    # Check the same instruction through both front ends, including the .i/.ii origin used by check.
+    import kl2 as cli
+    (tmp_path / "include/sdk").mkdir(parents=True)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "include/sdk/hw.h").write_text(r'''
+static inline void fence(void) { __asm__ volatile("sync.l"); }
+#define FENCE() __asm__ volatile("sync.l")
+static inline void labelled(void) { __asm__ volatile("1: sync.l"); }
+static inline void branch(void) { __asm__ volatile("b 1f\nnop\n1:"); }
+static inline void jump(void) { __asm__ volatile("jr $31"); }
+static inline void call(void) { __asm__ volatile("jal target"); }
+static inline void alu(void) { __asm__ volatile("addiu $4,$4,1"); }
+static inline void store(void) { __asm__ volatile("sw $4,0($5)"); }
+''')
+    for ext in ("c", "cc"):
+        source = f"src/test.{ext}"
+        (tmp_path / source).write_text(r'''
+#include <hw.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+void good(void) { fence(); }
+void twice(void) { fence(); fence(); }
+void raw(void) { __asm__ volatile("sync.l"); }
+void macro(void) { FENCE(); }
+void mixed(void) { fence(); __asm__ volatile("sync.l"); }
+void bad(void) { fence(); alu(); }
+void label(void) { labelled(); }
+void b(void) { branch(); }
+void j(void) { jump(); }
+void jal(void) { call(); }
+void sw(void) { store(); }
+__asm__(".text\n.globl hand\n.ent hand\nhand:\nsync.l\n.end hand");
+#ifdef __cplusplus
+}
+#endif
+''')
+        compiled, _, results = cli.compile_and_check(source, tmp_path, retail, {})
+        assert 'void macro(void) { __asm__ volatile("sync.l"); }' in compiled.preprocessed.read_text()
+        assert {r.symbol: r.inline_asm for r in results} == {
+            "good": False, "twice": False, "raw": True, "macro": True, "mixed": True, "bad": True,
+            "label": True, "b": True, "j": True, "jal": True, "sw": True, "hand": True,
+        }
+
+        # This compiler accepts user-written GNU line markers, including the "enter header" flag.
+        (tmp_path / source).write_text(
+            f'void remapped(void) {{\n# 2 "{tmp_path}/include/sdk/hw.h" 1\n'
+            f'    __asm__ volatile("sync.l");\n# 4 "{tmp_path}/{source}" 2\n}}\n')
+        _, _, remapped = cli.compile_and_check(source, tmp_path, retail, {})
+        assert len(remapped) == 1 and remapped[0].inline_asm
 
 
 def test_existing_c_functions_match(retail):

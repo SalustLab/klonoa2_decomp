@@ -5,6 +5,7 @@ states exactly what the original and the candidate contain.
 """
 
 import struct
+from pathlib import Path
 
 import pytest
 
@@ -676,6 +677,81 @@ plain:
 
 def test_functions_that_included_assembly_defines_are_flagged():
     assert functions_with_inline_asm(INCLUDED_ASM, functions("plain", "f")) == {"f"}
+
+
+SDK_HEADER = "/build/include/sdk/hw.h"
+PREPROCESSED = f'''# 1 "/build/src/test.c"
+# 1 "{SDK_HEADER}" 1
+static inline void fence(void) {{
+    __asm__ volatile("sync.l");
+}}
+# 1 "/build/src/test.c" 2
+void f(void) {{ fence(); }}
+'''
+
+
+def helper_asm(instruction):
+    return f"""
+    .ent f
+    f:
+    .stabs "{SDK_HEADER}",132,0,0,$Ltext1
+    $LM3:
+    .stabn 68,0,2,$LM3
+    #APP
+    {instruction}
+    #NO_APP
+    .end f
+    """
+
+
+def flagged(asm, preprocessed=PREPROCESSED):
+    return functions_with_inline_asm(asm, functions("f"), root=Path("/build"), preprocessed=preprocessed,
+                                     source='#include <hw.h>\nvoid f(void) { fence(); }')
+
+
+@pytest.mark.parametrize("instruction", [
+    "sync.l", "sync\nsync.p\nei\ndi", "lqc2 $vf1,0($4)\nsqc2 $vf1,16($5)",
+    "qmtc2 $6,$vf8\nqmfc2.I $6,$vf9", "cfc2 $3,$vi1\nctc2 $4,$vi2",
+    "vmulax.xyzw ACC,$vf1,$vf2x\nvaddq.xyz $vf2,$vf1,Q\nvwaitq",
+])
+def test_header_hardware_blocks_are_allowed(instruction):
+    assert flagged(helper_asm(instruction)) == set()
+
+
+@pytest.mark.parametrize("instruction", [
+    "L: sync", "1:", "b 1f", "beq $4,$0,L", "bc2t L", "j L", "jr $31", "jal f", "jalr $3",
+    "vcallms 0", "vcallmsr $vi27", "vunknown.xyz $vf1", "vadd.bad $vf1,$vf2,$vf3",
+    "addiu $4,$4,1", "sw $4,0($5)", "lq $6,0($5)", "sq $6,0($4)", ".word 0", ".set noreorder",
+    "sync jal f", "lqc2 $vf1,global", "sqc2 $vf2,65536($5)", "vmaxq.xyz $vf1,$vf2,Q",
+    "sync; jal f", "sync\njal f\nsync", "sync\n1: sync", "", "#APP\nsync",
+])
+def test_reject_non_hardware_even_in_sdk_header(instruction):
+    assert flagged(helper_asm(instruction)) == {"f"}
+
+
+@pytest.mark.parametrize("path", [
+    "/build/src/test.c", "/build/src/test.cc", "/build/src/abe/ab_vu0.h", "/build/include/vu0_macro.h",
+    "/build/src/include/sdk/hw.h", "/other/include/sdk/hw.h", "/build/include/sdk/../../src/hw.h",
+])
+def test_header_must_be_on_the_build_roots_list(path):
+    assert flagged(helper_asm("sync.l").replace(SDK_HEADER, path),
+                   PREPROCESSED.replace(SDK_HEADER, path)) == {"f"}
+
+
+def test_require_matching_header_and_line_for_every_complete_block():
+    good = helper_asm("sync.l")
+    assert flagged(good, PREPROCESSED.split('# 1 "/build/src/test.c" 2')[0]) == {"f"}
+    assert flagged(good, "") == {"f"}
+    assert flagged(good, PREPROCESSED.replace(" 1\nstatic", "\nstatic")) == {"f"}
+    assert flagged(good.replace("#APP", '.stabs "unknown",132,0,0,\n#APP')) == {"f"}
+    assert flagged(good.replace("68,0,2,", "68,0,1,")) == {"f"}
+    assert flagged(good.replace("#NO_APP", "#NO_APP\njal f\n#NO_APP")) == {"f"}
+    assert flagged(good.replace("#NO_APP", "")) == {"f"}
+    assert flagged(good.replace(".end f", "#APP\nsw $4,0($5)\n#NO_APP\n.end f")) == {"f"}
+    assert flagged(good.replace(".end f", '.stabs "/build/src/test.c",132,0,0,$Ltext2\n'
+                               '.stabn 68,0,2,$LM4\n#APP\nsync.l\n#NO_APP\n.end f')) == {"f"}
+    assert flagged("#APP\n.ent f\nf:\nsync.l\n.end f\n#NO_APP") == {"f"}
+    assert flagged(good.replace(".ent f", "")) == {"f"}
 
 
 def test_call_to_a_static_function_through_the_section_symbol_resolves_by_its_name():
