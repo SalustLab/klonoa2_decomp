@@ -4043,8 +4043,15 @@ address	symbol	source	size
 0x0023F948	func_0023F948	src/abe/ab_aura_c.cc	80
 0x0023F998	abEraseObjwork__H1Z7OBJWORK_PX01_v	src/abe/ab_aura_c.cc	8
 0x00240BB8	func_00240BB8	src/abe/ab_bosshit_a.cc	800
+0x00240FF8	func_00240FF8	src/abe/ab_bosshit_a.cc	88
+0x00241DD8	func_00241DD8	src/abe/ab_bosshit_a.cc	56
 0x00242280	Next__t8CObjwork1Z17CParticleBosshitAP17CParticleBosshitA	src/abe/ab_bosshit_a.cc	80
+0x002422D0	func_002422D0	src/abe/ab_bosshit_a.cc	8
+0x002422D8	func_002422D8	src/abe/ab_bosshit_a.cc	212
+0x002423B0	func_002423B0	src/abe/ab_bosshit_a.cc	8
+0x002423C0	func_002423C0	src/abe/ab_bosshit_a.cc	88
 0x00242560	CopyToSPAD__t8CObjwork1Z17CParticleBosshitAPvPt8CObjwork1Z17CParticleBosshitA	src/abe/ab_bosshit_a.cc	232
+0x00243438	func_00243438	src/abe/ab_bosshit_a.cc	8
 0x00244828	func_00244828	src/abe/ab_bubble_a.cc	768
 0x00244D28	func_00244D28	src/abe/ab_bubble_a.cc	44
 0x002458B0	Initialize__18CObjBubbleAManager	src/abe/ab_bubble_a.cc	8
@@ -4264,7 +4271,11 @@ address	symbol	source	size
 0x0027ED78	OnInit__13CObjItemptclCP7OBJWORK	src/abe/ab_itemptcl_b.cc	12
 0x0027ED88	OnMain__13CObjItemptclCP7OBJWORK	src/abe/ab_itemptcl_b.cc	88
 0x0027F6E8	CopyToSPAD__t8CObjwork1Z16CParticleJetimoAPvPt8CObjwork1Z16CParticleJetimoA	src/abe/ab_jetimo_a.cc	252
+0x00283D58	abJigenAnime	src/abe/ab_jigen_a.cc	52
+0x00283D90	func_00283D90	src/abe/ab_jigen_a.cc	24
 0x00284530	func_00284530	src/abe/ab_kaze_a.cc	792
+0x00284848	func_00284848	src/abe/ab_kaze_a.cc	620
+0x00284AB8	func_00284AB8	src/abe/ab_kaze_a.cc	140
 0x002858C0	Next__t8CObjwork1Z14CParticleKazeAP14CParticleKazeA	src/abe/ab_kaze_a.cc	80
 0x00285A30	CopyToSPAD__t8CObjwork1Z14CParticleKazeAPvPt8CObjwork1Z14CParticleKazeA	src/abe/ab_kaze_a.cc	232
 0x00289008	abObjKazedamaB	src/abe/ab_kazedama_b.cc	52
@@ -4525,6 +4536,7 @@ address	symbol	source	size
 0x002A7BE0	Delete__15PtEffectManagerP8PtEffect	src/abe/ab_pteff.cc	28
 0x002A7C00	SearchAndDelete__15PtEffectManagerPv	src/abe/ab_pteff.cc	156
 0x002A7CA0	abPtEffectManagerInitialize	src/abe/ab_pteff.cc	32
+0x002A9068	abLocatePtEffect	src/abe/ab_pteff.cc	416
 0x002A9208	abCleanUpPtEffect	src/abe/ab_pteff.cc	340
 0x002AC8D8	Init__11CBasicModeliUlUl	src/abe/ab_ptmodel.cc	192
 0x002AC998	MakeDrawEnv__11CBasicModelP10CGifPacket	src/abe/ab_ptmodel.cc	580
@@ -4636,6 +4648,7 @@ address	symbol	source	size
 0x002CEEC0	func_002CEEC0	src/abe/ab_switch_a.cc	8
 0x002CF2A8	Update__14CSwitchManager	src/abe/ab_switch_a.cc	580
 0x002CF4F0	func_002CF4F0	src/abe/ab_switch_a.cc	68
+0x002D0C20	abSetTakiA	src/abe/ab_taki_a.cc	212
 0x002D0E30	CopyToSPAD__t8CObjwork1Z14CParticleTakiAPvPt8CObjwork1Z14CParticleTakiA	src/abe/ab_taki_a.cc	252
 0x002D4338	Load__11CTexManagerPvT1	src/abe/ab_tex.cc	164
 0x002D6268	func_002D6268	src/abe/ab_tsumuji_a.cc	800
@@ -5065,6 +5078,7 @@ address	symbol	source	size
 0x002FA030	Execute__8COneWavei	src/taka/tk_wave.cc	112
 0x002FA0A0	__5CWave	src/taka/tk_wave.cc	212
 0x002FA178	func_002FA178	src/taka/tk_wave.cc	1248
+0x002FA658	func_002FA658	src/taka/tk_wave.cc	540
 0x002FA878	Execute__5CWavei	src/taka/tk_wave.cc	268
 0x002FB990	AddWave__5CWavefff	src/taka/tk_wave.cc	220
 0x002FBA70	CalcAllWaveHeight__5CWave	src/taka/tk_wave.cc	528

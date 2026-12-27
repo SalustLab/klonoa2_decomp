@@ -1,5 +1,9 @@
-#include "abe/ab_object.h"
-#include "abe/ab_objwork.h"
+extern "C" {
+#include <ee_vu0.h>
+}
+
+#include "abe/ab_worklist.h"
+#include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 
 struct CBosshitAModel {
@@ -10,7 +14,11 @@ struct CBosshitAModel {
 };
 
 class CParticleBosshitA : public CObject {
-    u8 unk[0x3E];
+public:
+    sceVu0FVECTOR m_posi;
+    sceVu0FVECTOR m_speed;
+    s16 m_alpha;
+    s16 m_alpha_spd;
 } __attribute__((aligned(16)));
 
 extern "C" void func_00240BB8(CGifPacket *pp, CBosshitAModel *model) {
@@ -24,5 +32,55 @@ extern "C" void func_00240BB8(CGifPacket *pp, CBosshitAModel *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+struct CObjBosshitA {
+    WorkList m_list;
+    u8 unk24[0xA0];
+    f32 m_life;
+};
+
+extern "C" s32 func_00240FF8(CParticleBosshitA *p, void *cmd) {
+    ee_add_xyzw(p->m_posi, p->m_posi, p->m_speed);
+    p->m_speed[1] += 0.0f;
+    p->m_alpha -= p->m_alpha_spd;
+    if (p->m_alpha < p->m_alpha_spd) {
+        p->Delete();
+    }
+    return 1;
+}
+
+extern "C" void func_00242418(CObjBosshitA *, OBJWORK *);
+extern "C" void func_00243438(void *);
+
+extern "C" void func_00241DD8(CObjBosshitA *work, OBJWORK *objw) {
+    func_00242418(work, objw);
+    work->m_life -= 1.0f;
+}
+
 template CParticleBosshitA *CObjwork<CParticleBosshitA>::Next(CParticleBosshitA *);
+
+extern "C" void func_002422D0(void *node) {
+    freemem(node);
+}
+
+extern "C" void func_002422D8(WorkList *list) {
+    ClearWork<func_00243438, func_002422D0>(list);
+}
+
+extern "C" void func_002423B0(void *ptr) {
+    freemem(ptr);
+}
+
+extern "C" void func_002423C0(OBJWORK *objw) {
+    if (objw) {
+        CObjBosshitA *work = (CObjBosshitA *)objw->work;
+        func_002422D8(&work->m_list);
+        func_002423B0(work);
+        abEraseObjwork(objw);
+    }
+}
+
 template void CObjwork<CParticleBosshitA>::CopyToSPAD(void *, CObjwork<CParticleBosshitA> *);
+
+extern "C" void func_00243438(void *data) {
+    freemem(data);
+}

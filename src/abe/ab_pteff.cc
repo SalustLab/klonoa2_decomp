@@ -1,6 +1,7 @@
 #include "abe/ab_heap.h"
 #include "objwork.h"
 #include "harada.h"
+#include <ee_vu0.h>
 
 struct PtEffect {
     u16 id;
@@ -112,6 +113,97 @@ void func_002AAE48(OBJWORK *);
 void func_0026DE48(OBJWORK *);
 void func_0027C780();
 void abDeletePtEffect(PTEFC id);
+}
+
+extern sceVu0FVECTOR Pt2600_FlushOrg[4];
+
+namespace AbFunc {
+void abSetAuraCScale(OBJWORK *objw, f32 scale);
+}
+
+extern "C" {
+void abLocateFlaerA(OBJWORK *objw, sceVu0FVECTOR pos);
+void abLocateSmokeE(OBJWORK *objw, sceVu0FVECTOR pos);
+void abLocateKazedama(OBJWORK *objw, sceVu0FVECTOR pos);
+void abUpdateLaser1208(OBJWORK *objw, sceVu0FVECTOR pos, sceVu0FVECTOR dir);
+void taka_LocatePtEffect(OBJWORK *objw, sceVu0FVECTOR pos);
+void TkSetPpEffectParam(s32 id, sceVu0FVECTOR pos);
+}
+
+extern "C" void abLocatePtEffect(s32 id, sceVu0FVECTOR pos) {
+    // The demo records vf0 at sp+0. Retail keeps the FLUSH direction at sp+0x10.
+    sceVu0FVECTOR vf0;
+    // The comparisons at 0x002A9080..0x002A90A8 leave the result unused.
+    bool isOrigin = pos[0] == 0.0f && pos[1] == 0.0f && pos[2] == 0.0f && pos[3] == 1.0f;
+
+    PtEffect *p = PtEffectManager::Instance()->Search(id, 1);
+    if (!p) {
+        return;
+    }
+    switch (id) {
+        case PT0100_LTBALL:
+        case PT0104_RINGOUT:
+        case PT0207_LIGHT:
+            abLocateFlaerA(p->obj, pos);
+            break;
+        case PT0706_SMOKE:
+        case PT1500_SMOKE:
+        case PT1500_SMOKE1:
+        case PT1500_SMOKE2:
+        case PT1500_SMOKE3:
+        case PT1500_SMOKE4:
+        case PT1500_SMOKE5:
+            abLocateSmokeE(p->obj, pos);
+            break;
+        case PT2100_KDAMA:
+        case PT1306_RSHOT:
+        case PT2301_REOSHOT:
+        case PT2700_REOSHOT:
+        case PT2700_KDAMA:
+            abLocateKazedama(p->obj, pos);
+            break;
+        case PT2600_FLUSH0:
+        case PT2600_FLUSH1:
+        case PT2600_FLUSH2:
+        case PT2600_FLUSH3:
+        case PT2600_FLUSH0S:
+        case PT2600_FLUSH1S:
+        case PT2600_FLUSH2S:
+        case PT2600_FLUSH3S: {
+            s32 i = id < PT2600_FLUSH0S ? id - PT2600_FLUSH0 : id - PT2600_FLUSH0S;
+            sceVu0FVECTOR dir;
+            ee_sub_xyzw(dir, pos, Pt2600_FlushOrg[i]);
+            abUpdateLaser1208(p->obj, pos, dir);
+            break;
+        }
+        case PT2600_BFOG:
+            if (pos[0] == 0.0f && pos[1] == 0.0f && pos[2] == 0.0f) {
+                AbFunc::abSetAuraCScale(p->obj, 20.0f);
+            }
+            break;
+        case PT2100_ELEM:
+        case PT4001_ECOL0:
+        case PT4001_ECOL1:
+        case PT4001_ECOL2:
+        case PT4001_ECOL3:
+        case PT2700_BARI:
+        case PT2200_ELEM:
+        case PT2300_ELEM:
+        case PT2400_ELEM:
+        case PT2100_ELEMS:
+        case PT2200_ELEMS:
+        case PT2300_ELEMS:
+        case PT2400_ELEMS:
+        case PT0207_VISI:
+        case PT2700_ELEM:
+        case PT2700_ELEMS:
+        case PT1507_BAKUH:
+            taka_LocatePtEffect(p->obj, pos);
+            break;
+        default:
+            TkSetPpEffectParam(id, pos);
+            break;
+    }
 }
 
 extern "C" void abCleanUpPtEffect() {

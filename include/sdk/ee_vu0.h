@@ -126,4 +126,14 @@ static inline void ee_blend_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECT
     __asm__ volatile("lqc2 $vf2, 0(%1)\nlqc2 $vf3, 0(%2)\nqmtc2 %3, $vf4\nqmtc2 %4, $vf5\nvmulax.xyzw ACC, $vf2, $vf4x\nvmaddx.xyzw $vf1, $vf3, $vf5x\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b), "r" (wa), "r" (wb));
 }
 
+/* func_002FA658, 0x002FA6AC..0x002FA6C0. */
+static inline void ee_cross(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    __asm__ volatile("lqc2 $vf4, 0(%1)\nlqc2 $vf5, 0(%2)\nvopmula.xyz ACC, $vf4, $vf5\nvopmsub.xyz $vf6, $vf5, $vf4\nvsub.w $vf6, $vf6, $vf6\nsqc2 $vf6, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b));
+}
+
+/* func_002FA658, 0x002FA6D0..0x002FA6F4. */
+static inline void ee_normalize(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
+    __asm__ volatile("lqc2 $vf4, 0(%1)\nvmul.xyz $vf5, $vf4, $vf4\nvaddy.x $vf5, $vf5, $vf5y\nvaddz.x $vf5, $vf5, $vf5z\nvrsqrt Q, $vf0w, $vf5x\nvsub.xyzw $vf7, $vf0, $vf0\nvaddw.xyzw $vf7, $vf7, $vf4w\nvwaitq\nvmulq.xyz $vf7, $vf4, Q\nsqc2 $vf7, 0(%0)\n" : : "r" (dst), "r" (src));
+}
+
 #endif
