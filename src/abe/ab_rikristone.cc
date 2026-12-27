@@ -68,7 +68,7 @@ struct CObjRikriStoneA {
 void CParticleRikriStoneA::Initialize() {
 }
 
-extern "C" void func_002AFA08(CGifPacket *pp) {
+extern "C" void func_002AFA08(CGifPacket *pp, void *) {
     pp->Add(SCE_GS_ALPHA_2, 0x44);
     pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
     pp->Add(SCE_GS_TEST_2, 0x73001);
@@ -198,7 +198,41 @@ void func_002B1600(OBJWORK *objw) {
         abEraseObjwork(objw);
     }
 }
+}
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern void *D_3FBFD8;
+ParticleSlot<0x70> *func_0029CBB8(ParticlePool<ParticleSlot<0x70> > *, ParticleSlot<0x70> *);
+bool func_002B0240(CParticleRikriStoneA *, RikriCommand *, void *, CGifPacket *);
+}
+
+struct RikriStoneADraw {
+    typedef CParticleRikriStoneA Particle;
+    typedef void ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBFD8; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return (Particle *)func_0029CBB8((ParticlePool<ParticleSlot<0x70> > *)p, (ParticleSlot<0x70> *)top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002AFA08(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_002B0240(p, (RikriCommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002B1758(CObjRikriStoneA *work, OBJWORK *objw) {
+    ParticleDraw<RikriStoneADraw, 12, 1, 0x70000244, 0x70000270, 0xBA0, 0x1260, 0x4441, 4, 0x243> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
 void func_002B25F8(OBJWORK *objw) {
     func_002B1098((CObjRikriStoneA *)objw->work, objw);
 }
