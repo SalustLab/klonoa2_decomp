@@ -261,3 +261,19 @@ extern "C" void func_00259AE0(void *ptr, OBJWORK *objw) {
     ee_copy_matrix(work->m_cmd.m_vsm, GameGbl.vsm);
     func_00259DE0(work, objw);
 }
+
+extern "C" void func_0025ABC8(CGifPacket *pack) {
+    pack->m_buf->quad = 0;
+    pack->m_buf->word[0] = (pack->m_end - pack->m_buf - 2) | 0x70000000;
+    if (pack->m_end - pack->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pack->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_0025AC68(CGifPacket *pack, void *buf) {
+    pack->m_buf = (CGifPacket::CData *)buf;
+    pack->m_end = pack->m_buf + 2;
+    pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
+}
