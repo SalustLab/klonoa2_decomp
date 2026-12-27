@@ -164,4 +164,14 @@ static inline void ee_translate_matrix(sceVu0FMATRIX dst, sceVu0FMATRIX src, sce
     __asm__ volatile("lqc2 $vf8, 0(%1)\nlqc2 $vf9, 16(%1)\nlqc2 $vf10, 32(%1)\nlqc2 $vf11, 48(%1)\nlqc2 $vf1, 0(%2)\nvadd.xyz $vf11, $vf11, $vf1\nsqc2 $vf8, 0(%0)\nsqc2 $vf9, 16(%0)\nsqc2 $vf10, 32(%0)\nsqc2 $vf11, 48(%0)\n" : : "r" (dst), "r" (src), "r" (pos));
 }
 
+/* Kiryu A, 0x0028B934..0x0028B958 and 0x0028BA7C..0x0028BAA0. */
+static inline void ee_apply_matrix(sceVu0FVECTOR dst, sceVu0FMATRIX mtx, sceVu0FVECTOR src) {
+    __asm__ volatile("lqc2 $vf2, 0(%2)\nlqc2 $vf8, 0(%1)\nlqc2 $vf9, 16(%1)\nlqc2 $vf10, 32(%1)\nlqc2 $vf11, 48(%1)\nvmulax.xyzw ACC, $vf8, $vf2x\nvmadday.xyzw ACC, $vf9, $vf2y\nvmaddaz.xyzw ACC, $vf10, $vf2z\nvmaddw.xyzw $vf1, $vf11, $vf2w\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (mtx), "r" (src));
+}
+
+/* Kiryu A, 0x0028BAF4..0x0028BB04 keeps the first vector's w. */
+static inline void ee_add_xyz(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    __asm__ volatile("lqc2 $vf3, 0(%2)\nlqc2 $vf2, 0(%1)\nvadd.xyz $vf1, $vf2, $vf3\nvmove.w $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b));
+}
+
 #endif

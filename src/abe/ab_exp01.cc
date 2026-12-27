@@ -1,5 +1,6 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
+#include <ee_qword.h>
 
 struct CParticleExp01 : CObject {
     sceVu0FVECTOR m_posi[2];
@@ -52,6 +53,30 @@ s32 func_00261490(CParticleExp01 *p) {
         }
     }
     return 1;
+}
+
+struct ExpCommand {
+    ExpPool m_pool;
+    sceVu0FVECTOR m_posi;
+    sceVu0FVECTOR m_speed;
+    sceVu0IVECTOR m_color;
+    f32 m_gravity;
+    f32 m_zoom;
+    f32 m_dzoom;
+    s16 m_count;
+    s16 m_frame;
+};
+
+void func_00262A08(ExpCommand *cmd, s32 count, f32 *pos, f32 *speed, s32 *color, f32 gravity, f32 zoom, f32 dzoom) {
+    ee_copy_qword(cmd->m_posi, pos);
+    ee_copy_qword(cmd->m_speed, speed);
+    cmd->m_speed[3] = 0.0f;
+    ee_copy_qword(cmd->m_color, color);
+    cmd->m_gravity = gravity;
+    cmd->m_zoom = zoom;
+    cmd->m_dzoom = dzoom;
+    cmd->m_count = count;
+    cmd->m_frame = 0;
 }
 
 void func_00262A50(ExpPool *obj, OBJWORK *objw) {
