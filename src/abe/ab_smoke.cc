@@ -140,3 +140,111 @@ void CGifPacketMfifo::SendFromSPAD() {
     FlushCache(0);
     abMfifoSend(m_buf, m_end - m_buf - 1);
 }
+
+struct SmokeAModel {
+    u8 unk00[0x10];
+    sceVu0FVECTOR point[4];
+    sceVu0FVECTOR uv[4];
+    unsigned long tex0;
+    u8 unk98[8];
+    s16 texid;
+};
+
+struct SmokeAUV {
+    f32 x, y, w, h, tw, th;
+
+    void Init(s32 id) {
+        TEXINFO *info = &texinfo[id];
+        unsigned long tex = *(volatile unsigned long *)&info->tex0;
+        tw = 1 << ((tex >> 26) & 15);
+        th = 1 << ((tex >> 30) & 15);
+        x = info->px / tw;
+        y = info->py / th;
+        w = Pw(id) / tw;
+        h = Ph(id) / th;
+    }
+};
+
+extern SmokeAModel *D_3FC7A4;
+extern SmokeAModel *D_3FC7A8;
+
+extern "C" void abInitSmokeA() {
+    SmokeAModel *model = (SmokeAModel *)getBuff(1, sizeof(SmokeAModel), NULL, NULL);
+    D_3FC7A4 = model;
+    D_3FC7A8 = model;
+    model->texid = 21;
+    s32 id = CTexManager::m_instance.Index(21);
+    // Retail loads TEX0 once for the model and again for the texture dimensions.
+    model->tex0 = *(volatile unsigned long *)&texinfo[id].tex0;
+    SmokeAUV uv;
+    uv.Init(id);
+    f32 w = uv.w;
+    f32 h = uv.h;
+    {
+        f32 x = uv.x + 0.0f;
+        f32 y = uv.y + 0.0f;
+        model->uv[0][0] = x;
+        model->uv[0][1] = y;
+        model->uv[0][2] = 1.0f;
+    }
+    {
+        f32 x = uv.x + w;
+        f32 y = uv.y + 0.0f;
+        model->uv[1][0] = x;
+        model->uv[1][1] = y;
+        model->uv[1][2] = 1.0f;
+    }
+    {
+        f32 x = uv.x + 0.0f;
+        f32 y = uv.y + h;
+        model->uv[2][0] = x;
+        model->uv[2][1] = y;
+        model->uv[2][2] = 1.0f;
+    }
+    {
+        f32 x = uv.x + w;
+        f32 y = uv.y + h;
+        model->uv[3][0] = x;
+        model->uv[3][1] = y;
+        model->uv[3][2] = 1.0f;
+    }
+    model->point[0][0] = -0.5f;
+    model->point[0][1] = -0.5f;
+    model->point[0][2] = 0.0f;
+    model->point[0][3] = 1.0f;
+    model->point[1][0] = 0.5f;
+    model->point[1][1] = -0.5f;
+    model->point[1][2] = 0.0f;
+    model->point[1][3] = 1.0f;
+    model->point[2][0] = -0.5f;
+    model->point[2][1] = 0.5f;
+    model->point[2][2] = 0.0f;
+    model->point[2][3] = 1.0f;
+    model->point[3][0] = 0.5f;
+    model->point[3][1] = 0.5f;
+    model->point[3][2] = 0.0f;
+    model->point[3][3] = 1.0f;
+}
+
+struct SmokeAVector {
+    f32 x, y, z, w;
+
+    void Set(f32 a, f32 b, f32 c, f32 d) {
+        x = a;
+        y = b;
+        z = c;
+        w = d;
+    }
+};
+
+extern SmokeAVector D_65C2C0;
+extern SmokeAVector D_65C2B0;
+extern SmokeAVector D_65C2A0;
+extern SmokeAVector D_65C290;
+
+extern "C" void abObjSmokeA__ctor() {
+    D_65C2C0.Set(-20.0f, -800.0f, -111.0f, 0.0f);
+    D_65C2B0.Set(550.0f, 0.0f, 230.0f, 0.0f);
+    D_65C2A0.Set(-10.0f, -400.0f, -56.0f, 0.0f);
+    D_65C290.Set(275.0f, 0.0f, 115.0f, 0.0f);
+}

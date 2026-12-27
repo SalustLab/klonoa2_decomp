@@ -335,3 +335,19 @@ void func_002CF4F0(CSwitchManager *manager, s32 id, s32 value, s32 mask) {
 }
 
 }
+
+extern "C" void func_002CEEC8(CGifPacket *pack) {
+    pack->m_buf->quad = 0;
+    pack->m_buf->word[0] = (pack->m_end - pack->m_buf - 2) | 0x70000000;
+    if (pack->m_end - pack->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pack->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_002CEF68(CGifPacket *pack, void *buf) {
+    pack->m_buf = (CGifPacket::CData *)buf;
+    pack->m_end = pack->m_buf + 2;
+    pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
+}

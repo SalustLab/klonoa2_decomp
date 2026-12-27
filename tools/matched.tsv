@@ -3096,6 +3096,15 @@ address	symbol	source	size
 0x001C5D70	OkGetGimOBJWORK	src/okanoyo/okgbs11.c	240
 0x001C5E60	func_001C5E60	src/okanoyo/okgbs11.c	212
 0x001C5F38	func_001C5F38	src/okanoyo/okgbs11.c	2956
+0x001C6AC8	func_001C6AC8	src/okanoyo/okgbs12.c	68
+0x001C6B10	func_001C6B10	src/okanoyo/okgbs12.c	432
+0x001C6CC0	func_001C6CC0	src/okanoyo/okgbs12.c	16
+0x001C6CD0	func_001C6CD0	src/okanoyo/okgbs12.c	72
+0x001C6D18	func_001C6D18	src/okanoyo/okgbs12.c	748
+0x001C7008	func_001C7008	src/okanoyo/okgbs13.c	68
+0x001C7050	func_001C7050	src/okanoyo/okgbs13.c	8
+0x001C7058	func_001C7058	src/okanoyo/okgbs13.c	404
+0x001C71F0	func_001C71F0	src/okanoyo/okgbs14.c	840
 0x001C7538	func_001C7538	src/okanoyo/okgbs16.c	88
 0x001C7590	func_001C7590	src/okanoyo/okgbs16.c	164
 0x001C7638	func_001C7638	src/okanoyo/okgbs16.c	260
@@ -3113,6 +3122,11 @@ address	symbol	source	size
 0x001C88C0	func_001C88C0	src/okanoyo/okgbs17.c	372
 0x001C8A38	func_001C8A38	src/okanoyo/okgbs17.c	68
 0x001C8A80	func_001C8A80	src/okanoyo/okgbs17.c	2692
+0x001C9508	func_001C9508	src/okanoyo/okgbs20.c	504
+0x001C9700	OkGetKeyDoorOpen	src/okanoyo/okgdr00.c	8
+0x001C9708	OkSetKeyDoorOpen	src/okanoyo/okgdr00.c	8
+0x001C9710	OkGetKeyDoorStat	src/okanoyo/okgdr00.c	16
+0x001C9720	func_001C9720	src/okanoyo/okgdr00.c	1492
 0x001C9CF8	OkfMoveInit2	src/okanoyo/okggum00.c	268
 0x001C9E08	OkFrtMove2	src/okanoyo/okggum00.c	244
 0x001C9F00	Gum00MoveSub	src/okanoyo/okggum00.c	292
@@ -5029,6 +5043,7 @@ address	symbol	source	size
 0x002C33D0	func_002C33D0	src/abe/ab_smoke.cc	8
 0x002C37A0	func_002C37A0	src/abe/ab_smoke.cc	104
 0x002C3808	abObjSmokeA	src/abe/ab_smoke.cc	52
+0x002C39D8	abInitSmokeA	src/abe/ab_smoke.cc	600
 0x002C3D68	func_002C3D68	src/abe/ab_smoke.cc	80
 0x002C3EF0	func_002C3EF0	src/abe/ab_smoke.cc	252
 0x002C3FF0	func_002C3FF0	src/abe/ab_smoke.cc	80
@@ -5036,6 +5051,7 @@ address	symbol	source	size
 0x002C56B8	func_002C56B8	src/abe/ab_smoke.cc	80
 0x002C5708	func_002C5708	src/abe/ab_smoke.cc	288
 0x002C58B8	func_002C58B8	src/abe/ab_smoke.cc	8
+0x002C5968	abObjSmokeA__ctor	src/abe/ab_smoke.cc	176
 0x002C5A18	Delete__H1Z11CWorkSmokeA_4HeapPX01_v	src/abe/ab_smoke.cc	8
 0x002C5A20	deallocate__Q23ntlt9allocator1Z9CParticleP9CParticle	src/abe/ab_smoke.cc	8
 0x002C5A28	SendFromSPAD__15CGifPacketMfifo	src/abe/ab_smoke.cc	108
@@ -5093,6 +5109,8 @@ address	symbol	source	size
 0x002CEE58	func_002CEE58	src/abe/ab_switch_a.cc	88
 0x002CEEB0	func_002CEEB0	src/abe/ab_switch_a.cc	12
 0x002CEEC0	func_002CEEC0	src/abe/ab_switch_a.cc	8
+0x002CEEC8	func_002CEEC8	src/abe/ab_switch_a.cc	156
+0x002CEF68	func_002CEF68	src/abe/ab_switch_a.cc	28
 0x002CF2A8	Update__14CSwitchManager	src/abe/ab_switch_a.cc	580
 0x002CF4F0	func_002CF4F0	src/abe/ab_switch_a.cc	68
 0x002D0280	func_002D0280	src/abe/ab_taki_a.cc	196
@@ -5486,6 +5504,9 @@ address	symbol	source	size
 0x002F4268	func_002F4268	src/taka/tk_pp1306.cc	20
 0x002F4320	__10CPp2601Man	src/taka/tk_pp2601.cc	148
 0x002F43B8	func_002F43B8	src/taka/tk_pp2601.cc	436
+0x002F4570	func_002F4570	src/taka/tk_pp2601.cc	364
+0x002F46E0	func_002F46E0	src/taka/tk_pp2601.cc	704
+0x002F49A0	func_002F49A0	src/taka/tk_pp2601.cc	176
 0x002F4A50	func_002F4A50	src/taka/tk_pp2601.cc	8
 0x002F4A58	func_002F4A58	src/taka/tk_pp2601.cc	20
 0x002F4B10	__10CPp2700Man	src/taka/tk_pp2700.cc	148
