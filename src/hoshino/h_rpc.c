@@ -5,9 +5,9 @@
 #include <sif.h>
 #include <sifrpc.h>
 
-static s32 sbuff[16] __attribute__((aligned(16)));
+static s32 sbuff[16] __attribute__((aligned(64)));
 static s32 sndBuff[16] __attribute__((aligned(16)));
-static sceSifClientData gCd;
+static sceSifClientData sndRpc;
 
 void hSndRpcRet() {
     hRPCINFO *ret = (hRPCINFO *)hRpc(IOP_RpcInfo);
@@ -29,20 +29,20 @@ void hSndRpcRet() {
 }
 
 s32 hRpcSync() {
-    return sceSifCheckStatRpc(&gCd.rpcd);
+    return sceSifCheckStatRpc(&sndRpc.rpcd);
 }
 
 s32 hRpcInit() {
     s32 i;
 
     do {
-        if (sceSifBindRpc(&gCd, 0x12346, 0) < 0) {
+        if (sceSifBindRpc(&sndRpc, 0x12346, 0) < 0) {
             while (1);
         }
         for (i = 10000; i != -1; i--) {
             // Do nothing
         }
-    } while (!gCd.serve);
+    } while (!sndRpc.serve);
 
     return 1;
 }
@@ -114,7 +114,7 @@ s32 hRpc(s32 cmd) {
             break;
     }
 
-    sceSifCallRpc(&gCd, cmd, mode, send, ssize, receive, rsize, NULL, NULL);
+    sceSifCallRpc(&sndRpc, cmd, mode, send, ssize, receive, rsize, NULL, NULL);
     if ((cmd & 0xc000000) == 0x4000000) {
         return *receive;
     } else {

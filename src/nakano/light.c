@@ -48,7 +48,7 @@ static _nkLightData nkLgt0201_00 = {
 static _nkLightData nkLgt0400_00 = {
     {
         { 69, 112 },
-        { 92,   0 },
+        { 92,  26 },
         { 0,  -89 }
     },
     {

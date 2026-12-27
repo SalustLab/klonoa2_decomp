@@ -330,24 +330,24 @@ void nkDrawFilterShadeOff(sceGsDrawEnv1 *env1, sceGsDrawEnv1 *env1_d, f32 pow) {
             SCE_GS_SET_TEX0(0x1680, 10, 0, 10, 9, 0, 0, 0, 0, 0, 0, 0)
         };
         u64 frame_b[2] = {
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0)
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0)
         };
         u64 frame_c[4] = {
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0)
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0)
         };
         u64 frame_d[8] = {
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0),
-            SCE_GS_SET_FRAME(180, 8, 0, 0)
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0),
+            SCE_GS_SET_FRAME(180, 10, 0, 0)
         };
 
         p = (qword *)0x700000A0;

@@ -13,7 +13,7 @@ void WriteVram(s32 x, s32 y, s32 x_s, s32 y_s, char *tfn) {
     char *tg0;
     char *tg1;
     char *dst;
-    static u32 Tim_Header[5];
+    static u32 Tim_Header[5] = { 0x10, 3, 0xD200C, 0, 0x01C003C0 };
     s32 d_ctrl;
 
     d_ctrl = *D_CTRL;

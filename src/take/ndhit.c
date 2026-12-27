@@ -35,9 +35,9 @@ OBJWORK* SetNdhit(sceVu0FVECTOR Vec) {
     sceVu0CopyVector(ndhit->BaseVec, Vec);
     ndhit->Cnt = 32;
     sceVu0UnitMatrix(m0);
-    sceVu0RotMatrixX(m0, m0, M_TWOPIf / 10.0f);
-    sceVu0RotMatrixY(m0, m0, M_TWOPIf / 10.0f);
-    sceVu0RotMatrixZ(m0, m0, M_TWOPIf / 10.0f);
+    sceVu0RotMatrixX(m0, m0, 0.62831855f);
+    sceVu0RotMatrixY(m0, m0, 0.62831855f);
+    sceVu0RotMatrixZ(m0, m0, 0.62831855f);
     ndhit->SpinCnt = 0.0f;
 
     for (i = 0; i < 12; i++) {
@@ -139,7 +139,7 @@ void DrawNdhit(OBJWORK *pObjw) {
     sceVu0RotMatrixZ(m1, m1, ndhit->SpinCnt);
 
     if (GameGbl.pause_flag == 0) {
-        ndhit->SpinCnt += 0.448799;
+        ndhit->SpinCnt += M_PI / 7.0;
         fVar1 = ndhit->Radius[i]; // i (s7) is unset tho lmao
         fVar2 = fVar1 - 10.0f;
         fVar1 -= 30.0f;
@@ -147,8 +147,8 @@ void DrawNdhit(OBJWORK *pObjw) {
             fVar2 = 4.0f;
         if (fVar1 < 4.0f)
             fVar1 = 4.0f;
-        if (ndhit->SpinCnt > 3.141592653589793)
-            ndhit->SpinCnt -= 6.283185;
+        if (ndhit->SpinCnt > M_PI)
+            ndhit->SpinCnt -= 2.0 * M_PI;
 
         for (i = 0; i < 12; i++) {
             ndhit->Radius[i] += StarPlus[i];
