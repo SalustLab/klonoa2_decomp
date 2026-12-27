@@ -372,4 +372,9 @@ static inline void ee_vu1_read(void *dst) {
     __asm__ volatile("sqc2 $vf2, 0(%0)\n" : : "r" (dst) : "memory");
 }
 
+/* Retail 0x002F4A00 advances a particle by its velocity, preserving W. */
+static inline void ee_accum_xyz(sceVu0FVECTOR dst, sceVu0FVECTOR velocity) {
+    __asm__ volatile("lqc2 $vf4, 0(%0)\nlqc2 $vf5, 0(%1)\nvadd.xyz $vf4, $vf4, $vf5\nsqc2 $vf4, 0(%0)\n" : : "r" (dst), "r" (velocity));
+}
+
 #endif
