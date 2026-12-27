@@ -2,11 +2,25 @@
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
+#include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
+
+extern "C" sceVu0FMATRIX camrev;
 
 struct CBubbleAModel {
-    u8 unk[0x50];
+    CGifPacket::CData *m_regs;
+    u8 unk04[0xC];
+    sceVu0FVECTOR m_point[2];
+    sceVu0IVECTOR m_uv[2];
     unsigned long m_tex0;
     s16 m_texid;
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 class CParticleBubbleA : public CObject {
@@ -60,6 +74,37 @@ extern "C" bool func_00244D28(CParticleBubbleA *particle, CBubbleACommand *comma
     return true;
 }
 
+// 0x0023DD68 forwards to abRotTransPers. The call at 0x00244F90 passes zero in a3.
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+extern "C" bool func_00244D58(CParticleBubbleA *p, CBubbleACommand *cmd, CBubbleAModel *model, CGifPacket *pp) {
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ((s32 *)0x70000040)[2] = ((s32 *)0x70000040)[1] = ((s32 *)0x70000040)[0] = 128;
+    ((s32 *)0x70000040)[3] = 64;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = p->m_zoom;
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->m_posi);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    s32 *rgba = (s32 *)0x70000040;
+    s32 valid = 0, visible = 0;
+    for (s32 i = 0; i < 2; i++) {
+        CGifPacket::CData *r = model->m_regs;
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        abVu0RotTransPers((s32 *)r[2].word, *(sceVu0FMATRIX *)0x70000080, model->m_point[i], 0);
+        model->m_regs[2].word[3] = 0;
+        s32 *v = (s32 *)model->m_regs[2].word;
+        valid |= model->Valid(v) << 1;
+        visible |= model->Visible(v) << 1;
+        model->m_regs[2].word[3] = (valid != 3 || !visible) << 15;
+        valid >>= 1;
+        visible >>= 1;
+        model->m_regs += 3;
+    }
+    return true;
+}
+
 void CObjBubbleAManager::Initialize() {
     m_instance = NULL;
 }
@@ -79,6 +124,10 @@ extern "C" void func_00246018(void *node) {
 }
 
 template CObjBubbleA *CObjwork<CObjBubbleA>::Next(CObjBubbleA *);
+
+extern "C" void func_00247238(void *node) {
+    freemem(node);
+}
 
 extern "C" void func_00247258(CGifPacket *pp) {
     pp->m_buf->quad = 0;

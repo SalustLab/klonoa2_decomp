@@ -4,6 +4,7 @@ extern "C" {
 
 #include "abe/ab_random.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_sound.h"
 
 static inline f32 abFRand(f32 min, f32 max) {
     return min + abFRand() * (max - min);
@@ -440,4 +441,8 @@ extern "C" void abSetExplosion(s32 exp_id, f32 *posi) {
         break;
     }
     }
+}
+
+void CSound::On(s64 split, f32 *pos, s32 reserve) {
+    hSeKeyOn(split, pos, reserve);
 }

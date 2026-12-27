@@ -3,8 +3,23 @@
 #include "abe/ab_heap.h"
 #include "abe/ab_mfifo.h"
 
+#include <ee_vu0.h>
+
 class CParticle;
-typedef ParticleSlot<0x60> SmokeParticle;
+
+// The iterator steps by 0x60 at 0x002C5728. The expiry flag is at offset zero.
+struct SmokeParticle : CObject {
+    sceVu0FVECTOR pos;
+    sceVu0FVECTOR speed;
+    sceVu0FVECTOR accel;
+    s16 life;
+    s16 alpha;
+    u8 unk44[0xC];
+    f32 scale;
+    f32 dscale;
+    f32 rot;
+    f32 drot;
+};
 
 namespace ntl {
 template<class T> struct allocator {
@@ -14,9 +29,10 @@ template<class T> struct allocator {
 
 struct CWorkSmokeA {
     struct Cursor {
-        CParticle *ptr;
+        SmokeParticle *ptr;
         Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CParticle *p) { ptr = p; return *this; }
+        Cursor() {}
+        Cursor operator=(SmokeParticle *p) { ptr = p; return *this; }
     };
     Cursor data;
     Cursor end;
@@ -26,7 +42,7 @@ struct CWorkSmokeA {
 
     void Free() {
         if (data.ptr) {
-            ntl::allocator<CParticle>::deallocate(data.ptr);
+            ntl::allocator<CParticle>::deallocate((CParticle *)data.ptr);
         }
         data = end = NULL;
         capacity = 0;
@@ -78,6 +94,31 @@ void func_002C55E0(WorkList *list) {
 
 SmokeParticle *func_002C56B8(ParticlePool<SmokeParticle> *pool, SmokeParticle *top) {
     return pool->Next(top);
+}
+
+void func_002C5708(CWorkSmokeA *work) {
+    CWorkSmokeA::Cursor prev;
+    CWorkSmokeA::Cursor start = work->data;
+    prev.ptr = start.ptr - 1;
+    SmokeParticle *p = func_002C56B8((ParticlePool<SmokeParticle> *)work, prev.ptr);
+    while (p) {
+        ee_add_xyzw(p->pos, p->pos, p->speed);
+        ee_add_xyzw(p->speed, p->speed, p->accel);
+        if (--p->life < 0) {
+            p->Delete();
+        }
+        p->rot += p->drot;
+        p->scale += p->dscale;
+        if (p->rot > M_PIf) {
+            p->rot -= M_TWOPIf;
+        } else if (p->rot < -M_PIf) {
+            p->rot += M_TWOPIf;
+        }
+        if (p->alpha < 128) {
+            p->alpha += 4;
+        }
+        p = func_002C56B8((ParticlePool<SmokeParticle> *)work, p);
+    }
 }
 
 void func_002C58B8(OBJWORK *objw) {

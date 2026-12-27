@@ -5754,6 +5754,7 @@ func_00273D50 = 0x00273D50; // type:func
 CObjwork<CParticleHanabiB>::Next = 0x00273DE0; // type:func
 CObjwork<CParticleHanabiB>::CopyToSPAD = 0x00273E30; // type:func
 func_00273F30 = 0x00273F30; // type:func
+func_00274DA0 = 0x00274DA0; // type:func
 func_00274DB0 = 0x00274DB0; // type:func
 func_00274DB8 = 0x00274DB8; // type:func
 func_00274E88 = 0x00274E88; // type:func
