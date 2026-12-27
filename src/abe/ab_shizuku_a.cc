@@ -179,6 +179,12 @@ extern "C" Particle30 *func_002BCE60(ParticlePool<Particle30> *work, Particle30 
     return work->Next(top);
 }
 
+#include "abe/ab_ripple_draw.h"
+
+extern "C" s32 func_002BCEB0(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}
+
 extern "C" Particle70 *func_002BE528(ParticlePool<Particle70> *work, Particle70 *top) {
     return work->Next(top);
 }

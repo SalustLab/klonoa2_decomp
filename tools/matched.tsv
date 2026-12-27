@@ -4642,6 +4642,7 @@ address	symbol	source	size
 0x00253960	func_00253960	src/abe/ab_effect.cc	80
 0x00253AE8	func_00253AE8	src/abe/ab_effect.cc	252
 0x00253BE8	func_00253BE8	src/abe/ab_effect.cc	80
+0x00253C38	func_00253C38	src/abe/ab_effect.cc	5520
 0x002551C8	func_002551C8	src/abe/ab_effect.cc	8
 0x002551D0	func_002551D0	src/abe/ab_effect.cc	8
 0x002551D8	func_002551D8	src/abe/ab_effect.cc	212
@@ -4784,6 +4785,7 @@ address	symbol	source	size
 0x00263D00	abSetExpcntA__FPfP8EXP_DATA	src/abe/ab_expcnt_a.cc	184
 0x00263DB8	abSetExplosion	src/abe/ab_expcnt_a.cc	5548
 0x002659A0	On__6CSoundxPfi	src/abe/ab_expcnt_a.cc	8
+0x00266A30	func_00266A30	src/abe/ab_file.cc	5520
 0x002683D0	func_002683D0	src/abe/ab_fire_b.cc	348
 0x00268530	func_00268530	src/abe/ab_fire_b.cc	200
 0x00268E40	func_00268E40	src/abe/ab_fire_b.cc	96
@@ -4877,6 +4879,7 @@ address	symbol	source	size
 0x00270728	func_00270728	src/abe/ab_hamon_a.cc	8
 0x00270B20	func_00270B20	src/abe/ab_hamon_b.cc	252
 0x00270C20	func_00270C20	src/abe/ab_hamon_b.cc	80
+0x00270C70	func_00270C70	src/abe/ab_hamon_b.cc	5520
 0x00272418	func_00272418	src/abe/ab_hamon_b.cc	8
 0x00272420	OnDrEff__10CObjHamonBP7OBJWORK	src/abe/ab_hamon_b.cc	12
 0x00272430	func_00272430	src/abe/ab_hamon_b.cc	156
@@ -4934,6 +4937,7 @@ address	symbol	source	size
 0x00279348	func_00279348	src/abe/ab_init.cc	80
 0x002794D0	func_002794D0	src/abe/ab_init.cc	252
 0x002795D0	func_002795D0	src/abe/ab_init.cc	80
+0x00279620	func_00279620	src/abe/ab_init.cc	5520
 0x0027ABC0	func_0027ABC0	src/abe/ab_init.cc	212
 0x0027AE10	Instance__11CTexManager	src/abe/ab_tex.cc	12
 0x0027B3F0	MakeDrawEnv__18CParticleItemptclAP10CGifPacketP16CBillBoardSprite	src/abe/ab_itemptcl_a.cc	652
@@ -5102,6 +5106,7 @@ address	symbol	source	size
 0x00294AE8	abMfifoBegin	src/abe/ab_mfifo.cc	100
 0x00294B50	abMfifoEnd	src/abe/ab_mfifo.cc	112
 0x00294BC0	abMfifoSync	src/abe/ab_mfifo.cc	68
+0x00295098	func_00295098	src/abe/ab_object.cc	5520
 0x002967E0	abObjFunc	src/abe/ab_objfunc.cc	56
 0x00296950	func_00296950	src/abe/ab_objfunc.cc	80
 0x00296AD8	func_00296AD8	src/abe/ab_objfunc.cc	252
@@ -5498,6 +5503,7 @@ address	symbol	source	size
 0x002BC940	func_002BC940	src/abe/ab_shizuku_a.cc	680
 0x002BCD60	func_002BCD60	src/abe/ab_shizuku_a.cc	252
 0x002BCE60	func_002BCE60	src/abe/ab_shizuku_a.cc	80
+0x002BCEB0	func_002BCEB0	src/abe/ab_shizuku_a.cc	5520
 0x002BE450	func_002BE450	src/abe/ab_shizuku_a.cc	212
 0x002BE528	func_002BE528	src/abe/ab_shizuku_a.cc	80
 0x002BE578	CopyToSPAD__t8CObjwork1Z17CParticleShizukuAPvPt8CObjwork1Z17CParticleShizukuA	src/abe/ab_shizuku_a.cc	232
