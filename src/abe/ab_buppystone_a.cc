@@ -262,7 +262,15 @@ extern "C" void func_0024ABB0(CObjBuppyStoneA *work, f32 *pos, f32 size, sceVu0I
 template CParticleBuppyStoneA *CObjwork<CParticleBuppyStoneA>::Next(CParticleBuppyStoneA *);
 template void CObjwork<CParticleBuppyStoneA>::CopyToSPAD(void *, CObjwork<CParticleBuppyStoneA> *);
 
-extern "C" void func_0024AFB8(CObjBuppyStoneA *, OBJWORK *);
+extern CBuppyStoneAModel *D_3FBE84;
+extern CBuppyStoneAModel *D_3FBE88;
+
+extern "C" void func_0024B498(CObjBuppyStoneA *, OBJWORK *);
+
+extern "C" void func_0024AFB8(CObjBuppyStoneA *work, OBJWORK *objw) {
+    D_3FBE88 = &D_3FBE84[work->m_texture];
+    func_0024B498(work, objw);
+}
 
 extern "C" void func_0024C278(OBJWORK *objw) {
     func_0024AFB8((CObjBuppyStoneA *)objw->work, objw);

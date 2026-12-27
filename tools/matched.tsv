@@ -4203,6 +4203,9 @@ address	symbol	source	size
 0x00221328	SetGimTest2	src/nakano/gimmick/gim_test2.c	64
 0x00221428	GetGimWork	src/nakano/gimmick/gimsys.c	60
 0x00221468	gmGetGimType	src/nakano/gimmick/gimsys.c	52
+0x00221C00	func_00221C00	src/nakano/gimmick/gussys.c	332
+0x002220D8	ObjGusSystem	src/nakano/gimmick/gussys.c	52
+0x00222110	SetGusSystem	src/nakano/gimmick/gussys.c	92
 0x00223458	KuLightInit	src/nakano/gimmick/kurayami.c	68
 0x002234A0	KuLightMain	src/nakano/gimmick/kurayami.c	292
 0x002235C8	ObjKuLight	src/nakano/gimmick/kurayami.c	52
@@ -4260,6 +4263,10 @@ address	symbol	source	size
 0x00226B78	func_00226B78	src/nakano/gimmick/st23gim.c	40
 0x00226BA0	func_00226BA0	src/nakano/gimmick/st26gim.c	28
 0x00226BC0	func_00226BC0	src/nakano/gimmick/st26gim.c	40
+0x00226BE8	func_00226BE8	src/nakano/gimmick/st30gim.c	20
+0x00226C00	func_00226C00	src/nakano/gimmick/st30gim.c	40
+0x00226C28	func_00226C28	src/nakano/gimmick/st34gim.c	20
+0x00226C40	func_00226C40	src/nakano/gimmick/st34gim.c	132
 0x00226ED0	nkInitTatto	src/nakano/gimmick/tatto.c	400
 0x00227060	nkTattoMain	src/nakano/gimmick/tatto.c	872
 0x002273C8	nkBossCheck	src/nakano/gimmick/timer.c	52
@@ -4557,6 +4564,7 @@ address	symbol	source	size
 0x0024A708	func_0024A708	src/abe/ab_buppystone_a.cc	44
 0x0024A738	func_0024A738	src/abe/ab_buppystone_a.cc	1144
 0x0024ABB0	func_0024ABB0	src/abe/ab_buppystone_a.cc	764
+0x0024AFB8	func_0024AFB8	src/abe/ab_buppystone_a.cc	28
 0x0024B240	Next__t8CObjwork1Z20CParticleBuppyStoneAP20CParticleBuppyStoneA	src/abe/ab_buppystone_a.cc	80
 0x0024B3B0	CopyToSPAD__t8CObjwork1Z20CParticleBuppyStoneAPvPt8CObjwork1Z20CParticleBuppyStoneA	src/abe/ab_buppystone_a.cc	232
 0x0024C278	func_0024C278	src/abe/ab_buppystone_a.cc	12
@@ -4938,6 +4946,9 @@ address	symbol	source	size
 0x00280AB8	func_00280AB8	src/abe/ab_jetimo_a.cc	32
 0x00280AD8	func_00280AD8	src/abe/ab_jetimo_a.cc	12
 0x00280AE8	func_00280AE8	src/abe/ab_jetimo_a.cc	8
+0x00280AF0	func_00280AF0	src/abe/ab_jetimo_a.cc	812
+0x00280E20	func_00280E20	src/abe/ab_jetimo_a.cc	156
+0x00280EC0	func_00280EC0	src/abe/ab_jetimo_a.cc	28
 0x00283918	ObjInit	src/abe/ab_jigen_a.cc	32
 0x00283938	ObjMain	src/abe/ab_jigen_a.cc	1048
 0x00283D50	ObjDelete	src/abe/ab_jigen_a.cc	8
