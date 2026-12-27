@@ -33,7 +33,7 @@ extern TEKI_DATA tekidata;
 extern s32 OkDistOutCheckXZ(OBJWORK *objw, s64 dis);
 extern s32 OkDistOutCheckY(OBJWORK *objw, s64 dis);
 extern OBJWORK *OkGetOBJWORKIDS(s16 stat0, s16 index, s32 start, s32 *next);
-extern s16 OkMiscPoseCheck(s8 start, s8 nbake, OBJWORK *objw);
+extern s16 OkMiscPoseCheck(s32 start, s32 nbake, OBJWORK *objw);
 extern void OkPoseMisc(OBJWORK *objw, s16 bakeid);
 extern void CamCCDCorePos(f32 *spd, f32 *base, f32 *dir, f32 *ofs);
 extern void CamCCDCoreAng1(f32 *spd, f32 *dir);

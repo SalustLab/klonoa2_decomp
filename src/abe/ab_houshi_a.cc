@@ -1,4 +1,5 @@
 #include "abe/ab_worklist.h"
+#include "abe/ab_random.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_houshi_a.h"
 #include "sdk/ee_vu0.h"
@@ -60,6 +61,19 @@ extern "C" void func_00276760(CParticleHoushiA *p, HoushiCommand *cmd, f32 *pos)
     p->m_time = 1.0f;
     func_002768D8(p, cmd);
     func_002768D8(p, cmd);
+}
+
+extern "C" void func_00276640(CParticleHoushiA *p, HoushiCommand *cmd) {
+    sceVu0FVECTOR pos;
+    f32 min = -cmd->m_width * 0.5f;
+    f32 max = cmd->m_width * 0.5f;
+    pos[0] = min + (max - min) * abFRand();
+    pos[1] = min + (max - min) * abFRand();
+    f32 nearZ = cmd->m_near;
+    f32 farZ = cmd->m_far;
+    pos[2] = nearZ + (farZ - nearZ) * abFRand();
+    pos[3] = 1.0f;
+    func_00276760(p, cmd, pos);
 }
 
 extern "C" bool func_00276A40(CParticleHoushiA *p, HoushiCommand *cmd) {

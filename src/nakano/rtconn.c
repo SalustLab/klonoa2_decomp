@@ -7,6 +7,8 @@ static RT_CONN *rt_start;
 static RT_CONN *rt_conn[128];
 static s32 rtcon_area_max;
 
+s32 nkRtconnKloMode(RT_WRK *rtw, s32 *muki);
+
 void nkRtConnInit(qword *adr) {
     RT_CONN *rt_conw;
     s32 lp0;
@@ -90,3 +92,27 @@ void nkSetRtConn(OBJWORK *objw) {
     GameGbl.st_klomode = GameGbl.Re_st_klomode;
 }
 
+
+s32 nkRtconnKloMode(RT_WRK *rtw, s32 *muki) {
+    s32 area = GameGbl.vision & 255;
+    s32 mode = 0;
+    RT_CONN *rt_conw;
+
+    if (area >= rtcon_area_max) {
+        return 0;
+    }
+    rt_conw = rt_conn[area];
+    while (1) {
+        if (rt_conw->mode == rcKLOMODE && rt_conw->irtn == GetMichiNo(rtw->rtp) &&
+            abs(rt_conw->irtcnt - (rtw->mcn >> 12)) < 32) {
+            mode = rt_conw->nextst;
+            *muki = rt_conw->imuki;
+            break;
+        }
+        if (rt_conw->mode == rcZONEE) {
+            break;
+        }
+        rt_conw++;
+    }
+    return mode;
+}

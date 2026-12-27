@@ -1,5 +1,4 @@
-#include "abe/ab_object.h"
-#include "abe/ab_objwork.h"
+#include "abe/ab_worklist.h"
 #include "abe/ab_random.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
@@ -291,5 +290,25 @@ void func_00244B28(CParticleBubbleA *p, CBubbleACommand *cmd) {
     p->m_zoom = (abFRand() * 0.5f + 0.5f) * cmd->m_zoom;
     p->m_rot = abFRand() * M_TWOPIf + -M_PIf;
     p->m_speed = cmd->m_speed * p->m_zoom;
+}
+}
+
+extern "C" {
+void func_0031DA88(void *);
+
+void func_00246020(WorkList *list, s32 flags) {
+    FreeNodes<func_00246018>(list);
+    ClearPool<func_00247250>(&list->root);
+    if (flags & 1) {
+        func_0031DA88(list);
+    }
+}
+
+void func_002460E8(WorkList *list, s32 flags) {
+    func_00246020(list, flags);
+}
+
+void func_002460F0(WorkList *list, s32 flags) {
+    func_002460E8(list, flags);
 }
 }
