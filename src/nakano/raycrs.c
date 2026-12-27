@@ -1,3 +1,4 @@
+#include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
 #include "nakano/raycrs.h"
 #include "nakano/main.h"
@@ -269,7 +270,7 @@ void DrawBlockGrid() {
             vf[2] = vz;
             vf[3] = 1.0f;
             vu0_RotTransPers2(vi, GameGbl.wsm, vf);
-            qword_Copy(ph_pb, vi);
+            ee_copy_qword(ph_pb, vi);
             ph_pb++;
 
             ph_pb->u_u32[0] = 0;
@@ -283,7 +284,7 @@ void DrawBlockGrid() {
             vf[2] = vz;
             vf[3] = 1.0f;
             vu0_RotTransPers2(vi, GameGbl.wsm, vf);
-            qword_Copy(ph_pb, vi);
+            ee_copy_qword(ph_pb, vi);
             ph_pb++;
 
             ph_pb->u_u32[0] = 0xFF;
@@ -297,7 +298,7 @@ void DrawBlockGrid() {
             vf[2] = vz + 512.0f;
             vf[3] = 1.0f;
             vu0_RotTransPers2(vi, GameGbl.wsm, vf);
-            qword_Copy(ph_pb, vi);
+            ee_copy_qword(ph_pb, vi);
             ph_pb++;
 
             ph_pb->u_u32[0] = 0;
@@ -311,7 +312,7 @@ void DrawBlockGrid() {
             vf[2] = vz + 512.0f;
             vf[3] = 1.0f;
             vu0_RotTransPers2(vi, GameGbl.wsm, vf);
-            qword_Copy(ph_pb, vi);
+            ee_copy_qword(ph_pb, vi);
 
             sceDmaAddRef(&tp, 9, ph_packet_b);
             sceDmaAddEnd(&tp, 0, NULL);
@@ -347,7 +348,7 @@ void DrawHitBlock(sceVu0IVECTOR posi) {
     SETVEC(vi[7], (posi[0] + 1) * hmi->gdw,  (posi[1] + 1) * hmi->gdh, (posi[2] + 1) * hmi->gdw, 1);
 
     for (lp0 = 0; lp0 < 8; lp0++) {
-        vu0_ITOF0Vector(vf[lp0], vi[lp0]);
+        ee_itof0(vf[lp0], vi[lp0]);
         vf[lp0][0] += hmi->stx;
         vf[lp0][1] += hmi->sty;
         vf[lp0][2] += hmi->stz;
@@ -355,103 +356,103 @@ void DrawHitBlock(sceVu0IVECTOR posi) {
     }
 
     ph_pb = ph_packet_b;
-    qword_Copy(ph_pb, giftag);
+    ee_copy_qword(ph_pb, giftag);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[0]);
+    ee_copy_qword(ph_pb, vi[0]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[1]);
+    ee_copy_qword(ph_pb, vi[1]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[1]);
+    ee_copy_qword(ph_pb, vi[1]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[3]);
+    ee_copy_qword(ph_pb, vi[3]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[3]);
+    ee_copy_qword(ph_pb, vi[3]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[2]);
+    ee_copy_qword(ph_pb, vi[2]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[2]);
+    ee_copy_qword(ph_pb, vi[2]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[0]);
+    ee_copy_qword(ph_pb, vi[0]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[4]);
+    ee_copy_qword(ph_pb, vi[4]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[5]);
+    ee_copy_qword(ph_pb, vi[5]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[5]);
+    ee_copy_qword(ph_pb, vi[5]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[7]);
+    ee_copy_qword(ph_pb, vi[7]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[7]);
+    ee_copy_qword(ph_pb, vi[7]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[6]);
+    ee_copy_qword(ph_pb, vi[6]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[6]);
+    ee_copy_qword(ph_pb, vi[6]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[4]);
+    ee_copy_qword(ph_pb, vi[4]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[0]);
+    ee_copy_qword(ph_pb, vi[0]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[4]);
+    ee_copy_qword(ph_pb, vi[4]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[1]);
+    ee_copy_qword(ph_pb, vi[1]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[5]);
+    ee_copy_qword(ph_pb, vi[5]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[2]);
+    ee_copy_qword(ph_pb, vi[2]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[6]);
+    ee_copy_qword(ph_pb, vi[6]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[3]);
+    ee_copy_qword(ph_pb, vi[3]);
     ph_pb++;
     SETVEC((*ph_pb), 0x00, 0xFF, 0xFF, 0x40);
     ph_pb++;
-    qword_Copy(ph_pb, vi[7]);
+    ee_copy_qword(ph_pb, vi[7]);
     ph_pb++;
 
     qwc = 49;
@@ -508,7 +509,7 @@ void DrawHitPol(qword *prim) {
             vi[0] = *vp++;
             vi[1] = *vp++;
             vi[2] = *vp++;
-            vu0_ITOF4Vector(vf, vi);
+            ee_itof4(vf, vi);
 
             ph_pb->u_u32[0] = 0;
             ph_pb->u_u32[1] = 0;
@@ -519,9 +520,9 @@ void DrawHitPol(qword *prim) {
             vf[0] += trans[0];
             vf[1] += trans[1];
             vf[2] += trans[2];
-            vu0_LoadMtx(GameGbl.wsm);
-            vu0_Thing(vf, vf);
-            vu0_FTOI4Vector(vi, vf);
+            ee_load_matrix(GameGbl.wsm);
+            ee_project_vector(vf, vf);
+            ee_ftoi4(vi, vf);
 
             vflg <<= 1;
             if (VertClip(vf) != 0) {
@@ -544,12 +545,12 @@ void DrawHitPol(qword *prim) {
                 }
             }
 
-            qword_Copy(ph_pb, vi);
+            ee_copy_qword(ph_pb, vi);
             ph_pb++;
             qwc += 2;
 
-            qword_Copy(vf0, vf1);
-            qword_Copy(vf1, vf);
+            ee_copy_qword(vf0, vf1);
+            ee_copy_qword(vf1, vf);
         }
 
         if ((nloop & 1) != 0)
