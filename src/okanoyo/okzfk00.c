@@ -76,7 +76,7 @@ extern void OkZSe(OBJWORK *objw, s32 tekipic);
 extern OBJWORK *OkBalloonHitCheck3(OBJWORK *objw, HITTBL2 *zhit);
 extern s32 OkHitTameZako(OBJWORK *objw);
 extern void abSetEbWaveA(sceVu0FVECTOR posi, f32 scale);
-extern void func_002484F8(OBJWORK *objw);
+extern OBJWORK *func_002484F8(OBJWORK *objw);
 
 static void func_001E91B0(OBJWORK *objw, ZAKO_WORK4 *zakow);
 static void Fukurami2_Sub(OBJWORK *objw, ZAKO_WORK4 *zakow);
