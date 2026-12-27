@@ -239,8 +239,8 @@ f32 GetDistanceXZ(sceVu0FVECTOR pos1, sceVu0FVECTOR pos2) {
 
     vf[0] = pos1[0] - pos2[0];
     vf[2] = pos1[2] - pos2[2];
-    vu0_Square(vw, vf);
-    return vu0_SquareRoot(vw[0] + vw[2]);
+    ee_square(vw, vf);
+    return ee_sqrt_a2(vw[0] + vw[2]);
 }
 
 f32 GetDistanceXYZ(sceVu0FVECTOR pos1, sceVu0FVECTOR pos2) {

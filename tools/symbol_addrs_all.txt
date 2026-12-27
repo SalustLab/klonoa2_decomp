@@ -11171,6 +11171,7 @@ pDefaultGsRegsSub = 0x003FBFB4; // type:symbol size:0x4
 _9CObjPoolA$m_instance = 0x003FBFB8; // type:symbol size:0x4
 ptclModelData = 0x003FBFC0; // type:symbol size:0x4
 D_3FBFD0 = 0x003FBFD0; // type:symbol size:0x8
+_11CObjShabonA$modelData = 0x003FBFDC; // type:symbol size:0x4
 _19CObjShibukiAManager$m_instance = 0x003FBFE0; // type:symbol size:0x4
 _19CObjShibukiBManager$m_instance = 0x003FBFEC; // type:symbol size:0x4
 _12CObjShizukuA$m_instance = 0x003FBFF8; // type:symbol size:0x4
