@@ -202,3 +202,44 @@ extern "C" void abInitHahenA() {
     model->point[3][2] = 0.0f;
     model->point[3][3] = 1.0f;
 }
+
+extern "C" void func_0026E4A8(OBJWORK *);
+extern "C" void func_0026F720(HahenWork *, s32);
+
+extern "C" void abSetHahenA(sceVu0FVECTOR pos, sceVu0IVECTOR color, f32 gravity) {
+    OBJWORK source;
+    source.posi[0] = pos[0];
+    source.posi[1] = pos[1];
+    source.posi[2] = pos[2];
+    source.posi[3] = 1.0f;
+    HahenWork initial;
+    initial.begin = initial.end = (HahenParticle *)NULL;
+    initial.capacity = 0;
+    HahenWork *init = &initial;
+    ee_copy_qword(initial.color, color);
+    initial.gravity = gravity;
+    init->timer = 120;
+    OBJWORK *objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+    if (objw) {
+        HahenWork *work = (HahenWork *)getmem(sizeof(HahenWork));
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = 16;
+        objw->bun0 = 0;
+        ee_copy_qword(objw->posi, source.posi);
+        f32 *spd = objw->spd;
+        SETVEC(spd, 0.0f, 0.0f, 0.0f, 0.0f);
+        f32 *rot = objw->rot;
+        SETVEC(rot, 0.0f, 0.0f, 0.0f, 0.0f);
+        *work = initial;
+        func_0026F720(work, 32);
+        objw->draw = func_0026E4A8;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+    }
+    if (initial.begin) {
+        func_0026F7C8(initial.begin);
+    }
+    initial.begin = initial.end = (HahenParticle *)NULL;
+    initial.capacity = 0;
+}

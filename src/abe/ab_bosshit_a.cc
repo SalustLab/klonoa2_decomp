@@ -1,6 +1,7 @@
 extern "C" {
 #include <ee_vu0.h>
 #include <ee_qword.h>
+#include "nakano/k_math.h"
 }
 
 #include "abe/ab_worklist.h"
@@ -8,10 +9,18 @@ extern "C" {
 #include "abe/ab_particle_env.h"
 
 struct CBosshitAModel {
-    u8 unk[0x90];
+    u8 unk[0x50];
+    sceVu0IVECTOR m_uv[4];
     unsigned long m_tex0;
     u8 unk98[8];
     s16 m_texid;
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 class CParticleBosshitA : public CObject {
@@ -177,6 +186,57 @@ extern "C" s32 func_00240FF8(CParticleBosshitA *p, void *cmd) {
     return 1;
 }
 
+extern "C" void func_00243508(f32 *, f32 *, f32 *);
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+extern "C" bool func_00241050(CParticleBosshitA *p, BosshitCommand *cmd, CBosshitAModel *model, CGifPacket *pp) {
+    sceVu0FVECTOR square;
+    ee_mul_xyzw(square, p->m_speed, p->m_speed);
+    f32 len = _sqrt(square[0] + square[1] + square[2]);
+    ee_normalize_vf2((f32 *)0x70000010, p->m_speed);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, (len + 12.0f) * cmd->m_length);
+    ee_sub_xyzw((f32 *)0x70000030, p->m_posi, GameGbl.cam.posi);
+    func_00243508((f32 *)0x70000020, (f32 *)0x70000030, (f32 *)0x70000010);
+    ee_normalize_vf2((f32 *)0x70000020, (f32 *)0x70000020);
+    ee_scale_xyzw((f32 *)0x70000020, (f32 *)0x70000020, cmd->m_width);
+    f32 *spr = (f32 *)0x70000000;
+    spr[11] = 0.0f;
+    ee_add_xyzw((f32 *)0x700000C0, p->m_posi, (f32 *)0x70000020);
+    ee_add_xyzw((f32 *)0x700000D0, p->m_posi, (f32 *)0x70000010);
+    ee_scale_xyzw((f32 *)0x70000010, (f32 *)0x70000010, -1.0f);
+    ee_scale_xyzw((f32 *)0x70000020, (f32 *)0x70000020, -1.0f);
+    ee_add_xyzw((f32 *)0x700000E0, p->m_posi, (f32 *)0x70000010);
+    ee_add_xyzw((f32 *)0x700000F0, p->m_posi, (f32 *)0x70000020);
+    ee_copy_matrix((void *)0x70000080, GameGbl.wsm);
+    ee_copy_qword((s32 *)0x70000040, cmd->m_color);
+    // Retail 0x002412EC writes alpha into the scratchpad before reading
+    // the outgoing packet cursor at 0x002412FC.
+    ((volatile s32 *)spr)[19] = p->m_alpha;
+    sceVu0FVECTOR *point = (sceVu0FVECTOR *)0x700000C0;
+    s32 *rgba = (s32 *)0x70000040;
+    CGifPacket::CData *r = ((volatile CGifPacket *)pp)->m_end;
+    bool visible = false;
+    for (s32 i = 0; i < 4; i++) {
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, *(sceVu0FMATRIX *)0x70000080, point[i], 0);
+        v[3] = 0;
+        if (!model->Valid(v)) {
+            return false;
+        }
+        if (model->Visible(v)) {
+            visible = true;
+        }
+        r += 3;
+    }
+    if (visible) {
+        pp->m_end = r;
+        pp->Terminate(0x412, 3, 0x254);
+    }
+    return visible;
+}
+
 extern "C" void func_002415A8(CObjBosshitA *work, f32 *pos, f32 speed, f32 width, s32 step,
                               s32 flare, s32 *color, s32 alpha_spd) {
     ee_copy_qword(work->m_cmd.m_posi, pos);
@@ -246,4 +306,20 @@ extern "C" void func_00243428(OBJWORK *objw) {
 
 extern "C" void func_00243438(void *data) {
     freemem(data);
+}
+
+extern "C" void func_00243440(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_002434E0(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }

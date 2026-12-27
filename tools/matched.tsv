@@ -4180,6 +4180,10 @@ address	symbol	source	size
 0x002264A8	func_002264A8	src/nakano/gimmick/st09gim.c	220
 0x00226588	func_00226588	src/nakano/gimmick/st10gim.c	20
 0x002265A0	func_002265A0	src/nakano/gimmick/st10gim.c	40
+0x002265C8	func_002265C8	src/nakano/gimmick/st11gim.c	20
+0x002265E0	func_002265E0	src/nakano/gimmick/st11gim.c	188
+0x002266A0	func_002266A0	src/nakano/gimmick/st12gim.c	28
+0x002266C0	func_002266C0	src/nakano/gimmick/st12gim.c	128
 0x00226ED0	nkInitTatto	src/nakano/gimmick/tatto.c	400
 0x00227060	nkTattoMain	src/nakano/gimmick/tatto.c	872
 0x002273C8	nkBossCheck	src/nakano/gimmick/timer.c	52
@@ -4409,6 +4413,7 @@ address	symbol	source	size
 0x00240938	func_00240938	src/abe/ab_aura_c.cc	28
 0x00240BB8	func_00240BB8	src/abe/ab_bosshit_a.cc	800
 0x00240FF8	func_00240FF8	src/abe/ab_bosshit_a.cc	88
+0x00241050	func_00241050	src/abe/ab_bosshit_a.cc	1056
 0x002415A8	func_002415A8	src/abe/ab_bosshit_a.cc	648
 0x00241DD8	func_00241DD8	src/abe/ab_bosshit_a.cc	56
 0x00241E10	func_00241E10	src/abe/ab_bosshit_a.cc	120
@@ -4421,6 +4426,8 @@ address	symbol	source	size
 0x00242560	CopyToSPAD__t8CObjwork1Z17CParticleBosshitAPvPt8CObjwork1Z17CParticleBosshitA	src/abe/ab_bosshit_a.cc	232
 0x00243428	func_00243428	src/abe/ab_bosshit_a.cc	12
 0x00243438	func_00243438	src/abe/ab_bosshit_a.cc	8
+0x00243440	func_00243440	src/abe/ab_bosshit_a.cc	156
+0x002434E0	func_002434E0	src/abe/ab_bosshit_a.cc	28
 0x00243520	func_00243520	src/abe/ab_bosslight_a.cc	36
 0x00243548	func_00243548	src/abe/ab_bosslight_a.cc	56
 0x00244188	abSetBossLightA	src/abe/ab_bosslight_a.cc	264
@@ -4713,6 +4720,7 @@ address	symbol	source	size
 0x0026F0B0	func_0026F0B0	src/abe/ab_hahen_a.cc	320
 0x0026F1F0	func_0026F1F0	src/abe/ab_hahen_a.cc	96
 0x0026F250	abObjHahenA	src/abe/ab_hahen_a.cc	52
+0x0026F288	abSetHahenA	src/abe/ab_hahen_a.cc	344
 0x0026F3E0	abInitHahenA	src/abe/ab_hahen_a.cc	600
 0x0026F6C8	func_0026F6C8	src/abe/ab_hahen_a.cc	80
 0x0026F718	func_0026F718	src/abe/ab_hahen_a.cc	8
@@ -4895,6 +4903,17 @@ address	symbol	source	size
 0x0028CD60	Next__t8CObjwork1Z15CParticleKiryuAP15CParticleKiryuA	src/abe/ab_kiryu_a.cc	80
 0x0028CDB0	CopyToSPAD__t8CObjwork1Z15CParticleKiryuAPvPt8CObjwork1Z15CParticleKiryuA	src/abe/ab_kiryu_a.cc	232
 0x0028DC78	func_0028DC78	src/abe/ab_kiryu_a.cc	12
+0x0028DD60	func_0028DD60	src/abe/ab_laser1208.cc	124
+0x0028DE10	func_0028DE10	src/abe/ab_laser1208.cc	148
+0x0028DEA8	func_0028DEA8	src/abe/ab_laser1208.cc	316
+0x0028DFE8	func_0028DFE8	src/abe/ab_laser1208.cc	20
+0x0028E000	abUpdateLaser1208	src/abe/ab_laser1208.cc	36
+0x0028E028	func_0028E028	src/abe/ab_laser1208.cc	12
+0x0028EA10	func_0028EA10	src/abe/ab_laser_a.cc	12
+0x0028EA20	func_0028EA20	src/abe/ab_laser_a.cc	8
+0x00291330	func_00291330	src/abe/ab_laser_a.cc	28
+0x002913A0	func_002913A0	src/abe/ab_laser_a.cc	156
+0x00291440	func_00291440	src/abe/ab_laser_a.cc	28
 0x00291C58	abInitLensFlaer	src/abe/ab_lensflaer.cc	228
 0x00291E08	Initialize__19CParticleLightningAi	src/abe/ab_lightning_a.cc	224
 0x00291EE8	func_00291EE8	src/abe/ab_lightning_a.cc	788
@@ -5357,6 +5376,9 @@ address	symbol	source	size
 0x002C9880	func_002C9880	src/abe/ab_sonic_a.cc	8
 0x002C9888	func_002C9888	src/abe/ab_sonic_a.cc	12
 0x002C9898	Delete__H1Z10CObjSonicA_4HeapPX01_v	src/abe/ab_sonic_a.cc	8
+0x002C98A0	func_002C98A0	src/abe/ab_sonic_a.cc	812
+0x002C9BD0	func_002C9BD0	src/abe/ab_sonic_a.cc	156
+0x002C9C70	func_002C9C70	src/abe/ab_sonic_a.cc	28
 0x002CC5A0	Initialize__16CParticleSwitchA	src/abe/ab_switch_a.cc	216
 0x002CC678	func_002CC678	src/abe/ab_switch_a.cc	776
 0x002CC980	Init__16CParticleSwitchAPQ216CParticleSwitchA8CCommand	src/abe/ab_switch_a.cc	108
@@ -5808,6 +5830,7 @@ address	symbol	source	size
 0x002F65C0	func_002F65C0	src/taka/tk_smoke.cc	8
 0x002F65C8	func_002F65C8	src/taka/tk_smoke.cc	20
 0x002F6968	__8CSsmkMan	src/taka/tk_ssmk.cc	152
+0x002F6D18	func_002F6D18	src/taka/tk_ssmk.cc	656
 0x002F7198	func_002F7198	src/taka/tk_ssmk.cc	8
 0x002F71A0	func_002F71A0	src/taka/tk_ssmk.cc	20
 0x002F71B8	func_002F71B8	src/taka/tk_ssmk.cc	8
