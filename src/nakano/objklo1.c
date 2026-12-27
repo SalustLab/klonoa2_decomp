@@ -1,6 +1,7 @@
 #include "nakano/objklo1.h"
 #include "nakano/k_math.h"
 #include "nakano/vu0mac.h"
+#include "sdk/ee_vu0.h"
 #include "nakano/klmot.h"
 #include "nakano/klohit0.h"
 #include "nakano/herosub.h"
@@ -136,8 +137,8 @@ void KloSlideSide(OBJWORK *objw) {
         herow->se_id6 = hSeKeyOn(0x4b04b00da1a100, objw->posi, 0);
     } else {
         sceVu0FVECTOR vf;
-        vu0_Square(vf, objw->spd);
-        spd_sc = vu0_SquareRoot(vf[0] + vf[2]);
+        ee_square(vf, objw->spd);
+        spd_sc = ee_sqrt(vf[0] + vf[2]);
         pitch = spd_sc * 50.0f;
         hSePitch(herow->se_id6, pitch);
     }
@@ -160,8 +161,8 @@ void KloSlideSide(OBJWORK *objw) {
     } else {
         f32 vol;
         sceVu0FVECTOR vf;
-        vu0_Square(vf, objw->spd);
-        spd_sc = vu0_SquareRoot(vf[0] + vf[2]);
+        ee_square(vf, objw->spd);
+        spd_sc = ee_sqrt(vf[0] + vf[2]);
         pitch = (spd_sc * 50.0f - 360.0f) / 220.0f * 400.0f - 200.0f;
         vol = 0.5f + (spd_sc * 50.0f - 360.0f) / 220.0f * 0.5f;
         if (herow->yuka_hit == 0 || !(objw->spd[1] >= 0.0f) || herow->f_phcode == 0xFFFF) {
@@ -617,8 +618,8 @@ void KloSlideSide(OBJWORK *objw) {
         if (obj != -1) {
             sceVu0FVECTOR vf;
             f32 var_f12;
-            vu0_Square(vf, objw->spd);
-            var_f12 = vu0_SquareRoot(vf[0] + vf[2]) * 50.0f;
+            ee_square(vf, objw->spd);
+            var_f12 = ee_sqrt_xz_f12(vf) * 50.0f;
             var_f12 = 0.7f + (var_f12 - 360.0f) / 220.0f * 0.3f;
             hSeSetObjVol(obj, var_f12);
         }
@@ -639,7 +640,7 @@ void KloSlideSide(OBJWORK *objw) {
         objw->spd[2] = objw->posi[2] - vf[2];
         vf[0] = objw->spd[0];
         vf[2] = objw->spd[2];
-        vf[3] = vu0_SquareRoot(vf[0] * vf[0] + vf[2] * vf[2]);
+        vf[3] = ee_sqrt_f1(vf[0] * vf[0] + vf[2] * vf[2]);
     }
 
     herow->count++;

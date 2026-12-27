@@ -1,5 +1,5 @@
 #include "nakano/mat2rot.h"
-#include "nakano//vu0mac.h"
+#include "sdk/ee_vu0.h"
 
 void InvRotMatrixZYX(sceVu0FVECTOR vec, sceVu0FMATRIX rotm) {
     sceVu0FVECTOR v0;
@@ -14,7 +14,7 @@ void InvRotMatrixZYX(sceVu0FVECTOR vec, sceVu0FMATRIX rotm) {
     v0[3] = 1.0f;
     sceVu0ApplyMatrix(v1, m, v0);
     vec[0] = -atan2f(v1[1], v1[2]);
-    c = vu0_SquareRoot(v1[2] * v1[2] + v1[1] * v1[1]);
+    c = ee_length2_f13(v1, 2, 1);
     vec[1] = atan2f(v1[0], c);
     v0[0] = 0.0f;
     v0[1] = 1.0f;
@@ -45,7 +45,7 @@ void InvRotMatrixYXZ(sceVu0FVECTOR vec, sceVu0FMATRIX rotm) {
     v0[3] = 1.0f;
     sceVu0ApplyMatrix(v1, m, v0);
     vec[2] = -atan2f(v1[0], v1[1]);
-    c = vu0_SquareRoot(v1[0] * v1[0] + v1[1] * v1[1]);
+    c = ee_length2_f13(v1, 0, 1);
     vec[0] = atan2f(v1[2], c);
     v0[0] = 1.0f;
     v0[1] = 0.0f;
@@ -75,7 +75,7 @@ void InvRotMatrixZXY(sceVu0FVECTOR vec, sceVu0FMATRIX rotm) {
     v0[3] = 1.0f;
     sceVu0ApplyMatrix(v1, m, v0);
     vec[1] = atan2f(v1[0], v1[2]);
-    c = vu0_SquareRoot(v1[0] * v1[0] + v1[2] * v1[2]);
+    c = ee_length2_f13(v1, 0, 2);
     vec[0] = -atan2f(v1[1], c);
     v0[0] = 1.0f;
     v0[1] = 0.0f;
