@@ -4,6 +4,7 @@
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
 #include "abe/ab_sound.h"
+#include <ee_qword.h>
 
 extern "C" {
 #include "nakano/objfunc.h"
@@ -18,10 +19,136 @@ public:
     void Se(f32 volume);
 } __attribute__((aligned(16)));
 
-class CObjLightningA {
-    u8 m_data[0x1C0] __attribute__((aligned(16)));
+extern "C" void func_002948F8(void *);
 
+struct LightningWork {
+    struct Cursor {
+        CParticleLightningA *ptr;
+        Cursor() {}
+        Cursor(CParticleLightningA *p) : ptr(p) {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleLightningA *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    LightningWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_002948F8(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_002935B0(LightningWork *, s32);
+
+struct LightningList {
+    struct Node {
+        LightningWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const LightningWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const LightningWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                LightningWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_002935B0(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+struct LightningCommand {
+    u8 unk00[0x10];
+    sceVu0FMATRIX vsm;
+    u8 unk50[0xB0];
+    sceVu0FMATRIX wvm;
+};
+
+class CObjLightningA {
 public:
+    LightningList list;
+    LightningList::iterator current;
+    s32 count;
+    LightningCommand cmd;
+    struct {
+        u8 unk00[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } clip;
+    s16 minTime, maxTime, timer;
+
     static CObjLightningA *m_instance;
     static OBJWORK *m_objw;
     static void Initialize();
@@ -88,7 +215,15 @@ extern "C" void func_002933F8(CObjLightningA *work, OBJWORK *objw) {
 }
 
 extern "C" void func_002948E8(OBJWORK *objw);
-extern "C" void func_00292E38(CObjLightningA *work, OBJWORK *objw, s32 min, s32 max);
+extern "C" void func_00292E38(CObjLightningA *work, OBJWORK *objw, s32 min, s32 max) {
+    CObjLightningA::m_objw = objw;
+    CObjLightningA::m_instance = work;
+    work->minTime = min;
+    work->maxTime = max;
+    work->timer = min;
+    work->list.Reset(12, 3);
+    work->clip.Disable();
+}
 
 namespace AbFunc {
 void abSetLightningA(s32 min, s32 max) {
@@ -127,8 +262,6 @@ extern "C" void func_00293860(OBJWORK *objw) {
     objw->stat0 = 0;
 }
 
-extern "C" void func_002948F8(void *);
-
 extern "C" void func_00293780(CObjLightningA *work) {
     ClearWork<func_002948F8, func_00293778>((WorkList *)work);
 }
@@ -142,7 +275,13 @@ extern "C" void func_00293868(OBJWORK *objw) {
     }
 }
 
-extern "C" void func_00293408(CObjLightningA *work, OBJWORK *objw);
+extern "C" void func_00293B08(CObjLightningA *, OBJWORK *);
+
+extern "C" void func_00293408(CObjLightningA *work, OBJWORK *objw) {
+    ee_copy_matrix(work->cmd.wvm, GameGbl.wvm);
+    ee_copy_matrix(work->cmd.vsm, GameGbl.vsm);
+    func_00293B08(work, objw);
+}
 
 extern "C" void func_002948E8(OBJWORK *objw) {
     func_00293408((CObjLightningA *)objw->work, objw);

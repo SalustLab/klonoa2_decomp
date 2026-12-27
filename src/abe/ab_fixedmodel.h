@@ -24,6 +24,7 @@ public:
     void OnInit(OBJWORK *objw);
     void OnMain(OBJWORK *objw);
     void OnDelete(OBJWORK *objw);
+    void OnDrEff(OBJWORK *objw);
 };
 
 #endif

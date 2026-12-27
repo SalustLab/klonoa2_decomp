@@ -1,5 +1,10 @@
+extern "C" {
+#include <libvu0.h>
+}
 #include "abe/ab_worklist.h"
 #include "abe/ab_packet.h"
+#include "abe/ab_random.h"
+#include <ee_qword.h>
 #include "abe/ab_heap.h"
 #include "abe/ab_sound.h"
 #include <ee_vu0.h>
@@ -7,13 +12,20 @@
 extern "C" {
 #include "nakano/objfunc.h"
 #include "nakano/k_math.h"
+#include "abe/ab_access.h"
+void abSetShibukiB2(f32 *, f32, f32, f32, s32, s32);
 }
 
 class CParticleTakiA : public CObject {
 public:
-    u8 unk02[0x152];
+    sceVu0FVECTOR line[20];
+    s32 unk150;
     f32 m_width;
-    u8 unk158[0x48];
+    f32 st[3][2];
+    u8 unk170[0x20];
+    s32 timer;
+    s32 count;
+    s32 Func();
 } __attribute__((aligned(16)));
 
 extern "C" void func_0029B3A0(void *);
@@ -156,6 +168,66 @@ public:
         return true;
     }
 };
+
+s32 CParticleTakiA::Func() {
+    // Retail copies the wrap limits from 0x003FC050 and scroll rates from 0x003F18E0.
+    f32 limits[2] = {3.0f, 3.0f};
+    f32 delta[3][2] = {{0.0f, 0.025f}, {0.001f, 0.03f}, {-0.002f, 0.02f}};
+    for (s32 i = 0; i < 2; i++) {
+        for (s32 j = 0; j < 3; j++) {
+            st[j][i] -= delta[j][i];
+            if (st[j][i] < 0.0f) {
+                st[j][i] += limits[i];
+            } else if (st[j][i] > limits[i]) {
+                st[j][i] -= limits[i];
+            }
+        }
+    }
+    if (timer > 0) {
+        timer--;
+        return 1;
+    }
+
+    // Intersect each waterfall segment with a horizontal plane through the player.
+    f32 *pos = abGetKlonoa(0)->posi;
+    f32 *center = (f32 *)0x70000000;
+    ee_copy_qword((void *)0x70000000, pos);
+    center[1] -= 65.0f;
+    f32 *n = (f32 *)0x70000020;
+    ((f32 *)0x70000010)[0] = 0.0f;
+    ((f32 *)0x70000010)[1] = -1.0f;
+    ((f32 *)0x70000010)[2] = 0.0f;
+    ((f32 *)0x70000010)[3] = 1.0f;
+    ee_normalize_vf2((f32 *)0x70000020, (f32 *)0x70000010);
+    n[3] = -sceVu0InnerProduct(center, (f32 *)0x70000020);
+    for (sceVu0FVECTOR *p = line + 1; p < line + count; p++) {
+        f32 *prev = p[-1];
+        f32 *point = (f32 *)0x70000010;
+        sceVu0FVECTOR d;
+        f32 offset = ((f32 *)0x70000020)[3];
+        ee_sub_xyzw(d, p[0], prev);
+        f32 t = -(sceVu0InnerProduct(prev, (f32 *)0x70000020) + offset) / sceVu0InnerProduct(d, (f32 *)0x70000020);
+        ee_scale_xyzw(d, d, t);
+        ee_add_xyzw(point, d, prev);
+        if (t >= 0.0f && t <= 1.0f) {
+            f32 *target = (f32 *)0x70000000;
+            sceVu0FVECTOR diff, square;
+            ee_sub_xyzw(diff, target, (f32 *)0x70000010);
+            ee_mul_xyzw(square, diff, diff);
+            if (_sqrt(square[0] + square[1] + square[2]) < 30.0f) {
+                timer = 2;
+                abSetShibukiB2((f32 *)0x70000000, 3.0f, 5.0f, 0.002f, 2, 5);
+                if (abRand() & 1) {
+                    CSound::On(0x0019019006A08300L, pos, 0);
+                } else {
+                    CSound::On(0x0019019006A08301L, pos, 0);
+                }
+                break;
+            }
+        }
+    }
+    return 1;
+}
 
 s32 D_3FC058 = 1;
 CObjTakiA *CObjTakiA::m_instance = NULL;
