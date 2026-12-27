@@ -16,6 +16,7 @@ extern "C" {
 
 class CObjHamonB {
 public:
+    static CObjHamonB *m_instance;
     static void Enable();
     static void OnDrEff(OBJWORK *objw);
 };
@@ -67,10 +68,10 @@ extern "C" void func_002551C8(void *);
 
 struct PoolWork {
     struct Cursor {
-        CParticlePoolA *ptr;
+        void *ptr;
         Cursor() {}
         Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CParticlePoolA *p) { ptr = p; return *this; }
+        Cursor operator=(void *p) { ptr = p; return *this; }
     };
     Cursor data;
     Cursor end;
@@ -164,15 +165,20 @@ struct PoolList {
         }
     }
 
+    template <void (*release)(void *), void (*reset)(PoolWork *, s32)>
     void Reset(s32 size, s32 block) {
         init();
         for (; size > 0; size -= block) {
             {
                 PoolWork x;
                 push_back(x);
-                x.Free();
+                if (x.data.ptr) {
+                    release(x.data.ptr);
+                }
+                x.data = x.end = NULL;
+                x.capacity = 0;
             }
-            func_002A54F0(&(end() - 1)->work, size < block ? size : block);
+            reset(&(end() - 1)->work, size < block ? size : block);
         }
     }
 };
@@ -312,7 +318,7 @@ void CObjPoolA::Init() {
     m_command.m_color[2] = 80;
     m_command.m_color[3] = 64;
     func_002A5428(&m_command.m_monitor, 32);
-    m_list.Reset(36, 9);
+    m_list.Reset<func_002551C8, func_002A54F0>(36, 9);
     m_clip.Disable();
 }
 
@@ -495,4 +501,77 @@ extern "C" void func_002A6868(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+struct HamonBWork {
+    PoolList list;
+    u8 unk24[0x1C];
+    sceVu0IVECTOR color;
+    u8 unk50[0x20];
+    struct {
+        u8 unk00[0x20];
+        s16 enable;
+        u8 unk22[0x1E];
+        void Disable() { enable = 0; }
+    } clip;
+    s16 counter;
+    u8 unkB2[0xE];
+
+    static bool Create(OBJWORK *&objw, CObjHamonB *&work) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjHamonB *)getmem(sizeof(HamonBWork));
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = 59;
+        objw->bun0 = 0;
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
+};
+
+extern "C" void func_00272200(CObjHamonB *);
+extern "C" void func_00272500(CObjHamonB *, OBJWORK *);
+extern "C" s32 func_00253C38(CObjHamonB *, OBJWORK *);
+extern "C" void func_00272418(void *);
+extern "C" void func_002539B0(PoolWork *, s32);
+
+extern "C" CObjHamonB *func_002A6920() {
+    OBJWORK *objw;
+    if (CObjHamonB::m_instance) {
+        return CObjHamonB::m_instance;
+    }
+    if (!HamonBWork::Create(objw, CObjHamonB::m_instance)) {
+        return NULL;
+    }
+    objw->dreff = CObjHamonB::OnDrEff;
+    objw->drmiref = CObjHamonB::OnDrEff;
+    func_00272200(CObjHamonB::m_instance);
+    return CObjHamonB::m_instance;
+}
+
+extern "C" void func_002A69C0(OBJWORK *objw) {
+    func_00272500((CObjHamonB *)objw->work, objw);
+}
+
+extern "C" void func_002A69D0(CObjHamonB *work, OBJWORK *objw) {
+    func_00253C38(work, objw);
+    abAlphaFill(0);
+}
+
+extern "C" void func_002A69F0(HamonBWork *work) {
+    work->color[0] = 128;
+    work->color[1] = 128;
+    work->color[2] = 128;
+    work->counter = 0;
+    work->list.Reset<func_00272418, func_002539B0>(12, 25);
+    work->clip.Disable();
+}
+
+extern "C" void func_002A6C08(void *ptr) {
+    freemem(ptr);
 }
