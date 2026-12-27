@@ -43,7 +43,7 @@ void CObjTakiB::Init(CBasicModel::CHeader *header) {
     m_alpha = 128;
 }
 
-extern "C" void func_002D30F0(CObjTakiB *work) {
+extern "C" void func_002D30F0(CObjTakiB *work, OBJWORK *objw) {
     ee_copy_qword(work->m_offset, taki_offset);
 }
 

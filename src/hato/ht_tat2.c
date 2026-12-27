@@ -4,6 +4,7 @@
 #include "okanoyo/okzbios.h"
 #include "take/motsys.h"
 #include "take/object.h"
+#include "taka/tk_effect.h"
 
 typedef struct {
     u8 pad00[0x38];
@@ -94,8 +95,6 @@ extern s32 htSoundSEKeyOn(s64 sound, sceVu0FVECTOR pos, s32 reserve, htSndData *
 extern void htSoundSEPitch(htSndData *data, s32 pitch);
 extern void OkBalloonDie(void);
 extern void OkInitBalloonHitDead(OBJWORK *objw, ZAKO_COMMON *work);
-extern void func_0015FEB8(OBJWORK *objw);
-extern void func_00160160(OBJWORK *objw);
 extern void OkSetSwitchFlag(s32 type, s32 id);
 
 OBJWORK *htSetZTat2(sceVu0FVECTOR pos, OBJWORK *pa, s32 num);
@@ -103,6 +102,62 @@ static void htZTat2DeadEnd(OBJWORK *objw);
 static void htZTat2Sub(OBJWORK *objw);
 OBJWORK *htSetZTat2Bomb(sceVu0FVECTOR pos, OBJWORK *pa);
 static void htZTat2BombEnd(OBJWORK *objw);
+
+// htFVECTOR_SET
+static void func_0015FEA0(sceVu0FVECTOR vec, f32 x, f32 y, f32 z, f32 w) {
+    SETVEC(vec, x, y, z, w);
+}
+
+// htKtSharpSmokeSet
+static void func_0015FEB8(OBJWORK *objw) {
+    func_0015FEA0(PA(objw)->ss[0].pos, 155.0f, -13.0f, -375.0f, 1.0f);
+    func_0015FEA0(PA(objw)->ss[0].vec, 44.0f, -264.0f, -100.0f, 0.0f);
+    func_0015FEA0(PA(objw)->ss[1].pos, -147.0f, -13.0f, -350.0f, 1.0f);
+    func_0015FEA0(PA(objw)->ss[1].vec, -49.0f, -403.0f, -96.0f, 0.0f);
+    func_0015FEA0(PA(objw)->ss[2].pos, -354.0f, -13.0f, -151.0f, 1.0f);
+    func_0015FEA0(PA(objw)->ss[2].vec, -62.0f, -413.0f, -15.0f, 0.0f);
+    func_0015FEA0(PA(objw)->ss[3].pos, -353.0f, -13.0f, 151.0f, 1.0f);
+    func_0015FEA0(PA(objw)->ss[3].vec, -91.0f, -405.0f, 41.0f, 0.0f);
+    func_0015FEA0(PA(objw)->ss[4].pos, -152.0f, -13.0f, 367.0f, 1.0f);
+    func_0015FEA0(PA(objw)->ss[4].vec, -36.0f, -314.0f, 84.0f, 0.0f);
+    func_0015FEA0(PA(objw)->ss[5].pos, 147.0f, -13.0f, 356.0f, 1.0f);
+    func_0015FEA0(PA(objw)->ss[5].vec, 29.0f, -322.0f, 52.0f, 0.0f);
+    func_0015FEA0(PA(objw)->ss[6].pos, 360.0f, -13.0f, 147.0f, 1.0f);
+    func_0015FEA0(PA(objw)->ss[6].vec, 53.0f, -322.0f, 20.0f, 0.0f);
+    func_0015FEA0(PA(objw)->ss[7].pos, 360.0f, -13.0f, -147.0f, 1.0f);
+    func_0015FEA0(PA(objw)->ss[7].vec, 54.0f, -322.0f, -23.0f, 0.0f);
+}
+
+// htKtSharpSmokeCheck
+static void func_00160160(OBJWORK *objw) {
+    s32 index[8];
+    // The 0x20-byte local at sp+0x20 fits one smoke record below saved s0.
+    htSharpSmokeData smoke;
+    CAM_WORK *cam;
+    s32 n, i, pick;
+
+    if (!PA(objw)->f_smoke)
+        return;
+    PA(objw)->ss_timer--;
+    if (PA(objw)->ss_timer != 0)
+        return;
+    PA(objw)->ss_timer = 20 + (htGetRand() & 0x3F);
+    cam = &GameGbl.cam;
+    n = 0;
+    for (i = 0; i < 8; i++) {
+        sceVu0CopyVector(smoke.pos, PA(objw)->ss[i].pos);
+        sceVu0SubVector(smoke.pos, smoke.pos, cam->posi);
+        if (sceVu0InnerProduct(smoke.pos, smoke.pos) > 500000.0f) {
+            index[n++] = i;
+        }
+    }
+    if (n) {
+        pick = index[htGetRand() % n];
+        sceVu0CopyVector(EffectParamObj.smokePos, PA(objw)->ss[pick].pos);
+        sceVu0CopyVector(EffectParamObj.smokeDirec, PA(objw)->ss[pick].vec);
+        TkAddEffect(17);
+    }
+}
 
 void func_001602C8(void) {
     OBJWORK *objw;
@@ -125,7 +180,8 @@ void func_001602C8(void) {
     htRestartBossLoad(objw, &PA(objw)->hit_damage);
 }
 
-extern void htDrawZTat2Pa(OBJWORK *objw);
+void htDrawZTat2Pa(OBJWORK *objw) {
+}
 
 static void htZTat2PaPuppetWaitInit(OBJWORK *objw) {
     objw->bun0++;
@@ -325,7 +381,8 @@ static void htDrawZTat2H(OBJWORK *objw) {
     htDrawModel3(objw, TAT(objw)->sfx_head, objw->posi, objw->rot, 1.0f, 1, 1);
 }
 
-extern void htDrawEffZTat2(OBJWORK *objw);
+void htDrawEffZTat2(OBJWORK *objw) {
+}
 
 static void htZTat2Init(OBJWORK *objw) {
     objw->draw = htDrawZTat2;
@@ -710,11 +767,20 @@ void htZTat2Bomb(OBJWORK *objw) {
 }
 
 // These retail handlers return immediately.
-extern void htZTat2PaPuppetWait2F(OBJWORK *objw);
-extern void htZTat2PaNull(OBJWORK *objw);
-extern void htZTat2Null(OBJWORK *objw);
-extern void htZTat2SubNull(OBJWORK *objw);
-extern void htZTat2BombNull(OBJWORK *objw);
+void htZTat2PaPuppetWait2F(OBJWORK *objw) {
+}
+
+void htZTat2PaNull(OBJWORK *objw) {
+}
+
+void htZTat2Null(OBJWORK *objw) {
+}
+
+void htZTat2SubNull(OBJWORK *objw) {
+}
+
+void htZTat2BombNull(OBJWORK *objw) {
+}
 
 void (*ObjZTat2PaTbl[])(OBJWORK *) = {
     htZTat2PaNull,
