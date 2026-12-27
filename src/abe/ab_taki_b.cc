@@ -1,8 +1,10 @@
 #include "abe/ab_fixedmodel.h"
+#include "abe/ab_packet.h"
 #include <ee_qword.h>
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "nakano/main.h"
 }
 
 extern sceVu0FVECTOR taki_offset;
@@ -63,4 +65,20 @@ extern "C" OBJWORK *abSetTakiB(CBasicModel::CHeader *header) {
     objw->drmiref = func_002D4248;
     work->Init(header);
     return objw;
+}
+
+extern "C" void TakiB_SendFromSPAD(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void TakiB_InitPacket(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
