@@ -194,4 +194,14 @@ static inline void ee_rotation_z(sceVu0FMATRIX dst, float c, float neg_s, float 
     __asm__ volatile("vmove.xyzw $vf9, $vf0\nvmr32.xyzw $vf8, $vf9\nvmr32.xyzw $vf7, $vf8\nqmtc2 %3, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.y $vf7, $vf5\nqmtc2 %2, $vf5\nvmove.x $vf7, $vf5\nvmr32.xyzw $vf6, $vf8\nqmtc2 %1, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.y $vf6, $vf5\nqmtc2 %3, $vf5\nvmove.x $vf6, $vf5\nsqc2 $vf6, 0(%0)\nsqc2 $vf7, 16(%0)\nsqc2 $vf8, 32(%0)\nsqc2 $vf9, 48(%0)\n" : : "r" (dst), "r" (s), "r" (neg_s), "r" (c));
 }
 
+/* abMirrorBegin 0x0025266C..0x002526C8. */
+static inline void ee_rotation_x(sceVu0FMATRIX dst, float c, float neg_s, float s) {
+    __asm__ volatile("vmove.xyzw $vf9, $vf0\nvmr32.xyzw $vf8, $vf9\nvmr32.xyzw $vf7, $vf8\nvmr32.xyzw $vf6, $vf7\nqmtc2 %2, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.w $vf4, $vf5\nqmtc2 %3, $vf5\nvmove.x $vf4, $vf5\nvmr32.xyzw $vf4, $vf4\nvmr32.xyzw $vf4, $vf4\nvmove.yz $vf8, $vf4\nqmtc2 %3, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.w $vf4, $vf5\nqmtc2 %1, $vf5\nvmove.x $vf4, $vf5\nvmr32.xyzw $vf4, $vf4\nvmr32.xyzw $vf4, $vf4\nvmove.yz $vf7, $vf4\nsqc2 $vf6, 0(%0)\nsqc2 $vf7, 16(%0)\nsqc2 $vf8, 32(%0)\nsqc2 $vf9, 48(%0)\n" : : "r" (dst), "r" (s), "r" (neg_s), "r" (c));
+}
+
+/* abMirrorBegin 0x00252768..0x002527B4. */
+static inline void ee_rotation_y(sceVu0FMATRIX dst, float c, float neg_s, float s) {
+    __asm__ volatile("vmove.xyzw $vf9, $vf0\nvmr32.xyzw $vf8, $vf9\nvmr32.xyzw $vf7, $vf8\nqmtc2 %3, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.z $vf8, $vf5\nqmtc2 %1, $vf5\nvmove.x $vf8, $vf5\nvmr32.xyzw $vf6, $vf7\nqmtc2 %2, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.z $vf6, $vf5\nqmtc2 %3, $vf5\nvmove.x $vf6, $vf5\nsqc2 $vf6, 0(%0)\nsqc2 $vf7, 16(%0)\nsqc2 $vf8, 32(%0)\nsqc2 $vf9, 48(%0)\n" : : "r" (dst), "r" (s), "r" (neg_s), "r" (c));
+}
+
 #endif

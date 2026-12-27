@@ -2,6 +2,7 @@
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
+#include "sdk/ee_qword.h"
 
 struct CBillBoard {
     u8 unk[0x90];
@@ -82,11 +83,127 @@ extern "C" bool func_0023E628(CParticleAuraC *p, CParticleAuraC::CCommand *cmd, 
     return func_0023E718(cmd, model, pp, &color[4], p->m_zoom * cmd->m_zoom_scale, p->m_rot);
 }
 
+extern "C" void func_00240890(void *);
+
+struct AuraCWork {
+    struct Cursor {
+        CParticleAuraC *ptr;
+        Cursor() {}
+        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor operator=(CParticleAuraC *p) { ptr = p; return *this; }
+    };
+    Cursor data;
+    Cursor end;
+    s32 capacity;
+    u8 unk0C[4];
+
+    AuraCWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_00240890(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_0023F810(AuraCWork *, s32);
+
+struct AuraCList {
+    struct Node {
+        AuraCWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const AuraCWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const AuraCWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                AuraCWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_0023F810(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
 struct CObjAuraC {
-    u8 unk00[0x30];
+    AuraCList m_list;
+    AuraCList::iterator m_cursor;
+    u8 unk28[8];
     CParticleAuraC::CCommand m_cmd;
-    u8 unk90[0x90];
-    void *m_eff;
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x5E];
+        void Disable() { enabled = 0; }
+    } m_clip;
+    sceVu0IVECTOR m_color;
+    OBJWORK *m_eff;
     s16 m_state;
     s16 m_count;
     s16 m_time;
@@ -94,12 +211,39 @@ struct CObjAuraC {
     void SetScale(f32 scale);
 };
 
+extern "C" OBJWORK *func_00248530(OBJWORK *, f32, f32, f32, s32);
 extern "C" void func_00248698(void *, f32, f32);
+
+extern "C" void func_0023ED00(CObjAuraC *work, OBJWORK *objw, f32 *pos, s32 *color, f32 scale,
+                              f32 priority, f32 min, f32 max, f32 speed, s32 time) {
+    work->m_cmd.m_objw = NULL;
+    ee_copy_qword(work->m_cmd.m_posi, pos);
+    ee_copy_qword(work->m_cmd.m_color, color);
+    work->m_cmd.m_scale = scale;
+    work->m_cmd.m_zoom_scale = 0.001f;
+    work->m_cmd.m_scale_max = 1.0f;
+    work->m_cmd.m_priolity = priority;
+    work->m_cmd.m_zoom_speed_min = min;
+    work->m_cmd.m_zoom_speed_max = max;
+    work->m_cmd.m_rot_speed = speed;
+    work->m_color[0] = 144;
+    work->m_color[1] = 64;
+    work->m_color[2] = 192;
+    work->m_color[3] = 128;
+    work->m_state = time > 0;
+    work->m_time = time;
+    work->m_count = 0;
+    work->m_list.Reset(56, 28);
+    work->m_clip.Disable();
+    work->m_eff = func_00248530(objw, 120.0f, -12.0f, 1.0f, 1);
+}
 
 void CObjAuraC::SetScale(f32 scale) {
     m_cmd.m_scale_max = scale;
     func_00248698(m_eff, 500.0f, -50.0f);
 }
+
+extern "C" void func_0023F278(CObjAuraC *, OBJWORK *);
 
 namespace AbFunc {
 void abDeleteAuraC(OBJWORK *objw) {
@@ -115,8 +259,36 @@ extern "C" CParticleAuraC *func_0023F948(ParticlePool<CParticleAuraC> *pool, CPa
     return pool->Next(top);
 }
 
+extern "C" void func_0023F9A0(ParticlePool<CParticleAuraC> *pool, void *addr, ParticlePool<CParticleAuraC> *dst) {
+    pool->CopyToSPAD(addr, dst);
+}
+
 template<class T> void abEraseObjwork(T *objw) {
     objw->stat0 = 0;
 }
 
 template void abEraseObjwork(OBJWORK *objw);
+
+extern "C" void func_00240880(OBJWORK *objw) {
+    func_0023F278((CObjAuraC *)objw->work, objw);
+}
+
+extern "C" void func_00240890(void *p) {
+    freemem(p);
+}
+
+extern "C" void func_00240898(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_00240938(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
