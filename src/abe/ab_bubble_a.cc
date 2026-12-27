@@ -252,6 +252,36 @@ extern "C" void func_00246018(void *node) {
 
 template CObjBubbleA *CObjwork<CObjBubbleA>::Next(CObjBubbleA *);
 
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CBubbleAModel *D_3FBE7C;
+}
+
+struct BubbleADraw {
+    typedef CParticleBubbleA Particle;
+    typedef CBubbleAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBE7C; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00244828(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00244D58(p, (CBubbleACommand *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_002463D0(CObjBubbleA *work, OBJWORK *objw) {
+    ParticleDraw<BubbleADraw, 4, 6, 0x70000220, 0x70000240, 0xD20, 0x400, 0x412, 3, 0x256> draw;
+    return draw.Draw(work, objw);
+}
+
 extern "C" void func_00247238(void *node) {
     freemem(node);
 }
