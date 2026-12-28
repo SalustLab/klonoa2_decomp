@@ -2733,6 +2733,7 @@ address	symbol	source	size
 0x001859B8	kzTD_Draw_AlphaMask	src/kazuya/td_sys.c	820
 0x00185CF0	kzTD_Move_Plate_Crd	src/kazuya/td_sys.c	1192
 0x00186198	kzTD_Check_Plate_Status	src/kazuya/td_sys.c	604
+0x001863F8	kzTD_Draw_Plate_Std	src/kazuya/td_sys.c	976
 0x001867C8	kzTD_Draw_Contents_Std	src/kazuya/td_sys.c	136
 0x00186850	kzTD_Draw_Contents_Gim	src/kazuya/td_sys.c	212
 0x00186928	kzTD_Draw_Contents_Stt	src/kazuya/td_sys.c	460
@@ -4228,6 +4229,7 @@ address	symbol	source	size
 0x0021FE78	nkEngSysReStart	src/nakano/gimmick/engsys.c	148
 0x0021FF10	nkGetEngSysMeterDisp	src/nakano/gimmick/engsys.c	8
 0x0021FF18	ObjInit	src/nakano/gimmick/engsys.c	192
+0x0021FFD8	func_0021FFD8	src/nakano/gimmick/engsys.c	736
 0x002202B8	ObjEngSystem	src/nakano/gimmick/engsys.c	52
 0x002202F0	func_002202F0	src/nakano/gimmick/engsys.c	56
 0x00220480	GimInitMichi	src/nakano/gimmick/gim_route.c	12
@@ -4418,6 +4420,7 @@ address	symbol	source	size
 0x00233020	func_00233020	src/vtusr/kit/kitfiremain.c	1596
 0x00233660	func_00233660	src/vtusr/kit/kitfiremain.c	196
 0x00233750	func_00233750	src/vtusr/kit/kitfirevu.c	144
+0x002337E0	func_002337E0	src/vtusr/kit/kitfirevu.c	520
 0x002339E8	func_002339E8	src/vtusr/kit/kitfirevu.c	176
 0x00233A98	func_00233A98	src/vtusr/kit/kitfirevu.c	100
 0x00233B00	func_00233B00	src/vtusr/kit/kitfirevu.c	480
@@ -6002,7 +6005,9 @@ address	symbol	source	size
 0x002EBF60	func_002EBF60	src/taka/tk_2ebad0.cc	192
 0x002EC020	func_002EC020	src/taka/tk_2ebad0.cc	152
 0x002EC0B8	func_002EC0B8	src/taka/tk_flame.cc	68
+0x002EC100	func_002EC100	src/taka/tk_flame.cc	124
 0x002EC180	func_002EC180	src/taka/tk_flame.cc	76
+0x002EC1D0	func_002EC1D0	src/taka/tk_flame.cc	496
 0x002EC3C0	func_002EC3C0	src/taka/tk_flame.cc	36
 0x002EC3E8	func_002EC3E8	src/taka/tk_flame.cc	8
 0x002EC3F0	func_002EC3F0	src/taka/tk_flame.cc	16
@@ -6141,6 +6146,7 @@ address	symbol	source	size
 0x002F6000	func_002F6000	src/taka/tk_screen.cc	188
 0x002F6110	func_002F6110	src/taka/tk_screen.cc	52
 0x002F61B8	func_002F61B8	src/taka/tk_smoke.cc	48
+0x002F61E8	func_002F61E8	src/taka/tk_smoke.cc	808
 0x002F6510	func_002F6510	src/taka/tk_smoke.cc	88
 0x002F6568	func_002F6568	src/taka/tk_smoke.cc	88
 0x002F65C0	func_002F65C0	src/taka/tk_smoke.cc	8
