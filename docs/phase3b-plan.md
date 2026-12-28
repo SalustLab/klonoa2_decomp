@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 10A](#stage-10a) (2026-12-28).** Both 202-object links reproduced
+> retail with 460,336 compiled text bytes (20.1431%). Three additions passed
+> one-byte trials. The gate requires four distinct new providers.
+
 > **[Stage 9C](#stage-9c) (2026-12-27).** The 189 C objects reproduced
 > retail alone and with ten C++ objects. The combined link supplied
 > 452,720 bytes of `.text` (19.81%). BFD remains operational.
@@ -2233,6 +2237,158 @@ including the three opt-in GAS/Gold tests. Phase 3A `extract`, `clean`,
 
 `python3 tools/ci_checks.py --all` checked 843 files and 6,255 ledger
 entries in an isolated index containing the eight changed or new files.
+
+## Stage 10A
+
+2026-12-28 · NTSC-U · working tree over `6d8d9a1` (PR #102).
+**The 202-object mixed link reproduced retail. The four-provider
+causality gate remains unmet.** Only three new objects qualified.
+Both clean runs used the [pinned reader](toolchain.md#stage-7-reader-and-pair-reproduction)
+once each, with empty GAS and Gold logs. The 3,208,684-byte package
+matched SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+BFD remains the operational linker.
+
+### Retail layout
+
+The private `triage.py` joined Stage 8 `objects.tsv`, the baseline
+checker report, ledger and retail map. Excluding reserved paths, COMMON
+and SCOMMON left 49 inverted TUs and 92 other multiple-base TUs.
+Of the latter, 43 had two bases. For each pair of consecutive functions
+in retail order the check rounded the first end up to eight bytes,
+verified the alignment bytes were zero and counted intervening map
+entries. Bucket B allowed one gap of at most 128 bytes or one or two
+missing functions in total. Every B row had one or two missing functions.
+All 83 gaps in B contained non-zero bytes. For example, `okzwk01.c`
+lacks the eight bytes at 0x1FEF98 mapped as `Okdebb`.
+
+| Bucket | Inverted / other | C / C++ | Functions | Function bytes | Original `.text` bytes |
+|---|---:|---:|---:|---:|---:|
+| A, contiguous | 6 / 0 | 3 / 3 | 103 | 20,144 | 20,288 |
+| B, one or two missing | 6 / 58 | 28 / 36 | 924 | 204,628 | 206,284 |
+| C, three or more missing | 37 / 34 | 19 / 52 | 2,212 | 557,944 | 562,168 |
+
+Only the six A sources changed. Each `kl2.py check SRC` retained its
+full set of recorded EXACT functions with `inline_asm=False`. Every
+function in each new object gave the same aligned base after subtracting
+its ELF offset from the retail address. Each non-empty data section also
+had a single aligned placement. None needed reverting.
+
+| Source under `src/` | Functions | Old bases | New base | New `.text` bytes | Link |
+|---|---:|---:|---:|---:|---|
+| `harada/hr_bgwk.c` | 5 | 3 | 0x102490 | 884 | Admitted |
+| `hato/ht_tat2.c` | 67 | 9 | 0x15FEA0 | 7,548 | Stored interior references |
+| `okanoyo/okggun00.c` | 13 | 3 | 0x1CB1D8 | 4,332 | Admitted |
+| `abe/ab_camera_effect.cc` | 4 | 3 | 0x24C358 | 3,248 | Four imports without REL |
+| `taka/tk_2e4bc0.cc` | 7 | 2 | 0x2E44C0 | 2,400 | Admitted |
+| `taka/tk_pp2601.cc` | 7 | 3 | 0x2F4320 | 1,868 | Nine imports without REL |
+
+In `tk_2e4bc0.cc` the three earlier functions end at 0x2E4BC0 after
+alignment. Four forward declarations with C linkage let their
+caller precede the definitions. The reordered object owns 180 bytes
+of `.rodata` at 0x3F2010, including 42 relocated interior code targets.
+
+For `ht_tat2.c`, 47 aligned words outside the compiled contributions
+matched interior code addresses. The first was 0x355814 → 0x160008.
+Their runtime meaning is unknown. In `ab_camera_effect.cc` no REL used
+`texinfo`, `_11CTexManager$m_instance`, `texdeb` or `SysGbl`.
+In `tk_pp2601.cc` no REL used eight `_vt$` symbols or `D_3C0620`.
+All three objects stayed out of both links.
+
+### Admission and controls
+
+The [driver](../tools/tests/stage10a.py) pins the new report, all 1,326
+intermediates, the common checker inputs, the census and the Stage 9C.2
+manifest. Exactly six compiler triples changed. The 199 mandatory paths,
+object hashes, 17,410 original RELs and 3,407 import identities survived.
+Three imports changed provider. `hr_mapdr.c` now resolves `hrbgbuff` and
+`hrcntdrawbg` to `hr_bgwk.c`. `okzmain.c` resolves `G_Gun00` to
+`okggun00.c` with a size of 524 bytes, previously zero.
+
+| Per clean run | 9C.2 | 10A |
+|---|---:|---:|
+| C / C++ TUs | 189 / 10 | 191 / 11 |
+| Functions / local functions | 1,638 / 457 | 1,663 / 467 |
+| Function bytes / internal alignment | 449,784 / 2,936 | 457,372 / 2,964 |
+| Compiled `.text` / share of 2,285,332 retail bytes | 452,720 / 19.8098% | 460,336 / 20.1431% |
+| Compiled `.rodata` | 11,182 | 11,379 |
+| Compiled `.data` | 35,144 | 38,660 |
+| Compiled `.lit4` | 3,736 | 3,816 |
+| Compiled `.sdata` | 1,882 | 1,894 |
+| Compiled `.sbss` / `.bss` | 244 / 4,552 | 244 / 4,552 |
+| Input ranges / retained redirects | 853 / 1,671 | 874 / 1,708 |
+| Original RELs / inter-TU J or JAL | 17,410 / 711 | 17,609 / 719 |
+
+An independent Python standard-library reader and `readelf -WhlSsrn`
+verified both raw ELFs. Each had one RWE PT_LOAD (0x2FC188 file bytes,
+0x565A44 memory bytes), ten allocated sections and zero residual
+relocations. Both `.sbss` and `.bss` were SHT_NOBITS, with a four-byte
+gap, 256-byte `.bss` alignment and memory ending at 0x665A44. The symbol
+table had 33,630 entries, `sh_info` 31,102 and 404 compiler markers.
+
+Each of the three omissions removed only that object from the Gold
+command. All failed without ELF or package. Isolated recompilation
+reproduced each original compiler triple before a private source edit.
+Each edit changed one object byte and one byte in both the raw ELF and
+package. The map stayed identical. Both retail comparisons rejected
+each mutant. These trials cover all four profiles in three distinct
+new TUs, one short of the required four.
+
+| New provider | Intervention | Raw and package offset | Byte, hex |
+|---|---|---:|---|
+| `hr_bgwk.c` | `.rodata` label passed to `getBuff` | 0x2EB427 | 66 → 46 |
+| `okggun00.c` | Delay slot of the call to `OkSeOnReq` in another TU | 0xCC8D8 | 11 → 12 |
+| `tk_2e4bc0.cc` | Texture width field in `func_002E44E0` | 0x1E557D | 28 → 24 |
+
+| Product | A and B SHA-256 |
+|---|---|
+| `manifest.json` | `9de3124cc1c1eb5d969d6bfe2f655fc8b6b8954408473b27784d0a0e049d09d2` |
+| `mixed.elf` | `261be02d0a9652eb64dc7152b28c373da33753c924b229a2cf66d71756d15ea3` |
+| `mixed.map` | `339d87026ea37bd49e66e2f40365cc140f8b2ada706430ad3e9efb599bdea5b4` |
+| `edges.tsv` | `921ab4b179b0453fc0694af46c08789505d4a729b8cb08d0bacfae66a5b30e68` |
+| `SLUS_201.51` | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+
+### Stage 10A reproduction
+
+Run from the qualified WSL Ubuntu 24.04 checkout. The private launcher
+mounts the saved `snapshot` read-only. `link.sh` calls
+`python3 tools/tests/stage10a.py --wave 1 --check REPORT --gold READER --out DIR`
+once per attempt. Its PASS covers the positive link. The separate
+controls and full audit enforce the distinct-provider threshold.
+Use a fresh tag and the saved private source pairs.
+
+```bash
+set -eu
+export PATH="$HOME/.cache/kl2/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+d=$PWD/local/phase3b-research
+z=$d/stage10a
+tag=repeat-$(date +%s)
+p() { unshare --mount --propagation private bash "$d/private.sh" "$@"; }
+bash "$d/stage9a/qualification/launch.sh" /usr/bin/python3 -IB "$z/audit/preflight.py"
+bash "$z/launch.sh" python3 "$z/inspector.py"
+bash "$z/link.sh" "$tag"
+bash "$z/audit/run.sh" "$tag" "$tag-links" links
+p bash "$z/regression.sh" "regression-$tag"
+export KL2_TEST_GOLD=/root/kl2-reader.9HYIvcdT/final/one/ld.gold
+p bash "$z/extra.sh"
+bash "$z/ci.sh" "ci-$tag"
+# The measured controls exit 1 and the full audit exits 2.
+rc=0
+bash "$z/qualification/run.sh" "$tag" || rc=$?
+echo "controls exit $rc"
+bash "$z/audit/run.sh" "$tag" "$tag-controls" all
+```
+
+The original tag was `final`. The private evidence includes `triage.tsv`,
+`snapshot/check.json`, `snapshot/intermediates.sha256`, `final/products.sha256`,
+`final/controls/results.json` and `audit/final-controls/audit.json`.
+`verify` proved 6,255 of 6,255 entries. `check --all` compiled 442 of
+442 TUs with 6,285 EXACT (30 flagged), 143 DIFFER, five ERROR and
+zero link conflicts. `compare` found zero changed function results.
+The general run passed 929 tests with zero skips. With retail and
+compiler outputs hidden, 179 batch and GAS/Gold tests passed. Phase 3A
+`extract`, `clean`, `build` and `validate` reproduced all 67 BFD files.
+`python3 tools/ci_checks.py --all` checked 845 files and 6,255 ledger
+entries in an isolated index including the eleven changed or new files.
 
 ## Risks, limitations and open maintainer decisions
 
