@@ -1602,6 +1602,16 @@ No match was recorded.
   TUs with one aligned text base, 12 linked. Both clean BFD builds
   reproduced retail. All 6,255 ledger entries and 753 tests passed.
 
+- **[Phase 3B, stage 9A](phase3b-plan.md#stage-9a)** (2026-12-27, over `698033e`).
+  `tools/tests/stage9a.py --wave 1` and `--wave 2` reproduced retail twice
+  each with 11 and 45 original checker objects. The larger link contains
+  192 functions (43 local), 31,604 compiled text bytes and four bytes of
+  `.sdata`. No `ht_bcommon.o` or Tier 3 input entered either wave. The
+  independent ELF audits, 56 omissions and 13 one-byte trials passed.
+  `verify` proved 6,255 entries. `check --all --json` and all 1,326
+  intermediates matched the baseline. All 813 general tests passed.
+  The operational BFD build reproduced all 67 control files.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)
@@ -3337,6 +3347,8 @@ No match was recorded.
    `ht_bcommon.o` imply seven text bases. At the old base, offset 0x608
    puts `htDrawEff3DSpriteTex3` at the start of `htDrawNowScr2Eff`.
    Neither the three-provider nor the four-provider link ran.
+   [Stage 9A](phase3b-plan.md#stage-9a) qualified separate batches
+   without the expanded object. The seven-base conflict remains open.
 2. **The data block at retail 0x003FA830 to 0x003FA838** (Near misses, `h_str.c` and `h_cdvd.c`): which TU
    defines the `KlTable`/`FileData`, `PptTable` and `BgmTable` pointers decides about 53 functions. Since
    Phase 2C the link order narrows it to `h_menu.c`, `h_packet.c`, `h_pad.c`, `h_rpc.c` or a file `src/`
@@ -3878,4 +3890,6 @@ the function matches.
   qualified object. The maintainer then authorized the three stage 6
   experiments above and subsequently the HT pair alone. A separate
   authorization reopened the reader and pair. Both passed on 2026-12-19.
+  Stage 8 stopped on the current HT layout. The [stage 9A batches](phase3b-plan.md#stage-9a)
+  passed separately with the same reader and the Stage 8 checker inputs.
   Phase 3A with BFD remains the only operational build.
