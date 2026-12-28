@@ -8,15 +8,17 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 2
-PRIOR = "stage10b/w1/a/manifest.json"
-CORE = "69ab0d89c631e5ec114dfd249e9a3f8f39fcf3bcaff9c774d471b2fa64f54aa0"
+WAVE = 3
+PRIOR = "stage10b/w2final/a/manifest.json"
+CORE = "f4e92e04816a420271563c6d00cbccf6a2b9afc8d95f9fd4098ce005bae9a728"
 CHECK, INDEX, COMMON = stage10a.CHECK, stage10a.INDEX, stage10a.COMMON
 ADDITIONS = {
-    "src/abe/ab_sys.cc", "src/abe/firetest.c", "src/harada/hr_mapv.c", "src/hato/ht_tat2.c",
-    "src/okanoyo/okimot.c", "src/okanoyo/okzfk01.c", "src/okanoyo/okzwk02.c", "src/okanoyo/okzwk04.c",
-    "src/taka/tk_2ebad0.cc", "src/take/hotaru.c", "src/take/kurosuke.c", "src/take/ndhit.c",
-    "src/take/object.c",
+    "src/abe/ab_lensflaer.cc", "src/abe/ab_util.cc", "src/harada/hr_anmvp.c", "src/harada/hr_pall.c",
+    "src/harada/hr_pread.c", "src/harada/hr_prm.c", "src/hoshino/h_event.c", "src/hoshino/h_gamesnd.c",
+    "src/hoshino/h_menu.c", "src/kazuya/td_mhjob.c", "src/nakano/cpad.cc", "src/nakano/dma.c",
+    "src/nakano/gimmick/gim_test2.c", "src/nakano/gimmick/tatto.c", "src/nakano/main.c",
+    "src/okanoyo/okprint.c", "src/take/kabe.c", "src/take/object.c", "src/take/t_func.c",
+    "src/take/t_menu.c", "src/take/view.c", "src/vtusr/ao/vu1dump.c",
 }
 
 
@@ -47,9 +49,15 @@ def inputs(report, wave):
     census = stage9a.RESEARCH / "stage8-census/summary.json"
     reserved = json.loads(original(census, RESERVATIONS))["reserved"]
     selected = select(rows, core, pins, ADDITIONS, reserved)
+    consumers = {(s["name"], s["address"], s["size"]) for u in units for s in u["imports"]
+                 if s["section"] in (".sdata", ".bss") and s["size"] > 0
+                 and any(t[2:] == [s["name"], s["address"]] for t in u["relocations"])}
+    for row in selected:
+        row["consumers"] = consumers
     return selected, {report: CHECK, index: INDEX, manifest: CORE, census: RESERVATIONS} | pins
 
 
 if __name__ == "__main__":
     stage9a.main(__doc__, stage="10B", select=inputs, qualify=stage10a.qualify, waves=(WAVE,),
-                 checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=True, structured=True)
+                 checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=True, structured=True,
+                 assisted=True)

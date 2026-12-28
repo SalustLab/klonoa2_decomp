@@ -2493,6 +2493,70 @@ retail comparisons. The checker repeated 6,255 verified entries and an
 identical report. The suite passed 946 tests without skips. CI passed
 and Phase 3A reproduced all 67 files.
 
+### 10B.3 — Allocation and retained callers
+
+The pinned reader groups COMMON before every scripted input in `.bss`.
+Six script variants gave that ordering. A synthetic 8,192-byte common at
+the start of a 256-aligned NOBITS section linked at the predicted address.
+The C policy accepts only one such global object with a measured consumer,
+a power-of-two alignment, an exclusive map extent and matching allocation
+preamble, pool row and output symbol. It cannot displace a prior cut.
+SCOMMON remains forbidden. No real common qualified.
+
+| TU | Obstacle |
+| --- | --- |
+| `okprint` | The only pool starts at 0x3FC900. The map puts `testfont` at 0x6421F0. |
+| `h_menu` | Three commons plus ordinary BSS. No mapped `hPacketArea`. |
+| `main` | The map gives one byte for each buffer. The 0x200000-byte `PsfxWorkBuff` overlaps `p1_packet_buff`. |
+| `h_event` | Five commons plus ordinary BSS. `EvRestart` is 0x2800 bytes in the object and 16 in the map. |
+
+The retained scan still enumerates indirect paths. For a disputed use,
+the pinned checker object must reproduce the containing ledger function
+as EXACT without flagged assembly. The [pair check](../tools/kl2lib/hilo_proof.py)
+requires the same external symbol and replays each field with its actual
+REL partner. Any partner outside the caller needs another verified function
+in that object. This resolves the saved-register uses at 0x101984 in
+`hr_anmvp` and the branch join at 0x10B210 in `hr_pall`. GAS placed the LO
+at 0x111A14 before the first HI in relocation order and did the same at
+0x11AF98. Both the early use and the LO paired by GAS have independent
+evidence for the identical symbol and addend. The retained validator also
+checks the actual register paths, field values and REL section boundaries.
+
+In `hBgmGetLoopSize`, the unrelocated LUI/ORI arm at 0x16DB58 jumps
+directly to a signed division by 448 and a return shift by eight. It
+computes a size. The recognised tail admits `h_gamesnd`. The remaining
+callers at 0x31BB48 (`gim_test2`) and 0x218774 (`object`) lack that proof.
+
+Four other input sections now have independent anchors.
+
+* `dma` has eight R_MIPS_32 pointers at 0x366420. The entire string
+  pool and the relocated table each occur once.
+* `hr_pread` uses both ends of a mapped 60-byte private block. All 15
+  local slots are four bytes apart and four have no direct code use.
+* `td_mhjob` has a referenced, zero-size local array label at data+0x50.
+  Its bytes pass full replay. The script quotes the proven data import
+  `ORIGIN` in the assertion expression and preserves the raw symbol.
+* `ab_util` defines `MfifoOn` at 0x3FC08C. The complete four-byte object
+  agrees with the map and the preceding core's compiled consumer.
+
+`t_menu` has a unique string pool but the first menu field at 0x3BA0F0
+fails replay. `t_func` implies bases 0x3BA090 and 0x3BA0A0. `view` still
+differs at 0x3BAD42. No anchor places `hrpt_vcntid` in `hr_prm`. The raw
+C++ name in `cpad` is absent and the two `pad` sizes disagree. The
+references in `vu1dump`, `kabe`, `ab_lensflaer` and `tatto` still lack
+bounded global targets.
+
+Over `a6a01dc`, 81 witnessed pairs (80 RELs and one literal pair)
+helped admit seven TUs with 268 functions and 34,024 text bytes. The
+other gains were 33,784 bytes of data, 186 read-only bytes, 84 literal
+bytes, 725 small-data bytes and 92 small BSS bytes. Both clean runs
+linked 205 C and 20 C++ objects, 2,114 functions and 562,432 text bytes
+(24.6105%). All five products agreed. The independent ELF checks found
+32,459 symbols, `sh_info` 29,439, 450 markers and zero residual RELs.
+All seven omissions and seven private one-byte trials passed. Verification
+proved 6,255 entries, comparison found no changed function, 966 tests
+passed without skips, CI passed and all 67 BFD files matched.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

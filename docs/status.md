@@ -1660,6 +1660,14 @@ No match was recorded.
   passed. The checker reproduced its prior results, 946 tests passed
   without skips and all 67 Phase 3A files matched.
 
+- **[Phase 3B, stage 10B.3](phase3b-plan.md#stage-10b)** (over `a6a01dc`).
+  Caller and storage evidence qualified `hr_anmvp`, `hr_pall`, `hr_pread`,
+  `h_gamesnd`, `td_mhjob`, `dma` and `ab_util`. No candidate fits the
+  reader's leading COMMON pool. Both links reproduced retail with 225 TUs,
+  2,114 functions and 562,432 text bytes (24.6105%). Seven omissions and
+  seven single-byte interventions passed. The checker results were identical,
+  966 tests passed without skips and all 67 BFD files matched.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)

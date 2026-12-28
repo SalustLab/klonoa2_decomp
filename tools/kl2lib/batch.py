@@ -79,13 +79,13 @@ class Unit:
     unused: tuple[tuple[str, int], ...] = ()
 
 
-def identifier(name):
+def identifier(name, *, quoted=False):
     # The measured GCC 2 forms with '$' are vtables and static members.
     # Neither GAS nor the link script gets a free-form expression.
     plain = re.fullmatch(r"[A-Za-z_]\w*", name, re.ASCII)
     special = re.fullmatch(r"(?:_vt\$|_)([1-9][0-9]*)([A-Za-z_]\w*)(\$[A-Za-z_]\w*)?", name, re.ASCII)
     valid = special and str(len(special[2])) == special[1] and bool(special[3]) != name.startswith("_vt$")
-    require((plain or valid) and name not in SCRIPT_KEYWORDS and name != "_gp"
+    require((plain or valid) and (quoted or name not in SCRIPT_KEYWORDS) and name != "_gp"
             and name not in compare.COMPILER_MARKERS
             and not name.startswith("base_") and not re.fullmatch(r"L[0-9A-F]{8}", name),
             f"unsafe or reserved symbol {name!r}")
@@ -101,8 +101,10 @@ def partition(layout, cuts):
         cursor, i = sec.addr, 0
         stop = cursor + sec.size
         while cut and cut.section == sec.name:
+            pooled = (cut.selector == "COMMON" and sec.name == ".bss" and sec.kind == 8
+                      and cut.start == sec.addr and not sec.addr % 256)
             require(cursor <= cut.start < cut.start + cut.size <= stop and cut.obj != RETAINED
-                    and cut.selector == sec.name, f"overlapping, unordered or invalid cut: {cut}")
+                    and (cut.selector == sec.name or pooled), f"overlapping, unordered or invalid cut: {cut}")
             if cursor < cut.start:
                 pieces.append(Piece(sec.name, cursor, cut.start-cursor, RETAINED, f".part{sec.name}.{i}"))
                 i += 1
@@ -158,8 +160,8 @@ def cpp_symbol(retail, name, ledger):
     return mapped
 
 
-def binding(retail, name, declared, *, cpp_ledger=None):
-    matches = (retail.by_name.get(identifier(name), []) if cpp_ledger is None
+def binding(retail, name, declared, *, cpp_ledger=None, quoted=False):
+    matches = (retail.by_name.get(identifier(name, quoted=quoted), []) if cpp_ledger is None
                else [cpp_symbol(retail, name, cpp_ledger)])
     require(len(matches) == 1, f"missing or ambiguous import {name}")
     mapped = matches[0]
@@ -168,6 +170,8 @@ def binding(retail, name, declared, *, cpp_ledger=None):
     # UND size is a consumer's declaration. Where the map and declaration
     # disagree we can still prove the referenced address, not an object extent.
     size = declared if declared == mapped.size else 0
+    if name in SCRIPT_KEYWORDS:
+        require(quoted and size and not mapped.is_func, f"unproven reserved import {name}")
     if name.startswith("_vt$"):
         require(sec.name == ".rodata" and size > 0, f"unproven vtable extent {name}")
     require(mapped.address + size <= sec.address + sec.size, f"import extent {name}")
@@ -175,7 +179,44 @@ def binding(retail, name, declared, *, cpp_ledger=None):
                   "STT_FUNC" if mapped.is_func else "STT_OBJECT", False)
 
 
-def data_layout(elf, obj, results, retail, path):
+def pointer_table(obj, retail):
+    """Seed missing bases only for unique string pools with local R_MIPS_32 users."""
+    small, table = obj.sections.get(".sdata"), obj.sections.get(".data")
+    if not small or not small.data or not table or not table.data or small.relocs:
+        return {}
+    fields = [r for r in table.relocs if r.symbol.section == ".sdata"]
+    if len(fields) < 2 or not small.data.endswith(b"\0"):
+        return {}
+    sec = retail.section(".sdata")
+    offset = sec.data.find(small.data)
+    if offset < 0 or offset != sec.data.rfind(small.data):
+        return {}
+    base = sec.address + offset
+    payload = bytearray(table.data)
+    targets = set()
+    for r in fields:
+        if (r.type != R_MIPS_32 or not r.symbol.local or r.symbol.kind != "section"
+                or r.symbol.value or r.offset % 4 or not 0 <= r.offset <= len(payload)-4):
+            return {}
+        pos, = struct.unpack_from("<I", payload, r.offset)
+        if (pos >= small.size or not small.data[pos] or pos and small.data[pos-1]
+                or not small.data[pos:small.data.index(0, pos)].isascii()):
+            return {}
+        targets.add(pos)
+        struct.pack_into("<I", payload, r.offset, base + pos)
+    if len(targets) < 2:
+        return {}
+    if len(fields) != len(table.relocs):
+        # The rest of this table must have its own anchor and pass full REL replay.
+        return {".sdata": base}
+    sec = retail.section(".data")
+    offset = sec.data.find(payload)
+    if offset < 0 or offset != sec.data.rfind(payload):
+        return {}
+    return {".sdata": base, ".data": sec.address + offset}
+
+
+def data_layout(elf, obj, results, retail, path, *, assisted=False):
     """A reference anchors the entire input section. Unreferenced tables
     additionally need a mapped export and a unique relocated byte sequence.
     """
@@ -196,6 +237,10 @@ def data_layout(elf, obj, results, retail, path):
                 if len(candidates) == 1:
                     bases.update(candidates)
                 require(not candidates or bases & candidates, f"unproven export {sym.name}")
+        if not bases and assisted and name in (".sdata", ".data"):
+            hint = pointer_table(obj, retail)
+            if name in hint:
+                bases.add(hint[name])
         require(len(bases) == 1, f"incompatible or missing {name} bases: {sorted(map(hex, bases))}")
         base, = bases
         require(align > 0 and not align & (align-1) and not base % align, f"alignment {name} at {base:#x}")
@@ -205,9 +250,31 @@ def data_layout(elf, obj, results, retail, path):
     return tuple(pieces)
 
 
-def sites(obj, imports, base, retail, functions, data=()):
+def overlaps_map(retail, base, length):
+    return [s for a, group in retail.at.items() for s in group
+            if a < base+length and base < a+max(1, s.size)]
+
+
+def private_slots(retail, part, symbols, anchors):
+    """A named whole block with code anchors at both ends can contain unused private slots."""
+    mapped = retail.at.get(part.start, [])
+    return (part.section == ".sbss" and part.size >= 12 and not part.size % 4
+            and len(mapped) == 1 and not mapped[0].is_func and mapped[0].size == part.size
+            and overlaps_map(retail, part.start, part.size) == mapped
+            and {part.start, part.start+part.size-4} <= anchors
+            and all(s.local and s.kind == "notype" and not s.size for s in symbols)
+            and sorted(s.value for s in symbols) == list(range(0, part.size, 4)))
+
+
+def imported_object(part, symbols, consumers):
+    return (part.section == ".sdata" and len(symbols) == 1 and
+            any(s.kind == "object" and not s.local and not s.value and s.size == part.size
+                and (s.name, part.start, s.size) in consumers for s in symbols))
+
+
+def sites(obj, imports, base, retail, functions, data=(), *, assisted=False, consumers=(), common=()):
     """Resolve original REL fields, including pointers outside checker-referenced items."""
-    by_name = {s.name: s for s in imports}
+    by_name = {s.name: s for s in (*imports, *common)}
     bases = {".text": base, **{p.section: p.start for p in data}}
     result, used = [], set()
     for name, start in bases.items():
@@ -275,24 +342,45 @@ def sites(obj, imports, base, retail, functions, data=()):
         if name != ".text":
             require(retail.read(start, body.size) == payload, f"unproven {name} bytes or padding at {start:#x}")
     for p in data:
+        members = [s for s in obj.symbols if s.section == p.section and s.kind != "section"]
         anchors = {target for pc, _, _, target in result if p.start <= target < p.start+p.size
                    and base <= pc < base+obj.sections[".text"].size}
         if p.section == ".lit4":
             require(not p.size % 4 and anchors == set(range(p.start, p.start+p.size, 4)),
                     f"unanchored literal in {p.obj}")
         elif p.section in (".bss", ".sbss"):
-            starts = {p.start+s.value for s in obj.symbols if s.section == p.section and s.kind != "section"}
-            require(p.start in starts and starts <= anchors, f"unanchored reservation in {p.obj}")
+            starts = {p.start+s.value for s in members}
+            require(p.start in starts and (starts <= anchors or assisted and private_slots(retail, p, members, anchors)),
+                    f"unanchored reservation in {p.obj}")
         elif not anchors:
             blob = retail.read(p.start, p.size)
             section_data = retail.section(p.section).data
-            require(blob and any(blob) and section_data.find(blob) == section_data.rfind(blob),
+            require((blob and any(blob) and section_data.find(blob) == section_data.rfind(blob))
+                    or (assisted and imported_object(p, members, consumers)),
                     f"ambiguous unreferenced {p.section} at {p.start:#x}")
-    require(used == by_name.keys(), "unused or missing import")
+    require(used | {s.name for s in common} == by_name.keys(), "unused or missing import")
+    for s in common:
+        require((s.name, s.address, s.size) in consumers or s.name in used, f"unreferenced COMMON {s.name}")
+        require(all(s.address <= dest < s.address+s.size for _, _, n, dest in result if n == s.name),
+                f"addend leaves COMMON {s.name}")
     return tuple(result)
 
 
-def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=True):
+def common_symbol(retail, name, align, length, path):
+    """The pinned reader emits a single common pool before any scripted .bss input."""
+    mapped = retail.by_name.get(identifier(name), [])
+    bss = retail.section(".bss")
+    require(len(mapped) == 1 and not mapped[0].is_func and mapped[0].size == length
+            and 0 < length <= bss.size and bss.data is None, f"unproven COMMON extent {name}")
+    base = mapped[0].address
+    require(0 < align <= 256 and not align & (align-1) and not base % align and not bss.address % 256,
+            f"COMMON alignment {name}")
+    require(base == bss.address, f"Gold COMMON pool starts at {bss.address:#x}, {name} at {base:#x}")
+    require(overlaps_map(retail, base, length) == mapped, f"non-exclusive COMMON {name}")
+    return Symbol(name, base, length, ".bss", str(path), "STT_OBJECT", False)
+
+
+def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=True, assisted=False):
     source, path = row["source"], Path(row["object"])
     require(path.is_file() and gold.unredirected(path), f"missing or redirected provider: {path}")
     cpp = source.endswith(".cc")
@@ -337,18 +425,20 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         results = compare.check_object(obj, retail)
         require(all(f.status == "EXACT" for f in results) and
                 sorted((f.symbol, f.address, f.size) for f in results) == expected, f"retail mismatch: {source}")
-        data_pieces = data_layout(elf, obj, results, retail, str(path))
+        data_pieces = data_layout(elf, obj, results, retail, str(path), assisted=assisted)
         require(not gp0 or any(p.section in (".lit4", ".sdata", ".sbss") for p in data_pieces),
                 "gp0 without small data")
     data_indices = {elf.get_section_index(p.section): p for p in data_pieces}
     symbols, imports, markers = [], [], []
+    common = []
     unused, globals_seen = [], set()
     for i, sym in enumerate(table.iter_symbols()):
         sh, info, n = sym["st_shndx"], sym["st_info"], sym.name
         local, kind = info["bind"] == "STB_LOCAL", info["type"]
         value, length = sym["st_value"], sym["st_size"]
         require(sh != 0xff03, f"forbidden SCOMMON for {n}")
-        require(sh not in ("SHN_ABS", "SHN_COMMON") and (not isinstance(sh, int) or sh < 0xff00),
+        require(sh != "SHN_ABS" and (sh != "SHN_COMMON" or assisted and not word and not cpp)
+                and (not isinstance(sh, int) or sh < 0xff00),
                 f"forbidden section {sh} for {n}")
         require(info["bind"] in ("STB_GLOBAL", "STB_LOCAL") and sym["st_other"]["visibility"] == "STV_DEFAULT",
                 f"invalid binding {info['bind']} for {n}")
@@ -359,15 +449,22 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
             require(local and not n and not value and not length and
                     ((not i and kind == "STT_NOTYPE" and sh == "SHN_UNDEF")
                      or (i and isinstance(sh, int) and 0 < sh < elf.num_sections())), "invalid null or section")
+        elif sh == "SHN_COMMON":
+            require(not common and not local and kind == "STT_OBJECT"
+                    and not any(p.section == ".bss" for p in data_pieces), f"unsupported COMMON pool {n}")
+            common.append(common_symbol(retail, n, value, length, path))
+            symbols.extend(common)
         elif sh == "SHN_UNDEF":
             require(not local and not word and not value and kind == "STT_NOTYPE", f"invalid import {n}")
             if allow_unused and i not in referenced:
                 unused.append((identifier(n), length))
             else:
-                imports.append(binding(retail, n, length, cpp_ledger=ledger if cpp else None))
+                imports.append(binding(retail, n, length, cpp_ledger=ledger if cpp else None, quoted=assisted))
         elif sh in data_indices:
             p = data_indices[sh]
-            require(kind == "STT_OBJECT" and length or
+            anchored = (assisted and local and p.section == ".data" and not length
+                        and any((p.section, value) in f.variables for f in results))
+            require(kind == "STT_OBJECT" and (length or anchored) or
                     (kind == "STT_NOTYPE" and local and not length and p.section in (".bss", ".sbss")),
                     f"invalid data definition {n}")
             require(value + max(1, length) <= p.size, f"data symbol extent {n}")
@@ -409,7 +506,9 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
             tail = mapped.span - s.size
         require(cursor == base + size and 0 <= tail < 8 and retail.read(cursor, tail) == bytes(tail),
                 "text extent or terminal padding")
-        relocations = sites(obj, imports, base, retail, functions, data_pieces)
+        relocations = sites(obj, imports, base, retail, functions, data_pieces, assisted=assisted,
+                            consumers=row.get("consumers", ()), common=common)
+        data_pieces += tuple(Piece(".bss", s.address, s.size, s.obj, "COMMON") for s in common)
     return Unit(source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports),
                 relocations, data_pieces, gp0, tuple(unused))
 
@@ -541,7 +640,7 @@ def transfers(code, phase, units):
     return redirects, sorted(edges, key=lambda e: int(e[0], 16))
 
 
-def incoming(code, image, layout, units, refs, edges):
+def incoming(code, image, layout, units, refs, edges, *, proof=None):
     """Redirect retained references only to a unique, bounded global OBJECT.
     The stage 6 seed already has a separate four-site proof.
     """
@@ -587,14 +686,25 @@ def incoming(code, image, layout, units, refs, edges):
         if target not in owned or high in compiled and low in compiled:
             continue
         word, = struct.unpack_from("<I", code, low-mixed.BASE)
-        check(target, not indirect and high not in compiled and low not in compiled and word >> 26 != 13
-              and not any(pc in labels for pc in range(high+4, low+4, 4)), f"ambiguous HI/LO path at {high:#x}")
+        check(target, high not in compiled and low not in compiled, f"split HI/LO path at {high:#x}")
+        if indirect or word >> 26 == 13 or any(pc in labels for pc in range(high+4, low+4, 4)):
+            witness = proof and proof(high, low, target, exports.get(target))
+            check(target, witness, f"ambiguous HI/LO path at {high:#x}")
+            if witness == "literal":
+                continue
         selected[high] = target
         redirect(high, R_MIPS_HI16, target)
         redirect(low, R_MIPS_LO16, target)
     for high, _, target, _ in pairs:
         if high in selected:
             check(selected[high], target in owned, f"ambiguous shared HI16 at {high:#x}")
+    if proof:
+        # GAS can place the HI next to a later LO in REL order. Record
+        # independently matched sibling uses before writing the manifest.
+        shared = {dest for h, _, dest in proof.used if h in selected}
+        for high, low, target, _ in pairs:
+            if target in shared and target == selected.get(high):
+                proof(high, low, target, exports.get(target))
     for sec in layout:
         if sec.stored and not sec.flags & 4:
             for i, (target,) in enumerate(struct.iter_unpack("<I", image[sec.offset:sec.offset+sec.size])):
@@ -677,8 +787,12 @@ def plan(units, layout):
     return units, pieces, definitions
 
 
+def symbol_name(s, quoted):
+    return identifier(s.name, quoted=quoted and s.obj == RETAINED and s.kind == "STT_OBJECT" and s.size > 0)
+
+
 def label(s):
-    name = identifier(s.name)
+    name = symbol_name(s, True)
     kind = "function" if s.kind == "STT_FUNC" else "object"
     return [f".globl {name}", f".type {name},@{kind}", f"{name}:", f".size {name},{s.size}"]
 
@@ -773,7 +887,7 @@ def assembly(source, layout, pieces, definitions, references):
     return "\n".join(lines) + "\n"
 
 
-def script(layout, pieces, definitions):
+def script(layout, pieces, definitions, *, quote_imports=False):
     lines = ["ENTRY(L00100008)", "PHDRS { retail PT_LOAD FLAGS(7); }", "SECTIONS {",
              f"  _gp = {binary.GP:#x};", "  /DISCARD/ : { retained.o(.text)",
              "    *(.reginfo .MIPS.abiflags .pdr .gnu.attributes .mdebug) }"]
@@ -789,6 +903,8 @@ def script(layout, pieces, definitions):
     lines.append("  /DISCARD/ : { *(.data .bss) }")
     for s in definitions:
         if not s.local:
-            name = identifier(s.name)
-            lines.append(f'  ASSERT({name} == {s.address:#x}, "address {name}")')
+            name = symbol_name(s, quote_imports)
+            if name in SCRIPT_KEYWORDS:
+                name = f'"{name}"'
+            lines.append(f'  ASSERT({name} == {s.address:#x}, "address {s.name}")')
     return "\n".join([*lines, "}", ""])
