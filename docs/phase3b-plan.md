@@ -2607,6 +2607,27 @@ were no output relocations. The 8 omissions and 7 one-byte controls passed.
 The checker proved 6,276 entries with no regressions. All 969 tests passed
 without skips. CI passed and BFD matched 67/67 files.
 
+### 10B.6 — Bucket B, batch 3
+
+The 242 previous providers stayed in place. In `okgjmp00` the 24
+internal destinations beginning at 0x3ED9D0 have their own R_MIPS_32
+relocations. No scalar exception applies. Seven additional unreferenced
+C++ declarations survive without definitions or output relocations.
+The controls changed the pool timer, particle alpha, Sparc status, boss
+flare count, jump pitch, fixed model type and ring transfer destination.
+
+Over the preceding link, `ab_fixedmodel`, `ab_gate`, `ab_hahen_a`,
+`ab_itemptcl_b`, `ab_shougrd_a`, `ab_sparc_a`, `ht_boss06`, `okgjmp00` added
+242 functions and 44,072 text bytes. Both clean links reproduced retail with
+250 inputs (220 C and 30 C++), 2,599 functions and 663,008 text bytes
+(29.0115%).
+
+The five products matched. The independent audit counted 25,093 original
+relocations, 500 compiler markers, 31,320 symbols and `sh_info` 27,938. There
+were no output relocations. The 8 omissions and 7 one-byte controls passed.
+The checker proved 6,290 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

@@ -8,16 +8,16 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 5
-PRIOR = "stage10b/w4ok/a/manifest.json"
-CORE = "b1218e8e743b2ce929ed3c661d6edaac14b07d4b4ab8dc47f64cc89b33798c4f"
-CHECK = "819dae0af56201936976888db65213575bb6111275f9b04973c6d5aa3425a6fb"
-INDEX = "6565fd1acdf6b85cfaf0927a5601b75bb80c5adbe301bd87cd4fe4d5804f33a9"
-COMMON = "ceb54a3df6a65e0c88bb061037e492c333c3bf2166f1979ba3852a1bf5014f1d"
+WAVE = 6
+PRIOR = "stage10b/w5ok/a/manifest.json"
+CORE = "ae7a6c6ec56480e98e566422c9a584ad7e85b8a7a73ddcd2e9ba6738a196d4dd"
+CHECK = "a46cc3e344282643b70de720d1d46e6a3a3501f289c4175207f429d875032252"
+INDEX = "202a04b7eae6014bc53cdded2fd17beafd35b6e5ba9e6ecdf310e9753721ccea"
+COMMON = "2b9dee7274eb583a76a72aa6e044e34e0375d04ad273badb794c2914dbd7fe1d"
 ADDITIONS = {
-    "src/abe/ab_energyforge_a.cc", "src/abe/ab_laser1208.cc", "src/hato/ht_item.c",
-    "src/kazuya/wm_sys.c", "src/okanoyo/okzfx00.c", "src/okanoyo/okzwk06.c",
-    "src/taka/tk_moviesound.cc", "src/taka/tk_tkeffect.cc",
+    "src/abe/ab_fixedmodel.cc", "src/abe/ab_gate.cc", "src/abe/ab_hahen_a.cc",
+    "src/abe/ab_itemptcl_b.cc", "src/abe/ab_shougrd_a.cc", "src/abe/ab_sparc_a.cc",
+    "src/hato/ht_boss06.c", "src/okanoyo/okgjmp00.c",
 }
 
 
