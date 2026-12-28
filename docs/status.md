@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 10B)
+### Now (Stage 11)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 442 of 442 |
-| Compared functions | 6,484 |
-| EXACT | 6,336, including 30 flagged for inline assembly |
+| Compared functions | 6,537 |
+| EXACT | 6,389, including 30 flagged for inline assembly |
 | DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,306 of 6,306 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,306 of 8,637 (73.01%) |
-| Mapped bytes | 1,628,672 of 2,285,324 (71.27%) |
+| Verified ledger | 6,359 of 6,359 in 433 TUs (314 C, 119 C++) |
+| Functions | 6,359 of 8,637 (73.63%) |
+| Mapped bytes | 1,629,096 of 2,285,324 (71.29%) |
 | [Stage 10B mixed link](phase3b-plan.md#stage-10b) | 264 TUs, 722,960 of 2,285,332 text bytes (31.6348%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,18 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.1**. The files `ht_boss03`, `ht_bmyu`, `ht_boss08`,
+  `ht_b7bit`, `ht_zako`, `ht_tat`, `ht_jora` and `ht_b2sub` gained 53
+  return-only functions (424 bytes). Each gap contains `jr $ra` and
+  `nop` (`kl2.py asm`). The demo and port suggest an integer result for
+  `htSearchCon`, but retail leaves v0 unset at 0x1221F0. Boss 07 calls
+  `htB7BitSetDel` at 0x131DA8. All eight objects have one aligned
+  text base and one placement per non-empty data section. Comparing
+  the two full checks found only the 53 new unflagged EXACT results.
+  The demo made `htBMyuDelete` static. Retail calls it at 0x128F18
+  from `func_00128F08`, outside the object. Exporting the definition
+  at 0x133080 resolves that call without changing the function bytes.
 
 - **Contributor engine, Wave 78** (2026-12-27). Retail disassembly and full comparison.
   - The Shizuku reset at 0x002BF490 and the three 0x30-byte slot variants at 0x00266620, 0x002667A8 and 0x002BCC28 keep the end load inside the loop when the cursor copy constructor uses assignment. The two searches at 0x002BCCD0 and 0x002BF530 copy the start pointer, advance the free cursor only on extension and mark the returned slot. The isolated particle storage header check preserved every result and verified 6,234 entries.

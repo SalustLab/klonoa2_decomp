@@ -364,6 +364,9 @@ static void htZTatDeadInit(OBJWORK *objw) {
     objw->bun0 += 2;
 }
 
+static void htZTatDead(OBJWORK *objw) {
+}
+
 static void htZTatDeadWait(OBJWORK *objw) {
     sceVu0FVECTOR pos;
     s32 mcn;
@@ -466,6 +469,15 @@ static void htZTatDeadEndTatEsc03(OBJWORK *objw) {
     hrRestartBossSave(objw, TAT(objw)->hit_damage);
 }
 
+static void htZTatDeadEndTatEsc04(OBJWORK *objw) {
+}
+
+static void htZTatDeadEndTatEsc05(OBJWORK *objw) {
+}
+
+static void htZTatNull(OBJWORK *objw) {
+}
+
 void htZTat(OBJWORK *objw) {
     ObjZTatTbl[objw->bun0](objw);
     htJigenControlCmn(TAT(objw)->fl_jigen, 4);
@@ -537,6 +549,9 @@ static void htZTatSubFly03(OBJWORK *objw) {
     objw->spd[1] += objw->freg1;
     if (--TAT(objw)->fly_inter == -1)
         objw->bun1 = 1;
+}
+
+static void htZTatSubNull(OBJWORK *objw) {
 }
 
 static void htZTatSub(OBJWORK *objw) {
@@ -654,6 +669,9 @@ static void htZObakeDeadEnd(OBJWORK *objw) {
     }
 }
 
+static void htZObakeNull(OBJWORK *objw) {
+}
+
 void htZObake(OBJWORK *objw) {
     ObjZObakeTbl[objw->bun0](objw);
 }
@@ -690,6 +708,9 @@ void htSetTatBomb(OBJWORK *boss, s32 rt_spd) {
 
 static void htDrawTatBomb(OBJWORK *objw) {
     htDrawModel2(objw, (SFXOBJ *)objw->reg7, objw->posi, objw->rot, 2.0f, 1);
+}
+
+static void func_0015FAA8(OBJWORK *objw) {
 }
 
 static void func_0015FAB0(OBJWORK *objw) {
@@ -787,6 +808,9 @@ static void func_0015FE00(OBJWORK *objw) {
     htDeleteObjwork(objw);
 }
 
+static void func_0015FE40(OBJWORK *objw) {
+}
+
 void func_0015FE48(OBJWORK *objw) {
     OBJWORK *boss = (OBJWORK *)objw->reg6;
 
@@ -794,14 +818,6 @@ void func_0015FE48(OBJWORK *objw) {
         objw->bun0 = 5;
     ObjTatBombTbl[objw->bun0](objw);
 }
-
-// These retail handlers return immediately.
-extern void htZTatNull(OBJWORK *objw);
-extern void htZTatDead(OBJWORK *objw);
-extern void htZTatDeadEndTatEsc04(OBJWORK *objw);
-extern void htZTatSubNull(OBJWORK *objw);
-extern void htZObakeNull(OBJWORK *objw);
-extern void func_0015FE40(OBJWORK *objw);
 
 void (*ObjZTatTbl[])(OBJWORK *) = {
     htZTatNull,

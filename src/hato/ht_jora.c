@@ -49,16 +49,6 @@ extern void OkInitBalloonHitDead(OBJWORK *objw, ZAKO_COMMON *work);
 extern OBJWORK *htHitCheckBalloonCmn6(sceVu0FVECTOR pos, sceVu0FVECTOR vec, f32 len, f32 wid);
 extern s32 htSoundSEKeyOn(s64 sound, sceVu0FVECTOR pos, s32 reserve, htSndData *data);
 extern f32 htReviseRotRev(f32 now, f32 tar, f32 div);
-extern void htEvJoraNull(OBJWORK *objw);
-extern void htEvJoraSubWalk04(OBJWORK *objw);
-extern void htEvJoraSubJump04(OBJWORK *objw);
-extern void htEvJoraSubReady00(OBJWORK *objw);
-extern void htEvJoraSubReady01(OBJWORK *objw);
-extern void htEvJoraSubReady02(OBJWORK *objw);
-extern void htEvJoraSubWakuWaku00(OBJWORK *objw);
-extern void htEvJoraSubWakuWaku01(OBJWORK *objw);
-extern void htEvJoraSubWakuWaku02(OBJWORK *objw);
-extern void htEvJoraSubNull(OBJWORK *objw);
 
 static void htEvJoraSub(OBJWORK *);
 
@@ -213,6 +203,9 @@ static void htEvJora2Main(OBJWORK *objw) {
     htEvJoraSub(objw);
 }
 
+static void htEvJoraNull(OBJWORK *objw) {
+}
+
 void (*ObjEvJoraTbl[])(OBJWORK *) = {
     htEvJoraNull,
     htEvJoraInit,
@@ -279,6 +272,9 @@ static void htEvJoraSubWalk03(OBJWORK *objw) {
     objw->bun1 = 1;
 }
 
+static void htEvJoraSubWalk04(OBJWORK *objw) {
+}
+
 static void htEvJoraSubJump00(OBJWORK *objw) {
     s32 ball = JORA(objw)->now_ball;
     s32 next = ball == 0 ? 1 : 0;
@@ -332,6 +328,30 @@ static void htEvJoraSubJump02(OBJWORK *objw) {
 
 static void htEvJoraSubJump03(OBJWORK *objw) {
     objw->bun0 = 2;
+}
+
+static void htEvJoraSubJump04(OBJWORK *objw) {
+}
+
+static void htEvJoraSubReady00(OBJWORK *objw) {
+}
+
+static void htEvJoraSubReady01(OBJWORK *objw) {
+}
+
+static void htEvJoraSubReady02(OBJWORK *objw) {
+}
+
+static void htEvJoraSubWakuWaku00(OBJWORK *objw) {
+}
+
+static void htEvJoraSubWakuWaku01(OBJWORK *objw) {
+}
+
+static void htEvJoraSubWakuWaku02(OBJWORK *objw) {
+}
+
+static void htEvJoraSubNull(OBJWORK *objw) {
 }
 
 void (*ObjEvJoraSubTbl[])(OBJWORK *) = {

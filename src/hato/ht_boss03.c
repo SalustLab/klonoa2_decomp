@@ -566,6 +566,9 @@ void htSetBoss03(void) {
     htRestartBossLoad(objw, &BOSS03(objw)->damage);
 }
 
+static void htBoss03Null(OBJWORK *objw) {
+}
+
 static void htBoss03PuppetWaitInit(OBJWORK *objw) {
     objw->bun0++;
 }
@@ -1106,6 +1109,9 @@ static void htBoss03ExplosionEnd(OBJWORK *objw) {
     objw->bun0++;
 }
 
+static void htBoss03ExplosionEnd2(OBJWORK *objw) {
+}
+
 static void htCamControlNow(OBJWORK *objw) {
     OBJWORK *klo = GameGbl.klonoa;
     sceVu0FVECTOR pos;
@@ -1177,6 +1183,9 @@ void htBoss03(OBJWORK *objw) {
     objw->rtw.mcn = GetMichinori(&objw->rtw);
     htTrampolinePrtyChange();
     htBalloonChange(BOSS03(objw)->balloon_spd);
+}
+
+static void htBoss03SubNull(OBJWORK *objw) {
 }
 
 static void htBoss03SubJump00(OBJWORK *objw) {
@@ -1615,11 +1624,6 @@ static void htBoss03SubHit31(OBJWORK *objw) {
 static void htBoss03Sub(OBJWORK *objw) {
     ObjBoss03SubTbl[objw->bun1](objw);
 }
-
-// These three retail states return immediately. Their definitions remain open.
-extern void htBoss03Null(OBJWORK *objw);
-extern void htBoss03ExplosionEnd2(OBJWORK *objw);
-extern void htBoss03SubNull(OBJWORK *objw);
 
 void (*ObjBoss03Tbl[])(OBJWORK *) = {
     htBoss03Null,
