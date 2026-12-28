@@ -1655,6 +1655,7 @@ address	symbol	source	size
 0x0014F4E8	htBoss063rdAttackSet5	src/hato/ht_boss06.c	60
 0x0014F528	htBoss063rdAttackSet6	src/hato/ht_boss06.c	172
 0x0014F5D8	htBoss063rdAttackSet7	src/hato/ht_boss06.c	244
+0x0014F6D0	htBoss06SuperJumpSetInit	src/hato/ht_boss06.c	432
 0x0014F880	htBoss06SuperJumpSet	src/hato/ht_boss06.c	140
 0x0014F910	htBoss06SuperJumpInit	src/hato/ht_boss06.c	276
 0x0014FA28	htBoss06SuperJump	src/hato/ht_boss06.c	48
@@ -3353,6 +3354,8 @@ address	symbol	source	size
 0x001CC2C8	func_001CC2C8	src/okanoyo/okgjmp00.c	92
 0x001CC328	func_001CC328	src/okanoyo/okgjmp00.c	272
 0x001CC438	func_001CC438	src/okanoyo/okgjmp00.c	1136
+0x001CC8A8	func_001CC8A8	src/okanoyo/okgjmp00.c	192
+0x001CC968	func_001CC968	src/okanoyo/okgjmp00.c	136
 0x001CC9F0	func_001CC9F0	src/okanoyo/okgjmp00.c	820
 0x001CCD28	OkHpoInit	src/okanoyo/okgmain.c	280
 0x001CCE40	OkVpoStageInit	src/okanoyo/okgmain.c	176
@@ -4873,6 +4876,8 @@ address	symbol	source	size
 0x0026C3E8	OnMain__17CObjPt0706_0ModelP7OBJWORK	src/abe/ab_fixedmodel.cc	64
 0x0026C428	func_0026C428	src/abe/ab_fixedmodel.cc	820
 0x0026C760	func_0026C760	src/abe/ab_fixedmodel.cc	12
+0x0026C770	abSetFixedModel	src/abe/ab_fixedmodel.cc	236
+0x0026C860	func_0026C860	src/abe/ab_fixedmodel.cc	236
 0x0026C950	func_0026C950	src/abe/ab_fixedmodel.cc	8
 0x0026C958	func_0026C958	src/abe/ab_fixedmodel.cc	12
 0x0026C968	DrEff__t14CObjectManager1Z14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	12
@@ -4907,6 +4912,8 @@ address	symbol	source	size
 0x0026DEA8	Instance__15PtEffectManager	src/abe/ab_pteff.cc	12
 0x0026E090	func_0026E090	src/abe/ab_gate.cc	348
 0x0026E1F0	Update__12CGateManager	src/abe/ab_gate.cc	180
+0x0026E2A8	func_0026E2A8	src/abe/ab_gate.cc	160
+0x0026E348	func_0026E348	src/abe/ab_gate.cc	140
 0x0026E3D8	func_0026E3D8	src/abe/ab_gate.cc	80
 0x0026E428	func_0026E428	src/abe/ab_gate.cc	8
 0x0026E430	func_0026E430	src/abe/ab_gate.cc	76
@@ -4916,8 +4923,10 @@ address	symbol	source	size
 0x0026F250	abObjHahenA	src/abe/ab_hahen_a.cc	52
 0x0026F288	abSetHahenA	src/abe/ab_hahen_a.cc	344
 0x0026F3E0	abInitHahenA	src/abe/ab_hahen_a.cc	600
+0x0026F638	func_0026F638	src/abe/ab_hahen_a.cc	140
 0x0026F6C8	func_0026F6C8	src/abe/ab_hahen_a.cc	80
 0x0026F718	func_0026F718	src/abe/ab_hahen_a.cc	8
+0x0026F720	func_0026F720	src/abe/ab_hahen_a.cc	160
 0x0026F7C0	func_0026F7C0	src/abe/ab_hahen_a.cc	8
 0x0026F7C8	func_0026F7C8	src/abe/ab_hahen_a.cc	8
 0x0026F7D0	func_0026F7D0	src/abe/ab_hahen_a.cc	156
@@ -5028,6 +5037,7 @@ address	symbol	source	size
 0x0027ED78	OnInit__13CObjItemptclCP7OBJWORK	src/abe/ab_itemptcl_b.cc	12
 0x0027ED88	OnMain__13CObjItemptclCP7OBJWORK	src/abe/ab_itemptcl_b.cc	88
 0x0027EDE0	func_0027EDE0	src/abe/ab_itemptcl_b.cc	40
+0x0027EE08	func_0027EE08	src/abe/ab_itemptcl_b.cc	388
 0x0027EF90	abSetItemptclB	src/abe/ab_itemptcl_b.cc	204
 0x0027F060	abSetItemptclC	src/abe/ab_itemptcl_b.cc	204
 0x0027F130	func_0027F130	src/abe/ab_itemptcl_b.cc	8
@@ -5582,8 +5592,10 @@ address	symbol	source	size
 0x002C0828	abSetShougrdA	src/abe/ab_shougrd_a.cc	332
 0x002C0978	abInitShougrdA	src/abe/ab_shougrd_a.cc	344
 0x002C0AD0	func_002C0AD0	src/abe/ab_shougrd_a.cc	80
+0x002C0B20	func_002C0B20	src/abe/ab_shougrd_a.cc	140
 0x002C0BB0	func_002C0BB0	src/abe/ab_shougrd_a.cc	168
 0x002C0C58	func_002C0C58	src/abe/ab_shougrd_a.cc	8
+0x002C0C60	func_002C0C60	src/abe/ab_shougrd_a.cc	160
 0x002C0D00	func_002C0D00	src/abe/ab_shougrd_a.cc	8
 0x002C0D08	func_002C0D08	src/abe/ab_shougrd_a.cc	8
 0x002C0D10	func_002C0D10	src/abe/ab_shougrd_a.cc	156
@@ -5646,8 +5658,10 @@ address	symbol	source	size
 0x002CA6B8	abObjSparcA	src/abe/ab_sparc_a.cc	52
 0x002CA6F0	func_002CA6F0	src/abe/ab_sparc_a.cc	360
 0x002CA858	func_002CA858	src/abe/ab_sparc_a.cc	8
+0x002CA860	func_002CA860	src/abe/ab_sparc_a.cc	140
 0x002CA8F0	func_002CA8F0	src/abe/ab_sparc_a.cc	80
 0x002CA940	func_002CA940	src/abe/ab_sparc_a.cc	8
+0x002CA948	func_002CA948	src/abe/ab_sparc_a.cc	196
 0x002CAA10	func_002CAA10	src/abe/ab_sparc_a.cc	8
 0x002CAA18	func_002CAA18	src/abe/ab_sparc_a.cc	8
 0x002CAA20	func_002CAA20	src/abe/ab_sparc_a.cc	156

@@ -75,6 +75,27 @@ void CGateManager::Update() {
 }
 
 extern "C" {
+void func_0026E2A8(ParticleStorage<CGate> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+CGate *func_0026E348(ParticleStorage<CGate> *pool, CGate *top) {
+    ParticleStorage<CGate>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CGate *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 CGate *func_0026E3D8(Gates *pool, CGate *top) {
     return pool->Next(top);
 }

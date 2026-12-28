@@ -250,6 +250,13 @@ typedef struct {
 
 #define BOSS06(objw) ((htBoss06Data *)(objw)->work)
 
+extern void (*ObjBoss06SubTbl[])(OBJWORK *);
+extern s32 func_00127F58(sceVu0FVECTOR me, sceVu0FVECTOR tar, f32 range);
+extern s32 htDeleteHtItem(void);
+extern OBJWORK *abSetBossLightA(sceVu0FVECTOR pos, f32 scale, s32 time);
+
+static void htBoss06Sub(OBJWORK *objw);
+
 void htDeleteMist(void) {
     OBJWORK *mist;
     s32 index = 0;
@@ -765,6 +772,12 @@ static void htBoss06MainInit(OBJWORK *objw) {
     htDeleteMist();
 }
 
+static void htBoss06Main(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    htCamJump(objw);
+}
+
 static void htBoss06ReturnJumpInit(OBJWORK *objw) {
     sceVu0FVECTOR pos;
     s32 michi;
@@ -785,6 +798,13 @@ static void htBoss06ReturnJumpInit(OBJWORK *objw) {
     objw->bun1 = 60;
     BOSS06(objw)->mot_num = 9;
     SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+}
+
+static void htBoss06ReturnJump(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    if (BOSS06(objw)->cam_set != 6)
+        htCamJump(objw);
 }
 
 static void htBoss06HitInit(OBJWORK *objw) {
@@ -1058,6 +1078,12 @@ static void htBoss06DashAttackInit(OBJWORK *objw) {
     BOSS06(objw)->mist_len = 30.0f;
 }
 
+static void htBoss06DashAttack(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    BOSS06(objw)->cam_set = htCheckKloRtMuki(objw, 7, BOSS06(objw)->cam_pre_klo_spd);
+}
+
 static void htBoss06SpiritAttackInit(OBJWORK *objw) {
     sceVu0FVECTOR pos;
     s32 index, michi;
@@ -1080,6 +1106,15 @@ static void htBoss06SpiritAttackInit(OBJWORK *objw) {
     while ((jigen = OkGetOBJWORKD(3, 0x1000, index, &index)) != NULL)
         OkSetJChild(jigen, 0x804, 0, michi >> 12);
     htDeleteZakoCmn();
+}
+
+static void htBoss06SpiritAttack(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    if (htHitCheckKlonoaBoss(objw) == 1) {
+        htSoundSEKeyOFF(&BOSS06(objw)->se_tame);
+        if (BOSS06(objw)->taka_sph_para)
+            BOSS06(objw)->taka_sph_para->comm = 1;
+    }
 }
 
 static void htCalcAttackRotBoss06(OBJWORK *objw, f32 sign_muki) {
@@ -1194,6 +1229,17 @@ static void htBoss06HomingDashInit(OBJWORK *objw) {
     BOSS06(objw)->f_mist_hit = 0;
 }
 
+static void htBoss06HomingDash(OBJWORK *objw) {
+    s32 i;
+    objw->posi[1] = htBossSetLegs(objw);
+    htBoss06Sub(objw);
+    for (i = 0; i < 4; i++) {
+        if (func_00127F58(objw->posi, BOSS06(objw)->yuka[i]->posi, 230.0f) == 1)
+            objw->bun0 = 38;
+    }
+    BOSS06(objw)->cam_set = htCheckKloRtMuki(objw, 16, BOSS06(objw)->cam_pre_klo_spd);
+}
+
 static void htBoss06HomingEscapeInit(OBJWORK *objw) {
     objw->bun0++;
     objw->bun1 = 41;
@@ -1245,6 +1291,10 @@ static void htBoss06HomingReturnInit(OBJWORK *objw) {
     SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
     objw->bun0++;
     objw->bun1 = 64;
+}
+
+static void htBoss06HomingReturn(OBJWORK *objw) {
+    htBoss06Sub(objw);
 }
 
 static void htBoss06CalcColPos(OBJWORK *objw, sceVu0FVECTOR pos) {
@@ -1399,6 +1449,50 @@ static void htBoss063rdAttackSet7(OBJWORK *objw) {
     }
 }
 
+static void htBoss06SuperJumpSetInit(OBJWORK *objw) {
+    // Inferred from SuperJumpInit. This setup stores the route point in work.
+    sceVu0FVECTOR pos;
+
+    objw->draw = htDrawBoss06;
+    objw->dreff = htDrawEff06Def;
+    objw->bun0++;
+    objw->bun1 = 46;
+    objw->spd[1] = 0.0f;
+    BOSS06(objw)->y_off = -240.0f;
+    MichiPosi(&objw->rtw, BOSS06(objw)->jump_pos);
+    objw->freg0 = 0.0f;
+    htDeleteMist();
+    BOSS06(objw)->para_spd_v0 = BOSS06(objw)->super_spd_v0 * 0.5f;
+    BOSS06(objw)->para_jump_up_g = BOSS06(objw)->super_jump_up_g;
+    BOSS06(objw)->para_jump_do_g = BOSS06(objw)->super_jump_do_g;
+    BOSS06(objw)->para_rt_spd_1st = BOSS06(objw)->super_rt_spd_1st / 10;
+    BOSS06(objw)->para_rt_brake_def = BOSS06(objw)->super_rt_brake_def / 10;
+    BOSS06(objw)->para_rt_acc_def = BOSS06(objw)->super_rt_acc_def / 10;
+    BOSS06(objw)->para_brake_wait = BOSS06(objw)->super_brake_wait / 10;
+    BOSS06(objw)->f_eye = 2;
+    BOSS06(objw)->flaer_dd = -2.0f;
+    BOSS06(objw)->n_flaer = 32;
+    BOSS06(objw)->n_dd_flaer = 1;
+    BOSS06(objw)->flaer_len = 50.0f;
+    BOSS06(objw)->flaer_len_dd = -1.0f;
+    BOSS06(objw)->flaer_offset = -50.0f;
+    BOSS06(objw)->fl_counter = 0;
+    SETVEC(BOSS06(objw)->tar, 128, 0, 0, 128);
+}
+
+static void htBoss06SuperJumpSet(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    htCamJump(objw);
+    objw->freg0 += 0.01f;
+    objw->posi[0] = BOSS06(objw)->jump_pos[0] * objw->freg0;
+    objw->posi[2] = BOSS06(objw)->jump_pos[2] * objw->freg0;
+    if (objw->freg0 > 1.0f)
+        objw->freg0 = 1.0f;
+    if (objw->bun1 == 46)
+        objw->bun0 = 53;
+}
+
 static void htBoss06SuperJumpInit(OBJWORK *objw) {
     sceVu0FVECTOR pos;
 
@@ -1426,6 +1520,29 @@ static void htBoss06SuperJumpInit(OBJWORK *objw) {
     BOSS06(objw)->para_rt_brake_def = BOSS06(objw)->super_rt_brake_def;
     BOSS06(objw)->para_rt_acc_def = BOSS06(objw)->super_rt_acc_def;
     BOSS06(objw)->para_brake_wait = BOSS06(objw)->super_brake_wait;
+}
+
+static void htBoss06SuperJump(OBJWORK *objw) {
+    htBoss06Sub(objw);
+    htHitCheckKlonoaBoss(objw);
+    htCamJump(objw);
+}
+
+static void htBoss06ExplosionInit(OBJWORK *objw) {
+    htSoundDelayKeyON(0xC80C804A0E105L, objw->posi, 0, &BOSS06(objw)->voice);
+    BOSS06(objw)->fl_jigen[0] = 0;
+    BOSS06(objw)->fl_jigen[1] = 0;
+    BOSS06(objw)->fl_jigen[2] = 0;
+    BOSS06(objw)->fl_jigen[3] = 0;
+    htDeleteZakoCmn();
+    htDeleteHtItem();
+    BOSS06(objw)->cam_set = 57;
+    objw->reg0 = 180;
+    abSetBossLightA(objw->posi, 500.0f, objw->reg0);
+    objw->bun1 = 0;
+    objw->bun0++;
+    if (GameGbl.kloLife[0])
+        ht_g_boss->f_clear = 1;
 }
 
 static void htBoss06ExplosionBefore(OBJWORK *objw) {
@@ -1472,6 +1589,12 @@ static void htBoss06ExplosionEnd(OBJWORK *objw) {
     objw->draw = NULL;
     objw->dreff = NULL;
     objw->bun0++;
+}
+
+static void htBoss06ExplosionEnd2(OBJWORK *objw) {
+}
+
+static void htBoss06Null(OBJWORK *objw) {
 }
 
 static void htJumpDownCam(OBJWORK *objw) {
@@ -1554,6 +1677,36 @@ static void htKlonoaEleCam(OBJWORK *objw) {
         BOSS06(objw)->f_klo_hit = 1;
 }
 
+void htBoss06(OBJWORK *objw) {
+    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 3, BOSS06(objw)->hit_pos);
+    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 0, BOSS06(objw)->w_pos);
+    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 18, BOSS06(objw)->head_pos);
+    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 20, BOSS06(objw)->ag_pos);
+    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 13, BOSS06(objw)->leg_ri_pos);
+    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 9, BOSS06(objw)->leg_le_pos);
+    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 19, BOSS06(objw)->eye_pos);
+    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, BOSS06(objw)->d_num, BOSS06(objw)->c_pos);
+    ObjBoss06Tbl[objw->bun0](objw);
+    htJigenControlCmn(BOSS06(objw)->fl_jigen, 4);
+    htKlonoaEleCam(objw);
+    htCamControl6(objw);
+    if (objw->bun0 >= 55)
+        return;
+    htHitCheckBalloonCmn2(BOSS06(objw)->hit_pos, 100.0f);
+    htSetDamageParaNow(ht_g_boss, BOSS06(objw)->hit_damage);
+    BOSS06(objw)->weak_clut_st = htRotateRot(BOSS06(objw)->weak_clut_st, 0.0785398f);
+    BOSS06(objw)->weak_clut = (sinf(BOSS06(objw)->weak_clut_st) + 1.0f) * 0.5f;
+    BOSS06(objw)->tex_anm++;
+    switch (BOSS06(objw)->f_eye) {
+        case 1:
+            htBoss06CalcColPos(objw, objw->posi);
+            break;
+        case 2:
+            htBoss06CalcColPos(objw, BOSS06(objw)->eye_pos);
+            break;
+    }
+}
+
 static void htBoss06SubJump00(OBJWORK *objw) {
     BOSS06(objw)->fall_g = BOSS06(objw)->para_jump_up_g;
     objw->spd[1] = BOSS06(objw)->para_spd_v0;
@@ -1593,9 +1746,103 @@ static void htBoss06SubJump03(OBJWORK *objw) {
     }
 }
 
+static void htBoss06SubJump04(OBJWORK *objw) {
+    sceVu0FVECTOR pos;
+
+    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
+    htCalcYPos(objw);
+    MichiPosi(&objw->rtw, pos);
+    objw->posi[0] = pos[0];
+    objw->posi[2] = pos[2];
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        objw->bun1++;
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+    }
+    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.00785398f);
+}
+
+static void htBoss06SubJump05(OBJWORK *objw) {
+    sceVu0FVECTOR pos;
+    s32 before, after;
+
+    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
+    before = objw->spd[1] < 0.0f ? -1 : 1;
+    htCalcYPos(objw);
+    after = objw->spd[1] < 0.0f ? -1 : 1;
+    MichiPosi(&objw->rtw, pos);
+    objw->posi[0] = pos[0];
+    objw->posi[2] = pos[2];
+    if (before * after < 0) {
+        objw->bun1++;
+        BOSS06(objw)->fall_g = BOSS06(objw)->para_jump_do_g;
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        BOSS06(objw)->jump_top_wait = BOSS06(objw)->jump_top_wait_def;
+        if (BOSS06(objw)->f_fall_type)
+            objw->bun1++;
+    }
+    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.00785398f);
+}
+
 static void htBoss06SubJump05Wait(OBJWORK *objw) {
     if (--BOSS06(objw)->jump_top_wait == -1)
         objw->bun1++;
+}
+
+static void htBoss06SubJump06(OBJWORK *objw) {
+    sceVu0FVECTOR pos, smoke;
+    f32 legs;
+
+    if (BOSS06(objw)->f_fall_type)
+        MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
+    htCalcYPos(objw);
+    MichiPosi(&objw->rtw, pos);
+    objw->posi[0] = pos[0];
+    objw->posi[2] = pos[2];
+    legs = htBossSetLegs(objw);
+    if (objw->posi[1] > legs) {
+        objw->posi[1] = pos[1] + BOSS06(objw)->y_off;
+        BOSS06(objw)->rt_spd = BOSS06(objw)->rt_brake;
+        objw->bun1++;
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        if (objw->bun0 == 1)
+            htSoundSEKeyOn(0xC80C804A0E201L, objw->posi, 0, NULL);
+        else
+            htSoundSEKeyOn(0xC80C804A0E203L, objw->posi, 0, NULL);
+        sceVu0CopyVector(smoke, BOSS06(objw)->leg_ri_pos);
+        smoke[1] += 40.0f;
+        htCallAbEffectSmokeCirc(objw, smoke, 12, -0.5f, 2.5f, 60, 2.0f);
+        sceVu0CopyVector(smoke, BOSS06(objw)->leg_le_pos);
+        smoke[1] += 40.0f;
+        htCallAbEffectSmokeCirc(objw, smoke, 12, -0.5f, 2.5f, 60, 2.0f);
+    }
+    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.00785398f);
+    if (BOSS06(objw)->mot_num != 42) {
+        if (BOSS06(objw)->fl_head == 1)
+            SetActIp(BOSS06(objw)->sfx_boss, 42);
+    } else if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+    }
+}
+
+static void htBoss06SubJump07(OBJWORK *objw) {
+    sceVu0FVECTOR pos;
+    s32 before, after;
+
+    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.01570796f);
+    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
+    before = BOSS06(objw)->rt_spd < 0 ? -1 : 1;
+    BOSS06(objw)->rt_spd += BOSS06(objw)->rt_acc;
+    after = BOSS06(objw)->rt_spd < 0 ? -1 : 1;
+    if (before * after <= 0) {
+        objw->bun1++;
+        objw->reg0 = BOSS06(objw)->para_brake_wait;
+    }
+    MichiPosi(&objw->rtw, pos);
+    objw->posi[0] = pos[0];
+    objw->posi[2] = pos[2];
 }
 
 static void htBoss06SubJump08(OBJWORK *objw) {
@@ -1617,6 +1864,25 @@ static void htBoss06SubJump09(OBJWORK *objw) {
 static void htBoss06SubJump10(OBJWORK *objw) {
     if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
         objw->spd[1] = 20.0f;
+        objw->bun1++;
+    }
+}
+
+static void htBoss06SubJump11(OBJWORK *objw) {
+    sceVu0FVECTOR pos;
+    s32 spd;
+
+    spd = htSearchKlonoa(objw, 1, BOSS06(objw)->rt_max);
+    objw->rot[1] = htSetMukiRot(objw, spd, 0.1570796f);
+    htCalcYPos(objw);
+    MichiPosi(&objw->rtw, pos);
+    objw->posi[0] = pos[0];
+    objw->posi[2] = pos[2];
+    if (objw->posi[1] > pos[1] + BOSS06(objw)->y_off) {
+        objw->posi[1] = pos[1] + BOSS06(objw)->y_off;
+        objw->spd[1] = 0.0f;
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
         objw->bun1++;
     }
 }
@@ -1657,6 +1923,15 @@ static void htBoss06SubDash02(OBJWORK *objw) {
     }
 }
 
+static void htBoss06SubDash03(OBJWORK *objw) {
+    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.06283184f);
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        objw->bun1 += 2;
+    }
+}
+
 static void htBoss06SubDash04(OBJWORK *objw) {
     if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
         BOSS06(objw)->mot_num++;
@@ -1665,9 +1940,100 @@ static void htBoss06SubDash04(OBJWORK *objw) {
     }
 }
 
+static void htBoss06SubDash05(OBJWORK *objw) {
+    sceVu0FVECTOR pos, smoke;
+    s32 spd;
+    f32 frame;
+
+    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
+    MichiPosi(&objw->rtw, pos);
+    objw->posi[0] = pos[0];
+    objw->posi[2] = pos[2];
+    spd = BOSS06(objw)->rt_spd;
+    objw->reg0 += spd < 0 ? -spd : spd;
+    if (objw->reg0 > BOSS06(objw)->rt_around) {
+        if (BOSS06(objw)->mot_num == 43)
+            BOSS06(objw)->mot_num = BOSS06(objw)->mot_pre;
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        objw->bun1++;
+    }
+    objw->rot[1] = htSetMukiRot3(objw, BOSS06(objw)->rt_spd, 0.06283184f);
+    if (BOSS06(objw)->mot_num == 16) {
+        frame = GetActCnt(BOSS06(objw)->sfx_boss);
+        if (frame == 27.0f || frame == 95.0f) {
+            htSoundSEKeyOn(0xC80C804A0E201L, objw->posi, 0, NULL);
+            if (frame == 27.0f) {
+                sceVu0CopyVector(smoke, BOSS06(objw)->leg_le_pos);
+                smoke[1] += 40.0f;
+                htCallAbEffectSmokeCirc(objw, smoke, 12, -0.5f, 2.5f, 60, 2.0f);
+            }
+            if (frame == 95.0f) {
+                sceVu0CopyVector(smoke, BOSS06(objw)->leg_ri_pos);
+                smoke[1] += 40.0f;
+                htCallAbEffectSmokeCirc(objw, smoke, 12, -0.5f, 2.5f, 60, 2.0f);
+            }
+        }
+    }
+    if (BOSS06(objw)->mot_num != 43) {
+        if (BOSS06(objw)->fl_head == 1) {
+            BOSS06(objw)->mot_pre = BOSS06(objw)->mot_num;
+            BOSS06(objw)->mot_num = 43;
+            SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        }
+    } else if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        BOSS06(objw)->mot_num = BOSS06(objw)->mot_pre;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+    }
+}
+
+static void htBoss06SubDash06(OBJWORK *objw) {
+    sceVu0FVECTOR pos;
+
+    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
+    MichiPosi(&objw->rtw, pos);
+    objw->posi[0] = pos[0];
+    objw->posi[2] = pos[2];
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        objw->reg0 = 0;
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        objw->bun1++;
+    }
+    objw->rot[1] = htSetMukiRot3(objw, BOSS06(objw)->rt_spd, 0.06283184f);
+}
+
+static void htBoss06SubDash07(OBJWORK *objw) {
+    sceVu0FVECTOR pos;
+    s32 before, after;
+
+    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
+    MichiPosi(&objw->rtw, pos);
+    objw->posi[0] = pos[0];
+    objw->posi[2] = pos[2];
+    objw->reg0++;
+    if ((objw->reg0 & 7) == 0) {
+        htCallAbEffectSmokeCirc(objw, BOSS06(objw)->leg_ri_pos, 5, -0.5f, 2.5f, 60, 3.0f);
+        htCallAbEffectSmokeCirc(objw, BOSS06(objw)->leg_le_pos, 5, -0.5f, 2.5f, 60, 3.0f);
+    }
+    before = BOSS06(objw)->rt_spd < 0 ? -1 : 1;
+    BOSS06(objw)->rt_spd += BOSS06(objw)->rt_acc;
+    after = BOSS06(objw)->rt_spd < 0 ? -1 : 1;
+    if (before * after <= 0) {
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        objw->bun1++;
+        htDeleteMist();
+    }
+    objw->rot[1] = htSetMukiRot3(objw, BOSS06(objw)->rt_spd, 0.01570796f);
+}
+
 static void htBoss06SubDash08(OBJWORK *objw) {
     if (htCheckActEnd(BOSS06(objw)->sfx_boss))
         objw->bun0 = 4;
+}
+
+static void htBoss06SubDash09(OBJWORK *objw) {
 }
 
 static void htBoss06SubSpirit00(OBJWORK *objw) {
@@ -1801,416 +2167,6 @@ static void htBoss06SubSpirit09(OBJWORK *objw) {
     }
 }
 
-static void htBoss06SubHomingDash04(OBJWORK *objw) {
-    if (objw->reg0-- == 0)
-        objw->bun1 = 36;
-}
-
-static void htBoss06SubHomingEscape00(OBJWORK *objw) {
-    if (BOSS06(objw)->rt_spd < 0) {
-        BOSS06(objw)->rt_spd = -BOSS06(objw)->rt_escape_spd;
-        BOSS06(objw)->mot_num = 27;
-    } else {
-        BOSS06(objw)->rt_spd = BOSS06(objw)->rt_escape_spd;
-        BOSS06(objw)->mot_num = 25;
-    }
-    SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-    objw->reg0 = 0;
-    objw->bun1++;
-}
-
-static void htBoss06SubHomingEscape02(OBJWORK *objw) {
-    objw->bun0 = 34;
-}
-
-static void htBoss06SubSuperJump12(OBJWORK *objw) {
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss))
-        objw->bun0 = 53;
-}
-
-static void htBoss06SubReturnJump00(OBJWORK *objw) {
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun1++;
-    }
-}
-
-static void htBoss06SubReturnJump01(OBJWORK *objw) {
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        htSoundSEKeyOn(0xC80C804A0E200L, objw->posi, 0, NULL);
-        htSoundDelayKeyON(0xC80C804A0E101L, objw->posi, 0, &BOSS06(objw)->voice);
-        BOSS06(objw)->rt_spd = htSearchKlonoa(objw, BOSS06(objw)->para_rt_spd_1st, BOSS06(objw)->rt_max);
-        objw->bun1++;
-    }
-}
-
-static void htBoss06SubReturnJump03(OBJWORK *objw) {
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss))
-        objw->bun0 = 4;
-}
-
-static void htBoss06SubHomingReturn00(OBJWORK *objw) {
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun1++;
-    }
-}
-
-static void htBoss06SubHomingReturn02(OBJWORK *objw) {
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun1++;
-    }
-}
-
-static void htBoss06SubHomingReturn03(OBJWORK *objw) {
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun0 = 34;
-    }
-}
-
-extern void (*ObjBoss06SubTbl[])(OBJWORK *);
-extern s32 func_00127F58(sceVu0FVECTOR me, sceVu0FVECTOR tar, f32 range);
-extern s32 htDeleteHtItem(void);
-extern OBJWORK *abSetBossLightA(sceVu0FVECTOR pos, f32 scale, s32 time);
-
-static void htBoss06Sub(OBJWORK *objw) {
-    ObjBoss06SubTbl[objw->bun1](objw);
-}
-
-static void htBoss06Main(OBJWORK *objw) {
-    htBoss06Sub(objw);
-    htHitCheckKlonoaBoss(objw);
-    htCamJump(objw);
-}
-
-static void htBoss06ReturnJump(OBJWORK *objw) {
-    htBoss06Sub(objw);
-    htHitCheckKlonoaBoss(objw);
-    if (BOSS06(objw)->cam_set != 6)
-        htCamJump(objw);
-}
-
-static void htBoss06DashAttack(OBJWORK *objw) {
-    htBoss06Sub(objw);
-    htHitCheckKlonoaBoss(objw);
-    BOSS06(objw)->cam_set = htCheckKloRtMuki(objw, 7, BOSS06(objw)->cam_pre_klo_spd);
-}
-
-static void htBoss06SpiritAttack(OBJWORK *objw) {
-    htBoss06Sub(objw);
-    if (htHitCheckKlonoaBoss(objw) == 1) {
-        htSoundSEKeyOFF(&BOSS06(objw)->se_tame);
-        if (BOSS06(objw)->taka_sph_para)
-            BOSS06(objw)->taka_sph_para->comm = 1;
-    }
-}
-
-static void htBoss06HomingDash(OBJWORK *objw) {
-    s32 i;
-    objw->posi[1] = htBossSetLegs(objw);
-    htBoss06Sub(objw);
-    for (i = 0; i < 4; i++) {
-        if (func_00127F58(objw->posi, BOSS06(objw)->yuka[i]->posi, 230.0f) == 1)
-            objw->bun0 = 38;
-    }
-    BOSS06(objw)->cam_set = htCheckKloRtMuki(objw, 16, BOSS06(objw)->cam_pre_klo_spd);
-}
-
-static void htBoss06HomingReturn(OBJWORK *objw) {
-    htBoss06Sub(objw);
-}
-
-static void htBoss06SuperJumpSet(OBJWORK *objw) {
-    htBoss06Sub(objw);
-    htHitCheckKlonoaBoss(objw);
-    htCamJump(objw);
-    objw->freg0 += 0.01f;
-    objw->posi[0] = BOSS06(objw)->jump_pos[0] * objw->freg0;
-    objw->posi[2] = BOSS06(objw)->jump_pos[2] * objw->freg0;
-    if (objw->freg0 > 1.0f)
-        objw->freg0 = 1.0f;
-    if (objw->bun1 == 46)
-        objw->bun0 = 53;
-}
-
-static void htBoss06SuperJump(OBJWORK *objw) {
-    htBoss06Sub(objw);
-    htHitCheckKlonoaBoss(objw);
-    htCamJump(objw);
-}
-
-static void htBoss06ExplosionInit(OBJWORK *objw) {
-    htSoundDelayKeyON(0xC80C804A0E105L, objw->posi, 0, &BOSS06(objw)->voice);
-    BOSS06(objw)->fl_jigen[0] = 0;
-    BOSS06(objw)->fl_jigen[1] = 0;
-    BOSS06(objw)->fl_jigen[2] = 0;
-    BOSS06(objw)->fl_jigen[3] = 0;
-    htDeleteZakoCmn();
-    htDeleteHtItem();
-    BOSS06(objw)->cam_set = 57;
-    objw->reg0 = 180;
-    abSetBossLightA(objw->posi, 500.0f, objw->reg0);
-    objw->bun1 = 0;
-    objw->bun0++;
-    if (GameGbl.kloLife[0])
-        ht_g_boss->f_clear = 1;
-}
-
-static void htBoss06ExplosionEnd2(OBJWORK *objw) {
-}
-
-static void htBoss06Null(OBJWORK *objw) {
-}
-
-void htBoss06(OBJWORK *objw) {
-    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 3, BOSS06(objw)->hit_pos);
-    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 0, BOSS06(objw)->w_pos);
-    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 18, BOSS06(objw)->head_pos);
-    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 20, BOSS06(objw)->ag_pos);
-    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 13, BOSS06(objw)->leg_ri_pos);
-    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 9, BOSS06(objw)->leg_le_pos);
-    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, 19, BOSS06(objw)->eye_pos);
-    GetObjMatrixTrans(BOSS06(objw)->sfx_boss, BOSS06(objw)->d_num, BOSS06(objw)->c_pos);
-    ObjBoss06Tbl[objw->bun0](objw);
-    htJigenControlCmn(BOSS06(objw)->fl_jigen, 4);
-    htKlonoaEleCam(objw);
-    htCamControl6(objw);
-    if (objw->bun0 >= 55)
-        return;
-    htHitCheckBalloonCmn2(BOSS06(objw)->hit_pos, 100.0f);
-    htSetDamageParaNow(ht_g_boss, BOSS06(objw)->hit_damage);
-    BOSS06(objw)->weak_clut_st = htRotateRot(BOSS06(objw)->weak_clut_st, 0.0785398f);
-    BOSS06(objw)->weak_clut = (sinf(BOSS06(objw)->weak_clut_st) + 1.0f) * 0.5f;
-    BOSS06(objw)->tex_anm++;
-    switch (BOSS06(objw)->f_eye) {
-        case 1:
-            htBoss06CalcColPos(objw, objw->posi);
-            break;
-        case 2:
-            htBoss06CalcColPos(objw, BOSS06(objw)->eye_pos);
-            break;
-    }
-}
-
-static void htBoss06SubJump04(OBJWORK *objw) {
-    sceVu0FVECTOR pos;
-
-    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
-    htCalcYPos(objw);
-    MichiPosi(&objw->rtw, pos);
-    objw->posi[0] = pos[0];
-    objw->posi[2] = pos[2];
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        objw->bun1++;
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-    }
-    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.00785398f);
-}
-
-static void htBoss06SubJump05(OBJWORK *objw) {
-    sceVu0FVECTOR pos;
-    s32 before, after;
-
-    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
-    before = objw->spd[1] < 0.0f ? -1 : 1;
-    htCalcYPos(objw);
-    after = objw->spd[1] < 0.0f ? -1 : 1;
-    MichiPosi(&objw->rtw, pos);
-    objw->posi[0] = pos[0];
-    objw->posi[2] = pos[2];
-    if (before * after < 0) {
-        objw->bun1++;
-        BOSS06(objw)->fall_g = BOSS06(objw)->para_jump_do_g;
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        BOSS06(objw)->jump_top_wait = BOSS06(objw)->jump_top_wait_def;
-        if (BOSS06(objw)->f_fall_type)
-            objw->bun1++;
-    }
-    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.00785398f);
-}
-
-static void htBoss06SubJump06(OBJWORK *objw) {
-    sceVu0FVECTOR pos, smoke;
-    f32 legs;
-
-    if (BOSS06(objw)->f_fall_type)
-        MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
-    htCalcYPos(objw);
-    MichiPosi(&objw->rtw, pos);
-    objw->posi[0] = pos[0];
-    objw->posi[2] = pos[2];
-    legs = htBossSetLegs(objw);
-    if (objw->posi[1] > legs) {
-        objw->posi[1] = pos[1] + BOSS06(objw)->y_off;
-        BOSS06(objw)->rt_spd = BOSS06(objw)->rt_brake;
-        objw->bun1++;
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        if (objw->bun0 == 1)
-            htSoundSEKeyOn(0xC80C804A0E201L, objw->posi, 0, NULL);
-        else
-            htSoundSEKeyOn(0xC80C804A0E203L, objw->posi, 0, NULL);
-        sceVu0CopyVector(smoke, BOSS06(objw)->leg_ri_pos);
-        smoke[1] += 40.0f;
-        htCallAbEffectSmokeCirc(objw, smoke, 12, -0.5f, 2.5f, 60, 2.0f);
-        sceVu0CopyVector(smoke, BOSS06(objw)->leg_le_pos);
-        smoke[1] += 40.0f;
-        htCallAbEffectSmokeCirc(objw, smoke, 12, -0.5f, 2.5f, 60, 2.0f);
-    }
-    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.00785398f);
-    if (BOSS06(objw)->mot_num != 42) {
-        if (BOSS06(objw)->fl_head == 1)
-            SetActIp(BOSS06(objw)->sfx_boss, 42);
-    } else if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-    }
-}
-
-static void htBoss06SubJump07(OBJWORK *objw) {
-    sceVu0FVECTOR pos;
-    s32 before, after;
-
-    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.01570796f);
-    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
-    before = BOSS06(objw)->rt_spd < 0 ? -1 : 1;
-    BOSS06(objw)->rt_spd += BOSS06(objw)->rt_acc;
-    after = BOSS06(objw)->rt_spd < 0 ? -1 : 1;
-    if (before * after <= 0) {
-        objw->bun1++;
-        objw->reg0 = BOSS06(objw)->para_brake_wait;
-    }
-    MichiPosi(&objw->rtw, pos);
-    objw->posi[0] = pos[0];
-    objw->posi[2] = pos[2];
-}
-
-static void htBoss06SubJump11(OBJWORK *objw) {
-    sceVu0FVECTOR pos;
-    s32 spd;
-
-    spd = htSearchKlonoa(objw, 1, BOSS06(objw)->rt_max);
-    objw->rot[1] = htSetMukiRot(objw, spd, 0.1570796f);
-    htCalcYPos(objw);
-    MichiPosi(&objw->rtw, pos);
-    objw->posi[0] = pos[0];
-    objw->posi[2] = pos[2];
-    if (objw->posi[1] > pos[1] + BOSS06(objw)->y_off) {
-        objw->posi[1] = pos[1] + BOSS06(objw)->y_off;
-        objw->spd[1] = 0.0f;
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun1++;
-    }
-}
-
-static void htBoss06SubDash03(OBJWORK *objw) {
-    objw->rot[1] = htSetMukiRot(objw, BOSS06(objw)->rt_spd, 0.06283184f);
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun1 += 2;
-    }
-}
-
-static void htBoss06SubDash05(OBJWORK *objw) {
-    sceVu0FVECTOR pos, smoke;
-    s32 spd;
-    f32 frame;
-
-    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
-    MichiPosi(&objw->rtw, pos);
-    objw->posi[0] = pos[0];
-    objw->posi[2] = pos[2];
-    spd = BOSS06(objw)->rt_spd;
-    objw->reg0 += spd < 0 ? -spd : spd;
-    if (objw->reg0 > BOSS06(objw)->rt_around) {
-        if (BOSS06(objw)->mot_num == 43)
-            BOSS06(objw)->mot_num = BOSS06(objw)->mot_pre;
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun1++;
-    }
-    objw->rot[1] = htSetMukiRot3(objw, BOSS06(objw)->rt_spd, 0.06283184f);
-    if (BOSS06(objw)->mot_num == 16) {
-        frame = GetActCnt(BOSS06(objw)->sfx_boss);
-        if (frame == 27.0f || frame == 95.0f) {
-            htSoundSEKeyOn(0xC80C804A0E201L, objw->posi, 0, NULL);
-            if (frame == 27.0f) {
-                sceVu0CopyVector(smoke, BOSS06(objw)->leg_le_pos);
-                smoke[1] += 40.0f;
-                htCallAbEffectSmokeCirc(objw, smoke, 12, -0.5f, 2.5f, 60, 2.0f);
-            }
-            if (frame == 95.0f) {
-                sceVu0CopyVector(smoke, BOSS06(objw)->leg_ri_pos);
-                smoke[1] += 40.0f;
-                htCallAbEffectSmokeCirc(objw, smoke, 12, -0.5f, 2.5f, 60, 2.0f);
-            }
-        }
-    }
-    if (BOSS06(objw)->mot_num != 43) {
-        if (BOSS06(objw)->fl_head == 1) {
-            BOSS06(objw)->mot_pre = BOSS06(objw)->mot_num;
-            BOSS06(objw)->mot_num = 43;
-            SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        }
-    } else if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        BOSS06(objw)->mot_num = BOSS06(objw)->mot_pre;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-    }
-}
-
-static void htBoss06SubDash06(OBJWORK *objw) {
-    sceVu0FVECTOR pos;
-
-    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
-    MichiPosi(&objw->rtw, pos);
-    objw->posi[0] = pos[0];
-    objw->posi[2] = pos[2];
-    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
-        objw->reg0 = 0;
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun1++;
-    }
-    objw->rot[1] = htSetMukiRot3(objw, BOSS06(objw)->rt_spd, 0.06283184f);
-}
-
-static void htBoss06SubDash07(OBJWORK *objw) {
-    sceVu0FVECTOR pos;
-    s32 before, after;
-
-    MichiMove(&objw->rtw, BOSS06(objw)->rt_spd);
-    MichiPosi(&objw->rtw, pos);
-    objw->posi[0] = pos[0];
-    objw->posi[2] = pos[2];
-    objw->reg0++;
-    if ((objw->reg0 & 7) == 0) {
-        htCallAbEffectSmokeCirc(objw, BOSS06(objw)->leg_ri_pos, 5, -0.5f, 2.5f, 60, 3.0f);
-        htCallAbEffectSmokeCirc(objw, BOSS06(objw)->leg_le_pos, 5, -0.5f, 2.5f, 60, 3.0f);
-    }
-    before = BOSS06(objw)->rt_spd < 0 ? -1 : 1;
-    BOSS06(objw)->rt_spd += BOSS06(objw)->rt_acc;
-    after = BOSS06(objw)->rt_spd < 0 ? -1 : 1;
-    if (before * after <= 0) {
-        BOSS06(objw)->mot_num++;
-        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
-        objw->bun1++;
-        htDeleteMist();
-    }
-    objw->rot[1] = htSetMukiRot3(objw, BOSS06(objw)->rt_spd, 0.01570796f);
-}
-
-static void htBoss06SubDash09(OBJWORK *objw) {
-}
-
 static void htBoss06SubHomingDash00(OBJWORK *objw) {
     s32 sign;
 
@@ -2295,6 +2251,24 @@ static void htBoss06SubHomingDash03(OBJWORK *objw) {
     objw->rot[1] = htSetMukiRot2(objw, BOSS06(objw)->rt_spd, 0.1570796f, BOSS06(objw)->rt_homing_muki_off * sign);
 }
 
+static void htBoss06SubHomingDash04(OBJWORK *objw) {
+    if (objw->reg0-- == 0)
+        objw->bun1 = 36;
+}
+
+static void htBoss06SubHomingEscape00(OBJWORK *objw) {
+    if (BOSS06(objw)->rt_spd < 0) {
+        BOSS06(objw)->rt_spd = -BOSS06(objw)->rt_escape_spd;
+        BOSS06(objw)->mot_num = 27;
+    } else {
+        BOSS06(objw)->rt_spd = BOSS06(objw)->rt_escape_spd;
+        BOSS06(objw)->mot_num = 25;
+    }
+    SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+    objw->reg0 = 0;
+    objw->bun1++;
+}
+
 static void htBoss06SubHomingEscape01(OBJWORK *objw) {
     sceVu0FVECTOR pos;
     s32 spd;
@@ -2314,10 +2288,36 @@ static void htBoss06SubHomingEscape01(OBJWORK *objw) {
         htSoundSEKeyOn(0xC80C804A0E201L, objw->posi, 0, NULL);
 }
 
+static void htBoss06SubHomingEscape02(OBJWORK *objw) {
+    objw->bun0 = 34;
+}
+
 static void htBoss06SubHomingEscape03(OBJWORK *objw) {
 }
 
 static void htBoss06SubHomingEscape04(OBJWORK *objw) {
+}
+
+static void htBoss06SubSuperJump12(OBJWORK *objw) {
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss))
+        objw->bun0 = 53;
+}
+
+static void htBoss06SubReturnJump00(OBJWORK *objw) {
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        objw->bun1++;
+    }
+}
+
+static void htBoss06SubReturnJump01(OBJWORK *objw) {
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        htSoundSEKeyOn(0xC80C804A0E200L, objw->posi, 0, NULL);
+        htSoundDelayKeyON(0xC80C804A0E101L, objw->posi, 0, &BOSS06(objw)->voice);
+        BOSS06(objw)->rt_spd = htSearchKlonoa(objw, BOSS06(objw)->para_rt_spd_1st, BOSS06(objw)->rt_max);
+        objw->bun1++;
+    }
 }
 
 static void htBoss06SubReturnJump02(OBJWORK *objw) {
@@ -2337,6 +2337,19 @@ static void htBoss06SubReturnJump02(OBJWORK *objw) {
     }
 }
 
+static void htBoss06SubReturnJump03(OBJWORK *objw) {
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss))
+        objw->bun0 = 4;
+}
+
+static void htBoss06SubHomingReturn00(OBJWORK *objw) {
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        objw->bun1++;
+    }
+}
+
 static void htBoss06SubHomingReturn01(OBJWORK *objw) {
     sceVu0FVECTOR pos;
 
@@ -2351,8 +2364,28 @@ static void htBoss06SubHomingReturn01(OBJWORK *objw) {
     }
 }
 
+static void htBoss06SubHomingReturn02(OBJWORK *objw) {
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        objw->bun1++;
+    }
+}
+
+static void htBoss06SubHomingReturn03(OBJWORK *objw) {
+    if (htCheckActEnd(BOSS06(objw)->sfx_boss)) {
+        BOSS06(objw)->mot_num++;
+        SetActIp(BOSS06(objw)->sfx_boss, BOSS06(objw)->mot_num);
+        objw->bun0 = 34;
+    }
+}
+
 static void htBoss06SubHomingReturn04(OBJWORK *objw) {
 }
 
 static void htBoss06SubNull(OBJWORK *objw) {
+}
+
+static void htBoss06Sub(OBJWORK *objw) {
+    ObjBoss06SubTbl[objw->bun1](objw);
 }

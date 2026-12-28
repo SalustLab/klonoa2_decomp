@@ -12,7 +12,7 @@ extern "C" {
 #include "nakano/k_math.h"
 extern sceVu0FMATRIX camrev;
 void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
-void func_0026CA70(sceVu0FVECTOR, sceVu0IVECTOR, sceVu0FVECTOR, f32, f32, u64, u64);
+void func_0026CA70(sceVu0FVECTOR, f32, sceVu0IVECTOR, sceVu0IVECTOR, f32, unsigned long, unsigned long);
 void func_0027F158(void *);
 void func_0027F160(void *);
 s32 *abGetColor(s32 color);
@@ -36,6 +36,8 @@ struct ItemSprite {
 };
 
 class CObjItemptclB;
+class CObjItemptclC;
+extern "C" void func_0027EE08(CObjItemptclC *, OBJWORK *);
 extern "C" void func_0027E148(CObjItemptclB *, OBJWORK *);
 extern "C" void func_0027E010(CObjItemptclB *, OBJWORK *);
 
@@ -43,6 +45,7 @@ class CObjItemptclB {
 protected:
     friend void func_0027E010(CObjItemptclB *, OBJWORK *);
     friend void func_0027E148(CObjItemptclB *, OBJWORK *);
+    friend void func_0027EE08(CObjItemptclC *, OBJWORK *);
     static ItemSprite *modelData;
     static const s32 D_ALPHA = 6;
     static const s32 LOOP = 16;
@@ -74,6 +77,7 @@ public:
 
 class CObjItemptclC {
 protected:
+    friend void func_0027EE08(CObjItemptclC *, OBJWORK *);
     static const s32 N_CIRCLE = 2;
     CObjItemptclB m_itemptclB[N_CIRCLE];
 
@@ -192,7 +196,7 @@ extern "C" void func_0027E010(CObjItemptclB *work, OBJWORK *objw) {
     ((s32 *)0x70000050)[1] = g;
     ((s32 *)0x70000050)[2] = b;
     ((s32 *)0x70000050)[3] = 0;
-    func_0026CA70(objw->posi, (s32 *)0x70000040, (f32 *)0x70000050, work->m_zoom * 0.5f,
+    func_0026CA70(objw->posi, work->m_zoom * 0.5f, (s32 *)0x70000040, (s32 *)0x70000050,
                   -30.0f, 0x48, 0x73001);
 }
 
@@ -328,8 +332,45 @@ extern "C" void func_0027EDE0(CObjItemptclC *work, OBJWORK *objw) {
     abEraseObjwork(objw);
 }
 
+extern "C" void func_0027EE08(CObjItemptclC *work, OBJWORK *objw) {
+    volatile u32 *modelDma = D9_CHCR;
+    modelDma[0x80 / 4] = 0xF00009E0;
+    modelDma[0x10 / 4] = (u32)CObjItemptclB::modelData;
+    modelDma[0x20 / 4] = sizeof(ItemSprite) / 16;
+    modelDma[0] = 0x100;
+    sceDmaSync(DmaChtoSPR, 0, 0);
+
+    for (s32 i = 0; i < CObjItemptclC::N_CIRCLE; i++) {
+        u32 qwc = sizeof(CObjItemptclB) / 16;
+        volatile u32 *dma = D9_CHCR;
+        dma[0x80 / 4] = 0xF0000A40;
+        dma[0x10 / 4] = (u32)&work->m_itemptclB[i];
+        dma[0x20 / 4] = qwc;
+        dma[0] = 0x100;
+        func_0027E148((CObjItemptclB *)0x70000A40, objw);
+    }
+
+    CObjItemptclB *ring = work->m_itemptclB;
+    s32 alpha = ring->m_color.a;
+    if (alpha > 255) {
+        alpha = 255;
+    }
+    ((s32 *)0x70000040)[0] = 255;
+    ((s32 *)0x70000040)[1] = 255;
+    ((s32 *)0x70000040)[2] = 255;
+    ((s32 *)0x70000040)[3] = alpha;
+    s32 r = ring->m_color.r;
+    s32 g = ring->m_color.g;
+    s32 b = ring->m_color.b;
+    ((s32 *)0x70000050)[0] = r;
+    ((s32 *)0x70000050)[1] = g;
+    ((s32 *)0x70000050)[2] = b;
+    ((s32 *)0x70000050)[3] = 0;
+    func_0026CA70(objw->posi, ring->m_zoom * 0.8f, (s32 *)0x70000040, (s32 *)0x70000050,
+                  -30.0f, 0x48, 0x73001);
+}
+
 extern "C" {
-void func_0027EE08(CObjItemptclC *, OBJWORK *);
 void func_0027F138(OBJWORK *);
 void func_0027F148(OBJWORK *);
 }

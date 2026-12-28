@@ -17,6 +17,7 @@ struct ShougrdParticle {
     s16 alpha;
 
     bool IsReserved() { return status != 0; }
+    void Delete() { status = 0; }
 
     s32 Update() {
         x += dx;
@@ -34,9 +35,10 @@ struct ShougrdParticle {
 };
 
 typedef ParticlePool<ShougrdParticle> ShougrdPool;
+typedef ParticleStorage<ShougrdParticle> ShougrdStorage;
 typedef ShougrdPool::iterator Cursor;
 
-extern "C" ShougrdParticle *func_002C0B20(ShougrdPool *, ShougrdParticle *);
+extern "C" ShougrdParticle *func_002C0B20(ShougrdStorage *, ShougrdParticle *);
 extern "C" ShougrdParticle *func_002C0AD0(ShougrdPool *, ShougrdParticle *);
 
 struct ShougrdWork {
@@ -46,7 +48,7 @@ struct ShougrdWork {
     s16 rate;
 
     ShougrdParticle *Search() {
-        return func_002C0B20(&pool, Cursor(pool.begin));
+        return func_002C0B20((ShougrdStorage *)&pool, Cursor(pool.begin));
     }
     ShougrdParticle *Begin() {
         return func_002C0AD0(&pool, Cursor(pool.begin) + (-1));
@@ -63,7 +65,7 @@ extern "C" {
 extern void (*D_3BE4E0[])(OBJWORK *);
 extern ShougrdModel *D_3FC794;
 void func_002C0BB0(ShougrdPool *);
-void func_002C0C60(ShougrdPool *, s32);
+void func_002C0C60(ShougrdStorage *, s32);
 void func_002C0D00(void *);
 void func_002C0D08(void *);
 
@@ -169,7 +171,7 @@ void abSetShougrdA(f32 *vf, s32 life, f32 area) {
         rot[2] = 0.0f;
         rot[3] = 0.0f;
         *work = w;
-        func_002C0C60((ShougrdPool *)work, 32);
+        func_002C0C60((ShougrdStorage *)work, 32);
         objw->draw = NULL;
         objw->drmir = NULL;
         objw->dreff = func_002BF828;
@@ -203,6 +205,22 @@ ShougrdParticle *func_002C0AD0(ShougrdPool *pool, ShougrdParticle *p) {
     return pool->Next(p);
 }
 
+ShougrdParticle *func_002C0B20(ShougrdStorage *pool, ShougrdParticle *top) {
+    ShougrdStorage::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    ShougrdParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    addr->status = 1;
+    return addr;
+}
+
 void func_002C0BB0(ShougrdPool *pool) {
     for (ShougrdParticle *p = ((ShougrdWork *)pool)->Begin(); p; p = func_002C0AD0(pool, p))
         p->Update();
@@ -210,6 +228,10 @@ void func_002C0BB0(ShougrdPool *pool) {
 
 void func_002C0C58(OBJWORK *objw) {
     objw->stat0 = 0;
+}
+
+void func_002C0C60(ShougrdStorage *pool, s32 n) {
+    pool->Reset(n);
 }
 
 void func_002C0D00(void *work) {
