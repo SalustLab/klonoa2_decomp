@@ -14,12 +14,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Measure | Current |
 |---|---|
 | Compiling TUs | 442 of 442 |
-| Compared functions | 6,601 |
-| EXACT | 6,453, including 30 flagged for inline assembly |
+| Compared functions | 6,606 |
+| EXACT | 6,458, including 30 flagged for inline assembly |
 | DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,423 of 6,423 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,423 of 8,637 (74.37%) |
-| Mapped bytes | 1,634,048 of 2,285,324 (71.50%) |
+| Verified ledger | 6,428 of 6,428 in 433 TUs (314 C, 119 C++) |
+| Functions | 6,428 of 8,637 (74.42%) |
+| Mapped bytes | 1,635,344 of 2,285,324 (71.56%) |
 | [Stage 11.3 mixed link](phase3b-plan.md#stage-11) | 280 TUs, 886,624 of 2,285,332 text bytes (38.7963%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,14 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.4**. The four route and speed callbacks in `okggum00.c`
+  now share one text base and one placement for each data section.
+  The remaining loop at 0x1CA590 calls `sinf` once per sample and leaves
+  the return value unassigned. Demo debug records name it `approxSin`.
+  Its argument and local register assignments agree with the new STABS
+  for `val`, `mult`, `max`, `test` and `i`. The absolute error formula is
+  inferred. Retail retains no observable use of the result.
 
 - **Stage 11.3**. `kl2.py check` closed the internal gaps of
   `ht_bg71`, `tk_accel`, `ab_tsumuji_a` and `ab_elvil_c`. The two
@@ -2393,8 +2401,8 @@ No match was recorded.
     0x001CA624 precede `OkKloRouteSign` at 0x001CA628. Its 48 bytes test
     HERO_WORK +0x84 for 0x2000 and 0x8000 and return -1, 1 or 0, as in
     PRS. The demo identifies the routine at 0x001A7220. The retail
-    dispatch at 0x001CAA80 uses 12 slots at 0x00376198. Four callbacks
-    stay external to avoid depending on the uncertain approxSin body.
+    dispatch at 0x001CAA80 uses 12 slots at 0x00376198. Stage 11.4
+    later closed the four callbacks and the gap at 0x001CA590.
   - `okanoyo/okisub.c` adds 19 (8,544 bytes). One text base covers the
     demo group from 0x001D3D70. The switch at 0x001D3EA8/AC uses a jump
     table at 0x003EDDF0. I_Sub00 accesses tekidata +0xBC with stride
@@ -3810,7 +3818,7 @@ the function matches.
 - `Energy Forge draw callbacks` | 0x0025E428 / 0x0025E438 | 0/0 | isolated matches | CObjTakiB::OnDrEff is undefined at link time | 2026-12-27
 - `ab_exp00` | 0x0025E448 / 0x0025E7A8 / 0x0025EB48 / 0x0025F728 / 0x0025F9D0 / 0x0025FC30 / 0x0025FD48 / 0x0025FE68 | 209/90/745/163/66/25/62/20 | two-texture packet and model loads | list and cursor scheduling | 2026-12-27
 - `ab_fire_b` | 0x00268190 / 0x00268A30 / 0x00268CB0 / 0x00268FE8 / 0x00269FE0 / 0x0026A1A8 / 0x0026A3B0 / 0x0026A458 / 0x0026A538 / 0x0026A5E0 | 67/37/92/21/72/62/21/20/21/20 | particle spawn and list setup | cursor lifetimes | 2026-12-27
-- `ab_kiryu_a` | 0x0028B1A0 / 0x0028CB78 / 0x0028CC40 | 10/25/20 | texture lookup and default particle | frame and cursor stores | 2026-12-27
+- `ab_kiryu_a` | 0x0028B1A0 / 0x0028CB78 / 0x0028CC40 | 10/0/0 | texture lookup and pool methods | held with 0x0028C570 | 2026-12-28
 - `func_00247320` | 0x00247320 | 10 | Buppy B initialiser | TEX0 scheduling after getBuff and unresolved 0x3FBE80 | 2026-12-27
 - `vu1dump` | 0x0022BDE0 / 0x0022BE70 | 0/0 | print_pkt and adjacent diagnostics | missing control register strings leave a 0x158 gap | 2026-12-27
 - `ab_elvil_a` | 0x00256D98 / 0x00257468 | 107/50 | list iteration and scoped target and colour arrays | cursor temporaries and stack reuse | 2026-12-27
@@ -3839,7 +3847,8 @@ the function matches.
 - `func_00279210`, `func_00279398`, `func_00279440` | 0x00279210 / 0x00279398 / 0x00279440 | 14 / 14 / 7 | default particle, allocation and postfix increment | end reload and free pointer spills | 2026-12-27
 - `Rain pools` | 0x002AD328 / 0x002AD6A0 / 0x002ADBD8 / 0x002ADA58 / 0x002ADAF8 | 67 / 39 / 39 / 15 / 23 | 420-slot reset matches to +0x260 | cursor spills diverge | 2026-12-27
 - `Rain factory, fade and draw` | 0x002AD870 / 0x002AD0A8 / 0x002ADF28 | 117 / 78 / 917 | switch, SPAD and eight corners | merged alpha stores, fade offsets and vertex scheduling | 2026-12-27
-- `AbKazedamaB_ObjDraw` | 0x00288A98 | 43 | double-buffered packets and draw table at gp-0x20F8 | colour pointer hoist changes saved registers | 2026-12-27
+- `func_002554A8` | 0x002554A8 | unresolved | tail jump to 0x002D9998 | twelve addresses for abRotTransPers | 2026-12-28
+- `AbKazedamaB_ObjDraw` | 0x00288A98 | 43 | draw table MimizuDraw / HebiDraw at gp-0x20F8 | a boolean local recovers xori, but the colour pointer still hoists to s1 | 2026-12-28
 - `func_002894A8`, `func_00289548` | 0x002894A8 / 0x00289548 | 36 / 10 | iterator copies, cached first and last slots | temporary stores and reservation frame | 2026-12-27
 - `abAreaInit` | 0x00278C80 | 0 | tentative address labels for the ambiguous calls and globals produced a local match | 21 missing C++ definitions at link time, deferred with the provisional labels | 2026-12-27
 - `func_00285028`, `func_00285508` | 0x00285028, 0x00285508 | 220, 24 | clip state and 12-slot fills | first node search branches to loop test and moves spills | 2026-12-27
@@ -3883,8 +3892,8 @@ the function matches.
 - `func_0026D5A8` | 0x0026D5A8 | ERROR | tail jump to 0x002D9998 | twelve abRotTransPers targets in the map | 2026-12-27
 - `func_002BBCE8` | 0x002BBCE8 | 44 | 1,404 instruction bytes | pool iterator temporaries enlarge the frame by 0x10 | 2026-12-27
 - `func_002C33D8`, `func_002C3840` | 0x002C33D8, 0x002C3840 | layout | Wave 76 restored the literals at 0x002C4F78 and 0x002C4F80 by matching 0x002C4040 | retry the earlier functions against the corrected layout | 2026-12-27
-- `func_0028C570` | 0x0028C570 | 5 | Kiryu A | sentinel stores and Reserve success branch delay slot | 2026-12-27
-- `func_0028C898` | 0x0028C898 | 84 | Kiryu A | stack temporary and cursor scheduling | 2026-12-27
+- `func_0028C570` | 0x0028C570 | 2 | Kiryu A | the Reserve branch skips a second test and fills the delay slot at +0x2A8 | 2026-12-28
+- `func_0028C898` | 0x0028C898 | 0 | copy before forming the previous position address | needs 0x0028C570 in the same TU | 2026-12-28
 - `func_0026EE48` | 0x0026EE48 | 84 | Hahen A | rndnum spills around ee_copy_qword | 2026-12-27
 - `abSetPtEffect` | 0x002A7CC0 | dependency | dispatcher calls at 0x002A8058 and 0x002A8424 | AbFunc::abSetAuraC and CXsiManager::Instance have no linkable C++ definitions | 2026-12-27
 - `func_00256588` | 0x00256588 | 14 | both rotations and the random loop match | matrix and point addresses differ from +0x328 to +0x3D8 | 2026-12-27
@@ -3982,7 +3991,7 @@ the function matches.
 - `func_0027D8B0` | 0x0027D8B0 | 16 | Itemptcl A clear loop | retail reloads the end at +0x24 | 2026-12-26
 - `func_001D8BF8` | 0x001D8BF8 | 32 | missile movement and collision tables | frame 0x230 vs 0x250, second HITTBL2 shifted by 0x20 | 2026-12-26
 - `func_00126F18` | 0x00126F18 | 26 | vector locals | frame 0xC0 vs 0xD0 | 2026-12-26
-- `htCallabDrawShadow?` | 0x00129700 | 2 | operand order variants | second height add uses f13 vs f12 | 2026-12-26
+- `htCallabDrawShadow?` | 0x00129700 | 0 with a pin | cumulative heights | map punctuation blocks normal lookup | 2026-12-28
 - `func_002F0C18` | 0x002F0C18 | 7 | SpriteXYZ return by value | alpha clamp and temporary register | 2026-12-26
 - `func_002F0478`, `func_002F10E0` | 0x002F0478, 0x002F10E0 | 34, 95 | 1,952 bytes each | clamp and packed temporaries | 2026-12-26
 - `CParticleAuraA::Initialize` | 0x0023A3E8 | 117 | 1,144 bytes | billboard register allocation and scheduling | 2026-12-26
@@ -4010,7 +4019,7 @@ the function matches.
 - `func_002DC160` | 0x002DC160 | 69 | TEX0 bitfields and manager pointer | texture and manager base order | 2026-12-26
 - `func_002DCD60` | 0x002DCD60 | 80 | UV shifts and alpha order | frame 0x10 vs 0x20 | 2026-12-26
 - `func_002DC940` | 0x002DC940 | 76 | UV shifts and alpha order | frame 0x10 vs 0x20 | 2026-12-26
-- `func_002DCBE0` | 0x002DCBE0 | 1 | Bachi iteration and index types | sltiu vs slti at +0x94 | 2026-12-23
+- `func_002DCBE0` | 0x002DCBE0 | 0 | break after incrementing the index | held with Sphere, Ring and HitBit | 2026-12-28
 - `func_002E6178` | 0x002E6178 | 2 | blur packet setup, ten more rounds | store to 8(s1) and li v0,1 still reversed at +0x58/5C | 2026-12-28
 - `func_002EC5E8` | 0x002EC5E8 | 4 | EndPacket matched the tail, three identical results | packet base and cursor initialisation at +0x24..30 | 2026-12-28
 - `func_002ECFF8` | 0x002ECFF8 | 8 | line packet helpers and GIF header variants | initial stores and argument scheduling at +0x84 | 2026-12-23
@@ -4040,11 +4049,6 @@ the function matches.
 - `func_001BCBA0` | 0x001BCBA0 | 267 | postincrement, scopes, temporaries and signed indices | 0x190 vs 0x1A0 frame and spilled index base | 2026-12-22
 - `func_0022F328` | 0x0022F328 | 13 | packet and tag length expressions, allocation order and temporaries | register selection around the four allocations at +0x1F8..2A4 | 2026-12-22
 - `func_002305B8`, `kitCalcInnerVal` | 0x002305B8, 0x00232780 | 267, 22 | CPU siblings at 0x22DDC8 and 0x22F290 | index and minimum swap s0/s2, missing shared a3 setup, inline dot products at 0x2327E0 and 0x232804 lack an audited transfer from vf5 to f0 | 2026-12-28
-- `func_001CA590` (demo approxSin) | 0x001CA590 | 35 | sine loop and closest index | a 0-word variant needs an empty range check with unproven tolerance. Omitted despite matching register assignments | 2026-12-22
-- `func_001CA028` | 0x001CA028 | 0 | full gum batch | .lit4 shifts by four bytes relative to G_Gum00 without approxSin | 2026-12-22
-- `func_001CA0F0` | 0x001CA0F0 | 0 | full gum batch | same .lit4 gap | 2026-12-22
-- `Gum00_RouteFly_Sub` | 0x001CA2A8 | 0 | full gum batch | same .lit4 gap | 2026-12-22
-- `Gum00_RouteCircle_Sub` | 0x001CA400 | 0 | full gum batch | same .lit4 gap | 2026-12-22
 - `okzdraw.c` | 17 candidates (9,024 mapped bytes) | 0 | full scalar batch | missing VU paths leave .lit4 and .rodata gaps. Recheck `OkTObjScaleff` and `OkTObjScaleffo`, `OkModelSetBlnT`, `OkDrawGeneralFT`, `OkDrawHrVpo` and X/2/3, `OkModelSetV`, `GetMichiRotXYi`, `ItemDrawInitCoreT`, `ItemDrawTestCoreTestT` and its mirror, `OkZSubstDraw`, `OkZWalkSetRot` and 21/21a as a group | 2026-12-21
 - `Hero_Hakobare_OkSub` | 0x001EF0A0 | 394 | scalar conversion in C | retail uses `vitof12.xyzw` at 0x001EF128 | 2026-12-21
 

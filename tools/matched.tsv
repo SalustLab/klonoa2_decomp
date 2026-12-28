@@ -3437,9 +3437,14 @@ address	symbol	source	size
 0x001C9CF8	OkfMoveInit2	src/okanoyo/okggum00.c	268
 0x001C9E08	OkFrtMove2	src/okanoyo/okggum00.c	244
 0x001C9F00	Gum00MoveSub	src/okanoyo/okggum00.c	292
+0x001CA028	func_001CA028	src/okanoyo/okggum00.c	200
+0x001CA0F0	func_001CA0F0	src/okanoyo/okggum00.c	200
 0x001CA1B8	func_001CA1B8	src/okanoyo/okggum00.c	56
 0x001CA1F0	func_001CA1F0	src/okanoyo/okggum00.c	72
 0x001CA238	func_001CA238	src/okanoyo/okggum00.c	112
+0x001CA2A8	Gum00_RouteFly_Sub	src/okanoyo/okggum00.c	340
+0x001CA400	Gum00_RouteCircle_Sub	src/okanoyo/okggum00.c	396
+0x001CA590	func_001CA590	src/okanoyo/okggum00.c	148
 0x001CA628	OkKloRouteSign	src/okanoyo/okggum00.c	48
 0x001CA658	OkGumScaleset	src/okanoyo/okggum00.c	52
 0x001CA690	func_001CA690	src/okanoyo/okggum00.c	2884
