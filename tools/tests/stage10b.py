@@ -8,14 +8,15 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 8
-PRIOR = "stage10b/w7/a/manifest.json"
-CORE = "092ad8f4a49d4080c8e0580c7f387d85a4196eac931fb7b412db60d24032c8dc"
-CHECK = "042d0fc22c1dc713c86b7cad573472e62fd8fb21bceb60ef0d262952401d1492"
-INDEX = "70a24f997b17ce707cc2934a9347f167d51c052d31349b053a9355db7cedd419"
-COMMON = "287db72696bceb7170ecc3ea26812e298a57d39cf61315da11bf2d36c7ac9663"
+WAVE = 9
+PRIOR = "stage10b/w8/a/manifest.json"
+CORE = "18c836c6609ef0cea710c2d856ad82fe43a60f950e50fed78ff03673df3dfde9"
+CHECK = "4f0da3659df1f58e79a35cfe449ce232362a88c3a0b19c2bf914a6a2fc75bc42"
+INDEX = "c825f6ce028db541edd2522bf187ac57e07a616699c9de591496eaada962f481"
+COMMON = "428fa39f4afebed76255306ac928c7692180bc7d7f6df944b31a0497d3598e6d"
 ADDITIONS = {
-    "src/nakano/rtconn.c", "src/taka/tk_mpeg.cc", "src/taka/tk_tone.cc",
+    "src/abe/ab_flaer.cc", "src/abe/ab_sonic_a.cc", "src/nakano/objklo2.c", "src/taka/tk_bezier.cc",
+    "src/take/tornado.c",
 }
 
 

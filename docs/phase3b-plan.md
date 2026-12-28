@@ -2666,6 +2666,32 @@ were no output relocations. The 3 omissions and 3 one-byte controls passed.
 The checker proved 6,299 entries with no regressions. All 969 tests passed
 without skips. CI passed and BFD matched 67/67 files.
 
+### 10B.9 — Bucket B, batch 6
+
+The last ten rows of the 64-TU list yielded five complete providers.
+Two private arrays in tornado account for 26,784 bytes of NOBITS.
+AlphaClear accesses the two shared packet variables via GP in retained
+code. The checker verified all 6,306 ledger entries after four data map
+additions. The comparison added seven clean matches and left every
+previous result intact.
+
+A separate retry of tk_startplate yielded 20 local matches. Its direct
+call to the base drawing method has a matching slot in both virtual
+tables, but no object defines the raw C++ target. The global check caught
+that missing definition. The checkpoint excludes the retry and keeps
+the existing C++ binding rules.
+
+Over the preceding link, `ab_flaer`, `ab_sonic_a`, `objklo2`, `tk_bezier`,
+`tornado` added 41 functions and 24,392 text bytes. Both clean links
+reproduced retail with 263 inputs (226 C and 37 C++), 2,786 functions and
+721,624 text bytes (31.5763%).
+
+The five products matched. The independent audit counted 26,659 original
+relocations, 526 compiler markers, 30,685 symbols and `sh_info` 27,062. There
+were no output relocations. The 5 omissions and 5 one-byte controls passed.
+The checker proved 6,306 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
