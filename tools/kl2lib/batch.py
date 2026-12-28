@@ -1,6 +1,6 @@
 """Experimental whole-object ownership for the NTSC-U mixed link.
 
-Admit complete C inputs with proven text and data placements.
+Admit complete C and C++ inputs with proven text and data placements.
 The order of selection does not affect placement. No linker input is patched.
 """
 import io
@@ -16,6 +16,18 @@ from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_L
 from .ownership import require, section
 
 RETAINED = "retained.o"
+# Reserved tokens in the qualified Gold 2.42 script lexer (gold/script.cc).
+# For example SIZEOF_HEADERS would silently turn a name into a constant.
+SCRIPT_KEYWORDS = frozenset("""
+    ABSOLUTE ADDR ALIGN ALIGNOF ASSERT AS_NEEDED AT BIND BLOCK BYTE CONSTANT CONSTRUCTORS COPY
+    CREATE_OBJECT_SYMBOLS DATA_SEGMENT_ALIGN DATA_SEGMENT_END DATA_SEGMENT_RELRO_END DEFINED DSECT
+    ENTRY EXCLUDE_FILE EXTERN FILL FLOAT FORCE_COMMON_ALLOCATION GROUP HIDDEN HLL INCLUDE INFO
+    INHIBIT_COMMON_ALLOCATION INPUT KEEP LENGTH LOADADDR LONG MAP MAX MEMORY MIN NEXT NOCROSSREFS
+    NOFLOAT NOLOAD ONLY_IF_RO ONLY_IF_RW OPTION ORIGIN OUTPUT OUTPUT_ARCH OUTPUT_FORMAT OVERLAY
+    PHDRS PROVIDE PROVIDE_HIDDEN QUAD SEARCH_DIR SECTIONS SEGMENT_START SHORT SIZEOF SIZEOF_HEADERS
+    SORT SORT_BY_ALIGNMENT SORT_BY_INIT_PRIORITY SORT_BY_NAME SPECIAL SQUAD STARTUP SUBALIGN SYSLIB
+    TARGET TRUNCATE VERSION global l len local o org sizeof_headers
+""".split())
 DATA = {
     ".data": ("SHT_PROGBITS", 3, "compiled"),
     ".rodata": ("SHT_PROGBITS", 2, "compiled"),
@@ -66,7 +78,13 @@ class Unit:
 
 
 def identifier(name):
-    require(re.fullmatch(r"[A-Za-z_]\w*", name, re.ASCII) and name != "_gp"
+    # The measured GCC 2 forms with '$' are vtables and static members.
+    # Neither GAS nor the link script gets a free-form expression.
+    plain = re.fullmatch(r"[A-Za-z_]\w*", name, re.ASCII)
+    special = re.fullmatch(r"(?:_vt\$|_)([1-9][0-9]*)([A-Za-z_]\w*)(\$[A-Za-z_]\w*)?", name, re.ASCII)
+    valid = special and str(len(special[2])) == special[1] and bool(special[3]) != name.startswith("_vt$")
+    require((plain or valid) and name not in SCRIPT_KEYWORDS and name != "_gp"
+            and name not in compare.COMPILER_MARKERS
             and not name.startswith("base_") and not re.fullmatch(r"L[0-9A-F]{8}", name),
             f"unsafe or reserved symbol {name!r}")
     return name
@@ -118,8 +136,29 @@ def resolve(cuts, definitions, imports):
     return tuple(sorted(retained.values(), key=lambda s: (s.address, s.name)))
 
 
-def binding(retail, name, declared):
+def cpp_symbol(retail, name, ledger):
+    """Join a raw name to one map entry. The ledger keeps the full signature
+    even when the map only has a readable label at the verified address.
+    """
     matches = retail.by_name.get(identifier(name), [])
+    entries = [e for e in ledger if e.symbol == name]
+    if not matches and len(entries) == 1:
+        matches = retail.at.get(entries[0].address, [])
+    require(len(matches) == 1 and len(entries) <= 1, f"missing or ambiguous C++ symbol {name}")
+    mapped = matches[0]
+    # Check the label only after the raw lookup. Never choose an address
+    # from a demangled name, which can lose the signature of an overload.
+    require(len(retail.at[mapped.address]) == 1 and len(retail.by_name[mapped.name]) == 1
+            and (mapped.name == name or mapped.name == compare.demangle(name))
+            and (not entries or mapped.is_func and mapped.address == entries[0].address)
+            and all(e.symbol == name for e in ledger if e.address == mapped.address),
+            f"ambiguous C++ mapping for {name}")
+    return mapped
+
+
+def binding(retail, name, declared, *, cpp_ledger=None):
+    matches = (retail.by_name.get(identifier(name), []) if cpp_ledger is None
+               else [cpp_symbol(retail, name, cpp_ledger)])
     require(len(matches) == 1, f"missing or ambiguous import {name}")
     mapped = matches[0]
     sec = retail.section_of(mapped.address)
@@ -127,6 +166,8 @@ def binding(retail, name, declared):
     # UND size is a consumer's declaration. Where the map and declaration
     # disagree we can still prove the referenced address, not an object extent.
     size = declared if declared == mapped.size else 0
+    if name.startswith("_vt$"):
+        require(sec.name == ".rodata" and size > 0, f"unproven vtable extent {name}")
     require(mapped.address + size <= sec.address + sec.size, f"import extent {name}")
     return Symbol(name, mapped.address, size, sec.name, RETAINED,
                   "STT_FUNC" if mapped.is_func else "STT_OBJECT", False)
@@ -208,6 +249,8 @@ def sites(obj, imports, base, retail, functions, data=()):
                         f"addend leaves owned {section_name} at {pc:#x}")
             else:
                 require(retail.section_of(target) == retail.section_of(origin), f"addend leaves section at {pc:#x}")
+                if sym.name.startswith("_vt$"):
+                    require(origin <= target < origin + dest.size, f"vtable addend outside extent at {pc:#x}")
             if section_name == ".text":
                 require(target % 4 == 0 and (any(s.address <= target < s.address+s.size for s in functions)
                                             if sym.section else target in retail.function_at),
@@ -250,7 +293,8 @@ def sites(obj, imports, base, retail, functions, data=()):
 def provider(row, pin, ledger, retail, image=None, phase=None):
     source, path = row["source"], Path(row["object"])
     require(path.is_file() and gold.unredirected(path), f"missing or redirected provider: {path}")
-    require(source.endswith(".c") and path.name == Path(source).stem + ".o", "checker path")
+    cpp = source.endswith(".cc")
+    require((cpp or source.endswith(".c")) and path.name == Path(source).stem + ".o", "checker path")
     data = mixed.pin(path, pin)
     abi = elf_symbols.diagnose(data)
     require(abi["e_flags"] in ("0x20924000", "0x20924001") and not abi["nonlocals_before_sh_info"], "invalid input ABI")
@@ -298,17 +342,18 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
         sh, info, n = sym["st_shndx"], sym["st_info"], sym.name
         local, kind = info["bind"] == "STB_LOCAL", info["type"]
         value, length = sym["st_value"], sym["st_size"]
-        require(sh not in ("SHN_ABS", "SHN_COMMON", 0xff03) and (not isinstance(sh, int) or sh < 0xff00),
+        require(sh != 0xff03, f"forbidden SCOMMON for {n}")
+        require(sh not in ("SHN_ABS", "SHN_COMMON") and (not isinstance(sh, int) or sh < 0xff00),
                 f"forbidden section {sh} for {n}")
         require(info["bind"] in ("STB_GLOBAL", "STB_LOCAL") and sym["st_other"]["visibility"] == "STV_DEFAULT",
-                f"invalid binding: {n}")
+                f"invalid binding {info['bind']} for {n}")
         if i == 0 or kind == "STT_SECTION":
             require(local and not n and not value and not length and
                     ((not i and kind == "STT_NOTYPE" and sh == "SHN_UNDEF")
                      or (i and isinstance(sh, int) and 0 < sh < elf.num_sections())), "invalid null or section")
         elif sh == "SHN_UNDEF":
             require(not local and not word and not value and kind == "STT_NOTYPE", f"invalid import {n}")
-            imports.append(binding(retail, n, length))
+            imports.append(binding(retail, n, length, cpp_ledger=ledger if cpp else None))
         elif sh in data_indices:
             p = data_indices[sh]
             require(kind == "STT_OBJECT" and length or
@@ -319,6 +364,10 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
                 require(re.fullmatch(r"[A-Za-z_][.\w]*", n, re.ASCII), f"invalid local {n}")
             else:
                 identifier(n)
+                if cpp:
+                    mapped = cpp_symbol(retail, n, ledger)
+                    require(not mapped.is_func and mapped.address == p.start + value
+                            and (not mapped.size or mapped.size == length), f"unproven data export {n}")
             symbols.append(Symbol(n, p.start + value, length, p.section, str(path), kind, local))
         elif kind == "STT_NOTYPE":
             require(local and sh == idx and not value and not length, f"invalid marker {n}")
@@ -328,7 +377,8 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
             require((word and kind == "STT_OBJECT" and sh == item["input_section"]) or
                     (not word and kind == "STT_FUNC" and sh == idx), f"unexpected definition {n}")
             symbols.append(Symbol(identifier(n), base + value, length, name, str(path), kind, local))
-    require(tuple(markers) == compare.COMPILER_MARKERS[:2], "compiler markers")
+    gcc, c, cxx = compare.COMPILER_MARKERS
+    require(tuple(markers) == (gcc, cxx if cpp else c), "compiler markers")
     internal = tail = 0
     relocations = ()
     if not word:
@@ -337,7 +387,8 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
         body = text.data()
         for s in functions:
             mapped = retail.function_at.get(s.address)
-            require(mapped and mapped.name == s.name and len(retail.at[s.address]) == 1 and s.size > 0
+            expected_name = cpp_symbol(retail, s.name, ledger).name if cpp else s.name
+            require(mapped and mapped.name == expected_name and len(retail.at[s.address]) == 1 and s.size > 0
                     and not s.size % 4 and s.address == (cursor+7) & ~7, f"function placement {s.name}")
             gap = s.address - cursor
             require(not any(body[cursor-base:s.address-base]) and retail.read(cursor, gap) == bytes(gap),
@@ -541,7 +592,7 @@ def incoming(code, image, layout, units, refs, edges):
                 pc = sec.addr + 4*i
                 require(all(owned.get(pc+j) == owned.get(pc) for j in range(4)), f"split pointer at {pc:#x}")
                 if pc in owned:
-                    require(fields.get(pc) == (R_MIPS_32, target), f"unrelocated data pointer at {pc:#x}")
+                    check(pc, fields.get(pc) == (R_MIPS_32, target), f"unrelocated data pointer at {pc:#x}")
                 else:
                     redirect(pc, R_MIPS_32, target)
     edges.sort(key=lambda e: int(e[0], 16))
@@ -560,7 +611,7 @@ def stored_entries(image, layout, units):
     starts = {s.address: s.name for u in units for s in u.symbols if s.kind == "STT_FUNC"}
     owned = {pc: u.source for u in units if u.section == ".text" for pc in range(u.start, u.start+u.size, 4)}
     fields = {pc: target for u in units for pc, kind, _, target in u.relocations if kind == R_MIPS_32}
-    data = {a for u in units for p in u.data for a in range(p.start, p.start+p.size)}
+    data = {a: u.source for u in units for p in u.data for a in range(p.start, p.start+p.size)}
     result = []
     for sec in layout:
         if sec.stored and not sec.flags & 4:
@@ -568,7 +619,8 @@ def stored_entries(image, layout, units):
                 if addr in owned:
                     pc = sec.addr + 4*i
                     if pc in data:
-                        require(fields.get(pc) == addr, f"unrelocated table at {pc:#x}")
+                        if fields.get(pc) != addr:
+                            raise UnprovenReference(data[pc], f"unrelocated table at {pc:#x}")
                         continue
                     if addr not in starts:
                         raise UnprovenReference(owned[addr], f"stored interior reference at {pc:#x} to {addr:#x}")
@@ -586,6 +638,13 @@ def plan(units, layout):
     # Keep each data-only TU's local markers at its empty .text base.
     empty = tuple(Piece(".text", mixed.BASE, 0, u.obj, ".text") for u in units if u.section != ".text")
     pieces = empty + partition(layout, cuts)
+    loaded = {sec.name for sec in layout if sec.loaded}
+    for u in units:
+        for s in u.imports:
+            if s.section not in loaded:
+                raise UnprovenReference(u.source, f"import {s.name} outside load image in {s.section}")
+            if any(p.start < s.address + max(1, s.size) and s.address < p.start + p.size for p in u.data):
+                raise UnprovenReference(u.source, f"undefined {s.name} at {s.address:#x} overlaps own {s.section}")
     defined = tuple(s for u in units for s in u.symbols)
     retained = resolve(cuts, defined, (s for u in units for s in u.imports))
     definitions = defined + retained

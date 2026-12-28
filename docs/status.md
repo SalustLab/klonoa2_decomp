@@ -1623,6 +1623,16 @@ No match was recorded.
   and all 67 BFD control files matched the baseline. All 864 general
   tests passed without skips. Gold remains experimental.
 
+- **[Phase 3B, stage 9C](phase3b-plan.md#stage-9c)** (2026-12-27 to 2026-12-28, over `67e6c0e`).
+  `tools/tests/stage9c.py --wave 1` and `--wave 2` reproduced retail twice
+  each with 189 C objects and then 189 C plus ten C++ objects. All 101
+  providers from 9B.2 remained. The final link covered 1,638 functions
+  and 452,720 of 2,285,332 retail text bytes (19.81%). The two waves
+  excluded 29 new C and nine C++ inputs. The independent ELF audits,
+  388 omissions and seven single-byte trials passed. `verify` proved
+  6,255 entries, `compare` found no changes and all 917 tests passed
+  without skips. The operational BFD build reproduced all 67 files.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)

@@ -12,9 +12,10 @@ def inputs(report, wave):
     return stage9a.cohort(report, "top100.tsv", TOP, FIRST if wave == 1 else range(1, 101))
 
 
-def qualify(rows, provider, derive):
+def qualify(rows, provider, derive, *, optional=None):
     """Only additional ranks may be excluded. Recompute the whole graph after a cut changes."""
-    optional = {r["source"] for r in rows if r["rank"] > 42 and r["rank"] not in PILOTS}
+    if optional is None:
+        optional = {r["source"] for r in rows if r["rank"] > 42 and r["rank"] not in PILOTS}
     excluded, units = {}, {}
     for row in rows:
         source = row["source"]

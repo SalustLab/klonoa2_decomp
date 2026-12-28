@@ -102,3 +102,46 @@ def test_retained_pointer_does_not_realign_input(tmp_path):
         assert part["sh_addralign"] == 1 and part.data() == b"AB" + bytes(4)
         rel, = obj.get_section_by_name(".rel.part.data.0").iter_relocations()
         assert (rel["r_offset"], rel["r_info_type"]) == (2, 2)
+
+
+def test_cpp_raw_symbols_and_markers(tmp_path):
+    linker = Path(os.environ["KL2_TEST_GOLD"]).absolute()
+    mixed.pin(Path(rebuild.AS), rebuild.PINS[rebuild.AS])
+    obj = tmp_path / "box.o"
+    raw = "run__3Boxi"
+    names = ["_vt$3Box", "_3Box$member"]
+    markers = ["gcc2_compiled.", "__gnu_compiled_cplusplus"]
+    # Keep the short sh_info of the original g++ objects.
+    blob = elf(words(RET, 0), [(m, 0, 0, 0, 1) for m in markers] + [(raw, 0, 8, 18, 1)])
+    pos = struct.unpack_from("<I", blob, 32)[0] + 3*40 + 28
+    obj.write_bytes(blob[:pos] + words(1) + blob[pos+4:])
+    text = rebuild.Section(".text", 1, 6, 0x100000, 0, 24, 0, 0, 8, 0)
+    data = rebuild.Section(".data", 1, 3, 0x200000, 0, 8, 0, 0, 4, 0)
+    definitions = [batch.Symbol(raw, 0x100010, 8, ".text", str(obj), "STT_FUNC", False)]
+    definitions.extend(batch.Symbol(n, 0x200000+4*i, 4, ".data", batch.RETAINED, "STT_OBJECT", False)
+                       for i, n in enumerate(names))
+    pieces = batch.partition([text, data], [batch.Piece(".text", 0x100010, 8, str(obj), ".text")])
+    lines = ['.section .part.text.0,"ax"', '.set noreorder', '.globl L00100008',
+             'nop', 'nop', 'L00100008:', 'jal ' + batch.identifier(raw), 'nop',
+             '.section .part.data.0,"aw"']
+    for i in (0, 1):
+        lines.extend(batch.label(definitions[i+1]))
+        lines.append(".4byte " + batch.expression(definitions[2-i], 0))
+    (tmp_path / "retained.s").write_text("\n".join(lines) + "\n")
+    (tmp_path / "mixed.ld").write_text(batch.script([text, data], pieces, definitions))
+    gas = subprocess.run(GAS, cwd=tmp_path, capture_output=True)
+    assert (gas.returncode, gas.stdout, gas.stderr) == (0, b"", b"")
+    with gold.authenticated(linker, reader=True) as fd:
+        result = subprocess.run(
+            [linker, "-m", "elf32ltsmip", "-EL", "--fatal-warnings", "-T", "mixed.ld",
+             "-Map=mixed.map", "-o", "linked", "retained.o", obj],
+            cwd=tmp_path, executable=f"/proc/self/fd/{fd}", pass_fds=(fd,), capture_output=True)
+    assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
+    with (tmp_path / "linked").open("rb") as stream:
+        linked = ELFFile(stream)
+        assert linked.get_section_by_name(".text").data() == words(0, 0, 0x0c040004, 0, RET, 0)
+        assert linked.get_section_by_name(".data").data() == words(0x200004, 0x200000)
+        symbols = linked.get_section_by_name(".symtab")
+        for name in markers + [raw]:
+            assert [s["st_value"] for s in symbols.get_symbol_by_name(name)] == [0x100010]
+        assert all(n in (tmp_path / "mixed.map").read_text().split() for n in [raw, *names])

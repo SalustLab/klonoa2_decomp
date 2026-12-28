@@ -280,7 +280,8 @@ def _map(mapping, layout, pieces, definitions, metadata):
     for s in layout:
         rows.append((s.name, s.addr, s.size, None, None))
         rows.extend((p.selector, p.start, p.size, p.obj, p.section) for p in pieces if p.section == s.name)
-    names = {s.name: (s.address, s.obj, s.section) for s in definitions if not s.local}
+    # Compare the raw spelling, including GCC 2 signatures and '$' symbols.
+    names = {batch.identifier(s.name): (s.address, s.obj, s.section) for s in definitions if not s.local}
     names[ENTRY] = (0x100008, KEEP, ".text")
     body = re.sub(r"^( ?\.\S+)\n +(?=0x)", r"\1 ", body, flags=re.M)
     current = None
