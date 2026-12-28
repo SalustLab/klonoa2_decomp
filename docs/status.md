@@ -20,7 +20,7 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 6,428 of 6,428 in 433 TUs (314 C, 119 C++) |
 | Functions | 6,428 of 8,637 (74.42%) |
 | Mapped bytes | 1,635,344 of 2,285,324 (71.56%) |
-| [Stage 11.3 mixed link](phase3b-plan.md#stage-11) | 280 TUs, 886,624 of 2,285,332 text bytes (38.7963%) |
+| [Stage 11.4 mixed link](phase3b-plan.md#stage-11) | 281 TUs, 891,964 of 2,285,332 text bytes (39.0300%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
 ### Checker history

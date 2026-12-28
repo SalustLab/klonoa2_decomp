@@ -4,14 +4,14 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 3
-PRIOR = "stage11/w2/a/manifest.json"
-CORE = "4323f628a0ea4d9c3b5936bd50a91552e200dd820f2e387558a744a2445d381c"
-CHECK = "d783cb72b5a5ad445fb945c891de0297958cdfdb171dd793087dda6611c19e1e"
-INDEX = "1d9d22917aafcc243929d27cae2e16891dfc61aa14d817a0414af7df87372c5a"
-COMMON = "9a9d43c1cfeb01ef66e00db528756070e9ddd8ac98d8811276a4c25ffa04514a"
+WAVE = 4
+PRIOR = "stage11/w3/a/manifest.json"
+CORE = "2e7f9a7fe6d1ffc6ce67c4839949c509ce0f520b6b1580c1cd7497b16f7e98d9"
+CHECK = "1e29a3c5ac287b1132a2c86b39ec1e4a8353cb384c6d15de398c38d844ad2c95"
+INDEX = "1b1f357bc93b2e87e3f60daa155979063ad720f959eae4da0a33078c6e166610"
+COMMON = "5a8b85800e251e7cdf47227496906b4db5590e13a19883a49815f66633a008cb"
 ADDITIONS = {
-    "src/abe/ab_elvil_c.cc", "src/abe/ab_tsumuji_a.cc", "src/hato/ht_bg71.c", "src/taka/tk_accel.cc",
+    "src/okanoyo/okggum00.c",
 }
 
 

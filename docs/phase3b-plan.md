@@ -2837,6 +2837,24 @@ tests passed without skips and BFD reproduced 67/67 files.
 Private run `w3`, manifest SHA-256
 `2e7f9a7fe6d1ffc6ce67c4839949c509ce0f520b6b1580c1cd7497b16f7e98d9`.
 
+### 11.4 — 1 addition
+
+The retail dispatch at 0x1CAA80 reads twelve callbacks from 0x376198.
+With the sine loop in place, all four recovered callbacks use the same
+literal pool as the rest of the object. The 48 bytes of dispatch data
+and the 76 bytes of .lit4 now come from the compiler.
+
+`okggum00` added 14 functions and 5,340 text bytes. Both runs reproduced
+retail with 281 TUs, 891,964 of 2,285,332 text bytes (39.0300%).
+
+The audit counted 31,241 input relocations, 562 compiler markers, 29,188
+symbols and `sh_info` 25,315. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,428 ledger entries, 1,010 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w4`, manifest SHA-256
+`5df1a3cea02d4eb34f3b4e7a795ccba2f54539e9eadbcc4451798e6b03eea4b8`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
