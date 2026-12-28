@@ -38,8 +38,8 @@ def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
             and table.data()[:16] == bytes(16) and not any(table.data()[13::16]), "invalid symbol table")
     expected = Counter()
     expected["", "SHN_UNDEF", 0, 0, "STT_NOTYPE", True] += 1
-    for name in undefined:
-        expected[name, "SHN_UNDEF", 0, 0, "STT_NOTYPE", False] += 1
+    for name, size in undefined:
+        expected[name, "SHN_UNDEF", 0, size, "STT_NOTYPE", False] += 1
     if linked:
         expected["_gp", "SHN_ABS", binary.GP, 0, "STT_NOTYPE", False] += 1
         for i, sec in enumerate(elf.iter_sections()):
@@ -243,7 +243,7 @@ def retained(data, image, pieces, definitions, references, labels):
     bases = {table.get_symbol(i).name for i in indices if i < table.num_symbols()}
     require(bases <= small.keys(), "unexpected GP symbol")
     names = {r if isinstance(r, str) else r[0] for r in references.values()}
-    symbols = _symbols(elf, definitions, parts, labels, undefined=bases | names)
+    symbols = _symbols(elf, definitions, parts, labels, undefined=((n, 0) for n in bases | names))
     exports = {s.name: s for s in definitions if not s.local and s.obj != KEEP}
     owned = [p for p in pieces if p.obj != KEEP and p.section != ".text"]
     for sym in exports.values():
@@ -301,7 +301,7 @@ def _map(mapping, layout, pieces, definitions, metadata):
     require(not rows and not names, "incomplete map")
 
 
-def linked(raw, mapping, image, pieces, definitions, labels):
+def linked(raw, mapping, image, pieces, definitions, labels, *, declarations=()):
     """Supplement mixed.check_raw's load and BFD checks with the full Gold output contract."""
     layout = [s for s in rebuild.sections(image) if s.loaded]
     sections = rebuild.sections(raw)
@@ -326,4 +326,12 @@ def linked(raw, mapping, image, pieces, definitions, labels):
     expected = sorted((s.name for s in sections[1:]), key=lambda name: name[::-1], reverse=True)
     require(raw[names.offset:cursor] == b"\0" + b"".join(n.encode() + b"\0" for n in expected), "section names")
     _map(mapping, layout, pieces, definitions, metadata)
-    _symbols(ELFFile(io.BytesIO(raw)), definitions, [p for p in pieces if p.obj == KEEP], labels, linked=True)
+    # Gold coalesces unused declarations, retaining a single UND only
+    # when no real global definition satisfied the name in this link.
+    defined = {s.name for s in definitions if not s.local}
+    unresolved = {}
+    for name, size in declarations:
+        if name not in defined:
+            require(unresolved.setdefault(name, size) == size, f"inconsistent declarations for {name}")
+    _symbols(ELFFile(io.BytesIO(raw)), definitions, [p for p in pieces if p.obj == KEEP], labels,
+             linked=True, undefined=unresolved.items())

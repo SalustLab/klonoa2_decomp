@@ -78,7 +78,7 @@ def receipt(path, entries):
 
 
 def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
-        checker=CHECK, intermediates=INDEX, common_pin=COMMON):
+        checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=False):
     for p in (report, linker, out):
         require(gold.unredirected(p) and str(p).splitlines() == [str(p)], "invalid path")
     folder = "stage" + stage.lower()
@@ -102,7 +102,8 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     entries = progress.read_ledger(ledger)
 
     def provider(row):
-        return batch.provider(row, pins[Path(row["object"])], entries, retail, image, phase)
+        return batch.provider(row, pins[Path(row["object"])], entries, retail, image, phase,
+                              allow_unused=allow_unused)
 
     def derive(candidates):
         units, pieces, definitions = batch.plan(candidates, layout)
@@ -123,6 +124,9 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
                   units=[asdict(u) for u in units], pieces=[asdict(p) for p in pieces],
                   retained=[asdict(s) for s in definitions if s.obj == batch.RETAINED],
                   references=sorted(refs.items()), pointers=pointers)
+    for unit in record["units"]:
+        if not unit["unused"]:
+            del unit["unused"]
     if qualify:
         record["excluded"] = excluded
     else:
@@ -169,7 +173,8 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
         validate_inputs()
         raw = (work / "mixed.elf").read_bytes()
         mixed.check_raw(raw, image, (control / "linked.elf").read_bytes())
-        batch_validate.linked(raw, (work / "mixed.map").read_text(), image, pieces, definitions, labels)
+        batch_validate.linked(raw, (work / "mixed.map").read_text(), image, pieces, definitions, labels,
+                              declarations=(d for u in units for d in u.unused))
         outputs[work / "edges.tsv"] = mixed.write_edges(work, edges)
         packed = rebuild.package(split, raw, rebuild.sections(image))
         require(packed == image, "package differs from retail")
@@ -179,11 +184,11 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     print(f"Stage {stage}.{wave} PASS, {len(packed)} bytes, SHA-1 {hashlib.sha1(packed).hexdigest()}")
 
 
-def main(description, **options):
+def main(description, *, waves=(1, 2), **options):
     parser = argparse.ArgumentParser(description=description)
     for flag in ("--check", "--gold", "--out"):
         parser.add_argument(flag, type=Path, required=True)
-    parser.add_argument("--wave", choices=(1, 2), type=int, required=True)
+    parser.add_argument("--wave", choices=waves, type=int, required=True)
     args = parser.parse_args()
     try:
         run(args.check.absolute(), args.gold.absolute(), args.wave, args.out.absolute(), **options)

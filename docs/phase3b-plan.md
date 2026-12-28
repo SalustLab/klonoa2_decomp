@@ -2390,6 +2390,64 @@ compiler outputs hidden, 179 batch and GAS/Gold tests passed. Phase 3A
 `python3 tools/ci_checks.py --all` checked 845 files and 6,255 ledger
 entries in an isolated index including the eleven changed or new files.
 
+## Stage 10B
+
+All checkpoints use the NTSC-U retail image and the pinned Stage 7 Gold
+reader in private mounts. BFD remains the operational linker. Replay with
+the [driver](../tools/tests/stage10b.py) **at that checkpoint**. It pins
+the previous manifest, the reservation list and the complete checker
+snapshot. It requires every prior object, in its original path and with
+its original digest. Only new candidates can drop out during qualification.
+The private directory is `local/phase3b-research/stage10b`.
+
+### 10B.1 — Undefined declarations
+
+Over `305be90`, all eight candidates had global NOTYPE declarations with
+value zero and no relocation naming their symbol index. There were 34
+such declarations. The checked REL headers cover text, data and read-only
+data. Each referenced UND must still bind and pass relocation replay.
+The retained input defines only imports with real consumers. Gold keeps
+one UND per otherwise unresolved name in the non-allocated symbol table.
+The validator checks the exact name, binding, size, value and multiplicity.
+The earlier drivers keep their previous import policy.
+
+Six C++ objects qualified, `ab_camera_effect`, `ab_kazedama_c`, `nkpad`,
+`tk_effectman`, `tk_loadplate` and `tk_pp2601`. Of their 30 unused
+declarations, four names remained undefined, `_12CPressButton$default_pressure`,
+`_vt$8CPartMan`, `_vt$8CLineMan` and `_vt$5CLine`. No REL uses any of
+these names. A retained word at 0x335C88 contains 0x2D0000 inside
+`ab_sys.cc`. A reference at 0x226D84 targets 0x64F700 in `tatto.c`
+without a bounded global export. Both objects remained outside the link.
+
+The two links preserved the 202 previous providers, 17,609 RELs and
+3,453 import identities. Each linked 191 C and 17 C++ TUs, 1,721 functions,
+486,044 text bytes (21.2680%) and 18,162 original RELs. The additional
+data comprised 152 bytes of `.rodata` and four of `.lit4`.
+The independent standard-library ELF audit and `readelf -WhlSsrn`
+confirmed one RWE load, ten allocated sections, both NOBITS extents,
+256-byte BSS alignment, memory end 0x665A44, 33,082 symbols,
+`sh_info` 30,443, 416 compiler markers and no output relocations.
+
+All six single-input omissions failed without an ELF. Private source
+changes to the count in `tk_pp2601` and the loop in `ab_camera_effect`
+each changed one object byte, one raw byte and one packaged byte at the
+predicted offsets (output 0x1F5A54 C0 → C1 and 0x14D374 01 → 02).
+Both maps stayed identical and both retail comparisons rejected each mutant.
+
+| Product in `w1` | SHA-256 in both clean runs |
+|---|---|
+| Manifest | `69ab0d89c631e5ec114dfd249e9a3f8f39fcf3bcaff9c774d471b2fa64f54aa0` |
+| ELF | `31285b73e4d5625e986531e09274fa488429c440294de3a8ca578e87ea8ad7a9` |
+| Map | `f14dd2505e18caddafe60794001d07ac81397b89283b90eb3f7cbd24426678bb` |
+| Edges | `f43e20a4326207cd3cd735b3e1bb8c2c5631c9d70d910681a0d1cc4f1b7f2076` |
+| Package | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+
+`bash "$z/link.sh" TAG` with `z=$PWD/local/phase3b-research/stage10b`
+runs the driver twice in fresh directories. Check the five products,
+`audit/report.json`, `controls/results.json` and `reg1/`. GAS and Gold
+were silent. Both packages matched retail SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

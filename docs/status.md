@@ -1645,6 +1645,14 @@ No match was recorded.
   entries, `compare` found no changes and 929 tests passed without skips.
   Phase 3A reproduced all 67 BFD files.
 
+- **[Phase 3B, stage 10B.1](phase3b-plan.md#stage-10b)** (over `305be90`).
+  Checking REL indices admitted six C++ TUs without manufacturing imports.
+  Both private runs reproduced retail with 208 providers, 1,721 functions
+  and 486,044 bytes of compiled text (21.2680%). Six omissions and two
+  one-byte interventions passed. `verify` proved 6,255 entries. The checker
+  reports were identical, 938 tests passed without skips, and Phase 3A
+  reproduced all 67 BFD files.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)

@@ -75,6 +75,8 @@ class Unit:
     relocations: tuple[tuple[int, int, str, int], ...]
     data: tuple[Piece, ...] = ()
     gp0: int = 0
+    # Global UND declarations with no referencing REL index in this object.
+    unused: tuple[tuple[str, int], ...] = ()
 
 
 def identifier(name):
@@ -290,7 +292,7 @@ def sites(obj, imports, base, retail, functions, data=()):
     return tuple(result)
 
 
-def provider(row, pin, ledger, retail, image=None, phase=None):
+def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=True):
     source, path = row["source"], Path(row["object"])
     require(path.is_file() and gold.unredirected(path), f"missing or redirected provider: {path}")
     cpp = source.endswith(".cc")
@@ -310,6 +312,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
     data_pieces = ()
     idx, text = section(elf, ".text")
     si, table = section(elf, ".symtab")
+    referenced = set()
     if word:
         measured = stage6.measure_word(data, image, phase, ledger,
                                        [s for group in retail.by_name.values() for s in group], source)
@@ -329,6 +332,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
                 for off, info in struct.iter_unpack("<II", sec.data()):
                     require(not off % 4 and off+4 <= limit and 0 < info >> 8 < table.num_symbols(),
                             f"invalid REL entry in {sec.name}")
+                    referenced.add(info >> 8)
         obj = compare.read_object(path)
         results = compare.check_object(obj, retail)
         require(all(f.status == "EXACT" for f in results) and
@@ -338,6 +342,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
                 "gp0 without small data")
     data_indices = {elf.get_section_index(p.section): p for p in data_pieces}
     symbols, imports, markers = [], [], []
+    unused, globals_seen = [], set()
     for i, sym in enumerate(table.iter_symbols()):
         sh, info, n = sym["st_shndx"], sym["st_info"], sym.name
         local, kind = info["bind"] == "STB_LOCAL", info["type"]
@@ -347,13 +352,19 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
                 f"forbidden section {sh} for {n}")
         require(info["bind"] in ("STB_GLOBAL", "STB_LOCAL") and sym["st_other"]["visibility"] == "STV_DEFAULT",
                 f"invalid binding {info['bind']} for {n}")
+        if not local:
+            require(n not in globals_seen, f"duplicate global {n}")
+            globals_seen.add(n)
         if i == 0 or kind == "STT_SECTION":
             require(local and not n and not value and not length and
                     ((not i and kind == "STT_NOTYPE" and sh == "SHN_UNDEF")
                      or (i and isinstance(sh, int) and 0 < sh < elf.num_sections())), "invalid null or section")
         elif sh == "SHN_UNDEF":
             require(not local and not word and not value and kind == "STT_NOTYPE", f"invalid import {n}")
-            imports.append(binding(retail, n, length, cpp_ledger=ledger if cpp else None))
+            if allow_unused and i not in referenced:
+                unused.append((identifier(n), length))
+            else:
+                imports.append(binding(retail, n, length, cpp_ledger=ledger if cpp else None))
         elif sh in data_indices:
             p = data_indices[sh]
             require(kind == "STT_OBJECT" and length or
@@ -400,7 +411,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
                 "text extent or terminal padding")
         relocations = sites(obj, imports, base, retail, functions, data_pieces)
     return Unit(source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports),
-                relocations, data_pieces, gp0)
+                relocations, data_pieces, gp0, tuple(unused))
 
 
 def hilo(code, targets):

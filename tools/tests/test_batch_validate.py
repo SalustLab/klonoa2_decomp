@@ -92,14 +92,14 @@ Memory map
 """
 
 
-def output(*, marker=0x100028, inner=0x100018, owner=3, boundary=5, note=b"gold 1.16"):
+def output(*, marker=0x100028, inner=0x100018, owner=3, boundary=5, note=b"gold 1.16", extra=()):
     rows = [("L00100030", 0x100030, 0, 0, 1), ("gcc2_compiled.", 0x100010, 0, 0, 1),
             ("inner", inner, 8, 2, 1), ("gcc2_compiled.", marker, 0, 0, 1),
             ("L00100008", 0x100008, 0, 16, 1), ("one", 0x100010, 8, 18, 1),
             ("two", 0x100028, 8, 18, 1), ("callee", 0x100030, 8, 18, 1),
             ("seed", 0x3fa804, 4, 17, 2), ("count", 0x3fc200, 4, 17, owner),
             ("base_text", 0x100000, 0, 16, 1), ("base_sdata", 0x3fa800, 0, 16, 2),
-            ("base_sbss", 0x3fc200, 0, 16, 3), ("_gp", 0x3fe070, 0, 16, 0xfff1)]
+            ("base_sbss", 0x3fc200, 0, 16, 3), ("_gp", 0x3fe070, 0, 16, 0xfff1), *extra]
     strings = b"\0" + b"".join(n.encode() + b"\0" for n in dict.fromkeys(r[0] for r in rows))
     table = bytes(16) + b"".join(struct.pack("<IIIBBH", strings.index(n.encode()), a, z, info, 0, sh)
                                  for n, a, z, info, sh in rows)
