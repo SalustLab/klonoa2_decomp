@@ -30,6 +30,36 @@ def test_light_colour_loop_needs_unsigned_bytes_normalised_by_255():
         assert not hits(code[:i*4]+words(0)+code[i*4+4:])
 
 
+def test_ambient_record_needs_the_selected_base_and_all_four_channels():
+    # The second assignment is bypassed by the branch. Its slot still runs.
+    prefix = words(0x308200ff, 0x14400004, 0x3c020036, 0x3c020031, 0x24558000,
+                   0x14620002, 0x3c020036, 0x24550000)
+    loop = words(0x202d, 0x27a50060, 0x26b20024, 0x3c01437f, 0x44810800, 0,
+                 0x41880, 0xa31821, 0x2441021, 0x90420000, 0x44820000, 0x46800020, 0, 0,
+                 0x46010003, 0x24840001, 0x28820004, 0x1440fff4, 0xe4600000)
+    record = binary.Symbol("preset", 0x308000, False, 40)
+
+    def hits(text, symbols=(record,), length=40):
+        retail = binary.Retail([section(".text", BASE, text), section(".data", 0x308000, bytes(length))],
+                               [binary.Symbol("_nkLightInit", BASE, True), *symbols])
+        return scalars.ambient_colours(retail)
+
+    code = prefix+loop
+    assert hits(code) == {0x308024}
+    assert not hits(code, ())
+    assert not hits(code, (record, record))
+    assert not hits(code, (replace(record, size=36),))
+    assert not hits(code, length=39)
+    assert not hits(code, (record, binary.Symbol("other", BASE+32, True)))
+    for i in (0, 3, 4, 5, 8, 10, 11, 17, 22, 24, 25):
+        assert not hits(code[:i*4]+words(0)+code[i*4+4:])
+    for bad in (0x24150000, 0x0000a82d, 0x03e00008):
+        assert not hits(code[:24]+words(bad)+code[28:])
+    assert not hits(prefix+words(0x0c040000, 0)+loop)
+    assert not hits(prefix+words(0x2a820003, 0x1440ffec)+loop)
+    assert not hits(code[:20]+words(0x14620004)+code[24:])
+
+
 def test_compiled_colour_array_has_local_extent_and_same_tu_consumer():
     table = batch.Symbol("col.10", DATA.addr, 16, ".data", A.obj, "STT_OBJECT", True)
     func = replace(ALPHA, size=128)

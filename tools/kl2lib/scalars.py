@@ -8,7 +8,7 @@ from itertools import pairwise
 
 from . import binary, rebuild
 from .compare import R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16
-from .ownership import require
+from .ownership import instruction, require
 
 
 def overlays(image, sections):
@@ -244,6 +244,68 @@ def route_distances(retail):
     return result
 
 
+def ambient_colours(retail):
+    """Follow the selected 40-byte light preset to its final four u8 channels."""
+    funcs = [f for f in retail.functions if f.name == "_nkLightInit"]
+    if len(funcs) != 1:
+        return set()
+    func, = funcs
+    code = retail.read(func.address, func.span)
+    # Low vision byte zero selects the LUI/ADDIU pair into saved register s5.
+    selector = struct.pack("<II", 0x308200ff, 0x14400004)
+    # a0 = 0, s2 = s5+36, then store float(s2[a0])/255 for a0 = 0..3.
+    loop = struct.pack("<19I", 0x202d, 0x27a50060, 0x26b20024, 0x3c01437f, 0x44810800, 0,
+                       0x41880, 0xa31821, 0x2441021, 0x90420000, 0x44820000, 0x46800020,
+                       0, 0, 0x46010003, 0x24840001, 0x28820004, 0x1440fff4, 0xe4600000)
+    start, end = code.find(selector), code.find(loop)
+    if (start < 0 or start % 4 or start != code.rfind(selector) or end < start+20
+            or end % 4 or end != code.rfind(loop)):
+        return set()
+    slot, high, low = struct.unpack_from("<3I", code, start+8)
+    if slot >> 16 != 0x3c02 or high >> 16 != 0x3c02 or low >> 16 != 0x2455:
+        return set()
+    addr = ((high & 65535) << 16) + ((low & 65535) ^ 32768) - 32768
+    data = retail.section(".data")
+    records = retail.at.get(addr, [])
+    if (addr % 4 or not data.address <= addr <= data.address+data.size-40
+            or len(records) != 1 or records[0].is_func or records[0].size != 40):
+        return set()
+
+    # Take the forward BNEs past the other presets. Check every instruction
+    # in the bounded direction/colour loops, including all delay slots.
+    pc, stop = func.address+start+20, func.address+end
+    resume = None
+    while pc < stop:
+        word = retail.word(pc)
+        ins = instruction(word, pc)
+        if (not ins.isValid() or (word >> 11 & 31 == 21 and ins.modifiesRd())
+                or (word >> 16 & 31 == 21 and ins.modifiesRt())
+                or (word >> 21 & 31 == 21 and ins.modifiesRs())):
+            return set()
+        if ins.hasDelaySlot():
+            if resume is not None or (pc+4 == stop and word != 0x1440ffec):
+                return set()
+            if word >> 16 == 0x1462 and 1 < word & 65535 < 32768:
+                resume = pc+4+4*(word & 65535)
+            elif word >> 26 == 3:
+                target = retail.function_at.get(ins.getBranchVramGeneric())
+                if not target or target.name not in ("sinf", "cosf"):
+                    return set()
+                resume = pc+8
+            elif word in (0x1440ffb4, 0x1440fff2, 0x1440ffec):
+                if (ins.getBranchVramGeneric() < func.address+start+20
+                        or retail.word(pc-4) not in (0x2a820003, 0x28820004)):
+                    return set()
+                resume = pc+8
+            else:
+                return set()
+            pc += 4
+        else:
+            pc, resume = resume or pc+4, None
+    # The last back edge may carry the zero initialiser in its slot.
+    return {addr+36} if pc == stop and resume in (None, stop+4) else set()
+
+
 def compiled_light(unit, addr, high):
     """Check the input that owns both the array and the normalisation loop."""
     arrays = [s for s in unit.symbols if s.section == ".data" and s.address == addr]
@@ -319,6 +381,7 @@ def evidence(image, retail, units):
         "route distance": route_distances(retail),
         "DMA image": dma_images(retail, fields),
         "light colours": light_colours(retail, units),
+        "ambient colour": ambient_colours(retail),
     }
     result = {}
     for kind, sites in groups.items():

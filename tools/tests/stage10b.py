@@ -8,16 +8,16 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 4
-PRIOR = "stage10b/w3final/a/manifest.json"
-CORE = "2fff5db503baf5b130455f72ce9aaaaead9fa354be7c50df63f30a7bde002ab6"
-CHECK = "e71b7886747c951523745463e85df657782b0a45639248cedc298ee75649e1b7"
-INDEX = "f9c7ef2f53394a449351139e72b41a432582a9fd27585b1f65ad378f53237471"
-COMMON = "70721a04bc53d34af4a3042d1fc2ee2d9a27554883f4e1d29fb84beeb6bbd93f"
+WAVE = 5
+PRIOR = "stage10b/w4ok/a/manifest.json"
+CORE = "b1218e8e743b2ce929ed3c661d6edaac14b07d4b4ab8dc47f64cc89b33798c4f"
+CHECK = "819dae0af56201936976888db65213575bb6111275f9b04973c6d5aa3425a6fb"
+INDEX = "6565fd1acdf6b85cfaf0927a5601b75bb80c5adbe301bd87cd4fe4d5804f33a9"
+COMMON = "ceb54a3df6a65e0c88bb061037e492c333c3bf2166f1979ba3852a1bf5014f1d"
 ADDITIONS = {
-    "src/hato/ht_mist.c", "src/okanoyo/okafl00.c", "src/okanoyo/okajp00.c", "src/okanoyo/okawk00.c",
-    "src/okanoyo/okgbs10.c", "src/okanoyo/okgbs16.c", "src/okanoyo/okzjg00.c", "src/okanoyo/okzwk00.c",
-    "src/okanoyo/okzwk01.c",
+    "src/abe/ab_energyforge_a.cc", "src/abe/ab_laser1208.cc", "src/hato/ht_item.c",
+    "src/kazuya/wm_sys.c", "src/okanoyo/okzfx00.c", "src/okanoyo/okzwk06.c",
+    "src/taka/tk_moviesound.cc", "src/taka/tk_tkeffect.cc",
 }
 
 

@@ -2581,6 +2581,32 @@ were no output relocations. The 9 omissions and 4 one-byte controls passed.
 The checker proved 6,264 entries with no regressions. All 968 tests passed
 without skips. CI passed and BFD matched 67/67 files.
 
+### 10B.5 — Bucket B, batch 2
+
+The first link stopped short of `okzwk06` because the retained word at
+0x36E9BC equals 0x202020, inside a compiled function. The selection in
+`_nkLightInit` at 0x1A1DCC loads a 40-byte preset at 0x36E998. Follow
+the path for vision 0x0400 past the other presets, with s5 preserved
+across the trigonometric calls. At 0x1A2020, s2 points at offset 36.
+Four unsigned byte loads feed floating-point division by 255. Only
+this ambient field has the new witness. The mapped preset name alone
+does not establish identity. The name and the source order disagree.
+
+The controls changed the effect id, route counter, laser status,
+period, sound queue capacity, RNG seed and sound request. Each
+changed one byte in the object and one in each linked image.
+
+Over the preceding link, `ab_energyforge_a`, `ab_laser1208`, `ht_item`,
+`okzfx00`, `okzwk06`, `tk_moviesound`, `tk_tkeffect`, `wm_sys` added 127
+functions and 18,604 text bytes. Both clean links reproduced retail with 242
+inputs (218 C and 24 C++), 2,357 functions and 618,936 text bytes (27.0830%).
+
+The five products matched. The independent audit counted 24,162 original
+relocations, 484 compiler markers, 31,680 symbols and `sh_info` 28,444. There
+were no output relocations. The 8 omissions and 7 one-byte controls passed.
+The checker proved 6,276 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
