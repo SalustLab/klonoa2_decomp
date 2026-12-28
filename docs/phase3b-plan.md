@@ -2855,6 +2855,25 @@ passed without skips and BFD reproduced 67/67 files.
 Private run `w4`, manifest SHA-256
 `5df1a3cea02d4eb34f3b4e7a795ccba2f54539e9eadbcc4451798e6b03eea4b8`.
 
+### 11.5 — 1 addition
+
+Shibuki A has two definitions with the same readable label. Each raw
+signature occurs once in the ledger and the single text base fixes its
+address before the label is checked. The provider accepts that evidence
+only for placed C++ functions. Imports still need a unique mapping.
+Tests cover both overloads, the wrong address, an alias and an import.
+
+`ab_shibuki_a` added 39 functions and 11,628 text bytes. Both runs reproduced
+retail with 282 TUs, 903,592 of 2,285,332 text bytes (39.5388%).
+
+The audit counted 31,387 input relocations, 564 compiler markers, 29,042
+symbols and `sh_info` 25,128. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,439 ledger entries, 1,011 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w5`, manifest SHA-256
+`fe5d7b8abb64d9cbbdd290daa988d438ed5c4b319660e19d5c6c04c0dc44a370`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

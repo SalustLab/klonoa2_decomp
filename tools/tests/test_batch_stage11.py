@@ -50,3 +50,24 @@ def test_message_fields_require_the_same_compiled_table_and_indexed_loads():
         assert not hits(replace(unit, symbols=(caller, symbol)))
     assert not hits(replace(unit, data=()))
     assert not hits(replace(unit, symbols=(replace(caller, size=40), table)))
+
+
+def test_placed_cpp_definition_can_share_a_readable_label():
+    from kl2lib import batch, binary, progress
+    from test_batch import BASE
+
+    label = binary.Symbol("Box::run", BASE, True)
+    other = binary.Symbol("Box::run", BASE+16, True)
+    retail = binary.Retail([binary.Section(".text", BASE, 32, bytes(32))], [label, other])
+    ledger = [progress.Entry(BASE, "run__3Boxi", "src/box.cc", 16),
+              progress.Entry(BASE+16, "run__3Boxf", "src/box.cc", 16)]
+    assert batch.cpp_symbol(retail, "run__3Boxi", ledger, definition=BASE) == label
+    assert batch.cpp_symbol(retail, "run__3Boxf", ledger, definition=BASE+16) == other
+    with pytest.raises(ValueError, match="ambiguous"):
+        batch.cpp_symbol(retail, "run__3Boxi", ledger, definition=BASE+16)
+    # Consumers do not have a placement proof for their import.
+    with pytest.raises(ValueError, match="ambiguous"):
+        batch.binding(retail, "run__3Boxi", 0, cpp_ledger=ledger)
+    retail.at[BASE].append(binary.Symbol("alias", BASE, True))
+    with pytest.raises(ValueError, match="ambiguous"):
+        batch.cpp_symbol(retail, "run__3Boxi", ledger, definition=BASE)

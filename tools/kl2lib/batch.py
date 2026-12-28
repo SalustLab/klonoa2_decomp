@@ -140,7 +140,7 @@ def resolve(cuts, definitions, imports):
     return tuple(sorted(retained.values(), key=lambda s: (s.address, s.name)))
 
 
-def cpp_symbol(retail, name, ledger):
+def cpp_symbol(retail, name, ledger, *, definition=None):
     """Join a raw name to one map entry. The ledger keeps the full signature
     even when the map only has a readable label at the verified address.
     """
@@ -152,7 +152,12 @@ def cpp_symbol(retail, name, ledger):
     mapped = matches[0]
     # Check the label only after the raw lookup. Never choose an address
     # from a demangled name, which can lose the signature of an overload.
-    require(len(retail.at[mapped.address]) == 1 and len(retail.by_name[mapped.name]) == 1
+    # A placed FUNC has an independent address from the object's single
+    # text base. A repeated readable label is safe only at that address
+    # with one raw signature in the ledger. Imports still need uniqueness.
+    placed = (definition == mapped.address and mapped.is_func and mapped.name != name
+              and len(entries) == 1 and entries[0].address == definition)
+    require(len(retail.at[mapped.address]) == 1 and (len(retail.by_name[mapped.name]) == 1 or placed)
             and (mapped.name == name or mapped.name == compare.demangle(name))
             and (not entries or mapped.is_func and mapped.address == entries[0].address)
             and all(e.symbol == name for e in ledger if e.address == mapped.address),
@@ -495,7 +500,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         body = text.data()
         for s in functions:
             mapped = retail.function_at.get(s.address)
-            expected_name = cpp_symbol(retail, s.name, ledger).name if cpp else s.name
+            expected_name = cpp_symbol(retail, s.name, ledger, definition=s.address).name if cpp else s.name
             require(mapped and mapped.name == expected_name and len(retail.at[s.address]) == 1 and s.size > 0
                     and not s.size % 4 and s.address == (cursor+7) & ~7, f"function placement {s.name}")
             gap = s.address - cursor
