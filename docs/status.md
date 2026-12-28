@@ -1653,6 +1653,13 @@ No match was recorded.
   reports were identical, 938 tests passed without skips, and Phase 3A
   reproduced all 67 BFD files.
 
+- **[Phase 3B, stage 10B.2](phase3b-plan.md#stage-10b)** (over `11acc58`).
+  Structural checks on 179 retained words admitted ten more providers.
+  Two retail-identical runs linked 218 TUs and 1,846 functions, covering
+  528,408 text bytes (23.1217%). All ten omissions and six source mutations
+  passed. The checker reproduced its prior results, 946 tests passed
+  without skips and all 67 Phase 3A files matched.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)

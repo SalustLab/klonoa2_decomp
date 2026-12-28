@@ -8,14 +8,15 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 1
-PRIOR = "stage10a/final/a/manifest.json"
-CORE = "9de3124cc1c1eb5d969d6bfe2f655fc8b6b8954408473b27784d0a0e049d09d2"
+WAVE = 2
+PRIOR = "stage10b/w1/a/manifest.json"
+CORE = "69ab0d89c631e5ec114dfd249e9a3f8f39fcf3bcaff9c774d471b2fa64f54aa0"
 CHECK, INDEX, COMMON = stage10a.CHECK, stage10a.INDEX, stage10a.COMMON
 ADDITIONS = {
-    "src/abe/ab_camera_effect.cc", "src/abe/ab_kazedama_c.cc", "src/abe/ab_sys.cc",
-    "src/taka/tk_pp2601.cc", "src/taka/tk_loadplate.cc", "src/taka/tk_effectman.cc",
-    "src/nakano/nkpad.cc", "src/nakano/gimmick/tatto.c",
+    "src/abe/ab_sys.cc", "src/abe/firetest.c", "src/harada/hr_mapv.c", "src/hato/ht_tat2.c",
+    "src/okanoyo/okimot.c", "src/okanoyo/okzfk01.c", "src/okanoyo/okzwk02.c", "src/okanoyo/okzwk04.c",
+    "src/taka/tk_2ebad0.cc", "src/take/hotaru.c", "src/take/kurosuke.c", "src/take/ndhit.c",
+    "src/take/object.c",
 }
 
 
@@ -51,4 +52,4 @@ def inputs(report, wave):
 
 if __name__ == "__main__":
     stage9a.main(__doc__, stage="10B", select=inputs, qualify=stage10a.qualify, waves=(WAVE,),
-                 checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=True)
+                 checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=True, structured=True)

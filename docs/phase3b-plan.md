@@ -2448,6 +2448,51 @@ runs the driver twice in fresh directories. Check the five products,
 were silent. Both packages matched retail SHA-1
 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
 
+### 10B.2 — Stored words
+
+The second link admits `ab_sys`, `firetest`, `ht_tat2`, `okimot`,
+`okzfk01`, `okzwk04`, `tk_2ebad0`, `hotaru`, `kurosuke` and `ndhit`.
+The manifest records 179 retained words, their values and the evidence
+used by [the recognisers](../tools/kl2lib/scalars.py). All four bytes
+must belong to the same owner. A compiled table still needs an exact
+R_MIPS_32 at the field, including the 105 switch entries in `okimot`
+and five in `hotaru`. Retained entry pointers still generate references.
+Interior matches require a real function extent and the pinned retail
+image. Padding and unclassified words fail qualification.
+
+* The compiled string renderer addresses five arrays of 354 pointers
+  and the font table. Its bounded glyph dimensions and terminated
+  halfword strings account for 152 words. Of 47 hits in `ht_tat2`,
+  45 are dimensions, starting with 8 by 22 at 0x355814. One is a string
+  pair. The last at 0x3658B4 is a pair of `POINT_INFO.clr_ev` indices
+  read by the indexed LH at 0x17A9CC.
+* Twenty words are inside VU microprogram uploads. The overlay directory,
+  section bounds and preceding VIF MPG destination and length agree.
+  Three more belong to the CFA instructions in registered CIEs.
+* The word at 0x3F3BA0 is inside the unique 66-limb expansion of 2/pi.
+  For 0x3BB31C the relocated image source and all three lengths in
+  the GIF image, DMA REF and VIF DIRECT sequence agree on 128 quadwords.
+  At 0x335C88 the counted puppet descriptor leads to a 0x307 command.
+  The route test loads its distance at +8 and compares it to the route
+  counter with SLTU.
+
+Three candidates stayed out. The additional GIM and selector data of
+`okzwk02` lack a complete proof. The word at 0x3DB088 in `hr_mapv`
+belongs to a frame descriptor outside the CIE rule. Its local target
+0x3FC200 also lacks a bounded export. `object` reaches an ambiguous
+HI/LO use at 0x16DB88.
+
+Over `11acc58` the gain was 125 functions, 42,364 text bytes, 544 data
+bytes, 1,188 read-only bytes and 688 bytes of literals. Both runs linked
+218 TUs (199 C, 19 C++), 1,846 functions, 528,408 text bytes (23.1217%)
+and 19,628 RELs. Five products agreed. The independent audit found 436
+markers, 32,664 symbols, `sh_info` 29,936 and no residual relocations.
+All ten omissions failed. Six one-byte changes in the new providers
+covered the seven classes above. Each preserved the map and failed both
+retail comparisons. The checker repeated 6,255 verified entries and an
+identical report. The suite passed 946 tests without skips. CI passed
+and Phase 3A reproduced all 67 files.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

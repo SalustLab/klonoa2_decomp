@@ -78,7 +78,7 @@ def receipt(path, entries):
 
 
 def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
-        checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=False):
+        checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=False, structured=False):
     for p in (report, linker, out):
         require(gold.unredirected(p) and str(p).splitlines() == [str(p)], "invalid path")
     folder = "stage" + stage.lower()
@@ -105,9 +105,13 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
         return batch.provider(row, pins[Path(row["object"])], entries, retail, image, phase,
                               allow_unused=allow_unused)
 
+    evidence = []
+
     def derive(candidates):
+        evidence.clear()
         units, pieces, definitions = batch.plan(candidates, layout)
-        pointers = batch.stored_entries(image, layout, units)
+        pointers = batch.stored_entries(image, layout, units, retail=retail if structured else None,
+                                        evidence=evidence)
         code = retail.section(".text").data
         refs, edges = batch.transfers(code, phase, units)
         if qualify:
@@ -124,6 +128,8 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
                   units=[asdict(u) for u in units], pieces=[asdict(p) for p in pieces],
                   retained=[asdict(s) for s in definitions if s.obj == batch.RETAINED],
                   references=sorted(refs.items()), pointers=pointers)
+    if evidence:
+        record["scalars"] = evidence
     for unit in record["units"]:
         if not unit["unused"]:
             del unit["unused"]

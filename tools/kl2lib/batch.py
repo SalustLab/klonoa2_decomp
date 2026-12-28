@@ -11,7 +11,7 @@ from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
 
-from . import binary, compare, elf_symbols, gold, mixed, ownership, rebuild, stage6
+from . import binary, compare, elf_symbols, gold, mixed, ownership, rebuild, scalars, stage6
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LITERAL, R_MIPS_LO16
 from .ownership import require, section
 
@@ -615,10 +615,10 @@ class UnprovenReference(ValueError):
         super().__init__(reason)
 
 
-def stored_entries(image, layout, units):
-    """Record aligned non-code references. A local function may be addressed
-    by a table, but the address cannot land in padding or in its interior.
-    """
+def stored_entries(image, layout, units, *, retail=None, evidence=None):
+    """Only retained words with a structural witness can be classified as scalars."""
+    numeric = scalars.evidence(image, retail, units) if retail is not None else {}
+    functions = [s for u in units for s in u.symbols if s.kind == "STT_FUNC"]
     starts = {s.address: s.name for u in units for s in u.symbols if s.kind == "STT_FUNC"}
     owned = {pc: u.source for u in units if u.section == ".text" for pc in range(u.start, u.start+u.size, 4)}
     fields = {pc: target for u in units for pc, kind, _, target in u.relocations if kind == R_MIPS_32}
@@ -629,11 +629,17 @@ def stored_entries(image, layout, units):
             for i, (addr,) in enumerate(struct.iter_unpack("<I", image[sec.offset:sec.offset+sec.size])):
                 if addr in owned:
                     pc = sec.addr + 4*i
+                    require(all(data.get(pc+j) == data.get(pc) for j in range(1, 4)),
+                            f"split stored word at {pc:#x}")
                     if pc in data:
                         if fields.get(pc) != addr:
                             raise UnprovenReference(data[pc], f"unrelocated table at {pc:#x}")
                         continue
                     if addr not in starts:
+                        if pc in numeric and any(s.address < addr < s.address+s.size for s in functions):
+                            require(evidence is not None and retail.word(pc) == addr, "missing scalar evidence")
+                            evidence.append((pc, addr, numeric[pc]))
+                            continue
                         raise UnprovenReference(owned[addr], f"stored interior reference at {pc:#x} to {addr:#x}")
                     result.append((pc, addr, starts[addr]))
     return result
