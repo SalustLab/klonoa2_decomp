@@ -4,15 +4,14 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 2
-PRIOR = "stage11/w1final/a/manifest.json"
-CORE = "2731dfb2d025589511b04cbd792a797adc13f3674ea7217fff6fb48c9e9e3eef"
-CHECK = "950d18e323d73648d0e7d06757751b738c681ca1d3703fe2442a553a583aee20"
-INDEX = "628209207802a7c3bf3063a6c623d2900df9dae97b070da780b73b48db4e53ec"
-COMMON = "c009b7befc54176df1289fed407c3c3e1e840de26ac7a7f9d51e89b0919747e7"
+WAVE = 3
+PRIOR = "stage11/w2/a/manifest.json"
+CORE = "4323f628a0ea4d9c3b5936bd50a91552e200dd820f2e387558a744a2445d381c"
+CHECK = "d783cb72b5a5ad445fb945c891de0297958cdfdb171dd793087dda6611c19e1e"
+INDEX = "1d9d22917aafcc243929d27cae2e16891dfc61aa14d817a0414af7df87372c5a"
+COMMON = "9a9d43c1cfeb01ef66e00db528756070e9ddd8ac98d8811276a4c25ffa04514a"
 ADDITIONS = {
-    "src/abe/ab_file.cc", "src/hato/ht_boss00.c", "src/hato/ht_boss02.c", "src/hato/ht_boss04.c",
-    "src/hato/ht_boss07.c",
+    "src/abe/ab_elvil_c.cc", "src/abe/ab_tsumuji_a.cc", "src/hato/ht_bg71.c", "src/taka/tk_accel.cc",
 }
 
 

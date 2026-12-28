@@ -2816,6 +2816,27 @@ tests passed without skips and BFD reproduced 67/67 files.
 Private run `w2`, manifest SHA-256
 `4323f628a0ea4d9c3b5936bd50a91552e200dd820f2e387558a744a2445d381c`.
 
+### 11.3 — 4 additions
+
+This is the first mixed link with the two acceleration RTTI accessors.
+The four data symbols refer to retained storage. Their definitions follow
+the field stores in the retail runtime. Both Abe managers use explicit
+specialisations to keep the particle pool operations between the update
+and draw functions. The BG71 jump table covers seven keys with six
+destinations.
+
+`ab_elvil_c`, `ab_tsumuji_a`, `ht_bg71`, `tk_accel` added 70 functions and
+21,912 text bytes. Both runs reproduced retail with 280 TUs, 886,624 of
+2,285,332 text bytes (38.7963%).
+
+The audit counted 31,093 input relocations, 560 compiler markers, 29,263
+symbols and `sh_info` 25,400. All 4 omissions failed without an ELF. The 4
+one-byte trials passed. The checker verified 6,423 ledger entries, 1,010
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w3`, manifest SHA-256
+`2e7f9a7fe6d1ffc6ce67c4839949c509ce0f520b6b1580c1cd7497b16f7e98d9`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
