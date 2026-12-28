@@ -14,12 +14,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Measure | Current |
 |---|---|
 | Compiling TUs | 442 of 442 |
-| Compared functions | 6,537 |
-| EXACT | 6,389, including 30 flagged for inline assembly |
+| Compared functions | 6,587 |
+| EXACT | 6,439, including 30 flagged for inline assembly |
 | DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,359 of 6,359 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,359 of 8,637 (73.63%) |
-| Mapped bytes | 1,629,096 of 2,285,324 (71.29%) |
+| Verified ledger | 6,409 of 6,409 in 433 TUs (314 C, 119 C++) |
+| Functions | 6,409 of 8,637 (74.20%) |
+| Mapped bytes | 1,630,400 of 2,285,324 (71.34%) |
 | [Stage 11.1 mixed link](phase3b-plan.md#stage-11) | 272 TUs, 798,376 of 2,285,332 text bytes (34.9348%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,18 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.2**. `kl2.py check` and the object layout checks close
+  `ht_boss00`, `ht_boss02`, `ht_boss07`, `ab_file` and `ht_boss04`.
+  The 50 additions include two cursor searches and two tail jumps
+  to `freemem` in the file loader. The searches over 0x30-byte slots agree
+  with `func_002BCCD0`. Retail stores zero in four channels of ten
+  targets at 0x139048..6C. The unused vector in `htBoss02CalcColDown`
+  is inferred from the two adjacent bone loops. `htDrawEffBoss07King`
+  and `htDrawEffKingAttackBeam` share a 0x90 frame and three vector
+  offsets. The matrix is inferred. The second vector in `htAttackIceMain`
+  is inferred from the nut attack routines, including both vectors
+  in retail `htAttackNutJumpInit` where the demo had just one.
 
 - **Stage 11.1**. The files `ht_boss03`, `ht_bmyu`, `ht_boss08`,
   `ht_b7bit`, `ht_zako`, `ht_tat`, `ht_jora` and `ht_b2sub` gained 53
@@ -2120,7 +2132,7 @@ No match was recorded.
 - **Contributor engine, Wave 7** (2026-12-21, base `b6aefa1`). Evidence from
   `python3 tools/kl2.py asm NAME`, `check SRC -f NAME --diff`, retail words and
   object relocations. The six ranges below omit 39 return-only functions and
-  `htAttackIceMain` (Near misses). The 313 entries contain 70,344 code bytes.
+  `htAttackIceMain` (closed in Stage 11.2). The 313 entries contain 70,344 code bytes.
   - The three shared declarations in `hato/ht_bcommon.h`
     match the demo signatures and retail calls at 0x00120684 (`htGetObjworkMem`),
     0x00121E60 (`htHitCheckKlonoaMe`) and 0x00120BC0 (`htRotateRot`).
@@ -3758,7 +3770,7 @@ the function matches.
 - `ab_enemywave_a` | 0x0025CF30 / 0x0025D8F0 / 0x0025DCC8 / 0x0025DCD8 | 516/0/0/0 | scratchpad matrix, literal placement and two isolated callbacks | missing OnDrEff definition | 2026-12-27
 - `ab_hamon_a` | 0x0026F898 / 0x00270530 | 669/6 | matrix constructors, local vector pointers and final scale store | draw stack and register allocation for status and position at +0x5C..80 | 2026-12-28
 - `ab_sparc_a` | 0x002C9C98 / 0x002CA3C8 | 301/119 | packet locals and vector loads | cursor copies | 2026-12-27
-- `ab_tool` | 0x002D43E0 / 0x002D4568 / 0x002D5E68 / 0x002D4488 / 0x002D4610 / 0x002D5F08 | 18/18/19/24/24/24 | pool and search | cursor copies | 2026-12-27
+- `ab_tool` | 0x002D6058 | ERROR | searches and resets now match, 14/15 in the trial | the tail jump to 0x002D9998 has 12 map candidates for `abRotTransPers`. Trial reverted.
 - `ab_shibuki_c` | 0x002B9588 / 0x002BA1C8 / 0x002BB508 / 0x002BB5B0 | 10/24/14/31 | model, spawn, pool resize and reserve | texture pointer and iterator temporaries | 2026-12-27
 - `func_002DB760` | 0x002DB760 | 0 | vector conversion with ee_itof0 | inline assembly flag, omitted | 2026-12-27
 - `func_00273D50` | 0x00273D50 | 11 | pool reserve with postincrement | candidate pointer reloaded | 2026-12-27
@@ -3940,7 +3952,7 @@ the function matches.
 - `func_002A3750` | 0x002A3750 | 55 | xyz sum preserving w | 220 of 248 bytes, scratchpad addressing | 2026-12-27
 - `func_0029BC88`, `func_0029BF20` | 0x0029BC88, 0x0029BF20 | 46, 63 | first and next iterators | stack slots and postincrement, 344 of 344 and 364 of 376 bytes | 2026-12-27
 - `func_002EE190`, `func_002EF0A8` | 0x002EE190, 0x002EF0A8 | 565, span | GIF and RTTI review | full map disambiguates the call at +0x5C, but RTTI lacks 0x665818 and 0x3F24C8 and the span includes three other bodies | 2026-12-28
-- `OkfGetDis`, `oktest` | 0x001BE2F8, 0x001BE324 | 4, 8 | tied a2 transfer | 10.0f starts in the preceding return delay slot | 2026-12-27
+- `OkfGetDis`, `oktest` | 0x001BE2F8, 0x001BE324 | 4, 10 | ee_sqrt, both flagged | 10.0f starts in the preceding return delay slot. The second map start is not eight-byte aligned. Trial reverted.
 - `CamCCD`, `CamAngFollow` | 0x001C1BB0, 0x001C2138 | 14, 20 scalar | VU0 gives 295, 174 | f0 vs f12 and nop after the fptodp call | 2026-12-27
 - `ChkHitPol2` | 0x001B0B80 | 25 | ee_itof4, unsigned header and pointer advances | allocation diverges after +0xCC | 2026-12-27
 - `TestHitPoly` | 0x001B1D20 | 43 | HITMAPINFO fixed in Phase 2B | not attempted | 2026-12-05
@@ -4024,12 +4036,10 @@ the function matches.
 - `Hero_Hakobare_OkSub` | 0x001EF0A0 | 394 | scalar conversion in C | retail uses `vitof12.xyzw` at 0x001EF128 | 2026-12-21
 
 - `htDrawSpriteTexTest` | 0x001254D8 | 30 | varied ss/tt/qq declarations, size 1,472 | a0–t3 allocation differs for STQ bits, loop and colours | 2026-12-21
-- `htDrawEffBoss07King` | 0x001533C0 | 6 | port vectors and colour | frame 0x50 vs retail 0x90, no evidence for another 0x40 of locals | 2026-12-21
 - `OkZakoKLHitCheckKB` | 0x001DEC70 | 3 | flag branches and early returns, size 88 | second flag emits bnez vs retail beqz at +0x3C | 2026-12-21
 - `OkZakoPoseCheck` | 0x001E04B8 | 375 | varied flag types, assignment order, route locals and signed byte arguments | 1,788 vs 1,784 bytes, case 0 fails to share the comparison tail at +0x138 | 2026-12-21
 - `OkLoopDiechk` | 0x001E0E00 | 50 | varied bake index width and pointer vs index syntax | extra move after OkZakoPoseCheck at +0x48 | 2026-12-21
 - `Z_Walk00` | 0x001FE6D0 | 11 | scoped turn flag and reordered route distance declarations, size 1,992 | a0/a1 swapped, three identical outputs | 2026-12-21
-- `htAttackIceMain` | 0x0014BB40 | 20 | varied local declarations and the boss pointer, size 416 | frame 0x80 vs retail 0x90 shifts saved registers. The demo and port support only one local vector | 2026-12-21
 
 - `htRotTrans` | 0x00129E40 | 12 | scalar matrix multiplication and a library call | retail emits VU0 operations directly | 2026-12-20
 - `htNormalVectorFromPos3` | 0x00129E70 | 42 | scalar and library normalization and cross product | retail uses VU0 vector operations and the Q register | 2026-12-20

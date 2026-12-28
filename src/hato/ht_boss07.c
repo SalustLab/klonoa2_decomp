@@ -553,6 +553,25 @@ static void htDrawBoss07King(OBJWORK *objw) {
     htDrawModel2(objw, BOSS07(objw)->sfx_king, objw->posi, objw->rot, 2.0f, 2);
 }
 
+static void htDrawEffBoss07King(OBJWORK *objw) {
+    sceVu0FVECTOR pos;
+    sceVu0FVECTOR vec;
+    sceVu0IVECTOR col;
+    // Inferred from htDrawEffKingAttackBeam, which has the same 0x40-byte gap after col.
+    sceVu0FMATRIX mat;
+
+    col[0] = 96;
+    col[1] = 128;
+    col[2] = 0;
+    col[3] = 128;
+    vec[0] = 1.0f;
+    vec[1] = 0.0f;
+    vec[2] = 0.0f;
+    sceVu0CopyVector(pos, objw->posi);
+    pos[1] -= 50.0f;
+    abDrawLaserA3(pos, vec, col, BOSS07(objw)->beam_wid_max, 400.0f, 1, 0.0f);
+}
+
 static s32 htKingBitAttack(OBJWORK *objw) {
     s32 ret = 0;
     OBJWORK *bit1;
@@ -1094,6 +1113,12 @@ static void htBoss07ExplosionEndInit(OBJWORK *objw) {
     objw->bun0++;
 }
 
+static void htBoss07ExplosionEnd(OBJWORK *objw) {
+}
+
+static void htBoss07Null(OBJWORK *objw) {
+}
+
 void htBoss07(OBJWORK *objw) {
     sceVu0FVECTOR pos;
     OBJWORK *klonoa;
@@ -1154,6 +1179,24 @@ static void htBoss07SubKingWait01(OBJWORK *objw) {
     objw->rot[1] = htReviseRot(objw->rot[1], target, 0.049087375f);
     if (--BOSS07(objw)->king_atk_wait == -1)
         objw->bun1 = 13;
+}
+
+static void htBoss07SubKingWait02(OBJWORK *objw) {
+}
+
+static void htBoss07SubKingWait03(OBJWORK *objw) {
+}
+
+static void htBoss07SubKingBitAttack00(OBJWORK *objw) {
+}
+
+static void htBoss07SubKingBitAttack01(OBJWORK *objw) {
+}
+
+static void htBoss07SubKingBitAttack02(OBJWORK *objw) {
+}
+
+static void htBoss07SubKingBitAttack03(OBJWORK *objw) {
 }
 
 static void htBoss07SubKingBeamAttack00(OBJWORK *objw) {
@@ -1223,6 +1266,15 @@ static void htBoss07SubKingHit01(OBJWORK *objw) {
     }
 }
 
+static void htBoss07SubKingHit02(OBJWORK *objw) {
+}
+
+static void htBoss07SubKingHit03(OBJWORK *objw) {
+}
+
+static void htBoss07SubNull(OBJWORK *objw) {
+}
+
 static void htBoss07Sub(OBJWORK *objw) {
     ObjBoss07SubTbl[objw->bun1](objw);
 }
@@ -1253,6 +1305,9 @@ static void htBoss07Sub2BeamFadeIn3(OBJWORK *objw, s32 n) {
     BOSS07(objw)->beam[n].f_down = 0;
     htSoundSEKeyOFF(&BOSS07(objw)->se_fort[n]);
     BOSS07(objw)->beam[n].mode++;
+}
+
+static void htBoss07Sub2BeamAttack(OBJWORK *objw, s32 n) {
 }
 
 static void htBoss07Sub2BeamDownInit(OBJWORK *objw, s32 n) {
@@ -1327,6 +1382,15 @@ static void htBoss07Sub2BeamFadeOut2(OBJWORK *objw, s32 n) {
     }
 }
 
+static void htBoss07Sub2BeamFadeOutEnd(OBJWORK *objw, s32 n) {
+}
+
+static void htBoss07Sub2BeamBroken(OBJWORK *objw, s32 n) {
+}
+
+static void htBoss07Sub2Null(OBJWORK *objw, s32 n) {
+}
+
 static void htBoss07Sub2(OBJWORK *objw, s32 n) {
     ObjBoss07Sub2Tbl[BOSS07(objw)->beam[n].mode](objw, n);
 }
@@ -1334,23 +1398,6 @@ static void htBoss07Sub2(OBJWORK *objw, s32 n) {
 void htBoss07SetAttack(OBJWORK *objw, s32 n) {
     objw->bun0 = 9;
 }
-
-// Return-only callbacks retained in the retail dispatch tables.
-extern void htBoss07ExplosionEnd(OBJWORK *objw);
-extern void htBoss07Null(OBJWORK *objw);
-extern void htBoss07SubKingWait02(OBJWORK *objw);
-extern void htBoss07SubKingWait03(OBJWORK *objw);
-extern void htBoss07SubKingBitAttack00(OBJWORK *objw);
-extern void htBoss07SubKingBitAttack01(OBJWORK *objw);
-extern void htBoss07SubKingBitAttack02(OBJWORK *objw);
-extern void htBoss07SubKingBitAttack03(OBJWORK *objw);
-extern void htBoss07SubKingHit02(OBJWORK *objw);
-extern void htBoss07SubKingHit03(OBJWORK *objw);
-extern void htBoss07SubNull(OBJWORK *objw);
-extern void htBoss07Sub2BeamAttack(OBJWORK *objw, s32 n);
-extern void htBoss07Sub2BeamFadeOutEnd(OBJWORK *objw, s32 n);
-extern void htBoss07Sub2BeamBroken(OBJWORK *objw, s32 n);
-extern void htBoss07Sub2Null(OBJWORK *objw, s32 n);
 
 void (*ObjBoss07Tbl[])(OBJWORK *) = {
     htBoss07Null,
