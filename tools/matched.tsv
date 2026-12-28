@@ -3138,6 +3138,7 @@ address	symbol	source	size
 0x001B3B98	testmove	src/nakano/route.c	132
 0x001B3C20	nkRtConnInit	src/nakano/rtconn.c	204
 0x001B3CF0	nkSetRtConn	src/nakano/rtconn.c	392
+0x001B3E78	nkRtConnMng	src/nakano/rtconn.c	1368
 0x001B43D0	nkRtconnKloMode	src/nakano/rtconn.c	244
 0x001B44C8	InitAllObjWork2	src/nakano/sinit.c	164
 0x001B4570	nkStageInit0	src/nakano/sinit.c	88
@@ -6180,6 +6181,7 @@ address	symbol	source	size
 0x002F8858	func_002F8858	src/taka/tk_tile.cc	188
 0x002F89A0	func_002F89A0	src/taka/tk_tone.cc	8
 0x002F89A8	func_002F89A8	src/taka/tk_tone.cc	40
+0x002F89D0	func_002F89D0	src/taka/tk_tone.cc	1600
 0x002F9010	func_002F9010	src/taka/tk_tone.cc	152
 0x002F90A8	func_002F90A8	src/taka/tk_tone.cc	152
 0x002F9140	func_002F9140	src/taka/tk_tone.cc	152
@@ -6279,6 +6281,7 @@ address	symbol	source	size
 0x002FE808	func_002FE808	src/taka/tk_mpeg.cc	176
 0x002FE8B8	func_002FE8B8	src/taka/tk_mpeg.cc	128
 0x002FE938	func_002FE938	src/taka/tk_mpeg.cc	188
+0x002FE9F8	func_002FE9F8	src/taka/tk_mpeg.cc	1332
 0x002FEF30	func_002FEF30	src/taka/tk_mpeg.cc	152
 0x002FEFC8	func_002FEFC8	src/taka/tk_mpeg.cc	152
 0x002FF060	func_002FF060	src/taka/tk_mpeg.cc	152
