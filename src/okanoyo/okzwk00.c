@@ -420,6 +420,9 @@ void OkWalkBalloon1Sub(OBJWORK *objw, ZAKO_COMMON *zakow) {
     }
 }
 
+void OkparalyzSub(OBJWORK *objw, ZAKO_COMMON *zakow) {
+}
+
 void Walk00_Aruki_And_MapHit(OBJWORK *objw, ZAKO_COMMON *zakow) {
     if (objw->reg6 & 0x2000) {
         return;

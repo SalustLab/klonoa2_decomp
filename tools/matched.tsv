@@ -1970,6 +1970,7 @@ address	symbol	source	size
 0x0015CD98	htBoss06MistBallGenkiDamaInit	src/hato/ht_mist.c	68
 0x0015CDE0	htBoss06MistBallGenkiDamaWait	src/hato/ht_mist.c	64
 0x0015CE20	htBoss06MistBallDel	src/hato/ht_mist.c	152
+0x0015CEB8	htBoss06MistBallNull	src/hato/ht_mist.c	8
 0x0015CEC0	htBoss06MistBall	src/hato/ht_mist.c	52
 0x0015CEF8	htSetNemo	src/hato/ht_nemo.c	260
 0x0015D000	htDrawNemo	src/hato/ht_nemo.c	88
@@ -3183,16 +3184,19 @@ address	symbol	source	size
 0x001B9650	Fhai11_Stop2_Sub	src/okanoyo/okafl00.c	300
 0x001B9780	func_001B9780	src/okanoyo/okafl00.c	160
 0x001B9820	func_001B9820	src/okanoyo/okafl00.c	116
+0x001B9898	func_001B9898	src/okanoyo/okafl00.c	8
 0x001B98A0	func_001B98A0	src/okanoyo/okafl00.c	1260
 0x001B9D90	SetTekiJump2	src/okanoyo/okajp00.c	568
 0x001B9FC8	JalcAlocSub	src/okanoyo/okajp00.c	72
 0x001BA010	JalcWaitSub	src/okanoyo/okajp00.c	140
 0x001BA0A0	JalcJumpSub	src/okanoyo/okajp00.c	684
 0x001BA350	JalcSJumpSub	src/okanoyo/okajp00.c	340
+0x001BA4A8	JalcPoseSub	src/okanoyo/okajp00.c	8
 0x001BA4B0	JalcLandSub	src/okanoyo/okajp00.c	76
 0x001BA500	func_001BA500	src/okanoyo/okajp00.c	2908
 0x001BB060	Whai11_Taiki_Sub2	src/okanoyo/okawk00.c	108
 0x001BB0D0	Whai11_Taiki_Sub1	src/okanoyo/okawk00.c	344
+0x001BB228	Whai11_Taiki_Sub3	src/okanoyo/okawk00.c	8
 0x001BB230	Whai11_Walk_Sub	src/okanoyo/okawk00.c	236
 0x001BB320	Whai11_Nap_Sub	src/okanoyo/okawk00.c	140
 0x001BB3B0	Whai11_Wake_Sub	src/okanoyo/okawk00.c	44
@@ -3265,6 +3269,7 @@ address	symbol	source	size
 0x001C3240	GimDrawBS10	src/okanoyo/okgbs10.c	68
 0x001C3288	func_001C3288	src/okanoyo/okgbs10.c	552
 0x001C34B0	func_001C34B0	src/okanoyo/okgbs10.c	576
+0x001C36F0	func_001C36F0	src/okanoyo/okgbs10.c	8
 0x001C36F8	func_001C36F8	src/okanoyo/okgbs10.c	492
 0x001C38E8	func_001C38E8	src/okanoyo/okgbs10.c	268
 0x001C39F8	func_001C39F8	src/okanoyo/okgbs10.c	300
@@ -3300,6 +3305,7 @@ address	symbol	source	size
 0x001C7538	func_001C7538	src/okanoyo/okgbs16.c	88
 0x001C7590	func_001C7590	src/okanoyo/okgbs16.c	164
 0x001C7638	func_001C7638	src/okanoyo/okgbs16.c	260
+0x001C7740	func_001C7740	src/okanoyo/okgbs16.c	8
 0x001C7748	func_001C7748	src/okanoyo/okgbs16.c	588
 0x001C7998	func_001C7998	src/okanoyo/okgbs16.c	1584
 0x001C7FC8	func_001C7FC8	src/okanoyo/okgbs17.c	344
@@ -3765,6 +3771,7 @@ address	symbol	source	size
 0x001F4538	Born00ChkChildCore	src/okanoyo/okzjg00.c	48
 0x001F4568	SetNextChildTarget	src/okanoyo/okzjg00.c	168
 0x001F4610	Born00ZStopCore	src/okanoyo/okzjg00.c	24
+0x001F4628	func_001F4628	src/okanoyo/okzjg00.c	8
 0x001F4630	Born00WaitSub	src/okanoyo/okzjg00.c	204
 0x001F4700	func_001F4700	src/okanoyo/okzjg00.c	76
 0x001F4750	Born00BornSub	src/okanoyo/okzjg00.c	448
@@ -3885,9 +3892,11 @@ address	symbol	source	size
 0x001FDFF0	OkScaleffXZ2AN	src/okanoyo/okzwk00.c	128
 0x001FE070	OkWalkBalloonSub	src/okanoyo/okzwk00.c	452
 0x001FE238	OkWalkBalloon1Sub	src/okanoyo/okzwk00.c	476
+0x001FE418	OkparalyzSub	src/okanoyo/okzwk00.c	8
 0x001FE420	Walk00_Aruki_And_MapHit	src/okanoyo/okzwk00.c	384
 0x001FE5A0	DrawOinkTestZ	src/okanoyo/okzwk00.c	304
 0x001FEE98	OkVec2XZRot	src/okanoyo/okzwk01.c	252
+0x001FEF98	Okdebb	src/okanoyo/okzwk01.c	8
 0x001FEFA0	Z_Walk01	src/okanoyo/okzwk01.c	1312
 0x001FF4C0	OkWalk02WalkCore	src/okanoyo/okzwk02.c	728
 0x001FF798	OkWalk02WalkCore2	src/okanoyo/okzwk02.c	576

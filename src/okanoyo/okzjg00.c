@@ -346,7 +346,8 @@ void Born00ZStopCore(OBJWORK *objw) {
     }
 }
 
-extern void func_001F4628(OBJWORK *objw, ZAKO_WORK2 *zakow);
+static void func_001F4628(OBJWORK *objw, ZAKO_WORK2 *zakow) {
+}
 
 static void Born00WaitSub(OBJWORK *objw, ZAKO_WORK2 *zakow) {
     s32 childlen;

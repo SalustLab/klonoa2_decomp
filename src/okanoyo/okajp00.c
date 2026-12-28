@@ -195,7 +195,8 @@ static void JalcSJumpSub(OBJWORK *objw, ZAKO_WORK3 *zakow) {
     }
 }
 
-extern void JalcPoseSub(OBJWORK *objw, ZAKO_WORK3 *zakow);
+static void JalcPoseSub(OBJWORK *objw, ZAKO_WORK3 *zakow) {
+}
 
 static void JalcLandSub(OBJWORK *objw, ZAKO_WORK3 *zakow) {
     switch (zakow->tekipic) {

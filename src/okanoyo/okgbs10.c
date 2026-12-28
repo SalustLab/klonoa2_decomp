@@ -296,6 +296,9 @@ void func_001C34B0(OBJWORK *objw, sceVu0FVECTOR pos, sceVu0FVECTOR rot, sceVu0FV
     }
 }
 
+void func_001C36F0(OBJWORK *objw, BASE10_WORK *zakow) {
+}
+
 void func_001C36F8(OBJWORK *objw, BASE10_WORK *zakow) {
     s32 hit = 0;
     GIMM_BASE10 *gimv = &tekidata.gimm_base10[objw->option];

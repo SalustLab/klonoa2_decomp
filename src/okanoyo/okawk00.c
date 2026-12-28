@@ -98,7 +98,8 @@ static void Whai11_Taiki_Sub1(OBJWORK *objw, ZAKO_COMMON *zakow) {
     }
 }
 
-extern void Whai11_Taiki_Sub3(OBJWORK *objw, ZAKO_COMMON *zakow);
+static void Whai11_Taiki_Sub3(OBJWORK *objw, ZAKO_COMMON *zakow) {
+}
 
 static void Whai11_Walk_Sub(OBJWORK *objw, ZAKO_COMMON *zakow) {
     ZAKO_WALC00 *zakom = &tekidata.zako_walc00[objw->option];

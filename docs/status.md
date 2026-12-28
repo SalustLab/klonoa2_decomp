@@ -591,6 +591,20 @@ The full JSON comparison found 21 gains without flagged asm and no regressions.
 Link diagnostics were empty. WSL pytest passed 739 tests with no skips.
 `ci_checks.py` checked 830 files and 6,255 entries.
 
+**Stage 10B, Bucket B, batch 1** (over `37ffecd`). Nine internal gaps
+were empty functions in retail, each a return and a NOP. The new definitions
+in `ht_mist`, `okafl00`, `okajp00`, `okawk00`, `okgbs10`, `okgbs16`,
+`okzjg00`, `okzwk00` and `okzwk01` add 72 bytes. The demo supports
+`Okdebb(OBJWORK *, ZM_WORK *)`. The parameters of `func_001C36F0` and
+the linkage of `func_001C7740` are inferred from related code.
+The label `CParticleSmokeB::Initialize?` at 0x24D328 in `ab_container`
+has no confirmed counterpart. The caller also calls 0x2C5B68 separately.
+`check --record` and `verify` proved 6,264 entries (72.53%), covering
+1,600,160 bytes (70.02%). All 442 TUs compiled with 6,294 EXACT, 30 of
+those flagged, 143 DIFFER and five ERROR. The full comparison found
+nine additions, no regressions and no link conflicts. The historical
+table below runs through Contributor Wave 78.
+
 | Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Wave 5 | Wave 6 | Wave 7 | Wave 8 | Wave 9 | Wave 10 | Wave 11 | Wave 12 | Wave 13 | Wave 14 | Wave 15 | Wave 16 | Wave 17 | Wave 18 | Wave 19 | Wave 20 | Wave 21 | Wave 22 | Wave 23 | Wave 24 | Wave 25 | Wave 26 | Wave 27 | Wave 28 | Wave 29 | Wave 30 | Wave 31 | Wave 32 | Wave 33 | Wave 34 | Wave 35 | Wave 36 | Wave 37 | Wave 38 | Wave 39 | Wave 40 | Wave 41 | Wave 42 | Wave 43 | Wave 44 | Wave 45 | Wave 46 | Wave 47 | Wave 48 | Wave 49 | Wave 50 | Wave 51 | Wave 52 | Wave 53 | Wave 54 | Wave 55 | Wave 56 | Wave 57 | Wave 58 | Wave 59 | Wave 60 | Wave 61 | Wave 62 | Wave 63 | Wave 64 | Wave 65 | Wave 66 | Wave 67 | Wave 68 | Wave 69 | Wave 70 | Wave 71 | Wave 72 | Wave 73 | Wave 74 | Wave 75 | Wave 76 | Wave 77 | Now (Wave 78) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 | 200 of 200 | 206 of 206 | 210 of 210 | 213 of 213 | 230 of 230 | 251 of 251 | 254 of 254 | 271 of 271 | 279 of 279 | 295 of 295 | 301 of 301 | 306 of 306 | 323 of 323 | 329 of 329 | 336 of 336 | 338 of 338 | 339 of 339 | 340 of 340 | 341 of 341 | 341 of 341 | 342 of 342 | 344 of 344 | 344 of 344 | 345 of 345 | 345 of 345 | 349 of 349 | 351 of 351 | 356 of 356 | 362 of 362 | 362 of 362 | 362 of 362 | 362 of 362 | 363 of 363 | 364 of 364 | 364 of 364 | 364 of 364 | 365 of 365 | 365 of 365 | 366 of 366 | 366 of 366 | 367 of 367 | 367 of 367 | 367 of 367 | 367 of 367 | 367 of 367 | 367 of 367 | 368 of 368 | 368 of 368 | 371 of 371 | 372 of 372 | 376 of 376 | 379 of 379 | 384 of 384 | 390 of 390 | 394 of 394 | 397 of 397 | 404 of 404 | 410 of 410 | 414 of 414 | 419 of 419 | 424 of 424 | 427 of 427 | 433 of 433 | 436 of 436 | 439 of 439 | 439 of 439 | 439 of 439 | 439 of 439 | 440 of 440 | 442 of 442 | 442 of 442 | 442 of 442 | 442 of 442 |

@@ -54,7 +54,6 @@ extern void OkPoseZako1(OBJWORK *objw, s16 bakeid);
 extern s16 OkZakoPoseCheck(s8 start, s8 nbake, OBJWORK *objw, BASE16_WORK *zakow);
 extern s32 OkDisappearChk(OBJWORK *objw);
 extern void OkKillObj(OBJWORK *objw, void (*ini)(OBJWORK *));
-extern void func_001C7740(OBJWORK *objw, BASE16_WORK *zakow);
 
 // OkSplGimInit
 GIMWORK *func_001C7538(sceVu0FVECTOR scale, u32 *hmptr) {
@@ -105,6 +104,9 @@ void func_001C7638(GIMWORK *gim) {
             kazd->hitram = 2;
         }
     }
+}
+
+static void func_001C7740(OBJWORK *objw, BASE16_WORK *zakow) {
 }
 
 // OkBASE16MoveSub

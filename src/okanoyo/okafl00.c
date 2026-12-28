@@ -13,7 +13,6 @@ extern struct {
 extern f32 OkGetDistanceXZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1);
 extern s16 OkKLSwitchCheck(s16 rno, s64 mcn);
 extern s32 OkSetRouteNo(RT_WRK *rtw, s32 rtn);
-extern void func_001B9898(OBJWORK *objw, ZAKO_WORK3 *zakow);
 extern void OkModelSetT(OBJWORK *objw, s32 p_id, void *Draw, void *Draw2);
 extern void OkDrawGeneralT(OBJWORK *objw);
 extern void OkDrawGeneralMirT(OBJWORK *objw);
@@ -132,6 +131,9 @@ static void func_001B9820(OBJWORK *objw, ZAKO_WORK3 *zakow) {
     if (zakow->timer > zakom->time) {
         objw->bun0 = 4;
     }
+}
+
+static void func_001B9898(OBJWORK *objw, ZAKO_WORK3 *zakow) {
 }
 
 void func_001B98A0(OBJWORK *objw) {
