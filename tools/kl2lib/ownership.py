@@ -70,8 +70,10 @@ SECTIONS = {
 }
 
 
-def inventory(elf, length, *, text_rel=False, data_word=False):
+def inventory(elf, length, *, text_rel=False, data_word=False, compiled=None):
     allowed = SECTIONS | ({".rel.text": ("SHT_REL", 0, "apply REL")} if text_rel else {})
+    if compiled:
+        allowed.update(compiled)
     if data_word:
         allowed.update({".text": ("SHT_PROGBITS", 6, "empty"),
                         ".sdata": ("SHT_PROGBITS", 0x10000003, "compiled")})

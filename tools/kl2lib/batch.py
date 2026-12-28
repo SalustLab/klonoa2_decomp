@@ -1,6 +1,6 @@
 """Experimental whole-object ownership for the NTSC-U mixed link.
 
-Only text-only C inputs and the separately measured stage 6 word are admitted.
+Admit complete C inputs with proven text and data placements.
 The order of selection does not affect placement. No linker input is patched.
 """
 import io
@@ -12,10 +12,19 @@ from pathlib import Path
 from elftools.elf.elffile import ELFFile
 
 from . import binary, compare, elf_symbols, gold, mixed, ownership, rebuild, stage6
-from .compare import R_MIPS_26, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
+from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LITERAL, R_MIPS_LO16
 from .ownership import require, section
 
 RETAINED = "retained.o"
+DATA = {
+    ".data": ("SHT_PROGBITS", 3, "compiled"),
+    ".rodata": ("SHT_PROGBITS", 2, "compiled"),
+    ".lit4": ("SHT_PROGBITS", 0x10000003, "compiled"),
+    ".sdata": ("SHT_PROGBITS", 0x10000003, "compiled"),
+    ".sbss": ("SHT_NOBITS", 0x10000003, "compiled"),
+    ".bss": ("SHT_NOBITS", 3, "compiled"),
+}
+ALLOCATED = DATA | {".rel"+n: ("SHT_REL", 0, "apply REL") for n in (".text", ".rodata", ".data")}
 
 
 @dataclass(frozen=True)
@@ -52,6 +61,8 @@ class Unit:
     imports: tuple[Symbol, ...]
     # Absolute site, REL type, input symbol and decoded retail target.
     relocations: tuple[tuple[int, int, str, int], ...]
+    data: tuple[Piece, ...] = ()
+    gp0: int = 0
 
 
 def identifier(name):
@@ -99,7 +110,11 @@ def resolve(cuts, definitions, imports):
         else:
             require(not any(p.start < s.address + max(1, s.size) and s.address < p.start + p.size
                             for p in cuts), f"retained fallback for {s.name}")
-            require(retained.setdefault(s.name, s) == s, f"inconsistent import {s.name}")
+            prior = retained.setdefault(s.name, s)
+            require(replace(prior, size=s.size) == s and (not prior.size or not s.size or prior.size == s.size),
+                    f"inconsistent import {s.name}")
+            if prior.size != s.size:
+                retained[s.name] = replace(s, size=0)
     return tuple(sorted(retained.values(), key=lambda s: (s.address, s.name)))
 
 
@@ -117,50 +132,117 @@ def binding(retail, name, declared):
                   "STT_FUNC" if mapped.is_func else "STT_OBJECT", False)
 
 
-def sites(obj, imports, base, retail, functions):
-    """Reconcile every allocated REL with actual code. check_object proves full
-    addends, HI/LO pairing in table order, and every non-relocated bit.
+def data_layout(elf, obj, results, retail, path):
+    """A reference anchors the entire input section. Unreferenced tables
+    additionally need a mapped export and a unique relocated byte sequence.
     """
-    body = obj.sections[".text"]
+    pieces = []
+    for name, body in obj.sections.items():
+        if name == ".text" or not body.size:
+            continue
+        sec = retail.section(name)
+        align = elf.get_section_by_name(name)["sh_addralign"]
+        bases = {f.placements[name] for f in results if name in f.placements}
+        end = 0
+        for sym in sorted((s for s in obj.symbols if s.section == name and s.kind != "section"),
+                          key=lambda s: s.value):
+            require(sym.value >= end, f"overlapping symbols in {name}")
+            end = sym.value + max(1, sym.size)
+            if not sym.local:
+                candidates = {a - sym.value for a in retail.addresses_of(sym.name)}
+                if len(candidates) == 1:
+                    bases.update(candidates)
+                require(not candidates or bases & candidates, f"unproven export {sym.name}")
+        require(len(bases) == 1, f"incompatible or missing {name} bases: {sorted(map(hex, bases))}")
+        base, = bases
+        require(align > 0 and not align & (align-1) and not base % align, f"alignment {name} at {base:#x}")
+        require(sec.address <= base < base+body.size <= sec.address+sec.size
+                and (sec.data is None) == (body.data is None), f"invalid {name} extent or storage")
+        pieces.append(Piece(name, base, body.size, path, name))
+    return tuple(pieces)
+
+
+def sites(obj, imports, base, retail, functions, data=()):
+    """Resolve original REL fields, including pointers outside checker-referenced items."""
     by_name = {s.name: s for s in imports}
-    result, used, seen = [], set(), set()
-    partners = compare._pair_hi_lo(body.relocs)
-    for r in body.relocs:
-        off, kind, sym = r.offset, r.type, r.symbol
-        pc = base + off
-        require(off not in seen and not off % 4 and any(
-            s.address <= pc < s.address + s.size for s in functions), f"invalid REL at {pc:#x}")
-        seen.add(off)
-        word, = struct.unpack_from("<I", body.data, off)
-        final = retail.word(pc)
-        if sym.local:
-            require(kind == R_MIPS_26 and sym.kind == "section" and sym.section == ".text",
-                    f"unexpected local reference at {pc:#x}")
-            target = base + ((word & 0x3ffffff) << 2)
-            require(any(s.address <= target < s.address + s.size for s in functions),
-                    f"local jump outside functions at {pc:#x}")
-        else:
-            require(sym.name in by_name and sym.section is None, f"unsupported import at {pc:#x}")
-            target = by_name[sym.name].address
-            used.add(sym.name)
-        if kind == R_MIPS_26:
-            require(word >> 26 in (2, 3) and (sym.local or not (word & 0x3ffffff))
-                    and target == (final & 0x3ffffff) << 2 and target in retail.function_at,
-                    f"invalid jump at {pc:#x}")
-        else:
-            require(kind in (R_MIPS_HI16, R_MIPS_LO16, R_MIPS_GPREL16)
-                    and by_name[sym.name].kind == "STT_OBJECT", f"unsupported REL at {pc:#x}")
-            if kind == R_MIPS_GPREL16:
-                require(word >> 21 & 31 == 28 and stage6.gp_field(target, word, 0, local=False) == final & 65535,
-                        f"invalid GP field at {pc:#x}")
-            if kind == R_MIPS_HI16:
-                require(word >> 21 == 0x1e0 and not word & 65535 and id(r) in partners,
-                        f"unsupported or unpaired LUI at {pc:#x}")
-                word, = struct.unpack_from("<I", body.data, partners[id(r)].offset)
-            target += stage6.signed(word)
-            require(retail.section_of(target) == retail.section_of(by_name[sym.name].address),
-                    f"addend leaves section at {pc:#x}")
-        result.append((pc, kind, sym.name, target))
+    bases = {".text": base, **{p.section: p.start for p in data}}
+    result, used = [], set()
+    for name, start in bases.items():
+        body = obj.sections[name]
+        if body.data is None:
+            require(not body.relocs, f"relocation in {name}")
+            continue
+        payload = bytearray(body.data)
+        seen = set()
+        partners = compare._pair_hi_lo(body.relocs)
+        for r in body.relocs:
+            off, kind, sym = r.offset, r.type, r.symbol
+            pc = start + off
+            require(off not in seen and not pc % 4 and off+4 <= body.size, f"invalid REL at {pc:#x}")
+            seen.add(off)
+            if name == ".text":
+                require(kind in (R_MIPS_26, R_MIPS_GPREL16, R_MIPS_LITERAL, R_MIPS_HI16, R_MIPS_LO16)
+                        and any(s.address <= pc < s.address+s.size for s in functions), f"invalid REL at {pc:#x}")
+            else:
+                require(name in (".rodata", ".data") and kind == R_MIPS_32, f"invalid pointer at {pc:#x}")
+            word, = struct.unpack_from("<I", body.data, off)
+            final = retail.word(pc)
+            if sym.section is None:
+                require(not sym.local and sym.name in by_name, f"unsupported import at {pc:#x}")
+                dest = by_name[sym.name]
+                origin, section_name = dest.address, dest.section
+                used.add(sym.name)
+            else:
+                require(sym.section in bases and sym.kind in ("section", "object", "func", "notype"),
+                        f"unplaced symbol at {pc:#x}")
+                origin, section_name = bases[sym.section] + sym.value, sym.section
+            other = 0
+            if kind in (R_MIPS_HI16, R_MIPS_LO16):
+                require(id(r) in partners and (kind != R_MIPS_HI16 or word >> 21 == 0x1e0),
+                        f"invalid HI/LO at {pc:#x}")
+                other, = struct.unpack_from("<I", body.data, partners[id(r)].offset)
+            addend = compare._decode(kind, word, other, 0, obj.gp0 if sym.local else 0)
+            target = (origin + addend) & 0xffffffff
+            if sym.section:
+                require(bases[section_name] <= target < bases[section_name]+obj.sections[section_name].size,
+                        f"addend leaves owned {section_name} at {pc:#x}")
+            else:
+                require(retail.section_of(target) == retail.section_of(origin), f"addend leaves section at {pc:#x}")
+            if section_name == ".text":
+                require(target % 4 == 0 and (any(s.address <= target < s.address+s.size for s in functions)
+                                            if sym.section else target in retail.function_at),
+                        f"invalid code pointer at {pc:#x}")
+            if kind == R_MIPS_26:
+                require(word >> 26 in (2, 3) and section_name == ".text" and target in retail.function_at
+                        and (sym.local or not addend), f"invalid jump at {pc:#x}")
+                field = target >> 2
+            elif kind in (R_MIPS_GPREL16, R_MIPS_LITERAL):
+                require(word >> 21 & 31 == 28 and (word >> 26 == 9 or ownership.instruction(word, pc).doesDereference())
+                        and (section_name == ".lit4" and sym.local and not target % 4 if kind == R_MIPS_LITERAL
+                             else section_name in (".sdata", ".sbss")), f"invalid GP field at {pc:#x}")
+                field = stage6.gp_field(origin, word, obj.gp0, local=sym.local)
+            else:
+                field = (target + 0x8000) >> 16 if kind == R_MIPS_HI16 else target
+            mask = compare.FIELD[kind]
+            require((word & ~mask | field & mask) == final, f"wrong relocation at {pc:#x}")
+            struct.pack_into("<I", payload, off, final)
+            result.append((pc, kind, sym.name, target))
+        if name != ".text":
+            require(retail.read(start, body.size) == payload, f"unproven {name} bytes or padding at {start:#x}")
+    for p in data:
+        anchors = {target for pc, _, _, target in result if p.start <= target < p.start+p.size
+                   and base <= pc < base+obj.sections[".text"].size}
+        if p.section == ".lit4":
+            require(not p.size % 4 and anchors == set(range(p.start, p.start+p.size, 4)),
+                    f"unanchored literal in {p.obj}")
+        elif p.section in (".bss", ".sbss"):
+            starts = {p.start+s.value for s in obj.symbols if s.section == p.section and s.kind != "section"}
+            require(p.start in starts and starts <= anchors, f"unanchored reservation in {p.obj}")
+        elif not anchors:
+            blob = retail.read(p.start, p.size)
+            section_data = retail.section(p.section).data
+            require(blob and any(blob) and section_data.find(blob) == section_data.rfind(blob),
+                    f"ambiguous unreferenced {p.section} at {p.start:#x}")
     require(used == by_name.keys(), "unused or missing import")
     return tuple(result)
 
@@ -179,8 +261,9 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
             and sorted((f["symbol"], int(f["address"], 16), f["size"]) for f in row["functions"]) == expected,
             f"{source}: checker or ledger disagreement")
     word = source == stage6.CASES["ht_gblpara"][0]
-    _, gp0 = ownership.inventory(elf, len(data), text_rel=not word, data_word=word)
-    require(gp0 == 0, "unexpected gp0")
+    _, gp0 = ownership.inventory(elf, len(data), compiled=None if word else ALLOCATED, data_word=word)
+    require(gp0 == 0 or (not word and gp0 == 0x4000), "unexpected gp0")
+    data_pieces = ()
     idx, text = section(elf, ".text")
     si, table = section(elf, ".symtab")
     if word:
@@ -192,6 +275,24 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
         base = ownership.text_base(elf, entries, source)
         size, name = text["sh_size"], ".text"
         require(text["sh_addralign"] == 8 and base % 8 == 0, "unaligned text base")
+        for sec in elf.iter_sections():
+            if sec["sh_type"] == "SHT_REL":
+                target = sec.name[4:]
+                require(sec["sh_info"] == elf.get_section_index(target) and sec["sh_link"] == si
+                        and sec["sh_entsize"] == 8 and sec["sh_size"] and not sec["sh_size"] % 8,
+                        f"invalid REL header {sec.name}")
+                limit = elf.get_section(sec["sh_info"])["sh_size"]
+                for off, info in struct.iter_unpack("<II", sec.data()):
+                    require(not off % 4 and off+4 <= limit and 0 < info >> 8 < table.num_symbols(),
+                            f"invalid REL entry in {sec.name}")
+        obj = compare.read_object(path)
+        results = compare.check_object(obj, retail)
+        require(all(f.status == "EXACT" for f in results) and
+                sorted((f.symbol, f.address, f.size) for f in results) == expected, f"retail mismatch: {source}")
+        data_pieces = data_layout(elf, obj, results, retail, str(path))
+        require(not gp0 or any(p.section in (".lit4", ".sdata", ".sbss") for p in data_pieces),
+                "gp0 without small data")
+    data_indices = {elf.get_section_index(p.section): p for p in data_pieces}
     symbols, imports, markers = [], [], []
     for i, sym in enumerate(table.iter_symbols()):
         sh, info, n = sym["st_shndx"], sym["st_info"], sym.name
@@ -208,6 +309,17 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
         elif sh == "SHN_UNDEF":
             require(not local and not word and not value and kind == "STT_NOTYPE", f"invalid import {n}")
             imports.append(binding(retail, n, length))
+        elif sh in data_indices:
+            p = data_indices[sh]
+            require(kind == "STT_OBJECT" and length or
+                    (kind == "STT_NOTYPE" and local and not length and p.section in (".bss", ".sbss")),
+                    f"invalid data definition {n}")
+            require(value + max(1, length) <= p.size, f"data symbol extent {n}")
+            if local:
+                require(re.fullmatch(r"[A-Za-z_][.\w]*", n, re.ASCII), f"invalid local {n}")
+            else:
+                identifier(n)
+            symbols.append(Symbol(n, p.start + value, length, p.section, str(path), kind, local))
         elif kind == "STT_NOTYPE":
             require(local and sh == idx and not value and not length, f"invalid marker {n}")
             markers.append(n)
@@ -222,28 +334,87 @@ def provider(row, pin, ledger, retail, image=None, phase=None):
     if not word:
         functions = sorted((s for s in symbols if s.kind == "STT_FUNC"), key=lambda s: s.address)
         cursor = base
+        body = text.data()
         for s in functions:
             mapped = retail.function_at.get(s.address)
             require(mapped and mapped.name == s.name and len(retail.at[s.address]) == 1 and s.size > 0
                     and not s.size % 4 and s.address == (cursor+7) & ~7, f"function placement {s.name}")
             gap = s.address - cursor
-            require(not any(text.data()[cursor-base:s.address-base]) and retail.read(cursor, gap) == bytes(gap),
+            require(not any(body[cursor-base:s.address-base]) and retail.read(cursor, gap) == bytes(gap),
                     "internal padding")
             internal += gap
             cursor = s.address + s.size
             tail = mapped.span - s.size
         require(cursor == base + size and 0 <= tail < 8 and retail.read(cursor, tail) == bytes(tail),
                 "text extent or terminal padding")
-        rel = elf.get_section_by_name(".rel.text")
-        if rel:
-            require(rel["sh_info"] == idx and rel["sh_link"] == si and rel["sh_entsize"] == 8
-                    and not rel["sh_size"] % 8, "invalid REL header")
-        obj = compare.read_object(path)
-        results = compare.check_object(obj, retail)
-        require(all(f.status == "EXACT" for f in results) and
-                sorted((f.symbol, f.address, f.size) for f in results) == expected, f"retail mismatch: {source}")
-        relocations = sites(obj, imports, base, retail, functions)
-    return Unit(source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports), relocations)
+        relocations = sites(obj, imports, base, retail, functions, data_pieces)
+    return Unit(source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports),
+                relocations, data_pieces, gp0)
+
+
+def hilo(code, targets):
+    """Follow each relevant LUI to signed lows and ORI. A branch may skip
+    a register kill. Reject indirect paths and copies reaching owned data.
+    """
+    uppers = {t >> 16 for t in targets} | {(t + 0x8000) >> 16 for t in targets}
+    if not uppers:
+        return
+    end = mixed.BASE + len(code)
+    starts, after, likely, calls = [], {}, set(), set()
+    for i, (word,) in enumerate(struct.iter_unpack("<I", code)):
+        pc = mixed.BASE + 4*i
+        if word >> 21 == 0x1e0 and word & 65535 in uppers and word >> 16 & 31:
+            starts.append((pc, word >> 16 & 31, (word & 65535) << 16))
+        ins = ownership.instruction(word, pc)
+        if ins.hasDelaySlot():
+            # Edges leave the delay instruction. Calls resume at the return
+            # site. Indirect jump destinations are outside this static proof.
+            paths = []
+            if ins.doesLink():
+                calls.add(pc+4)
+            if ins.doesLink() or ins.isBranch() and not ins.isUnconditionalBranch():
+                if ins.isBranchLikely():
+                    likely.add(pc)
+                else:
+                    paths.append(pc+8)
+            if not ins.doesLink() and (ins.isBranch() or ins.isJumpWithAddress()):
+                paths.append(ins.getBranchVramGeneric())
+            after[pc+4] = paths
+    for high, register, value in starts:
+        # A LUI in an ordinary branch slot still dominates the direct
+        # fallthrough, but a call may clobber that register before returning.
+        pending = [(pc, register, pc != high+4 or high in calls) for pc in after.get(high, (high+4,))]
+        seen = set()
+        while pending:
+            pc, reg, indirect = state = pending.pop()
+            if state in seen or not mixed.BASE <= pc < end:
+                continue
+            seen.add(state)
+            word, = struct.unpack_from("<I", code, pc-mixed.BASE)
+            ins = ownership.instruction(word, pc)
+            op, rs, rt, rd = word >> 26, word >> 21 & 31, word >> 16 & 31, word >> 11 & 31
+            if rs == reg and (op in (8, 9, 13, 24, 25) or ins.doesDereference()):
+                low = word & 65535 if op == 13 else stage6.signed(word)
+                yield high, pc, value + low, indirect
+            if pc in likely:
+                pending.append((pc+8, reg, True))
+            next_pcs = after.get(pc, (pc+4,))
+            if not ((rd == reg and ins.modifiesRd()) or (rt == reg and ins.modifiesRt())
+                    or (rs == reg and ins.modifiesRs())):
+                pending.extend((n, reg, indirect or pc in after) for n in next_pcs)
+            # Copies do not prove direct pairs. Track their uses to reject
+            # ambiguous references instead of preserving linked immediates.
+            copy, fn = 0, word & 63
+            if op == 0 and fn in (10, 11) and reg in (rd, rs):  # movz, movn
+                copy = rd
+            elif op == 0 and fn in (32, 33, 37, 38, 44, 45) and {rs, rt} == {reg, 0}:
+                copy = rd
+            elif op == 0 and fn in (0, 2, 3, 56, 58, 59) and not word >> 6 & 31 and rt == reg:
+                copy = rd
+            elif op in (8, 9, 13, 24, 25) and rs == reg and not word & 65535:
+                copy = rt
+            if copy:
+                pending.extend((n, copy, True) for n in next_pcs)
 
 
 def transfers(code, phase, units):
@@ -308,19 +479,100 @@ def transfers(code, phase, units):
     return redirects, sorted(edges, key=lambda e: int(e[0], 16))
 
 
+def incoming(code, image, layout, units, refs, edges):
+    """Redirect retained references only to a unique, bounded global OBJECT.
+    The stage 6 seed already has a separate four-site proof.
+    """
+    owned = {a: p for u in units for p in u.data for a in range(p.start, p.start+p.size)}
+    exports = {a: s for u in units for s in u.symbols if not s.local and s.kind == "STT_OBJECT"
+               for a in range(s.address, s.address+s.size)}
+    compiled = {a for u in units if u.section == ".text" for a in range(u.start, u.start+u.size, 4)}
+    fields = {pc: (kind, target) for u in units for pc, kind, _, target in u.relocations}
+
+    sources = {u.obj: u.source for u in units}
+
+    def check(target, condition, reason):
+        if not condition:
+            raise UnprovenReference(sources[owned[target].obj], reason)
+
+    def redirect(pc, kind, target):
+        dest = exports.get(target)
+        check(target, dest and dest.obj == owned[target].obj, f"ambiguous data target {target:#x} at {pc:#x}")
+        addend = target - dest.address
+        ref = dest.name if kind == R_MIPS_GPREL16 and not addend else (dest.name, kind, addend)
+        if pc in refs:
+            check(target, refs[pc] == ref, f"ambiguous shared field at {pc:#x}")
+            return
+        refs[pc] = ref
+        if kind != R_MIPS_32:
+            word, = struct.unpack_from("<I", code, pc-mixed.BASE)
+            op = ownership.instruction(word, pc).getOpcodeName()
+            edges.append((hex(pc), op, hex(target), dest.name, f"{word:08x}", "-"))
+
+    for i, (word,) in enumerate(struct.iter_unpack("<I", code)):
+        pc = mixed.BASE + 4*i
+        if pc in compiled or word >> 21 & 31 != 28:
+            continue
+        target = binary.GP + stage6.signed(word)
+        if target in owned:
+            check(target, word >> 26 not in (8, 24, 25), f"unsupported GP instruction at {pc:#x}")
+            if word >> 26 == 9 or ownership.instruction(word, pc).doesDereference():
+                redirect(pc, R_MIPS_GPREL16, target)
+    pairs = list(hilo(code, owned))
+    selected = {}
+    labels = {int(e[2], 16) for e in edges if e[2] != "-"}
+    for high, low, target, indirect in pairs:
+        if target not in owned or high in compiled and low in compiled:
+            continue
+        word, = struct.unpack_from("<I", code, low-mixed.BASE)
+        check(target, not indirect and high not in compiled and low not in compiled and word >> 26 != 13
+              and not any(pc in labels for pc in range(high+4, low+4, 4)), f"ambiguous HI/LO path at {high:#x}")
+        selected[high] = target
+        redirect(high, R_MIPS_HI16, target)
+        redirect(low, R_MIPS_LO16, target)
+    for high, _, target, _ in pairs:
+        if high in selected:
+            check(selected[high], target in owned, f"ambiguous shared HI16 at {high:#x}")
+    for sec in layout:
+        if sec.stored and not sec.flags & 4:
+            for i, (target,) in enumerate(struct.iter_unpack("<I", image[sec.offset:sec.offset+sec.size])):
+                if target not in owned:
+                    continue
+                pc = sec.addr + 4*i
+                require(all(owned.get(pc+j) == owned.get(pc) for j in range(4)), f"split pointer at {pc:#x}")
+                if pc in owned:
+                    require(fields.get(pc) == (R_MIPS_32, target), f"unrelocated data pointer at {pc:#x}")
+                else:
+                    redirect(pc, R_MIPS_32, target)
+    edges.sort(key=lambda e: int(e[0], 16))
+
+
+class UnprovenReference(ValueError):
+    def __init__(self, source, reason):
+        self.source = source
+        super().__init__(reason)
+
+
 def stored_entries(image, layout, units):
     """Record aligned non-code references. A local function may be addressed
     by a table, but the address cannot land in padding or in its interior.
     """
     starts = {s.address: s.name for u in units for s in u.symbols if s.kind == "STT_FUNC"}
-    owned = {pc for u in units if u.section == ".text" for pc in range(u.start, u.start+u.size, 4)}
+    owned = {pc: u.source for u in units if u.section == ".text" for pc in range(u.start, u.start+u.size, 4)}
+    fields = {pc: target for u in units for pc, kind, _, target in u.relocations if kind == R_MIPS_32}
+    data = {a for u in units for p in u.data for a in range(p.start, p.start+p.size)}
     result = []
     for sec in layout:
         if sec.stored and not sec.flags & 4:
             for i, (addr,) in enumerate(struct.iter_unpack("<I", image[sec.offset:sec.offset+sec.size])):
                 if addr in owned:
-                    require(addr in starts, f"stored interior reference at {sec.addr + 4*i:#x}")
-                    result.append((sec.addr + 4*i, addr, starts[addr]))
+                    pc = sec.addr + 4*i
+                    if pc in data:
+                        require(fields.get(pc) == addr, f"unrelocated table at {pc:#x}")
+                        continue
+                    if addr not in starts:
+                        raise UnprovenReference(owned[addr], f"stored interior reference at {pc:#x} to {addr:#x}")
+                    result.append((pc, addr, starts[addr]))
     return result
 
 
@@ -329,6 +581,8 @@ def plan(units, layout):
     require(units and len({u.obj for u in units}) == len({u.source for u in units}) == len(units),
             "empty or duplicate providers")
     cuts = [Piece(u.section, u.start, u.size, u.obj, u.section) for u in units]
+    cuts.extend(p for u in units for p in u.data)
+    cuts.sort(key=lambda p: p.start)
     # Keep each data-only TU's local markers at its empty .text base.
     empty = tuple(Piece(".text", mixed.BASE, 0, u.obj, ".text") for u in units if u.section != ".text")
     pieces = empty + partition(layout, cuts)
@@ -337,6 +591,13 @@ def plan(units, layout):
     definitions = defined + retained
     owners = {s.name: s for s in definitions if not s.local}
     units = tuple(replace(u, imports=tuple(owners[s.name] for s in u.imports)) for u in units)
+    # Even an import bound outside a cut could address it through an addend.
+    for u in units:
+        imports = {s.name: s for s in u.imports}
+        for pc, _, name, target in u.relocations:
+            if name in imports:
+                owner = next((p.obj for p in cuts if p.start <= target < p.start+p.size), RETAINED)
+                require(owner == imports[name].obj, f"wrong target owner for {name} at {pc:#x}")
     return units, pieces, definitions
 
 
@@ -344,6 +605,34 @@ def label(s):
     name = identifier(s.name)
     kind = "function" if s.kind == "STT_FUNC" else "object"
     return [f".globl {name}", f".type {name},@{kind}", f"{name}:", f".size {name},{s.size}"]
+
+
+def expression(dest, addend):
+    name = identifier(dest.name)
+    require(type(addend) is int and 0 <= addend < dest.size, f"bad addend for {name}")
+    return f"{name}+{addend}" if addend else name
+
+
+def redirect_instruction(line, pc, ref, targets, layout):
+    if isinstance(ref, str) and targets[ref].kind == "STT_FUNC":
+        old = f"L{targets[ref].address:08X}"
+        require(line.split() in (["jal", old], ["j", old]), f"wrong jump at {pc:#x}")
+        return line.replace(old, identifier(ref))
+    name, kind, addend = (ref, R_MIPS_GPREL16, 0) if isinstance(ref, str) else ref
+    dest = targets[name]
+    expr = expression(dest, addend)
+    if kind == R_MIPS_GPREL16:
+        base = next(s.addr for s in layout if s.name == dest.section)
+        old = f"base_{dest.section[1:]}+{dest.address+addend-base:#x}"
+        require(line.count(f"%gp_rel({old})") == 1, f"wrong GP reference at {pc:#x}")
+        return line.replace(f"%gp_rel({old})", f"%gp_rel({expr})")
+    require(kind in (R_MIPS_HI16, R_MIPS_LO16), f"wrong instruction reference at {pc:#x}")
+    match = re.search(r"(-?(?:0x[\da-fA-F]+|\d+))(?=(?:\(\$\d+\))?$)", line)
+    value = dest.address + addend
+    high = kind == R_MIPS_HI16
+    field = (value + 0x8000) >> 16 if high else value & 65535
+    require(match and int(match[0], 0) & 65535 == field, f"wrong HI/LO at {pc:#x}")
+    return line[:match.start()] + ("%hi" if high else "%lo") + f"({expr})" + line[match.end():]
 
 
 def assembly(source, layout, pieces, definitions, references):
@@ -374,20 +663,12 @@ def assembly(source, layout, pieces, definitions, references):
                 if pc in retained:
                     lines.extend(label(retained.pop(pc)))
                 if pc in pending:
-                    dest = targets[pending.pop(pc)]
-                    if dest.kind == "STT_FUNC":
-                        old = f"L{dest.address:08X}"
-                        require(line.split() in (["jal", old], ["j", old]), f"wrong jump at {pc:#x}")
-                    else:
-                        base = next(s.addr for s in layout if s.name == dest.section)
-                        old = f"base_{dest.section[1:]}+{dest.address-base:#x}"
-                        require(f"%gp_rel({old})" in line, f"wrong GP reference at {pc:#x}")
-                    line = line.replace(old, identifier(dest.name))
+                    line = redirect_instruction(line, pc, pending.pop(pc), targets, layout)
                 if "L" in line:
                     used.update(re.findall(r"\bL[0-9A-F]{8}\b", line))
                 lines.append(line)
             pc += 4
-        require(used <= labels and not pending, "dangling transfer")
+        require(used <= labels and all(a >= pc for a in pending), "dangling transfer")
         require(pc == mixed.BASE + layout[0].size, "split size")
     sections = {s.name: s for s in layout}
     for p in pieces:
@@ -397,13 +678,21 @@ def assembly(source, layout, pieces, definitions, references):
         kind = "progbits" if sec.stored else "nobits"
         lines.append(f'.section {p.selector},"{sec.flags:#x}",@{kind}')
         cursor, end = p.start, p.start + p.size
-        for pos in sorted(a for a in retained if cursor <= a < end) + [end]:
+        positions = retained.keys() | pending.keys()
+        for pos in sorted(a for a in positions if cursor <= a < end) + [end]:
+            require(cursor <= pos, f"split pointer at {pos:#x}")
             if cursor < pos:
                 lines.append(f'.incbin "../split/{p.section[1:]}.bin",{cursor-sec.addr},{pos-cursor}'
                              if sec.stored else f".space {pos-cursor}")
-            if pos != end:
+            if pos in retained and pos != end:
                 lines.extend(label(retained.pop(pos)))
             cursor = pos
+            if pos in pending and pos != end:
+                name, rel, addend = pending.pop(pos)
+                require(sec.stored and rel == R_MIPS_32 and not pos % 4 and pos+4 <= end,
+                        f"invalid pointer at {pos:#x}")
+                lines.append(".4byte " + expression(targets[name], addend))
+                cursor += 4
     require(not retained and not pending, "unplaced definition or reference")
     return "\n".join(lines) + "\n"
 
@@ -411,7 +700,7 @@ def assembly(source, layout, pieces, definitions, references):
 def script(layout, pieces, definitions):
     lines = ["ENTRY(L00100008)", "PHDRS { retail PT_LOAD FLAGS(7); }", "SECTIONS {",
              f"  _gp = {binary.GP:#x};", "  /DISCARD/ : { retained.o(.text)",
-             "    *(.data .bss .reginfo .MIPS.abiflags .pdr .gnu.attributes .mdebug) }"]
+             "    *(.reginfo .MIPS.abiflags .pdr .gnu.attributes .mdebug) }"]
     for sec in layout:
         align = 256 if sec.name == ".bss" else sec.align
         lines.append(f"  {sec.name} {sec.addr:#x} : ALIGN({align}) {{ base_{sec.name[1:]} = .;")
@@ -421,6 +710,7 @@ def script(layout, pieces, definitions):
                 lines.append(f'    "{p.obj}"({p.selector})')
         lines.append("  } :retail")
         lines.append(f'  ASSERT(SIZEOF({sec.name}) == {sec.size:#x}, "size {sec.name}")')
+    lines.append("  /DISCARD/ : { *(.data .bss) }")
     for s in definitions:
         if not s.local:
             name = identifier(s.name)

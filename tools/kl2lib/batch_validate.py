@@ -8,8 +8,8 @@ from operator import attrgetter
 
 from elftools.elf.elffile import ELFFile
 
-from . import binary, ownership, rebuild, stage6
-from .compare import R_MIPS_26, R_MIPS_GPREL16
+from . import batch, binary, ownership, rebuild, stage6
+from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
 from .mixed import BASE, PC16
 from .ownership import require, section
 
@@ -18,10 +18,16 @@ ENTRY = "L00100008"
 NOTE = struct.pack("<III", 4, 9, 4) + b"GNU\0gold 1.16\0\0\0"
 
 
-def _part(parts, address):
+def _find(parts, address):
     i = bisect_right(parts, address, key=attrgetter("start")) - 1
-    require(i >= 0 and address < parts[i].start + parts[i].size, f"no retained storage at {address:#x}")
-    return parts[i]
+    if i >= 0 and address < parts[i].start + parts[i].size:
+        return parts[i]
+
+
+def _part(parts, address):
+    p = _find(parts, address)
+    require(p, f"no retained storage at {address:#x}")
+    return p
 
 
 def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
@@ -79,25 +85,79 @@ def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
     return symbols
 
 
-def _fields(elf, parts, table):
-    """Collect REL only from retained code, including short fragments with no relocations."""
-    text = {".rel" + p.selector: p for p in parts if p.section == ".text"}
+def _fields(elf, parts, table, references):
+    """Verify REL destinations and HI/LO pairing in input table order."""
+    destinations = {".rel" + p.selector: p for p in parts}
     fields = {}
     for rel in elf.iter_sections():
         if rel["sh_type"] not in ("SHT_REL", "SHT_RELA"):
             continue
-        p = text.get(rel.name)
+        p = destinations.get(rel.name)
         require(p and rel["sh_type"] == "SHT_REL" and rel["sh_entsize"] == 8 and rel["sh_link"] == table
+                and rel["sh_addr"] == 0 and rel["sh_addralign"] == 4 and rel["sh_flags"] == 0x40
                 and rel["sh_info"] == elf.get_section_index(p.selector) and rel["sh_size"]
                 and not rel["sh_size"] % 8, f"unexpected relocations {rel.name}")
+        pending = {}
         for off, info in struct.iter_unpack("<II", rel.data()):
             pc = p.start + off
-            require(off % 4 == 0 and off < p.size and pc not in fields, f"bad relocation offset {pc:#x}")
-            fields[pc] = info & 255, info >> 8
+            require(pc % 4 == 0 and off + 4 <= p.size and pc not in fields, f"bad relocation offset {pc:#x}")
+            kind, idx = fields[pc] = info & 255, info >> 8
+            if kind == R_MIPS_HI16:
+                pending.setdefault(idx, []).append(pc)
+            elif kind == R_MIPS_LO16:
+                require(idx in pending, f"LO16 before HI16 at {pc:#x}")
+                for high in pending[idx]:
+                    require(high in references and pc in references and references[high][-1] == references[pc][-1],
+                            f"wrong HI/LO addend at {pc:#x}")
+                pending[idx].clear()
+        require(not any(pending.values()), f"unpaired HI16 in {rel.name}")
     return fields
 
 
-def _text(elf, parts, code, small, exports, fields, references, symbols):
+def _redirect(pc, kind, target, exports, fields, references, symbols):
+    require(pc in references and pc in fields, f"missing redirect at {pc:#x}")
+    actual, idx = fields.pop(pc)
+    ref = references.pop(pc)
+    name, declared, addend = (ref, kind, 0) if isinstance(ref, str) else ref
+    dest = exports.get(name)
+    require(actual == declared == kind and 0 < idx < len(symbols)
+            and symbols[idx].name == name and symbols[idx]["st_shndx"] == "SHN_UNDEF"
+            and dest and dest.address + addend == target
+            and (dest.kind == "STT_FUNC" and addend == 0 if kind == R_MIPS_26
+                 else dest.kind == "STT_OBJECT" and 0 <= addend < dest.size),
+            f"wrong compiled target at {pc:#x}")
+    return addend
+
+
+def _data(elf, parts, image, layout, owned, exports, fields, references, symbols):
+    """Only aligned pointers into provider data may differ from the original bytes."""
+    for p in parts:
+        s = layout[p.section]
+        if p.section == ".text" or not s.stored:
+            continue
+        offset = s.offset + p.start - s.addr
+        expected = bytearray(image[offset:offset+p.size])
+        if not s.flags & 4:
+            for i in range(-p.start % 4, p.size-3, 4):
+                target, = struct.unpack_from("<I", expected, i)
+                if _find(owned, target):
+                    addend = _redirect(p.start+i, R_MIPS_32, target, exports, fields, references, symbols)
+                    struct.pack_into("<I", expected, i, addend)
+        require(elf.get_section_by_name(p.selector).data() == expected, f"wrong bytes {p.selector}")
+
+
+def _text(elf, parts, code, small, owned, exports, fields, references, symbols):
+    pairs = {}
+    addresses = {a for p in owned for a in range(p.start, p.start+p.size)}
+    for high, low, target, indirect in batch.hilo(code, addresses):
+        if target not in addresses:
+            continue
+        a, b = _find(parts, high), _find(parts, low)
+        require(a == b, f"split HI/LO at {high:#x}")
+        if a:
+            require(not indirect, f"ambiguous HI/LO at {high:#x}")
+            for pc, kind in ((high, R_MIPS_HI16), (low, R_MIPS_LO16)):
+                require(pairs.setdefault(pc, (kind, target)) == (kind, target), f"ambiguous HI/LO at {pc:#x}")
     for p in parts:
         if p.section != ".text":
             continue
@@ -110,6 +170,20 @@ def _text(elf, parts, code, small, exports, fields, references, symbols):
             branch = ins.isBranch() and not rebuild.MASK <= pc < rebuild.MASK + 16
             target = ins.getBranchVramGeneric() if jump or branch else None
             gp = final >> 21 & 31 == 28 and (final >> 26 == 9 or ins.doesDereference())
+            if gp:
+                target = binary.GP + stage6.signed(final)
+            if pc in pairs or pc in references:
+                require(pc in pairs or jump or gp, f"unexpected redirect at {pc:#x}")
+                kind, target = pairs.get(pc, (R_MIPS_GPREL16 if gp else R_MIPS_26, target))
+                addend = _redirect(pc, kind, target, exports, fields, references, symbols)
+                if kind == R_MIPS_HI16:
+                    require(final & 0xffff == (target + 0x8000) >> 16, f"wrong HI16 carry at {pc:#x}")
+                    addend = (addend + 0x8000) >> 16
+                if kind == R_MIPS_GPREL16:
+                    require(stage6.signed(word) == addend, f"GP addend overflow at {pc:#x}")
+                mask = 0x3ffffff if jump else 0xffff
+                require(word == (final & ~mask | addend & mask), f"wrong REL addend at {pc:#x}")
+                continue
             if not (jump or gp or (branch and not p.start <= target < p.start+p.size)):
                 require(word == final, f"changed assembly at {pc:#x}")
                 continue
@@ -118,13 +192,6 @@ def _text(elf, parts, code, small, exports, fields, references, symbols):
             require(0 < idx < len(symbols), f"bad symbol index at {pc:#x}")
             sym = symbols[idx]
             if gp:
-                target = binary.GP + stage6.signed(final)
-            if pc in references:
-                name = references.pop(pc)
-                require((jump or gp) and sym.name == name and sym["st_shndx"] == "SHN_UNDEF"
-                        and exports.get(name) == target, f"wrong compiled target at {pc:#x}")
-                expected = (R_MIPS_GPREL16, final & ~65535) if gp else (R_MIPS_26, final & ~0x3ffffff)
-            elif gp:
                 s = small.get(sym.name)
                 require(s and s.addr <= target < s.addr+s.size and _part(parts, target).section == s.name
                         and sym["st_shndx"] == "SHN_UNDEF", f"wrong GP base at {pc:#x}")
@@ -168,20 +235,25 @@ def retained(data, image, pieces, definitions, references, labels):
         require(sec["sh_type"] == ("SHT_PROGBITS" if s.stored else "SHT_NOBITS")
                 and sec["sh_flags"] == s.flags and sec["sh_size"] == p.size and sec["sh_addralign"] == 1
                 and sec["sh_addr"] == 0, f"wrong retained section {name}")
-        if p.section != ".text" and s.stored:
-            offset = s.offset + p.start - s.addr
-            require(sec.data() == image[offset:offset+p.size], f"wrong bytes {name}")
     require(not by_name, f"missing retained sections {list(by_name)}")
-    fields = _fields(elf, parts, elf.get_section_index(".symtab"))
-    # Only section bases actually used in GP relocations may remain undefined.
+    fields = _fields(elf, parts, elf.get_section_index(".symtab"), references)
+    # Undefined names must be redirected imports or GP bases used by the remaining references.
     _, table = section(elf, ".symtab")
     indices = {idx for pc, (kind, idx) in fields.items() if kind == R_MIPS_GPREL16 and pc not in references}
     bases = {table.get_symbol(i).name for i in indices if i < table.num_symbols()}
     require(bases <= small.keys(), "unexpected GP symbol")
-    symbols = _symbols(elf, definitions, parts, labels, undefined=bases | set(references.values()))
-    exports = {s.name: s.address for s in definitions if not s.local and s.obj != KEEP}
+    names = {r if isinstance(r, str) else r[0] for r in references.values()}
+    symbols = _symbols(elf, definitions, parts, labels, undefined=bases | names)
+    exports = {s.name: s for s in definitions if not s.local and s.obj != KEEP}
+    owned = [p for p in pieces if p.obj != KEEP and p.section != ".text"]
+    for sym in exports.values():
+        p = _find(pieces, sym.address)
+        require(p and p.obj == sym.obj and p.section == sym.section and sym.address + sym.size <= p.start + p.size,
+                f"wrong contribution for {sym.name}")
+    pending = dict(references)
+    _data(elf, parts, image, layout, owned, exports, fields, pending, symbols)
     s = layout[".text"]
-    _text(elf, parts, image[s.offset:s.offset+s.size], small, exports, fields, dict(references), symbols)
+    _text(elf, parts, image[s.offset:s.offset+s.size], small, owned, exports, fields, pending, symbols)
 
 
 def _map(mapping, layout, pieces, definitions, metadata):
@@ -190,6 +262,7 @@ def _map(mapping, layout, pieces, definitions, metadata):
     rows = [row.split() for row in discard.splitlines() if row.strip()]
     require(sep and rows and rows.pop(0) == ["Discarded", "input", "sections"], "map headings")
     unused = {(name, p.obj) for p in pieces for name in (".data", ".bss")}
+    unused.difference_update((p.selector, p.obj) for p in pieces)
     unused.update({(".text", KEEP), (".pdr", KEEP)})
     for row in rows:
         require(len(row) == 4 and int(row[1], 16) == int(row[2], 16) == 0

@@ -1612,6 +1612,17 @@ No match was recorded.
   intermediates matched the baseline. All 813 general tests passed.
   The operational BFD build reproduced all 67 control files.
 
+- **[Phase 3B, stage 9B](phase3b-plan.md#stage-9b)** (2026-12-27, over `1aa45f7`).
+  `tools/tests/stage9b.py --wave 1` and `--wave 2` reproduced retail twice
+  each with 51 and 101 original objects. The larger link covered 580
+  functions, 120,868 text bytes and six data sections. Of the 58 new
+  candidates, `t_func.c` required two data bases and a retained word
+  matched an address inside `FiretestMain` in `firetest.c`. Both stayed
+  out. Independent ELF audits, 152 omissions and 12 one-byte trials passed.
+  `verify` proved 6,255 entries. The checker JSON, 1,326 intermediates
+  and all 67 BFD control files matched the baseline. All 864 general
+  tests passed without skips. Gold remains experimental.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)

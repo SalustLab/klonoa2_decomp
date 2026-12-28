@@ -24,21 +24,24 @@ COMMON = "99f74640ecb19556ade48ab84f75b47087ce1fc770fa9879abf43f9e4e7276d4"
 
 
 def inputs(report, wave):
+    return cohort(report, "top50.tsv", RANKING, range(1, {1: 8, 2: 42}[wave] + 1))
+
+
+def cohort(report, filename, ranking_hash, ranks):
     rows = json.loads(original(report, CHECK))
-    ranking, index = RESEARCH / "stage8-census/top50.tsv", RESEARCH / "stage8/intermediates.sha256"
-    census = csv.DictReader(io.StringIO(original(ranking, RANKING).decode()), delimiter="\t")
-    sources = ["src/nakano/drawof.c", "src/abe/ab_access.c", "src/hato/ht_gblpara.c"]
-    count = {1: 8, 2: 42}[wave]
-    sources.extend(r["source"] for r in census if int(r["rank"]) <= count)
-    selected = [row for row in rows if row["source"] in sources]
-    require(len(selected) == count + 3 and {r["source"] for r in selected} == set(sources), "wave membership")
+    ranking, index = RESEARCH / "stage8-census" / filename, RESEARCH / "stage8/intermediates.sha256"
+    census = csv.DictReader(io.StringIO(original(ranking, ranking_hash).decode()), delimiter="\t")
+    sources = {"src/nakano/drawof.c": 0, "src/abe/ab_access.c": 0, "src/hato/ht_gblpara.c": 0}
+    sources.update((r["source"], int(r["rank"])) for r in census if int(r["rank"]) in ranks)
+    selected = [dict(row, rank=sources[row["source"]]) for row in rows if row["source"] in sources]
+    require(len(selected) == len(ranks) + 3 and {r["source"] for r in selected} == set(sources), "wave membership")
     # Authenticate the complete index before using any paths. Never take a
     # checksum from the object whose admission is being decided.
     pins = {}
     for line in original(index, INDEX).decode().splitlines():
         digest, name = line.split("  ", 1)
         pins[Path(name)] = digest
-    expected = {report: CHECK, ranking: RANKING, index: INDEX}
+    expected = {report: CHECK, ranking: ranking_hash, index: INDEX}
     for row in selected:
         for field in ("object", "asm", "preprocessed"):
             path = Path(row[field])
@@ -68,14 +71,15 @@ def receipt(path, entries):
     return mixed.witness(path, mixed.manifest(entries).encode())
 
 
-def run(report, linker, wave, out):
+def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None):
     for p in (report, linker, out):
         require(gold.unredirected(p) and str(p).splitlines() == [str(p)], "invalid path")
-    require(out.parent.parent == RESEARCH / "stage9a", "expected a fresh stage9a/<run>/<attempt>")
+    folder = "stage" + stage.lower()
+    require(out.parent.parent == RESEARCH / folder, f"expected a fresh {folder}/<run>/<attempt>")
     symbols = ROOT / "tools/symbol_addrs_all.txt"
     ledger = ROOT / "tools/matched.tsv"
     with gold.authenticated(linker, reader=True):
-        rows, pins = inputs(report, wave)
+        rows, pins = select(report, wave)
         pins[linker] = gold.READER
         external = authenticated_snapshot(pins)
         external.update(mixed.snapshot([RETAIL, ledger, symbols, *map(Path, rebuild.PINS)]))
@@ -89,15 +93,35 @@ def run(report, linker, wave, out):
     layout = [s for s in rebuild.sections(image) if s.loaded]
     retail = binary.Retail.load(RETAIL, binary.load_symbols(symbols))
     entries = progress.read_ledger(ledger)
-    units = [batch.provider(row, pins[Path(row["object"])], entries, retail, image, phase) for row in rows]
-    units, pieces, definitions = batch.plan(units, layout)
-    refs, edges = batch.transfers(retail.section(".text").data, phase, units)
-    pointers = batch.stored_entries(image, layout, units)
+
+    def provider(row):
+        return batch.provider(row, pins[Path(row["object"])], entries, retail, image, phase)
+
+    def derive(candidates):
+        units, pieces, definitions = batch.plan(candidates, layout)
+        pointers = batch.stored_entries(image, layout, units)
+        code = retail.section(".text").data
+        refs, edges = batch.transfers(code, phase, units)
+        if qualify:
+            batch.incoming(code, image, layout, units, refs, edges)
+        return units, pieces, definitions, pointers, refs, edges
+
+    if qualify:
+        graph, excluded = qualify(rows, provider, derive)
+    else:
+        graph = derive([provider(row) for row in rows])
+    units, pieces, definitions, pointers, refs, edges = graph
     record = dict(wave=wave, checker=CHECK, intermediates=INDEX, common=COMMON, phase=PHASE,
                   retail=hashlib.sha1(image).hexdigest(), gold=gold.READER,
                   units=[asdict(u) for u in units], pieces=[asdict(p) for p in pieces],
                   retained=[asdict(s) for s in definitions if s.obj == batch.RETAINED],
                   references=sorted(refs.items()), pointers=pointers)
+    if qualify:
+        record["excluded"] = excluded
+    else:
+        # Keep the authenticated 9A manifest format reproducible.
+        for u in record["units"]:
+            require(not u.pop("data") and not u.pop("gp0"), "unexpected Stage 9A data")
     manifest = out / "manifest.json"
     saved[manifest] = mixed.create(manifest, (json.dumps(record, indent=2) + "\n").encode())
     print(f"{len(units)} original providers, {len(pieces)} input ranges, {len(refs)} redirects")
@@ -145,16 +169,20 @@ def run(report, linker, wave, out):
         package = work / binary.RETAIL_NAME
         outputs[package] = mixed.create(package, packed)
     receipt(out / "after.sha256", outputs)
-    print(f"Stage 9A.{wave} PASS, {len(packed)} bytes, SHA-1 {hashlib.sha1(packed).hexdigest()}")
+    print(f"Stage {stage}.{wave} PASS, {len(packed)} bytes, SHA-1 {hashlib.sha1(packed).hexdigest()}")
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(description, **options):
+    parser = argparse.ArgumentParser(description=description)
     for flag in ("--check", "--gold", "--out"):
         parser.add_argument(flag, type=Path, required=True)
     parser.add_argument("--wave", choices=(1, 2), type=int, required=True)
     args = parser.parse_args()
     try:
-        run(args.check.absolute(), args.gold.absolute(), args.wave, args.out.absolute())
+        run(args.check.absolute(), args.gold.absolute(), args.wave, args.out.absolute(), **options)
     except (ValueError, OSError, rebuild.LayoutError, progress.LedgerError, binary.BinaryError) as exc:
-        sys.exit(f"Stage 9A blocked: {exc}")
+        sys.exit(f"Stage {options.get('stage', '9A')} blocked: {exc}")
+
+
+if __name__ == "__main__":
+    main(__doc__)

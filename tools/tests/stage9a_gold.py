@@ -80,3 +80,25 @@ L00100030:
                 table = linked.get_section_by_name(".symtab")
                 assert [s["st_value"] for s in table.get_symbol_by_name("gcc2_compiled.")] == [base+16, base+40]
                 assert table.get_symbol_by_name("retained_fn")[0]["st_shndx"] == linked.get_section_index(".text")
+
+
+def test_retained_pointer_does_not_realign_input(tmp_path):
+    # A four-byte aligned VA need not start at a multiple of four within
+    # a retained fragment. GAS .word may silently insert padding.
+    mixed.pin(Path(rebuild.AS), rebuild.PINS[rebuild.AS])
+    sec = rebuild.Section(".data", 1, 3, 0x300002, 0, 6, 0, 0, 1, 0)
+    dest = batch.Symbol("state", 0x400000, 4, ".bss", "/owner.o", "STT_OBJECT", False)
+    source = batch.assembly("", [sec], batch.partition([sec], []), [dest], {0x300004: ("state", 2, 0)})
+    split, work = tmp_path / "split", tmp_path / "work"
+    split.mkdir()
+    work.mkdir()
+    (split / "data.bin").write_bytes(b"AB")
+    (work / "retained.s").write_text(source)
+    gas = subprocess.run(GAS, cwd=work, capture_output=True)
+    assert (gas.returncode, gas.stdout, gas.stderr) == (0, b"", b"")
+    with (work / "retained.o").open("rb") as stream:
+        obj = ELFFile(stream)
+        part = obj.get_section_by_name(".part.data.0")
+        assert part["sh_addralign"] == 1 and part.data() == b"AB" + bytes(4)
+        rel, = obj.get_section_by_name(".rel.part.data.0").iter_relocations()
+        assert (rel["r_offset"], rel["r_info_type"]) == (2, 2)
