@@ -2792,6 +2792,30 @@ tests passed without skips and BFD reproduced 67/67 files.
 Private run `w1final`, manifest SHA-256
 `2731dfb2d025589511b04cbd792a797adc13f3674ea7217fff6fb48c9e9e3eef`.
 
+### 11.2 — 4 additions
+
+All 178 functions of `ht_boss02.c` agree and the object has one
+placement. The retained word at 0x3621CC looks like an interior
+reference to 0x140094. Seven candidates fall in form and ground
+records. The eighth, at 0x3FB730, could encode a pair of shorts
+(148, 20), but no retail access proved that interpretation. The
+link keeps this TU in the original slices.
+
+`ab_file`, `ht_boss00`, `ht_boss04`, `ht_boss07` added 340 functions and
+66,336 text bytes. Both runs reproduced retail with 276 TUs, 864,712 of
+2,285,332 text bytes (37.8375%).
+
+`ht_boss02` stayed out. The first failed check reported `stored interior
+reference at 0x3621cc to 0x140094`.
+
+The audit counted 30,702 input relocations, 552 compiler markers, 29,446
+symbols and `sh_info` 25,660. All 4 omissions failed without an ELF. The 4
+one-byte trials passed. The checker verified 6,409 ledger entries, 1,010
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w2`, manifest SHA-256
+`4323f628a0ea4d9c3b5936bd50a91552e200dd820f2e387558a744a2445d381c`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

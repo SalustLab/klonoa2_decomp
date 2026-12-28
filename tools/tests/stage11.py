@@ -4,15 +4,15 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 1
-PRIOR = "stage10b/w10ok/a/manifest.json"
-CORE = "827aef7ca40215b74ee80622d9bc8af67bd8e5ff4f74cddf5da98430cd92207b"
-CHECK = "8f6d6478ba67ed6b345655ba6d1af20f8a22342e1d5819b824a88294ea780a97"
-INDEX = "bfb580bb26b1065887790fe13a8576195e7fd318a31b3fd65a7a4903862299ab"
-COMMON = "5b254b9789e014c1a8d38dc08e790555379d71f62a461d8f60efff0f69df3ee8"
+WAVE = 2
+PRIOR = "stage11/w1final/a/manifest.json"
+CORE = "2731dfb2d025589511b04cbd792a797adc13f3674ea7217fff6fb48c9e9e3eef"
+CHECK = "950d18e323d73648d0e7d06757751b738c681ca1d3703fe2442a553a583aee20"
+INDEX = "628209207802a7c3bf3063a6c623d2900df9dae97b070da780b73b48db4e53ec"
+COMMON = "c009b7befc54176df1289fed407c3c3e1e840de26ac7a7f9d51e89b0919747e7"
 ADDITIONS = {
-    "src/hato/ht_b2sub.c", "src/hato/ht_b7bit.c", "src/hato/ht_bmyu.c", "src/hato/ht_boss03.c",
-    "src/hato/ht_boss08.c", "src/hato/ht_jora.c", "src/hato/ht_tat.c", "src/hato/ht_zako.c",
+    "src/abe/ab_file.cc", "src/hato/ht_boss00.c", "src/hato/ht_boss02.c", "src/hato/ht_boss04.c",
+    "src/hato/ht_boss07.c",
 }
 
 
