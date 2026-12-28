@@ -2,6 +2,11 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 8](#stage-8) (2026-12-27).** The current HT pair stopped before
+> link on `a52260e`. The expanded `ht_bcommon.o` needs seven text bases.
+> The separate [census](#linkability-census) covered all 442 TUs.
+> BFD remains the only operational build.
+
 > **Stage 7 (2026-12-19).** [Reader qualified](#stage-7-reader-qualification).
 > [Original HT pair admitted, 20/20](#stage-7-pair-admission) with direct GP
 > dependency verified. This supersedes the [initial rejection](#stage-7)
@@ -1567,12 +1572,153 @@ relocations. Reprove all existing contributions and omissions. Consider
 ab_access separately afterward to isolate both HI/LO pairs, retained
 GameGbl and padding. Neither extension was attempted.
 
+## Stage 8
+
+2026-12-27 · NTSC-U · `a52260e65d8cb180a568749723a76f409bce5a40`.
+**Stopped before the HT link.** The [stage 7 result](#stage-7-pair-admission)
+applies to the original two-function object. The current checker emits
+one indivisible `.text` for 110 functions in `ht_bcommon.o`. The other
+three objects differ from their historical samples only in `.mdebug`.
+The operational build still uses BFD.
+
+### Revalidation
+
+Two clean Phase 3A runs reproduced all 67 files and passed A and B.
+The package has 3,208,684 bytes and SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+The existing split was left in place after `extract` refused to replace
+`text.s`. Both builds used fresh private mounts. An independent ELF32
+reader compared the previous `text.o` (`4ca14678…`) and the new one
+(`368f805d…`). The map adds 350 local address labels. The `.part.text`
+bytes and 41,342 ordered REL tuples agree after resolving indices to names.
+Both cached reader builds authenticated as `ef820544…` and passed the
+12 ABI, four boundary and 40 reader tests each.
+
+`kl2.py verify` proved all 6,255 entries and `progress` reported
+1,600,088 of 2,285,324 mapped bytes (70.02%). Before and after,
+`check --all --json` yielded identical reports, SHA-256
+`c54162f07b667020375ca4ab608d4d4d8dd43c29097bc9071e10ae93ddea82e1`.
+All 1,326 compiler intermediates agreed across the two private caches.
+`check --all` reported 6,285 EXACT (30 flagged), 143 DIFFER, five ERROR
+and no link conflicts. `python -m pytest tools/tests -rs` passed 753
+tests with zero skips.
+
+The original stage 7 driver refused the current checker report before
+linking. Its size changed from 784,521 to 1,773,621 bytes. The stage 8
+preflight separately pins this report, the BFD input, all four checker
+objects and the corresponding checker input receipts. It compares each
+object with a private sample authenticated by the historical record,
+then repeats the whole-object derivation against retail, ledger and map.
+The historical records, checks and linker pins are unchanged.
+
+| Object | SHA-256 prefix, historical → current | Measured change |
+|---|---|---|
+| `ht_bcommon` | `425a4a52` → `b96a17ad` | Payload. 68 → 28,180 text bytes, 4 → 509 text REL, 11 → 206 symbols. |
+| `ht_gblpara` | `1ecc7f78` → `61254bad` | 4,087 debug bytes. The four-byte word at 0x3FA804 and four GP sites agree. |
+| `drawof` | `dbd98d8a` → `d86a1e8b` | 4,088 debug bytes. 448 text bytes, 15 incoming calls, no outgoing REL. |
+| `ab_access` | `c419baa2` → `af3f0806` | 4,088 debug bytes. 36 text bytes, 19 calls, two HI/LO pairs to GameGbl at 0x366450 plus 0x38C. |
+
+For the three debug-only changes, every byte outside the original
+`.mdebug` extent agrees. Only `object_sha256` and `phase3a_sha256` changed
+in the derived records. The four internal zero bytes in `ab_access` remain
+compiled and its four terminal zero bytes remain outside the input.
+
+`git log dd3802c..a52260e -- src/hato/ht_bcommon.c` identifies `e6de429`
+and `3ce40fc`. The first 68 bytes still agree and the four GPREL16 fields
+at +0xC, +0x14, +0x18 and +0x38 still name `ht_g_rand` with zero addends.
+Its import index moved from 9 to 11. The object now has 86 imports, gp0
+0x4000, 96 bytes of `.rodata` with 24 REL entries and 128 bytes of `.lit4`.
+
+All 110 functions are individually EXACT and recorded. Subtracting
+`st_value` from each retail address requires seven text bases. At the
+old base 0x1227B0, `htDrawEff3DSpriteTex3` at +0x608 would occupy
+0x122DB8 instead of 0x122F80. Retail starts `htDrawNowScr2Eff` there.
+The input word 0x03E00008 differs from retail 0x27BDFFD0 with no REL
+at that offset. A new digest cannot repair this placement.
+
+| Gate | Stage 8.1 with drawof | Stage 8.2 with ab_access |
+|---|---|---|
+| Required current HT pair | Blocked on seven bases | Blocked before stage 8.1 |
+| Exclusive cuts, omissions, causal changes, repeated links, ELF and package | Not run | Not run |
+
+No mixed product or receipt was generated. The old object served only
+as comparison evidence. In separate private views the preflight rejected
+a missing provider, another original in its place and a stale preprocessor
+input. The independent audit used Python's standard library and `readelf`.
+
+### Linkability census
+
+Two sweeps of ten subsystem partitions each tested all 442 checker objects
+with the authenticated reader, `tiny.o` and the existing GP script. No
+version script or extra definitions were supplied. The two `objects.json`
+reports agree byte for byte, SHA-256
+`384e49b814d63480466a2c2533220f541fa75aa67e2fd89d06d0bfe3add14339`.
+
+| Exclusive standalone outcome | C | C++ | Total |
+|---|---:|---:|---:|
+| Linked with valid symbol partition and markers, no residual REL or RELA | 16 | 3 | 19 |
+| Imports only | 152 | 38 | 190 |
+| Imports and GP overflow | 149 | 76 | 225 |
+| SCOMMON and imports | 0 | 1 | 1 |
+| SCOMMON, imports and GP overflow | 6 | 1 | 7 |
+| Total | 323 | 119 | 442 |
+
+All 423 failures produced no ELF. All 4,110 overflows involved undefined
+symbols (4,058) or SCOMMON (52). Of the 423 inputs with unresolved
+references, 50 used only direct J/JAL, two used function addresses
+without data imports, 27 used only data and 344 used both functions and data.
+
+Of 388 nonempty TUs with every function recorded EXACT without inline asm,
+147 require several bases, including 52 with inverted order. The remaining
+241 (221 C, 20 C++) have one aligned base and disjoint text ranges. Only
+12 of these linked standalone. Removing two eligible pilots and three
+SCOMMON inputs leaves 236 for review. No reserved path qualified.
+
+| Review tier | TUs | Functions | Function bytes | .text bytes | Linked |
+|---|---:|---:|---:|---:|---:|
+| C text without relocations | 6 | 16 | 1,788 | 1,812 | 6 |
+| C text with local or retained references | 36 | 170 | 29,024 | 29,308 | 1 |
+| C with its own data | 175 | 1,957 | 538,596 | 542,316 | 2 |
+| C++ | 19 | 157 | 47,468 | 47,760 | 2 |
+
+The first 100 rows cover 578 functions and 120,672 emitted bytes.
+The ranking confers no ownership. The first row, `kitoutlineprog.c`,
+matches a unique 1,620-byte text block at 0x21E768. Seventeen external
+JALs reach nine of its ten entries. Its 24 internal padding bytes and
+four trailing retail bytes are separate ranges.
+
+### Stage 8 reproduction
+
+On the qualified WSL host, use the [pinned tools](toolchain.md#stage-7-reader-and-pair-reproduction)
+and private cache mounts. The paths under `local/phase3b-research/` below
+are private. `stage8/env` binds the saved checker cache to its original
+absolute paths. The preflight emits the three derived records and the
+full rejection, then exits 1. No linker runs in this check.
+
+```bash
+export PATH="$HOME/.cache/kl2/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+d=$PWD/local/phase3b-research
+s=$d/stage8
+g=/root/kl2-reader.9HYIvcdT/final/one
+python3 tools/kl2build.py prepare-gold --reader --out "$g"
+unshare --mount --propagation private bash "$d/private.sh" bash "$s/env" \
+    python3 tools/tests/stage8.py --check "$s/check.json" --samples "$d/samples" \
+    --phase "$s/phase3a/build/text.o"
+python3 "$d/stage8-audit/audit.py"
+python3 "$s/crosscheck.py"
+(cd "$d/stage8-census" && sha256sum --strict -c inventory.sha256)
+```
+
+`stage8-census/README.md` gives the two-run commands. `objects.json` holds
+every command, diagnostic and ELF result. `imports.tsv` lists the relocation
+sites. `ranking.tsv`, `top50.tsv` and `top100.tsv` include the next checks.
+`stage8-audit/functions.tsv` lists each HT offset, retail VA and required base.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
 |---|---|
 | Object identity | Keep original checker bytes. The private input view is qualified only for the documented scope. A different linker or input set needs its own checks. |
-| Further integration | Stop at the HT pair. If authorized later, test drawof before ab_access to separate caller changes from HI/LO and external storage. |
+| Further integration | The stage 8 preflight blocked the current HT pair. Both dependent links remain untested. |
 | Record and review | Manual script, small tracked record or campaign database. **One reviewed record** with evidence references, local run hashes and independent map review by the maintainer or delegate. Reapprove on changed inputs. Keep private bytes out of Git. |
 | Environment | Use a host with the documented pins or reproduce the isolated package view. **Require verified pins either way.** No implicit download, installation, default-distro change or CI claim. |
 

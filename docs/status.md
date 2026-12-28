@@ -1594,6 +1594,14 @@ No match was recorded.
   12 + 4 + 40 per reader build, zero skips. All 2,055 function records,
   564 intermediates, 1,741 ledger entries and 67 BFD files agreed.
 
+- **[Phase 3B, stage 8](phase3b-plan.md#stage-8)** (2026-12-27, `a52260e`).
+  `tools/tests/stage8.py` rederived `ht_gblpara`, `drawof` and `ab_access`
+  with changes confined to `.mdebug` in the checker objects. The current
+  `ht_bcommon.o` failed the single-base check. The [standalone census](phase3b-plan.md#linkability-census)
+  found 19 clean Gold links in 442 TUs. Of 241 fully recorded, nonempty
+  TUs with one aligned text base, 12 linked. Both clean BFD builds
+  reproduced retail. All 6,255 ledger entries and 753 tests passed.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)
@@ -3324,8 +3332,11 @@ No match was recorded.
    The subsequent stage 5 audit cleared both failures for the qualified
    `drawof.o` only. Stage 6 qualified three further inputs separately.
    Stage 7 resolved the [late-local collision](toolchain.md#stage-7) for
-   the original HT pair on the reader revision. Larger combinations and
-   operational integration remain open.
+   the original HT pair on the reader revision. [Stage 8](phase3b-plan.md#stage-8)
+   stopped before linking the current pair. The 110 recorded functions of
+   `ht_bcommon.o` imply seven text bases. At the old base, offset 0x608
+   puts `htDrawEff3DSpriteTex3` at the start of `htDrawNowScr2Eff`.
+   Neither the three-provider nor the four-provider link ran.
 2. **The data block at retail 0x003FA830 to 0x003FA838** (Near misses, `h_str.c` and `h_cdvd.c`): which TU
    defines the `KlTable`/`FileData`, `PptTable` and `BgmTable` pointers decides about 53 functions. Since
    Phase 2C the link order narrows it to `h_menu.c`, `h_packet.c`, `h_pad.c`, `h_rpc.c` or a file `src/`
