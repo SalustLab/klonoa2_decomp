@@ -2,6 +2,9 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 9A](#stage-9a) (2026-12-27).** The 11- and 45-input mixed
+> links both reproduced retail without `ht_bcommon.o`. Gold remains experimental.
+
 > **[Stage 8](#stage-8) (2026-12-27).** The current HT pair stopped before
 > link on `a52260e`. The expanded `ht_bcommon.o` needs seven text bases.
 > The separate [census](#linkability-census) covered all 442 TUs.
@@ -1712,6 +1715,145 @@ python3 "$s/crosscheck.py"
 every command, diagnostic and ELF result. `imports.tsv` lists the relocation
 sites. `ranking.tsv`, `top50.tsv` and `top100.tsv` include the next checks.
 `stage8-audit/functions.tsv` lists each HT offset, retail VA and required base.
+
+## Stage 9A
+
+2026-12-27 · NTSC-U · working tree over `698033e`, the GitHub integration
+tree for PR #99 (same tree as `1ad7df2`). Both waves passed on the
+[qualified reader](toolchain.md#stage-7-reader-and-pair-reproduction).
+Neither link includes `ht_bcommon.o`. Its [stage 8](#stage-8) placement
+conflict remains. Phase 3A still uses BFD independently.
+
+### Batch ownership
+
+[The private driver](../tools/tests/stage9a.py) pins the Stage 8 checker JSON,
+intermediate index, common source and compiler inputs, census ranking and
+fresh BFD `text.o`. [Batch derivation](../tools/kl2lib/batch.py) joins the
+checker, ELF functions, ledger and map, including local functions. It checks
+the complete objects against retail and orders the intervals by VA.
+The only non-text owner is the [stage 6 word](#first-data-owner)
+`ht_g_rand` at 0x3FA804. Its four GP accesses are in retained code.
+
+Each link uses one GAS object and the original checker objects. Retained
+sections cover the exact complement of the cuts, including terminal
+alignment. The script names every contributor, checks sizes and global
+addresses and fixes GP at 0x3FE070. [Validation](../tools/kl2lib/batch_validate.py)
+checks the retained instructions and RELs, storage, map rows, ELF tables
+and symbol identities. There is no version script or absolute import.
+Only `_gp` is absolute. Both clean runs of each wave had empty GAS and
+Gold diagnostic files.
+
+9A.1 selected `drawof`, `ab_access`, `ht_gblpara`, all six Tier 1 inputs
+(`kitoutlineprog`, `h_debug`, `okdcsr`, `packet`, `test` and `t_vu0work`),
+`hlzdeco` and `gimsys`. After the pilot passed, 9A.2 took ranks 1–42
+and the same three earlier providers. All 45 entered one link.
+
+| Measurement per link | 9A.1 | 9A.2 |
+|---|---:|---:|
+| Original TUs / excluded | 11 / 0 | 45 / 0 |
+| Functions / local functions | 33 / 8 | 192 / 43 |
+| Function bytes / internal alignment | 5,328 / 40 | 31,292 / 312 |
+| Compiled `.text` / `.sdata` bytes | 5,368 / 4 | 31,604 / 4 |
+| Terminal bytes left in retained code | 24 | 92 |
+| Input ranges including empty seed `.text` | 33 | 93 |
+| Retained J/JAL redirects / GP redirects | 76 / 4 | 250 / 4 |
+| Direct transfers between selected TUs | 0 | 2 |
+| Original RELs, local / external R_MIPS_26 | 24 / 2 | 153 / 205 |
+| Original HI16 / LO16 / GPREL16 | 2 / 2 / 0 | 114 / 107 / 151 |
+| Retained RELs / other retained words | 41,316 / 528,675 | 40,833 / 522,599 |
+| Retained definitions for imports | 3 | 130 |
+| Compiler markers / output `sh_info` | 22 / 38,525 | 90 / 38,103 |
+| Output symbols / raw bytes | 38,566 / 4,137,248 | 38,395 / 4,133,376 |
+| Real omissions rejected / attempted | 11 / 11 | 45 / 45 |
+| Predicted one-byte changes confirmed / attempted | 6 / 6 | 7 / 7 |
+
+In 9A.2, `hr_nak` calls `DrawObjFunc` and `DrEffObjFunc` in `drawof` at
+sites 0x10DCB4 and 0x10DCE8. The remaining 130 names have one retained
+definition each in `.text` (100), `.sdata` (16), `.data` (13) or `.sbss` (1).
+`ppsys`, `cmndat` and `gamdat` have zero-size labels because the consumer
+and map extents disagree or the map gives no size. Their addresses and
+the referenced fields were verified. The scan of stored non-code load
+sections found 32 aligned pointers to local entries in `clr_event` and
+four to a global entry in `td_edjob`. This establishes static targets only.
+
+An independent Python standard-library reader and `readelf -WhlSsrn`
+checked both attempts per wave. The reader reconstructed the manifests,
+map contributions, relocation results, 77,098 transfers and slots, four
+GP accesses and ordered receipts. Each ELF has one RWE PT_LOAD, ten
+allocated sections, no residual REL/RELA and unchanged NOBITS extents
+(1,788 and 2,527,556 bytes). All four packages match every byte of
+`game/SLUS_201.51`, 3,208,684 bytes, SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+
+### Determinism and interventions
+
+| Product | 9A.1 A and B SHA-256 | 9A.2 A and B SHA-256 |
+|---|---|---|
+| `manifest.json` | `4dd524d4ad14c4f78cbb428156250704e0aefcba793e56f7c1b13109c3705b86` | `de6cdc66bf483f4b5a5d6101d350ed9560dd36a190383a6039fcb3fc0c06dbd2` |
+| `mixed.elf` | `cedcae305e1d6be51f59515d3a36a78948934e2184ec19e7c8597ce76b19dd91` | `0ddea1bf8d895c13d757f25b90945c6871dfa4ac39dc272ac4f4c16b1ca55ce5` |
+| `mixed.map` | `016eb9c08c0cb51c53ba5ee04b0d2f119438dfe082e09ab84a6d822207294ebc` | `0cb8d8aa7c7d801281a3513a24458d691f44e1f1b07295c7c3fee38492f5cacc` |
+| `edges.tsv` | `8b92785ab2ddf18d97a339cf34b3b9c03a762c1959afd037c40e42166eaf2305` | `2ea9acf0bbc587a9fb925ea296011b038733610cc98e89ed4d66dcbb2763ca67` |
+| `SLUS_201.51` | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+
+Each omission removed one input from the Gold command with all selectors
+and assertions intact. None produced an ELF or package. Each private
+source intervention first reproduced the unmodified checker triple,
+then recompiled a copy in isolation. Exactly one byte changed in that
+object, one in the entire raw ELF and one at the same offset in the
+package. The map stayed identical. Each mutant failed both retail checks.
+
+| Provider and profile | Raw and packed offset | Old → new, hex |
+|---|---|---|
+| `drawof`, no REL, direct callers | 0x8EED4 | 80 → 7F |
+| `packet`, no direct caller | 0x11FE44 | 00 → 01 |
+| `ab_access`, HI16/LO16 to retained `GameGbl` | 0x1138 | DC → E0 |
+| `ht_gblpara`, owned `.sdata` | 0x2FB804 | 00 → 01 |
+| `hlzdeco`, local call delay slot | 0x99A4C | 10 → 0F |
+| `gimsys`, external call delay slot | 0x12244C | 80 → 7F |
+| `st10gim`, retained GPREL16 symbol index (9A.2 only) | 0x1275B0 | C8 → C4 |
+
+### Stage 9A reproduction
+
+Use the Stage 8 paths on the qualified WSL Ubuntu 24.04 host. The private
+`qualification/README.md` gives the source changes and isolated compiler
+commands. Its launcher remounts the saved cache read-only. `wave.sh` runs
+`python3 tools/tests/stage9a.py --wave N --check REPORT --gold READER --out DIR`
+twice in fresh directories and runs the omission and causality controls.
+The measured suffix was `-final`. Use a new suffix for every replay.
+
+```bash
+set -eu
+d=$PWD/local/phase3b-research
+z=$d/stage9a
+q=$z/qualification
+export KL2_TEST_GOLD=/root/kl2-reader.9HYIvcdT/final/one/ld.gold
+bash "$q/launch.sh" python3 -m pytest -q tools/tests/test_batch*.py tools/tests/stage9a_gold.py
+suffix=-repeat$(date +%s)
+for n in 1 2; do
+    tag=9a$n$suffix
+    bash "$q/wave.sh" "$n" "$suffix"
+    bash "$q/launch.sh" python3 -I "$z/audit/audit.py" "$tag" "$z/audit/$tag-all"
+    (cd "$z/audit/$tag-all" && sha256sum --strict --quiet -c inventory.sha256)
+done
+unshare --mount --propagation private bash "$d/private.sh" bash "$z/regression.sh" "check$suffix"
+```
+
+Read `9a{1,2}-final/{a,b}/manifest.json` and `before.sha256` alongside
+`mixed/commands.jsonl` and `after.sha256`. The control results are in
+`9a{1,2}-final/controls/results.json` and the independent ELF tables and
+counts in `audit/9a{1,2}-final-all/`. The initial pilot recorded the base
+instead of the effective HI16 target in its manifest. The final runs
+include the paired low addend and compare the input snapshot with the
+authenticated pins. All earlier private trials are separate.
+
+`regression.sh` ran `verify` (6,255 of 6,255), `check --all` (442 of 442
+compiled, 6,285 EXACT including 30 flagged, 143 DIFFER, five ERROR and
+zero link conflicts), `compare` (zero changes) and the full suite (813
+passed, zero skipped). The pre- and post-run JSON matched the Stage 8
+digest, as did the index of all 1,326 intermediates. The four BFD commands
+`extract`, `clean`, `build` and `validate` ran in a fresh private mount.
+All 67 file hashes matched the Stage 8 control. With retail and the checker
+cache hidden, 60 batch tests and one opt-in GAS/Gold test passed.
 
 ## Risks, limitations and open maintainer decisions
 
