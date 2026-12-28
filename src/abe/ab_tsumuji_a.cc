@@ -1,6 +1,7 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_random.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
 
@@ -138,18 +139,7 @@ extern "C" bool func_002D6680(CParticleTsumujiA *p, TsumujiCommand *cmd, CTsumuj
 
 extern "C" void func_002992D0(void *);
 
-struct TsumujiWork {
-    struct Cursor {
-        CParticleTsumujiA *ptr;
-        Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CParticleTsumujiA *p) { ptr = p; return *this; }
-    };
-    Cursor data;
-    Cursor end;
-    s32 capacity;
-    u8 unk0C[4];
-
+struct TsumujiWork : ParticleStorage<CParticleTsumujiA> {
     TsumujiWork() {
         data = end = NULL;
         capacity = 0;
@@ -162,6 +152,10 @@ struct TsumujiWork {
         capacity = 0;
     }
 };
+
+static inline TsumujiWork::Cursor operator-(const TsumujiWork::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
 
 extern "C" void func_002D72E0(TsumujiWork *, s32);
 
@@ -177,6 +171,13 @@ struct TsumujiList {
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
         iterator operator--(int) {
             iterator old = *this;
             ptr = ptr->prev;
@@ -244,9 +245,14 @@ struct TsumujiList {
     }
 };
 
+extern "C" CParticleTsumujiA *func_002D7388(TsumujiWork *, CParticleTsumujiA *);
+extern "C" ParticleSlot<0x30> *func_00299148(ParticlePool<ParticleSlot<0x30> > *, ParticleSlot<0x30> *);
+
 struct CObjTsumujiA {
     TsumujiList m_list;
-    u8 unk24[0xC];
+    TsumujiList::iterator m_cursor;
+    s32 m_count;
+    u8 unk2C[4];
     TsumujiCommand m_cmd;
     OBJWORK *m_owner;
     u8 unkA4[0xC];
@@ -264,6 +270,48 @@ struct CObjTsumujiA {
         }
     } m_clip;
     s64 m_htblid;
+
+    CParticleTsumujiA *Reserve() {
+        m_cursor = m_list.begin();
+        TsumujiWork::Cursor start = m_cursor->work.data;
+        CParticleTsumujiA *top = start;
+        CParticleTsumujiA *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_002D7388(&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
+    CParticleTsumujiA *Next(CParticleTsumujiA *top) {
+        CParticleTsumujiA *p = NULL;
+        while (m_cursor != m_list.end()) {
+            p = (CParticleTsumujiA *)func_00299148((ParticlePool<ParticleSlot<0x30> > *)&m_cursor->work,
+                                                  (ParticleSlot<0x30> *)top);
+            if (p) {
+                break;
+            }
+            m_cursor++;
+            top = TsumujiWork::Cursor(m_cursor->work.data) - 1;
+        }
+        return p;
+    }
+
+    CParticleTsumujiA *Begin() {
+        m_count = 0;
+        m_cursor = m_list.begin();
+        return Next(TsumujiWork::Cursor(m_cursor->work.data) - 1);
+    }
 
     void RotateX(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
         sceVu0FMATRIX rot;
@@ -322,6 +370,24 @@ extern "C" void func_002D6A08(CObjTsumujiA *work, OBJWORK *owner, sceVu0IVECTOR 
     work->m_clip.Enable();
 }
 
+extern "C" void func_002D6F28(CObjTsumujiA *work) {
+    if ((abRand() & 0xFF) < 48) {
+        CParticleTsumujiA *p = work->Reserve();
+        if (p) {
+            f32 x = abFRand() * 2.0f + -1.0f;
+            f32 y = abFRand() * 2.0f + -1.0f;
+            work->m_cmd.m_pos[0] = x;
+            work->m_cmd.m_pos[1] = y;
+            work->m_cmd.m_pos[2] = -1.0f;
+            work->m_cmd.m_pos[3] = 1.0f;
+            func_002D6588(p, &work->m_cmd);
+        }
+    }
+    for (CParticleTsumujiA *p = work->Begin(); p; p = work->Next(p)) {
+        func_002D65A8(p, &work->m_cmd);
+    }
+}
+
 extern "C" void func_002D8478(OBJWORK *);
 
 extern "C" OBJWORK *abSetTsumujiA(OBJWORK *owner) {
@@ -353,15 +419,39 @@ extern "C" void func_002D7278(OBJWORK *owner) {
     }
 }
 
+extern "C" void func_002D72E0(TsumujiWork *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleTsumujiA *func_002D7388(TsumujiWork *pool, CParticleTsumujiA *top) {
+    TsumujiWork::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleTsumujiA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 extern "C" CParticleTsumujiA *func_002D7418(ParticlePool<CParticleTsumujiA> *pool, CParticleTsumujiA *top) {
     return pool->Next(top);
+}
+
+template <>
+void CObjwork<CParticleTsumujiA>::CopyToSPAD(void *addr, CObjwork<CParticleTsumujiA> *dst) {
+    ((ParticlePool<CParticleTsumujiA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleTsumujiA> *)dst);
 }
 
 #include "abe/ab_particle_draw.h"
 
 extern "C" {
 extern CTsumujiAModel *D_3FC064;
-ParticleSlot<0x30> *func_00299148(ParticlePool<ParticleSlot<0x30> > *, ParticleSlot<0x30> *);
 }
 
 struct TsumujiADraw {
@@ -410,8 +500,6 @@ extern "C" void func_002D8478(OBJWORK *objw) {
 extern "C" void func_002D8488(void *p) {
     freemem(p);
 }
-
-template void CObjwork<CParticleTsumujiA>::CopyToSPAD(void *, CObjwork<CParticleTsumujiA> *);
 
 extern "C" void func_002D8490(CGifPacket *pack) {
     pack->m_buf->quad = 0;

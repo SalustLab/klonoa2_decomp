@@ -14,12 +14,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Measure | Current |
 |---|---|
 | Compiling TUs | 442 of 442 |
-| Compared functions | 6,587 |
-| EXACT | 6,439, including 30 flagged for inline assembly |
+| Compared functions | 6,601 |
+| EXACT | 6,453, including 30 flagged for inline assembly |
 | DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,409 of 6,409 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,409 of 8,637 (74.20%) |
-| Mapped bytes | 1,630,400 of 2,285,324 (71.34%) |
+| Verified ledger | 6,423 of 6,423 in 433 TUs (314 C, 119 C++) |
+| Functions | 6,423 of 8,637 (74.37%) |
+| Mapped bytes | 1,634,048 of 2,285,324 (71.50%) |
 | [Stage 11.2 mixed link](phase3b-plan.md#stage-11) | 276 TUs, 864,712 of 2,285,332 text bytes (37.8375%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,24 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.3**. `kl2.py check` closed the internal gaps of
+  `ht_bg71`, `tk_accel`, `ab_tsumuji_a` and `ab_elvil_c`. The two
+  particle managers copy the initial cursor before the search and use
+  a separate end test after advancing a node. Explicit specialisations
+  keep pool methods in retail order. Elvil C constructs two arrays
+  of 2 and 17 vectors in a 0x170-byte slot. Its speed calculation
+  keeps the lower bound in a local before the three random draws.
+  BG71 skips the return assignment on allocation failure. Its callers
+  ignore the result. The two unused matrices in `htDrawVpoObj` are
+  inferred from `htDrawVpoBit`.
+  - The vtable words at 0x3F20DC and 0x3F2114 name RTTI accessors
+    0x2E56B8 and 0x2E5708. Loads at 0x2E56C4 and 0x2E5714 locate
+    0x665748 and 0x665758. Their base arguments agree with loads at
+    0x2F2E0C and 0x2F2F64 (0x665838 and 0x3FC8E0). The retail stores in
+    `__rtti_si` cover offsets 0, 4 and 8. Those in `__rtti_user`
+    cover 0 and 4. These establish the four data entries. The source
+    models the ABI accessors explicitly.
 
 - **Stage 11.2**. `kl2.py check` and the object layout checks close
   `ht_boss00`, `ht_boss02`, `ht_boss07`, `ab_file` and `ht_boss04`.
@@ -3754,8 +3772,6 @@ the function matches.
 - `BuppyStone model initialisation` | 0x00249AE8 | 90 | 1,688 bytes | TEX0 reload and point store order | 2026-12-27
 - `BuppyStone list functions` | 0x0024AEB0, 0x0024B290 | 48, 34 | cursor and reservation loops | register lifetimes | 2026-12-27
 - `ObjMain (Gus)` | 0x00221D50 | 186 | two square root helpers and a local accumulator | split transfer matches the branch-likely but GAS inserts a nop at +0xA4 before it | 2026-12-28
-- `func_0012EE10`, `htSetBG71ObjBG` | 0x0012EE10, 0x0012EEB8 | 34, 139 | background allocation | failure path return | 2026-12-27
-- `htDrawVpoObj` | 0x0012F198 | 6 | draw call | larger retail stack frame | 2026-12-27
 - `RikriStone setup` | 0x002AFAF0, 0x002B0240, 0x002B0920 | 214, 20, 86 | particle and packet loops | allocation and loop scheduling | 2026-12-27
 - `CLightningModel::MakePacket`, `MakePacketB` | 0x002A6C10, 0x002A7048 | 49, 647 | matrix, buffer flip and STQ loop | saved register allocation and live ranges | 2026-12-27
 - `CAccelPart::Execute` | 0x002E4E20 | 5 | vtable slot +0x0C | a2 and a3 position and acceleration pointers | 2026-12-27
@@ -3771,7 +3787,9 @@ the function matches.
 - `ab_hamon_a` | 0x0026F898 / 0x00270530 | 669/6 | matrix constructors, local vector pointers and final scale store | draw stack and register allocation for status and position at +0x5C..80 | 2026-12-28
 - `ab_sparc_a` | 0x002C9C98 / 0x002CA3C8 | 301/119 | packet locals and vector loads | cursor copies | 2026-12-27
 - `ab_tool` | 0x002D6058 | ERROR | searches and resets now match, 14/15 in the trial | the tail jump to 0x002D9998 has 12 map candidates for `abRotTransPers`. Trial reverted.
-- `ab_shibuki_c` | 0x002B9588 / 0x002BA1C8 / 0x002BB508 / 0x002BB5B0 | 10/24/14/31 | model, spawn, pool resize and reserve | texture pointer and iterator temporaries | 2026-12-27
+- `tk_warp` | 0x002F9E50 | 3 | RTTI accessor | span includes a separate jump at 0x002F9EA0 | 2026-12-28
+- `ab_switch_events` | 0x002CF690 | not attempted | RTTI accessor | vtable at 0x003F1724 targets a separate jump at 0x002CF6E0 inside the span | 2026-12-28
+- `ab_shibuki_c` | 0x002B9588 / 0x002BA1C8 / 0x002BB508 / 0x002BB5B0 | 10/24/0/3 | model, spawn, pool resize and reserve | unlabelled jump to freemem at 0x002BB640 | 2026-12-28
 - `func_002DB760` | 0x002DB760 | 0 | vector conversion with ee_itof0 | inline assembly flag, omitted | 2026-12-27
 - `func_00273D50` | 0x00273D50 | 11 | pool reserve with postincrement | candidate pointer reloaded | 2026-12-27
 - `func_0027F7E8` | 0x0027F7E8 | 1071 | Jetimo draw identified by 0x280AD8 and CopyToSPAD | clipping and DMA loop | 2026-12-27
@@ -3786,7 +3804,7 @@ the function matches.
 - `nkKuLightObj` | 0x002232E0 | 5 | audited VU square root | attenuation operand allocation | 2026-12-27
 - `nkBalloonHit (Pendulum)` | 0x00223810 | 18 | inline angle mask, square and both audited square roots | missing mov.s at +0x78 and extra nop at +0xBC, splitting the angle restores the move but yields 396 bytes and 62 differences | 2026-12-28
 - `RtDoor0Draw` | 0x00223DC8 | 9 | depth tests at 144 and 1000 | branch order | 2026-12-27
-- `ab_tsumuji_a` | 0x002D6068 / 0x002D6F28 / 0x002D72E0 / 0x002D7388 / 0x002D8550 | 10/130/21/20/unresolved | TEX0 setup and iterator copies | ambiguous abRotTransPers tail | 2026-12-27
+- `ab_tsumuji_a` | 0x002D6068 / 0x002D8550 | 10/unresolved | TEX0 setup and tail call | ambiguous abRotTransPers tail | 2026-12-27
 - `ab_reflection` | 0x002AF048 / 0x002AEE78 / 0x002AEF70 / 0x002AF3C0 | 2/60/52/364 | texid store and addiu at +0x2C | induction register and packet locals | 2026-12-27
 - `ab_shibuki_b` | 0x002B8E40 / 0x002B8F48 / 0x002B9060 / 0x002B9480 | 44/69/73/5 | cursor copies and temporary slots | both setters matched alone but require Create | 2026-12-27
 - `Energy Forge draw callbacks` | 0x0025E428 / 0x0025E438 | 0/0 | isolated matches | CObjTakiB::OnDrEff is undefined at link time | 2026-12-27
@@ -3796,7 +3814,6 @@ the function matches.
 - `func_00247320` | 0x00247320 | 10 | Buppy B initialiser | TEX0 scheduling after getBuff and unresolved 0x3FBE80 | 2026-12-27
 - `vu1dump` | 0x0022BDE0 / 0x0022BE70 | 0/0 | print_pkt and adjacent diagnostics | missing control register strings leave a 0x158 gap | 2026-12-27
 - `ab_elvil_a` | 0x00256D98 / 0x00257468 | 107/50 | list iteration and scoped target and colour arrays | cursor temporaries and stack reuse | 2026-12-27
-- `ab_elvil_c` | 0x002597F8 / 0x00259B18 / 0x00259C00 | 173/21/20 | particle emission and cursor search | end hoist and cursor copy | 2026-12-27
 - `ab_ougu_a` | 0x0029F730 / 0x002A0B98 / 0x002A0C38 / 0x002A0E60 | 10/25/20/76 | TEX0 addressing, pool loop and cursor stores | scheduling and register allocation | 2026-12-27
 - `mcard_deldir_kl2` | 0x00176590 | 15 | cached index and error returns | branch-likely placement at +0x90..D0 | 2026-12-27
 - `vtInitFire` | 0x0021D5B8 | 8 | alternate epilogue | nop placement | 2026-12-27
@@ -3880,11 +3897,7 @@ the function matches.
 - `func_00273CA8` | 0x00273CA8 | 25 | iterator postincrement | frame 0x60 instead of 0x90 | 2026-12-27
 - `func_00274E80` | 0x00274E80 | unresolved | jump to 0x002D9998 | twelve definitions of abRotTransPers | 2026-12-27
 - `func_00285610` | 0x00285610 | 7 | early exit on failure | retail continues and moving the condition hoists the allocation size | 2026-12-27
-- `func_002D6F28` | 0x002D6F28 | 125 | 580 of 600 bytes | cursor copies and random coordinate order differ | 2026-12-27
-- `func_002D72E0` | 0x002D72E0 | 24 | cursor copy | 0x70 frame instead of 0x90 and end pointer in register | 2026-12-27
-- `func_002D7388` | 0x002D7388 | unresolved | reservation store at +0 | CObject has no setter for its private flag | 2026-12-27
 - `CParticleTsumujiA::Initialize` | 0x002D6068 | unresolved | texture environment | missing model pointer at 0x003FC064 | 2026-12-27
-- `func_002D7568` | 0x002D7568 | unresolved | eight projections and alternating buffers | needs the same model pointer and 0x002D6F28 traversal | 2026-12-27
 - `func_0023F480` | 0x0023F480 | 152 | parameter initialisation | seven memset calls but missing zero colour stores | 2026-12-27
 - `abScreenFlush` | 0x00253688 | 23 | typed quadword copy in isolation | XYZ register allocation at +0xD8 changes the second vertex stores | 2026-12-27
 - `abEffectMain` | 0x00252FE8 | unresolved | manager accesses at 0x0025301C and 0x00253038 | ambiguous m_instance entries at 0x003BC7A0 and 0x003BE710 | 2026-12-27
