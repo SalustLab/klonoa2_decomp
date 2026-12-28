@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 9B](#stage-9b) (2026-12-27).** The 51- and 101-input links
+> reproduced retail with compiled contributions in all six data sections.
+> Ranks 53 and 83 failed admission. BFD remains the operational linker.
+
 > **[Stage 9A](#stage-9a) (2026-12-27).** The 11- and 45-input mixed
 > links both reproduced retail without `ht_bcommon.o`. Gold remains experimental.
 
@@ -1854,6 +1858,156 @@ digest, as did the index of all 1,326 intermediates. The four BFD commands
 `extract`, `clean`, `build` and `validate` ran in a fresh private mount.
 All 67 file hashes matched the Stage 8 control. With retail and the checker
 cache hidden, 60 batch tests and one opt-in GAS/Gold test passed.
+
+## Stage 9B
+
+2026-12-27 · NTSC-U · working tree over `1aa45f7` (PR #100).
+[Stage 9B](../tools/tests/stage9b.py) used the Stage 8 originals and the
+[qualified reader](toolchain.md#stage-7-reader-and-pair-reproduction)
+`ef820544a56d157e93a00107a4bc31bda11b578aba125b29c2067b64497a9265`.
+Both waves reproduced the 3,208,684-byte retail image twice. SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. GAS and Gold produced
+no diagnostics. BFD remains the operational linker.
+
+### Ownership and admission
+
+The driver and [batch engine](../tools/kl2lib/batch.py) authenticate the checker
+objects, join each function to its ledger entry and check the entire
+contribution of each input section. Local GP references add the signed
+input field and input GP to the symbol value. The linker GP is 0x3FE070.
+Each literal word and each local reservation start has a code reference.
+A table without a code reference needs a mapped base and a unique run of
+fully relocated retail bytes. Data RELs use the original symbol indices.
+A local switch target may be an instruction inside a function of the
+same input. An aligned retained word pointing inside a compiled function
+still blocks that owner.
+
+Explicit selectors and size and address assertions cover the split.
+The [validator](../tools/kl2lib/batch_validate.py) checks each retained
+fragment, relocation, symbol and Gold map row. The first large trial
+stopped before link because GAS `.word` raised the alignment of two
+retained fragments from 1 to 4. The synthetic GAS test reproduces this.
+`.4byte` preserved alignment 1 and all three pointer relocations.
+The raw ELF has ten allocated sections and one RWE PT_LOAD with file size
+0x2FC188 and memory size 0x565A44. Both reservations remain SHT_NOBITS,
+1,788 bytes of `.sbss` and 2,527,556 bytes of `.bss`, with a four-byte
+gap. Raw `.bss` alignment is 256. Memory ends at 0x665A44.
+
+Each wave required the original 45 TUs and the six pilots below.
+The separate 45-object replay matched all five [9A.2 hashes](#determinism-and-interventions).
+Its 730 RELs and 195 import identities remained intact in both waves.
+The larger wave resolved `OkZSe` and `OktModelInit` to compiled providers.
+Consumers disagreed on the extent of `tekidata`, so its retained size
+changed from 224 to zero at the same address.
+
+| Per clean run | 9B.1 | 9B.2 |
+|---|---:|---:|
+| Candidates / admitted / excluded | 51 / 51 / 0 | 103 / 101 / 2 |
+| Functions / local functions | 226 / 49 | 580 / 78 |
+| Function bytes / internal padding | 34,868 / 368 | 119,916 / 952 |
+| Compiled `.text` | 35,236 | 120,868 |
+| Compiled `.rodata` | 132 | 2,236 |
+| Compiled `.data` | 16 | 192 |
+| Compiled `.lit4` | 16 | 488 |
+| Compiled `.sdata` including `ht_g_rand` | 18 | 18 |
+| Compiled `.sbss` | 8 | 44 |
+| Compiled `.bss` | 48 | 1,184 |
+| Input ranges including empty seed text | 116 | 298 |
+| Original RELs / R_MIPS_32 / R_MIPS_LITERAL | 842 / 37 / 4 | 3,445 / 267 / 122 |
+| TUs with input GP 0x4000 | 2 | 19 |
+| Inter-TU J/JAL / retained J/JAL redirects | 2 / 652 | 126 / 1,134 |
+| Retained GP / HI / LO / pointer redirects | 4 / 0 / 0 / 0 | 4 / 5 / 7 / 3 |
+| Retained definitions / retained RELs | 143 / 40,774 | 466 / 39,234 |
+| Output symbols / `sh_info` | 38,371 / 38,038 | 37,289 / 36,301 |
+| Real omissions rejected without ELF or package | 51 / 51 | 101 / 101 |
+| Predicted single-byte changes confirmed | 6 / 6 | 6 / 6 |
+
+In 9B.2, 260 original R_MIPS_32 sites were local, six named retained
+definitions and one linked `ab_func.o` to `abSampleFuncTbl` in `sample.o`.
+The retained pointers at 0x375BA0, 0x375BB0 and 0x3BA098 now name
+`HFuncTbl`, `abFuncTbl` and `tkViewerFuncTbl`. Five retained LUIs supply
+seven low fields for `klspd`, `klposb` and `klposb+4`. The static scan
+follows direct branches, delay slots and common register copies. It
+rejects ambiguous paths. It cannot establish indirect execution paths
+or runtime behaviour.
+
+### Two exclusions from ranks 43–100
+
+- **53, `src/take/t_func.c`.** The HI/LO pair at 0x2169C0/0x2169C4
+  anchors `.data` at 0x3BA090. Two local R_MIPS_32 entries at +0x10
+  and +0x14 require 0x2169A0 and 0x2169B8. Retail there contains
+  0x395E10 and 0xFFFFFFFF. The required pair occurs only at 0x3BA0B0,
+  implying a second base of 0x3BA0A0.
+- **83, `src/abe/firetest.c`.** The retained word at 0x3BB31C is
+  0x00101010, inside `FiretestMain` at +0x48. Its meaning remains
+  unknown. The 9A interior-reference check rejected the cut.
+
+All other ranks through 100 entered the same link with the three earlier
+providers. Both excluded objects remained in the authenticated input
+inventory. The linked graph and the retained references were derived
+again after exclusion.
+
+### Interventions and reproducibility
+
+The private source copies reproduced the original checker triples before
+mutation. Each recompilation altered one object byte. The following
+deltas were the only differences in the entire raw ELF and package in
+both waves. All six maps stayed unchanged. For NOBITS the intervention
+changed code accessing the reservation.
+
+| Rank | Pilot | Section and VA | Raw and packaged offset | Old → new, hex |
+|---:|---|---|---|---|
+| 43 | `tmddraw` | `.lit4` 3F7930 | 2F8931 | C0 → E0 |
+| 44 | `nkgf` | `.sbss` 3FC49C | A67E8 | 2C → 30 |
+| 45 | `okise` | `.rodata` 3EDD60 | 2EED8C | F0 → C4 |
+| 48 | `ht_snd` | `.data` 338118 | 239118 | C8 → C0 |
+| 49 | `h_util` | `.sdata` 3FACD0 | 2FBCD4 | 2D → 2B |
+| 52 | `h_wkmng` | `.bss` 517800 | 71C9A | 60 → 65 |
+
+| Product | 9B.1 A and B SHA-256 | 9B.2 A and B SHA-256 |
+|---|---|---|
+| `manifest.json` | `6684ee04fbef86b5af6e7c1a76c0ed48378a922f0f3d0fd018f0f712ef9af89e` | `eed4889bb2651090a16ae102e5ee9a8230d1e870b619cde41e2deefef1f8d82a` |
+| `mixed.elf` | `c341d96f7df461cee4e4a136a0597c05e8243b5b89740a05758a623653456f56` | `de7e6a61938aa63e1e2bc842432ac50a76e04b5f750502c265908c1c2b715515` |
+| `mixed.map` | `3338f261ab2df11fb3c9e664ff85486c512118d14793f4225a74f9ec1ba76bf1` | `f4b8911961d556fde3cd356937c3f877782352a26f78ea2dbffa6b687776b03d` |
+| `edges.tsv` | `8e005f00a0079eb52099056e3e7cd1d9ce14ed021f2e2e9501e3be8f432946c2` | `f7ff66cafbe031d84cd0a158c3784af40691cec647285d48d09dea3181e8b6ce` |
+| `SLUS_201.51` | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+
+Use the qualified WSL Ubuntu 24.04 host and the private Stage 8 cache.
+The ranking is `stage8-census/top100.tsv`, SHA-256
+`05900e88822d8a8f69fafc16766311ace05c23c9ee70e57cbd839b55f4fc9882`.
+The launcher runs `python3 tools/tests/stage9b.py --wave N --check REPORT --gold READER --out DIR`
+twice with read-only inputs, one fresh BFD control per attempt.
+It then runs every omission and all six interventions. The independent
+standard-library reader and GNU `readelf` must pass on both attempts
+before the next wave. Use a new suffix for every replay.
+
+```bash
+set -eu
+export PATH="$HOME/.cache/kl2/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+d=$PWD/local/phase3b-research
+z=$d/stage9b
+suffix=-repeat$(date +%s)
+bash "$z/replay.sh" "$suffix"
+unshare --mount --propagation private bash "$d/private.sh" bash "$z/regression.sh" "regression$suffix"
+od -Ax -tx4 -j $((0x3ba090-0xff000)) -N 48 game/SLUS_201.51
+od -Ax -tx4 -j $((0x3bb31c-0xff000)) -N 4 game/SLUS_201.51
+```
+
+The measured suffix was `-reviewed`. In each `9b{1,2}-reviewed`
+directory, see `{a,b}/manifest.json`, the ordered receipts, and
+`controls/{products,baseline,results}.json`. The independent reports
+are in `audit/9b{1,2}-reviewed-all/audit.json` alongside the readelf
+outputs and SHA-256 inventories. The private `qualification/README.md`
+lists each source intervention and compiler replay command.
+`regression-final` contains the final checker and BFD comparisons.
+The private regression ran `verify` (6,255/6,255), `check --all`
+(442/442 compiled, 6,285 EXACT including 30 flagged, 143 DIFFER,
+five ERROR, zero link conflicts) and `compare` (zero changes).
+The checker JSON and 1,326 intermediate hashes matched Stage 8.
+All 864 tests passed without skips. The separate `extra.sh` run with
+retail and the object cache hidden passed 113 batch tests including
+the two opt-in GAS/Gold tests. Phase 3A `extract`, `clean`, `build`
+and `validate` reproduced all 67 BFD control files.
 
 ## Risks, limitations and open maintainer decisions
 
