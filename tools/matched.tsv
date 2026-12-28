@@ -3068,6 +3068,7 @@ address	symbol	source	size
 0x001AB258	sbbHero_Todomari_Sub	src/nakano/objklo2.c	260
 0x001AB360	sbbHero_Jump_Sub	src/nakano/objklo2.c	108
 0x001AB3D0	nkKloKsslwt	src/nakano/objklo2.c	412
+0x001AB570	KloSlideBehind	src/nakano/objklo2.c	7356
 0x001AD230	_nkSbDrawTTriangle	src/nakano/objklo2.c	812
 0x001AD598	ObjDraw	src/nakano/ocamtst.c	240
 0x001AD688	ObjInit	src/nakano/ocamtst.c	32
@@ -4177,6 +4178,7 @@ address	symbol	source	size
 0x00218F38	TitleKumoDraw	src/take/title.c	2464
 0x00219928	SetTornado	src/take/tornado.c	784
 0x00219C38	TornadeEnvInit	src/take/tornado.c	1172
+0x0021A0D0	DrawTornado	src/take/tornado.c	3884
 0x0021B000	DrawSmoke	src/take/tornado.c	468
 0x0021B1D8	Bezier	src/take/tornado.c	292
 0x0021B300	SetTornadoTrans	src/take/tornado.c	12
@@ -4889,10 +4891,12 @@ address	symbol	source	size
 0x0026C980	func_0026C980	src/abe/ab_fixedmodel.cc	156
 0x0026CA20	func_0026CA20	src/abe/ab_fixedmodel.cc	28
 0x0026CA40	Initialize__9CObjFlaer	src/abe/ab_flaer.cc	48
+0x0026CA70	func_0026CA70	src/abe/ab_flaer.cc	1628
 0x0026D0D0	abDrawFlaer	src/abe/ab_flaer.cc	16
 0x0026D0E0	func_0026D0E0	src/abe/ab_flaer.cc	240
 0x0026D1D0	abDrawBoardFlaer	src/abe/ab_flaer.cc	128
 0x0026D250	Init__12CFlaerModelA	src/abe/ab_flaer.cc	204
+0x0026D320	func_0026D320	src/abe/ab_flaer.cc	452
 0x0026D4E8	func_0026D4E8	src/abe/ab_flaer.cc	156
 0x0026D588	func_0026D588	src/abe/ab_flaer.cc	28
 0x0026D5B0	func_0026D5B0	src/abe/ab_flaer_a.cc	304
@@ -5650,6 +5654,7 @@ address	symbol	source	size
 0x002C9068	OnInit__10CObjSonicAP7OBJWORK	src/abe/ab_sonic_a.cc	12
 0x002C9078	OnMain__10CObjSonicAP7OBJWORK	src/abe/ab_sonic_a.cc	60
 0x002C90B8	OnDelete__10CObjSonicAP7OBJWORK	src/abe/ab_sonic_a.cc	40
+0x002C90E0	func_002C90E0	src/abe/ab_sonic_a.cc	1748
 0x002C97B8	func_002C97B8	src/abe/ab_sonic_a.cc	196
 0x002C9880	func_002C9880	src/abe/ab_sonic_a.cc	8
 0x002C9888	func_002C9888	src/abe/ab_sonic_a.cc	12
@@ -5931,6 +5936,8 @@ address	symbol	source	size
 0x002E56B0	func_002E56B0	src/taka/tk_accel.cc	8
 0x002E5758	func_002E5758	src/taka/tk_accel.cc	8
 0x002E5760	__10CBezierMan	src/taka/tk_bezier.cc	184
+0x002E5818	func_002E5818	src/taka/tk_bezier.cc	1436
+0x002E5DB8	func_002E5DB8	src/taka/tk_bezier.cc	656
 0x002E6048	func_002E6048	src/taka/tk_bezier.cc	56
 0x002E6080	func_002E6080	src/taka/tk_bezier.cc	88
 0x002E60D8	func_002E60D8	src/taka/tk_bezier.cc	8

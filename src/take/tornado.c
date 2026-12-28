@@ -1,5 +1,6 @@
 #include "take.h"
 #include "take/object.h"
+#include "take/motip.h"
 #include "nakano/dma.h"
 #include "nakano/objfunc.h"
 #include "okanoyo/okio.h"
@@ -17,15 +18,15 @@ typedef struct {
     /* 0x258 */ f32 Scale[2];
     /* 0x260 */ f32 Range[6];
     /* 0x278 */ f32 Radius[31];
-    /* 0x300 */ sceVu0FVECTOR Point[6];
-    /* 0x360 */ u8 unk360[0x10];
+    /* 0x300 */ sceVu0FVECTOR Point[7]; // The last ring reads Point[6] with zero weight.
     /* 0x370 */ f32 RotSpd[6];
     /* 0x388 */ f32 Spin[2];
     /* 0x390 */ f32 Rot[6];
     /* 0x3A8 */ f32 Angle[2];
     /* 0x3B0 */ s16 Cnt[2];
     /* 0x3B4 */ s32 Index;
-    /* 0x3B8 */ u8 unk3B8[0x1008];
+    /* 0x3C0 */ sceVu0FVECTOR SmokePos[128];
+    /* 0xBC0 */ sceVu0FVECTOR SmokeVector[128];
     /* 0x13C0 */ s32 Smoke[128];
     /* 0x15C0 */ u64 SmokeTex0;
     /* 0x15C8 */ s16 SmokePx;
@@ -169,6 +170,234 @@ static void TornadeEnvInit(TORNADO *pTr) {
     tex0 = texinfo[idx].tex0;
     tex0 = (tex0 | (1L << GS_TEX0_TCC_O)) & ~(3L << GS_TEX0_TFX_O);
     pTr->SmokeTex0 = tex0;
+}
+
+void DrawSmoke(u64 tex0, sceVu0IVECTOR *Xyz, s32 px, s32 py, s32 pw, s32 ph, s8 alpha);
+void Bezier(sceVu0FVECTOR dst, sceVu0FVECTOR *point, s32 count, s32 n, f32 t);
+
+// Each projected array spans 0x3450 bytes, with 0x1170 per layer and 0x90 per ring.
+static sceVu0IVECTOR D_648BF0[3][31][9]; // XYZ
+static sceVu0IVECTOR D_64C040[3][31][9]; // UV
+// The packet index and pointer are shared with AlphaClear.
+s32 D_3FBD1C = 0;
+qword_uni *D_3FBD20 = NULL;
+
+static inline void SendPacket(s32 eop) {
+    sceDmaChan *gif;
+
+    D_3FBD20[0].u_u128 = 0;
+    D_3FBD20[0].u_u32[0] = 0x70000000 | (D_3FBD1C - 1);
+    D_3FBD20[1].u_u64[0] = SCE_GIF_SET_TAG(D_3FBD1C - 2, eop, 0, 0, 0, 1);
+    D_3FBD20[1].u_u64[1] = SCE_GIF_PACKED_AD;
+    gif = pDma.Gif;
+    while (*(vs32 *)&gif->chcr & D_CHCR_STR_M) {
+    }
+    gif->chcr.TTE = 0;
+    gif->tadr = SPR_SRC(D_3FBD20);
+    gif->qwc = 0;
+    gif->chcr.MOD = 1;
+    gif->chcr.STR = 1;
+}
+
+void DrawTornado(OBJWORK *objw) {
+    sceVu0FMATRIX m;
+    u128 *pPacketBuff[2];
+    // The span between the curve at sp+0x50 and the vertex grid at sp+0x630
+    // holds 94 vectors. Only the first 31 centres are accessed here.
+    sceVu0FVECTOR Center[94];
+    sceVu0FVECTOR Pos[3][31][9];
+    sceVu0IVECTOR Col[2]; // Only the first colour is used before smokePos at sp+0x3AA0.
+    sceVu0FVECTOR smokePos[4];
+    sceVu0IVECTOR smokeXyz[4];
+    sceVu0FVECTOR corners[4] = {
+        { 96.0f, 96.0f, 0.0f, 0.0f },
+        { 96.0f, -96.0f, 0.0f, 0.0f },
+        { -96.0f, 96.0f, 0.0f, 0.0f },
+        { -96.0f, -96.0f, 0.0f, 0.0f }
+    };
+    s32 ActiveBuff, i, j, k;
+    s32 ind, clip;
+    TORNADO *pTr = (TORNADO *)objw->reg0;
+    TORNADOTRANS *pTrans = (TORNADOTRANS *)objw->reg1;
+    qword_uni *pPacket, *pEnd;
+    f32 t, a, r, angle;
+    s16 v;
+
+    pDma.Gif->chcr.TTE = 0;
+    pEnd = (qword_uni *)0x70002300;
+    pEnd->u_u128 = 0;
+    pEnd->u_u32[0] = 0x70000001;
+    ind = 1;
+    pEnd[ind].u_u64[0] = SCE_GIF_SET_TAG(0, 1, 0, 0, 0, 1);
+    pEnd[ind].u_u64[1] = 0xF;
+    ActiveBuff = 0;
+    pPacketBuff[0] = (u128 *)0x70000000;
+    pPacketBuff[1] = (u128 *)0x70001100;
+
+    sceVu0UnitMatrix(m);
+    sceVu0TransMatrix(m, m, pTrans->Trans);
+    sceVu0MulMatrix(m, Scr.WvMtx, m);
+    sceVu0MulMatrix(m, Scr.VsMtx, m);
+    for (i = 0; i < 6; i++) {
+        pTr->Point[i][0] = __cos(pTr->Rot[i]) * pTr->Range[i];
+        pTr->Point[i][2] = __sin(pTr->Rot[i]) * pTr->Range[i];
+        if (!GameGbl.pause_flag) {
+            pTr->Rot[i] += pTr->RotSpd[i];
+            if (pTr->Rot[i] > M_PI) {
+                pTr->Rot[i] -= M_TWOPI;
+            }
+            if (pTr->Rot[i] < -M_PI) {
+                pTr->Rot[i] += M_TWOPI;
+            }
+        }
+    }
+    for (i = 0; i < 31; i++) {
+        j = i / 6;
+        t = (i % 6) / 6.0f;
+        Bezier(Center[i], pTr->Point, 5, j, t);
+        Center[i][1] = pTr->Point[j][1] * (1.0f - t) + pTr->Point[j + 1][1] * t;
+        Center[i][3] = 1.0f;
+    }
+    if (!GameGbl.pause_flag) {
+        for (i = 0; i < 2; i++) {
+            pTr->Angle[i] += pTr->Spin[i];
+            if (pTr->Angle[i] > M_PI) {
+                pTr->Angle[i] -= M_TWOPI;
+            }
+            if (pTr->Angle[i] < -M_PI) {
+                pTr->Angle[i] += M_TWOPI;
+            }
+        }
+    }
+    SETVEC(Col[0], 64, 64, 64, 72);
+    pTr->Cnt[0] = (pTr->Cnt[0] - 2) % 0xFFFU % pTr->ph[0];
+    pTr->Cnt[1] = (pTr->Cnt[1] - 1) % 0xFFFU % pTr->ph[1];
+    if (!GameGbl.pause_flag) {
+        for (i = 0; i < 2; i++) {
+            for (j = 0; j < 31; j++) {
+                r = pTr->Radius[j] + rand() % 10;
+                v = ((pTr->py[i] + pTr->ph[i] / 30 * j) << 4) + 8 + (pTr->Cnt[i] << 4);
+                for (k = 0, a = 0.0f; k < 9; k++, a += 1.0f) {
+                    angle = a * (f32)(M_PI / 4.0) + pTr->Angle[i];
+                    if (angle > M_PI) {
+                        angle -= (f32)M_TWOPI;
+                    }
+                    D_64C040[i][j][k][0] = (pTr->px[i] + k * 8) << 4;
+                    D_64C040[i][j][k][1] = v;
+                    Pos[i][j][k][0] = Center[j][0] + __cos(angle) * r * pTr->Scale[i];
+                    Pos[i][j][k][1] = Center[j][1];
+                    Pos[i][j][k][2] = Center[j][2] + __sin(angle) * r * pTr->Scale[i];
+                    Pos[i][j][k][3] = 1.0f;
+                    sceVu0RotTransPers(D_648BF0[i][j][k], m, Pos[i][j][k], 0);
+                    if (D_648BF0[i][j][k][2] > 0xFFFFFFU || D_648BF0[i][j][k][0] < 0x63E0 || D_648BF0[i][j][k][0] > 0x9C20 ||
+                        D_648BF0[i][j][k][1] < 0x76A0 || D_648BF0[i][j][k][1] > 0x8960) {
+                        D_648BF0[i][j][k][3] = 0x8000;
+                    } else {
+                        D_648BF0[i][j][k][3] = 0;
+                    }
+                }
+            }
+        }
+    }
+
+    sceVu0MulMatrix(m, Scr.VsMtx, Scr.WvMtx);
+    if (!GameGbl.pause_flag) {
+        if (pTr->Smoke[pTr->Index] == 0) {
+            sceVu0CopyVector(pTr->SmokePos[pTr->Index], pTrans->Trans);
+            pTr->SmokePos[pTr->Index][0] += Pos[0][0][0][0] * 1.5f;
+            pTr->SmokePos[pTr->Index][1] += Pos[0][0][0][1] * 1.5f;
+            pTr->SmokePos[pTr->Index][2] += Pos[0][0][0][2] * 1.5f;
+            pTr->SmokePos[pTr->Index][3] = 1.0f;
+            pTr->SmokeVector[pTr->Index][0] = rand() % 5 - 2;
+            pTr->SmokeVector[pTr->Index][1] = (-9.0f + rand() % 5) * 0.7f;
+            pTr->SmokeVector[pTr->Index][2] = rand() % 5 - 2;
+            pTr->SmokeVector[pTr->Index][3] = 0.0f;
+            pTr->Smoke[pTr->Index] = 127;
+        }
+        pTr->Index = (pTr->Index + 1) % 128;
+    }
+
+    D_3FBD1C = 2;
+    D_3FBD20 = (qword_uni *)0x70000000;
+    D_3FBD20[D_3FBD1C].u_u64[0] = 0x8000000044;
+    D_3FBD20[D_3FBD1C].u_u64[1] = SCE_GS_ALPHA_2;
+    D_3FBD1C++;
+    D_3FBD20[D_3FBD1C].u_u64[0] = 0x50003;
+    D_3FBD20[D_3FBD1C].u_u64[1] = SCE_GS_TEST_2;
+    D_3FBD1C++;
+    D_3FBD20[D_3FBD1C].u_u64[0] = 0;
+    D_3FBD20[D_3FBD1C].u_u64[1] = SCE_GS_CLAMP_2;
+    D_3FBD1C++;
+    D_3FBD20[D_3FBD1C].u_u64[0] = 0x13A00008C;
+    D_3FBD20[D_3FBD1C].u_u64[1] = SCE_GS_ZBUF_2;
+    D_3FBD1C++;
+    SendPacket(1);
+
+    for (i = 0; i < 128; i++) {
+        if (pTr->Smoke[i]) {
+            if (!GameGbl.pause_flag) {
+                sceVu0AddVector(pTr->SmokePos[i], pTr->SmokePos[i], pTr->SmokeVector[i]);
+            }
+            sceVu0AddVector(smokePos[0], corners[0], pTr->SmokePos[i]);
+            sceVu0AddVector(smokePos[1], corners[1], pTr->SmokePos[i]);
+            sceVu0AddVector(smokePos[2], corners[2], pTr->SmokePos[i]);
+            sceVu0AddVector(smokePos[3], corners[3], pTr->SmokePos[i]);
+            sceVu0RotTransPers(smokeXyz[0], m, smokePos[0], 0);
+            sceVu0RotTransPers(smokeXyz[1], m, smokePos[1], 0);
+            sceVu0RotTransPers(smokeXyz[2], m, smokePos[2], 0);
+            sceVu0RotTransPers(smokeXyz[3], m, smokePos[3], 0);
+            if (smokeXyz[0][2] <= 0xFFFFFFU && smokeXyz[0][0] >= 0x63E0 && smokeXyz[0][0] <= 0x9C20 &&
+                smokeXyz[0][1] >= 0x76A0 && smokeXyz[0][1] <= 0x8960) {
+                DrawSmoke(pTr->SmokeTex0, smokeXyz, pTr->SmokePx, pTr->SmokePy, pTr->SmokePw, pTr->SmokePh, pTr->Smoke[i]);
+            }
+            if (!GameGbl.pause_flag) {
+                pTr->Smoke[i]--;
+            }
+        }
+    }
+    sceDmaSync(pDma.Gif, 0, 0);
+    for (i = 0; i < 2; i++) {
+        sceDmaSync(pDma.Gif, 0, 0);
+        sceDmaSend(pDma.Gif, pTr->GsEnv[i]);
+        for (j = 0; j < 30; j++) {
+            pPacket = (qword_uni *)pPacketBuff[ActiveBuff];
+            ActiveBuff = (ActiveBuff + 1) % 2;
+            SCE_GIF_CLEAR_TAG(pPacket);
+            pPacket[0].u_u32[0] = 0x70000000 | 55;
+            pPacket[1].u_u64[0] = SCE_GIF_SET_TAG(18, 0, 1, SCE_GS_SET_PRIM(SCE_GS_PRIM_TRISTRIP, 1, 1, 0, 1, 0, 1, 1, 0), 0, 3);
+            pPacket[1].u_u64[1] = SCE_GS_UV | SCE_GS_RGBAQ << 4 | SCE_GS_XYZF2 << 8;
+            ind = 2;
+            clip = 0;
+            for (k = 0; k < 9; k++) {
+                pPacket[ind++].u_u128 = *(u128 *)D_64C040[i][j][k];
+                pPacket[ind++].u_u128 = *(u128 *)Col[0];
+                pPacket[ind].u_u128 = *(u128 *)D_648BF0[i][j][k];
+                if (D_648BF0[i][j][k][3]) {
+                    clip = 3;
+                }
+                if (clip) {
+                    clip--;
+                    pPacket[ind].u_u32[3] = 0x8000;
+                }
+                ind++;
+                pPacket[ind++].u_u128 = *(u128 *)D_64C040[i][j + 1][k];
+                pPacket[ind++].u_u128 = *(u128 *)Col[0];
+                pPacket[ind].u_u128 = *(u128 *)D_648BF0[i][j + 1][k];
+                if (D_648BF0[i][j + 1][k][3]) {
+                    clip = 3;
+                }
+                if (clip) {
+                    clip--;
+                    pPacket[ind].u_u32[3] = 0x8000;
+                }
+                ind++;
+            }
+            sceDmaSync(pDma.Gif, 0, 0);
+            sceDmaSend(pDma.Gif, SPR_SRC(pPacket));
+        }
+        sceDmaSync(pDma.Gif, 0, 0);
+        sceDmaSend(pDma.Gif, (void *)(0x70002300 | 0x80000000));
+    }
 }
 
 void DrawSmoke(u64 tex0, sceVu0IVECTOR *Xyz, s32 px, s32 py, s32 pw, s32 ph, s8 alpha) {
