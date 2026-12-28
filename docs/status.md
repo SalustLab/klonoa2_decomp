@@ -605,6 +605,22 @@ those flagged, 143 DIFFER and five ERROR. The full comparison found
 nine additions, no regressions and no link conflicts. The historical
 table below runs through Contributor Wave 78.
 
+**Stage 10B, Bucket B, batch 2** (over `36b7ea5`). Twelve new functions
+in eight files cover 472 mapped bytes (456 emitted). Six empty handlers
+in `ht_item`, `okzfx00` and `okzwk06` account for 48 bytes. Six previous
+near misses now match. The laser clamp assigns a temporary on both arms.
+The blink calculation narrows the selected halfword before doubling it.
+The neighbour route returns the valid signed byte first. A reference to
+the movie request preserves the two reads and the post-increment, with
+the argument types inferred from its fields. The two frame helpers use
+the 32-bit draw page and an unsigned long, as in `ab_camera_effect`.
+The vertex operation at 0x22CBF8 requires VF28/VF29 transfers for which
+the current SDK helpers have no equivalent. `SetSmokeE` still differs
+at the same three loads. Verification passed for 6,276 entries (72.66%)
+and 1,600,632 bytes (70.04%). All 442 TUs compiled. Of 6,306 EXACT, 30
+remain flagged. There were 143 DIFFER, five ERROR, no link conflicts
+and no regressions.
+
 | Measure | Baseline | Phase 0 | Phase 1 | Phase 2 | Phase 2C | Audit | Closing | Phase 2B | Audit 2B | Step 3 | Wave 4 | Wave 5 | Wave 6 | Wave 7 | Wave 8 | Wave 9 | Wave 10 | Wave 11 | Wave 12 | Wave 13 | Wave 14 | Wave 15 | Wave 16 | Wave 17 | Wave 18 | Wave 19 | Wave 20 | Wave 21 | Wave 22 | Wave 23 | Wave 24 | Wave 25 | Wave 26 | Wave 27 | Wave 28 | Wave 29 | Wave 30 | Wave 31 | Wave 32 | Wave 33 | Wave 34 | Wave 35 | Wave 36 | Wave 37 | Wave 38 | Wave 39 | Wave 40 | Wave 41 | Wave 42 | Wave 43 | Wave 44 | Wave 45 | Wave 46 | Wave 47 | Wave 48 | Wave 49 | Wave 50 | Wave 51 | Wave 52 | Wave 53 | Wave 54 | Wave 55 | Wave 56 | Wave 57 | Wave 58 | Wave 59 | Wave 60 | Wave 61 | Wave 62 | Wave 63 | Wave 64 | Wave 65 | Wave 66 | Wave 67 | Wave 68 | Wave 69 | Wave 70 | Wave 71 | Wave 72 | Wave 73 | Wave 74 | Wave 75 | Wave 76 | Wave 77 | Now (Wave 78) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | TUs that compile with `tools/kl2.py` (`src/**/*.c`, `*.cc`) | 49 of 188 | 49 of 188 | 177 of 188 | 185 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 188 of 188 | 189 of 189 | 191 of 191 | 195 of 195 | 200 of 200 | 206 of 206 | 210 of 210 | 213 of 213 | 230 of 230 | 251 of 251 | 254 of 254 | 271 of 271 | 279 of 279 | 295 of 295 | 301 of 301 | 306 of 306 | 323 of 323 | 329 of 329 | 336 of 336 | 338 of 338 | 339 of 339 | 340 of 340 | 341 of 341 | 341 of 341 | 342 of 342 | 344 of 344 | 344 of 344 | 345 of 345 | 345 of 345 | 349 of 349 | 351 of 351 | 356 of 356 | 362 of 362 | 362 of 362 | 362 of 362 | 362 of 362 | 363 of 363 | 364 of 364 | 364 of 364 | 364 of 364 | 365 of 365 | 365 of 365 | 366 of 366 | 366 of 366 | 367 of 367 | 367 of 367 | 367 of 367 | 367 of 367 | 367 of 367 | 367 of 367 | 368 of 368 | 368 of 368 | 371 of 371 | 372 of 372 | 376 of 376 | 379 of 379 | 384 of 384 | 390 of 390 | 394 of 394 | 397 of 397 | 404 of 404 | 410 of 410 | 414 of 414 | 419 of 419 | 424 of 424 | 427 of 427 | 433 of 433 | 436 of 436 | 439 of 439 | 439 of 439 | 439 of 439 | 439 of 439 | 440 of 440 | 442 of 442 | 442 of 442 | 442 of 442 | 442 of 442 |
@@ -3586,7 +3602,6 @@ the function matches.
 - `func_002DB760` | 0x002DB760 | 0 | vector conversion with ee_itof0 | inline assembly flag, omitted | 2026-12-27
 - `func_00273D50` | 0x00273D50 | 11 | pool reserve with postincrement | candidate pointer reloaded | 2026-12-27
 - `func_0027F7E8` | 0x0027F7E8 | 1071 | Jetimo draw identified by 0x280AD8 and CopyToSPAD | clipping and DMA loop | 2026-12-27
-- `func_0028DDE0` | 0x0028DDE0 | 4 | factor clamp as field or temporary | branch-likely and floating registers | 2026-12-27
 - `func_002C90E0` | 0x002C90E0 | 409 | local matrix layout | stack address hoist | 2026-12-27
 - `CObjwork<CParticleBosshitA>::Reset` | 0x00242150 | 15 | 0xB0 frame with default particle | end hoisted across Delete | 2026-12-27
 - `ab_hahen_a` | 0x0026EE48 / 0x0026F638 / 0x0026F720 | 9/20/16 | local seed, slot search and Delete | mask, allocation and end load | 2026-12-27
@@ -3604,7 +3619,6 @@ the function matches.
 - `ab_tsumuji_a` | 0x002D6068 / 0x002D6F28 / 0x002D72E0 / 0x002D7388 / 0x002D8550 | 10/130/21/20/unresolved | TEX0 setup and iterator copies | ambiguous abRotTransPers tail | 2026-12-27
 - `ab_reflection` | 0x002AF048 / 0x002AEE78 / 0x002AEF70 / 0x002AF3C0 | 2/60/52/364 | texid store and addiu at +0x2C | induction register and packet locals | 2026-12-27
 - `ab_shibuki_b` | 0x002B8E40 / 0x002B8F48 / 0x002B9060 / 0x002B9480 | 44/69/73/5 | cursor copies and temporary slots | both setters matched alone but require Create | 2026-12-27
-- `func_0025E130` | 0x0025E130 | 21 | alpha halfword loads | period register lifetime unchanged | 2026-12-27
 - `Energy Forge draw callbacks` | 0x0025E428 / 0x0025E438 | 0/0 | isolated matches | CObjTakiB::OnDrEff is undefined at link time | 2026-12-27
 - `ab_exp00` | 0x0025E448 / 0x0025E7A8 / 0x0025EB48 / 0x0025F728 / 0x0025F9D0 / 0x0025FC30 / 0x0025FD48 / 0x0025FE68 | 209/90/745/163/66/25/62/20 | two-texture packet and model loads | list and cursor scheduling | 2026-12-27
 - `ab_fire_b` | 0x00268190 / 0x00268A30 / 0x00268CB0 / 0x00268FE8 / 0x00269FE0 / 0x0026A1A8 / 0x0026A3B0 / 0x0026A458 / 0x0026A538 / 0x0026A5E0 | 67/37/92/21/72/62/21/20/21/20 | particle spawn and list setup | cursor lifetimes | 2026-12-27
@@ -3613,7 +3627,6 @@ the function matches.
 - `vu1dump` | 0x0022BDE0 / 0x0022BE70 | 0/0 | print_pkt and adjacent diagnostics | missing control register strings leave a 0x158 gap | 2026-12-27
 - `ab_elvil_a` | 0x00256D98 / 0x00257468 | 107/50 | list iteration and scoped target and colour arrays | cursor temporaries and stack reuse | 2026-12-27
 - `func_002337E0` | 0x002337E0 | 36 | DMA tag writes | last three checks stalled at 43 | 2026-12-27
-- `kzWM_Get_Neighbor_Route` | 0x0018A480 | 8 | direct return, assignment and s8 | movn instead of bltzl | 2026-12-27
 - `ab_elvil_c` | 0x002597F8 / 0x00259B18 / 0x00259C00 | 173/21/20 | particle emission and cursor search | end hoist and cursor copy | 2026-12-27
 - `ab_ougu_a` | 0x0029F730 / 0x002A0B98 / 0x002A0C38 / 0x002A0E60 | 10/25/20/76 | TEX0 addressing, pool loop and cursor stores | scheduling and register allocation | 2026-12-27
 - `mcard_deldir_kl2` | 0x00176590 | 15 | cached index and error returns | branch-likely placement at +0x90..D0 | 2026-12-27
@@ -3816,7 +3829,6 @@ the function matches.
 - `func_002F3030` | 0x002F3030 | 133 | rotation by value and packet | t6 vector copies, 568 vs 560 bytes | 2026-12-26
 - `func_002F3720` | 0x002F3720 | 57 | SmokeVector copies | t6 vs v0, 316 vs 320 bytes | 2026-12-26
 - `func_002F3860` | 0x002F3860 | 53 | vector by value | frame 0x50 vs 0x60 | 2026-12-26
-- `func_002FD8A0` | 0x002FD8A0 | 3 | local indices and post-increment | store scheduling at +0x50 | 2026-12-26
 - `func_002FE9F8` | 0x002FE9F8 | 285 | GIF image chunks, TEX0 and sprite setters | x in s3 vs sp+0x30, packet loop scheduling | 2026-12-26
 - `func_002DE630` | 0x002DE630 | 64 | TEX0, UV and index variants | texture setup scheduling | 2026-12-26
 - `func_002DE838` | 0x002DE838 | 73 | TEX0, UV and index variants | texture setup scheduling | 2026-12-26
@@ -3838,8 +3850,6 @@ the function matches.
 - `func_002E3180` | 0x002E3180 | 45 | normal, lighting channels and scalar temporaries | candidate stack differs by 16 bytes | 2026-12-23
 - `func_002E32D0` | 0x002E32D0 | 8 | alpha range and truncation | reload of 128 | 2026-12-23
 - `func_002E5DB8` | 0x002E5DB8 | 104 | Bezier points by reference, value and coordinates | one fewer live point pointer | 2026-12-23
-- `func_002E68B8` | 0x002E68B8 | 5 | frame pointer and return type variants | extra dsll32/dsra32 pair in retail | 2026-12-23
-- `func_002E68F8` | 0x002E68F8 | 5 | frame pointer and return type variants | same conversion as 0x002E68B8 | 2026-12-23
 - `func_002EF378` | 0x002EF378 | 5 | packet accessors and inline colour setters | tag clear precedes pos = 1 at +0x4C after ten rounds | 2026-12-26
 - `func_002F8480` | 0x002F8480 | 6 | packet accessors and initialisation order from TakaEffectManager | scratchpad address and timing mode load order | 2026-12-23
 - `func_002F89D0` | 0x002F89D0 | 384 | packet references, inline strips and typed TEX0 helper | one fewer saved packet pointer, 0xA0 stack frame vs 0xB0 | 2026-12-23

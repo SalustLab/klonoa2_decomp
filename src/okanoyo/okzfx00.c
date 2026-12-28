@@ -145,7 +145,8 @@ void func_001F32A0(OBJWORK *objw, ZAKO_WORK3 *zakow) {
     zakow->timer++;
 }
 
-extern void func_001F32F0(OBJWORK *objw, ZAKO_WORK3 *zakow);
+void func_001F32F0(OBJWORK *objw, ZAKO_WORK3 *zakow) {
+}
 
 void func_001F32F8(OBJWORK *objw, ZAKO_WORK3 *zakow) {
     objw->posi[0] = objw->ang[0] + ((64 - rand()) & 31) / 4.0f;
@@ -158,6 +159,9 @@ void func_001F32F8(OBJWORK *objw, ZAKO_WORK3 *zakow) {
     } else {
         zakow->timer++;
     }
+}
+
+void func_001F33C0(OBJWORK *objw) {
 }
 
 static void (*Move_Sub[])(OBJWORK *, ZAKO_WORK3 *) = {

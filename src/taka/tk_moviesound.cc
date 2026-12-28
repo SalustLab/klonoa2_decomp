@@ -29,6 +29,17 @@ s32 func_002FD898(MovieQueue *queue) {
     return 0;
 }
 
+s32 func_002FD8A0(MovieQueue *queue, s32 arg0, s32 arg1, s32 arg2) {
+    if (queue->count + 1 >= 512) {
+        return -1;
+    }
+    queue->requests[queue->count].arg0 = arg0;
+    queue->requests[queue->count].arg1 = arg1;
+    MovieRequest &request = queue->requests[queue->count++];
+    request.arg2 = arg2;
+    return 0;
+}
+
 s32 func_002FD900(MovieQueue *queue) {
     return queue->count <= 0;
 }

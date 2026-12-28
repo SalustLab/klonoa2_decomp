@@ -51,6 +51,15 @@ void func_0028DD60(Laser1208 *w, f32 *dir, s32 cycle, f32 width, f32 length, s32
     w->flare = flare;
 }
 
+void func_0028DDE0(Laser1208 *w, OBJWORK *objw) {
+    f32 factor;
+    if (w->factor + w->speed > 1.0f)
+        factor = 1.0f;
+    else
+        factor = w->factor + w->speed;
+    w->factor = factor;
+}
+
 void func_0028DE10(Laser1208 *w, OBJWORK *objw) {
     CIVector colour(128, 128, 128, 192);
     thunk_FUN_002cabd0(objw->posi, w->direction, &colour.x, w->length * 2, w->width * w->factor * w->factor);
