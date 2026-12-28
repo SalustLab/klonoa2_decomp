@@ -775,7 +775,8 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None):
                     if pc in data:
                         if fields.get(pc) == addr:
                             continue
-                        if pc in fields or numeric.get(pc) != "light colours" or addr in starts:
+                        if (pc in fields or addr in starts
+                                or numeric.get(pc) not in ("light colours", "window message fields")):
                             raise UnprovenReference(data[pc], f"unrelocated table at {pc:#x}")
                     if addr not in starts:
                         if pc in numeric and any(s.address < addr < s.address+s.size for s in functions):

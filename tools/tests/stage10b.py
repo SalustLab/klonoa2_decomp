@@ -36,22 +36,27 @@ def select(rows, core, pins, additions, reserved):
 
 def inputs(report, wave):
     require(wave == WAVE, "use the driver from the requested checkpoint")
-    rows = json.loads(original(report, CHECK))
+    return checkpoint_inputs(report, check=CHECK, index_pin=INDEX, prior=PRIOR, core_pin=CORE, additions=ADDITIONS)
+
+
+def checkpoint_inputs(report, *, check, index_pin, prior, core_pin, additions):
+    """Authenticate the snapshot and preserve every provider in the preceding manifest."""
+    rows = json.loads(original(report, check))
     index = report.with_name("intermediates.sha256")
-    pins = stage9a.intermediate_pins(rows, index, INDEX)
+    pins = stage9a.intermediate_pins(rows, index, index_pin)
     require(len(pins) == 3 * len(rows), "incomplete checker triples")
-    manifest = stage9a.RESEARCH / PRIOR
-    units = json.loads(original(manifest, CORE))["units"]
+    manifest = stage9a.RESEARCH / prior
+    units = json.loads(original(manifest, core_pin))["units"]
     core = {u["source"]: (u["obj"], u["sha256"]) for u in units}
     census = stage9a.RESEARCH / "stage8-census/summary.json"
     reserved = json.loads(original(census, RESERVATIONS))["reserved"]
-    selected = select(rows, core, pins, ADDITIONS, reserved)
+    selected = select(rows, core, pins, additions, reserved)
     consumers = {(s["name"], s["address"], s["size"]) for u in units for s in u["imports"]
                  if s["section"] in (".sdata", ".bss") and s["size"] > 0
                  and any(t[2:] == [s["name"], s["address"]] for t in u["relocations"])}
     for row in selected:
         row["consumers"] = consumers
-    return selected, {report: CHECK, index: INDEX, manifest: CORE, census: RESERVATIONS} | pins
+    return selected, {report: check, index: index_pin, manifest: core_pin, census: RESERVATIONS} | pins
 
 
 if __name__ == "__main__":

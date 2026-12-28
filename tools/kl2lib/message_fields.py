@@ -1,0 +1,52 @@
+"""Prove packed fields in compiled tables of ten-byte window messages."""
+from .compare import R_MIPS_HI16, R_MIPS_LO16
+from .ownership import instruction
+
+
+def _reads_fields(retail, high, addr, end):
+    # Multiply the index by ten, materialise the table, then keep the row in s0.
+    prefix = (0x2402000a, 0x00621818, 0x3c020000 | (addr+0x8000) >> 16,
+              0x24420000 | addr & 0xffff, 0x00628021)
+    if any(retail.word(high-8+4*i) != word for i, word in enumerate(prefix)):
+        return False
+    window = False
+    for pc in range(high+12, end, 4):
+        word = retail.word(pc)
+        ins = instruction(word, pc)
+        if (not ins.isValid() or (word >> 11 & 31 == 16 and ins.modifiesRd())
+                or (word >> 16 & 31 == 16 and ins.modifiesRt())
+                or (word >> 21 & 31 == 16 and ins.modifiesRs())):
+            return False
+        # Signed page and plate arguments to one call, including its delay slot.
+        if (word == 0x82050002 and pc+12 <= end and retail.word(pc+4) >> 26 == 3
+                and retail.word(pc+8) == 0x82060003):
+            window = True
+        # Branch likely selects the signed halfword at +6 or +4 for the same store.
+        if (window and word == 0x54600002 and pc+16 <= end
+                and retail.word(pc+4) == 0x86020006 and retail.word(pc+8) == 0x86020004
+                and retail.word(pc+12) >> 16 == 0xaf82):
+            return True
+    return False
+
+
+def sites(retail, units):
+    """Only the aligned +2..+5 field group in an unrelocated, fully owned array."""
+    result = set()
+    for unit in units:
+        for pc, kind, name, addr in unit.relocations:
+            if (kind != R_MIPS_HI16 or name != ".data" or addr % 4
+                    or (pc+4, R_MIPS_LO16, name, addr) not in unit.relocations):
+                continue
+            tables = [s for s in unit.symbols if s.section == name and s.address == addr]
+            if len(tables) != 1:
+                continue
+            table, = tables
+            if (table.obj != unit.obj or table.kind != "STT_OBJECT" or table.size < 20 or table.size % 10
+                    or not any(p.obj == unit.obj and p.section == name and p.start == addr and p.size == table.size
+                               for p in unit.data)
+                    or any(addr <= site < addr+table.size for site, *_ in unit.relocations)):
+                continue
+            if any(s.kind == "STT_FUNC" and s.obj == unit.obj and s.address <= pc-8 and pc+40 <= s.address+s.size
+                   and _reads_fields(retail, pc, addr, s.address+s.size) for s in unit.symbols):
+                result.update(range(addr+12, addr+table.size, 20))
+    return result

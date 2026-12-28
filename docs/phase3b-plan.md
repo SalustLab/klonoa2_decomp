@@ -2743,6 +2743,55 @@ real omission tests and 47 one-byte trials passed. The ledger gained
 entries and reported no regressions or link conflicts. All 1,008 tests
 passed without skips, CI passed and BFD reproduced 67/67 files.
 
+## Stage 11
+
+Each private checkpoint uses the [Stage 11 driver](../tools/tests/stage11.py)
+at its own commit. The driver pins the previous manifest, checker report,
+complete intermediate index and common inputs. Each previous provider
+must keep its path and hash. Only additions can be excluded.
+
+Both runs make one clean Gold reader link with empty GAS and Gold logs.
+The five products match across runs and the package matches retail SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. The independent standard-library
+reader and `readelf -WhlSsrn` check one RWE PT_LOAD, ten allocated sections,
+NOBITS for both BSS sections, 256-byte BSS alignment, end 0x665A44, symbol
+partition, compiler markers and zero output relocations. Each omission
+drops just one object. Each source intervention changes one byte in
+the object, raw ELF and package, preserves the map and fails both retail
+comparisons. Phase 3A still uses BFD.
+
+From the qualified checkout set `z=$PWD/local/phase3b-research/stage11`
+and `export SNAP=snap1final` for the first checkpoint. Use the matching
+snapshot for later waves. Run `bash "$z/link.sh" TAG` in a fresh directory
+name, then `bash "$z/launch.sh" /usr/bin/python3 -IB "$z/audit.py" TAG`.
+The private run directories preserve the paired hashes, audit reports,
+omission diagnostics, source interventions and validation logs.
+
+### 11.1 — 8 additions
+
+Three words in the earlier file selector object at 0x361308, 0x36131C
+and 0x361330 equal 0x130000 inside `ht_b7bit`. In `kzTD_Job_Fil_Message`
+the relocated base at 0x17D914 and the multiply by ten index the
+320-byte table. Two signed byte loads supply page and plate. The
+branch at 0x17D97C selects one of two signed halfwords. The
+[message field check](../tools/kl2lib/message_fields.py) recognises
+only the aligned pair of bytes and first halfword of that record,
+with no data relocation and both base relocations in the same object.
+The link also needs the global definition of `htBMyuDelete` for the
+call at 0x128F18.
+
+`ht_b2sub`, `ht_b7bit`, `ht_bmyu`, `ht_boss03`, `ht_boss08`, `ht_jora`,
+`ht_tat`, `ht_zako` added 444 functions and 75,416 text bytes. Both runs
+reproduced retail with 272 TUs, 798,376 of 2,285,332 text bytes (34.9348%).
+
+The audit counted 28,935 input relocations, 544 compiler markers, 30,076
+symbols and `sh_info` 26,363. All 8 omissions failed without an ELF. The 8
+one-byte trials passed. The checker verified 6,359 ledger entries, 1,010
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w1final`, manifest SHA-256
+`2731dfb2d025589511b04cbd792a797adc13f3674ea7217fff6fb48c9e9e3eef`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
