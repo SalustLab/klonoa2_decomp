@@ -58,7 +58,12 @@ void func_002D30F0(CObjTakiB *, OBJWORK *);
 void func_0025E428(OBJWORK *);
 void func_0025E438(OBJWORK *);
 
-void func_0025E130(CObjEnergyForgeA *);
+void func_0025E130(CObjEnergyForgeA *work) {
+    if (++work->m_frame > work->m_period + work->m_period / 2) {
+        work->m_frame = work->m_period / 2;
+    }
+    work->m_alpha = (u16)(work->m_frame < work->m_period ? work->m_frame : 2 * work->m_period - work->m_frame) * 2;
+}
 
 void func_0025E190(CObjEnergyForgeA *work, OBJWORK *objw) {
     func_0025E130(work);

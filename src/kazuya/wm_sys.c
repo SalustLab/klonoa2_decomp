@@ -208,6 +208,16 @@ s8 kzWM_Get_Neighbor_Point(s32 point, s32 dir) {
     return next;
 }
 
+s8 kzWM_Get_Neighbor_Route(s32 point, s32 dir) {
+    POINT_INFO *info = kzWM_Get_PointInfo(point);
+    s8 route = (s8)info->neighbor_route[dir];
+
+    if (route >= 0) {
+        return route;
+    }
+    return -1;
+}
+
 s32 kzWM_Move_Point_To_Point(void) {
     s32 dir = -1;
     s32 point, route;

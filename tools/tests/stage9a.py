@@ -9,7 +9,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from kl2lib import batch, batch_validate, binary, gold, mixed, progress, rebuild
+from kl2lib import batch, batch_validate, binary, gold, hilo_proof, mixed, progress, rebuild
 from kl2lib.ownership import require
 from stage4 import RETAIL, ROOT
 from stage7 import GAS
@@ -78,7 +78,7 @@ def receipt(path, entries):
 
 
 def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
-        checker=CHECK, intermediates=INDEX, common_pin=COMMON):
+        checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=False, structured=False, assisted=False):
     for p in (report, linker, out):
         require(gold.unredirected(p) and str(p).splitlines() == [str(p)], "invalid path")
     folder = "stage" + stage.lower()
@@ -102,15 +102,24 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     entries = progress.read_ledger(ledger)
 
     def provider(row):
-        return batch.provider(row, pins[Path(row["object"])], entries, retail, image, phase)
+        return batch.provider(row, pins[Path(row["object"])], entries, retail, image, phase,
+                              allow_unused=allow_unused, assisted=assisted)
+
+    evidence = []
+    proof = hilo_proof.Callers(json.loads(original(report, checker)), pins, entries, retail) if assisted else None
 
     def derive(candidates):
+        evidence.clear()
+        if proof:
+            proof.used.clear()
         units, pieces, definitions = batch.plan(candidates, layout)
-        pointers = batch.stored_entries(image, layout, units)
+        pointers = batch.stored_entries(image, layout, units, retail=retail if structured else None,
+                                        evidence=evidence)
         code = retail.section(".text").data
         refs, edges = batch.transfers(code, phase, units)
         if qualify:
-            batch.incoming(code, image, layout, units, refs, edges)
+            batch.incoming(code, image, layout, units, refs, edges, proof=proof,
+                           evidence=evidence if structured and assisted else None)
         return units, pieces, definitions, pointers, refs, edges
 
     if qualify:
@@ -123,6 +132,13 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
                   units=[asdict(u) for u in units], pieces=[asdict(p) for p in pieces],
                   retained=[asdict(s) for s in definitions if s.obj == batch.RETAINED],
                   references=sorted(refs.items()), pointers=pointers)
+    if evidence:
+        record["scalars"] = evidence
+    if proof and proof.used:
+        record["caller_pairs"] = sorted(proof.used.items())
+    for unit in record["units"]:
+        if not unit["unused"]:
+            del unit["unused"]
     if qualify:
         record["excluded"] = excluded
     else:
@@ -136,14 +152,15 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     source = batch.assembly((split / "text.s").read_text(), layout, pieces, definitions, refs)
     labels = set(re.findall(r"^(L[0-9A-F]{8}):$", source, re.M))
     for name, data in [("retained.s", source.encode()), ("mask.bin", (split / "mask.bin").read_bytes()),
-                       ("mixed.ld", batch.script(layout, pieces, definitions).encode())]:
+                       ("mixed.ld", batch.script(layout, pieces, definitions, quote_imports=assisted).encode())]:
         saved[work / name] = mixed.create(work / name, data)
     mixed.inventory(work, saved)
     commands, saved[work / "as.log"] = mixed.execute(work, "as", GAS)
     retained = work / batch.RETAINED
     data = retained.read_bytes()
     saved[retained] = mixed.witness(retained, data)
-    batch_validate.retained(data, image, pieces, definitions, refs, labels)
+    batch_validate.retained(data, image, pieces, definitions, refs, labels, proof=proof,
+                            literals=[r for r in evidence if len(r) == 6])
     before = out / "before.sha256"
     inputs_saved = external | saved
     saved[before] = mixed.create(before, mixed.manifest(inputs_saved).encode())
@@ -169,7 +186,8 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
         validate_inputs()
         raw = (work / "mixed.elf").read_bytes()
         mixed.check_raw(raw, image, (control / "linked.elf").read_bytes())
-        batch_validate.linked(raw, (work / "mixed.map").read_text(), image, pieces, definitions, labels)
+        batch_validate.linked(raw, (work / "mixed.map").read_text(), image, pieces, definitions, labels,
+                              declarations=(d for u in units for d in u.unused))
         outputs[work / "edges.tsv"] = mixed.write_edges(work, edges)
         packed = rebuild.package(split, raw, rebuild.sections(image))
         require(packed == image, "package differs from retail")
@@ -179,11 +197,11 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     print(f"Stage {stage}.{wave} PASS, {len(packed)} bytes, SHA-1 {hashlib.sha1(packed).hexdigest()}")
 
 
-def main(description, **options):
+def main(description, *, waves=(1, 2), **options):
     parser = argparse.ArgumentParser(description=description)
     for flag in ("--check", "--gold", "--out"):
         parser.add_argument(flag, type=Path, required=True)
-    parser.add_argument("--wave", choices=(1, 2), type=int, required=True)
+    parser.add_argument("--wave", choices=waves, type=int, required=True)
     args = parser.parse_args()
     try:
         run(args.check.absolute(), args.gold.absolute(), args.wave, args.out.absolute(), **options)

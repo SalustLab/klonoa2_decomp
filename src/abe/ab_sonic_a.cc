@@ -1,6 +1,9 @@
 #include "abe/ab_object.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_model.h"
+#include "abe/ab_particle_env.h"
+#include "abe/ab_drawenv.h"
+#include "sdk/ee_vu0.h"
 #include "sdk/ee_qword.h"
 
 extern "C" {
@@ -39,18 +42,24 @@ void CObjSonicA::OnMain(OBJWORK *objw) {
     }
 }
 
+template <> void Heap::Delete<CObjSonicA>(CObjSonicA *ptr);
+
 void CObjSonicA::OnDelete(OBJWORK *objw) {
     Heap::Delete(this);
     abEraseObjwork(objw);
 }
 
-struct SonicWork {
-    static bool Create(OBJWORK *&objw, CObjSonicA *&work, f32 *pos) {
+struct SonicWork : CObjSonicA {
+    using CObjSonicA::modelData;
+    using CObjSonicA::m_zoom;
+    using CObjSonicA::m_color;
+
+    static bool Create(OBJWORK *&objw, SonicWork *&work, f32 *pos) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
         if (!objw) {
             return false;
         }
-        work = (CObjSonicA *)getmem(sizeof(CObjSonicA));
+        work = (SonicWork *)getmem(sizeof(SonicWork));
         objw->stat0 = 6;
         objw->stat1 = CObjSonicA::STAT1;
         objw->work = work;
@@ -66,12 +75,69 @@ struct SonicWork {
     }
 };
 
-extern "C" void func_002C90E0(CObjSonicA *, OBJWORK *);
+extern "C" bool MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii(
+    CSonicModel *model, CGifPacket *pp, sceVu0FMATRIX *lsm,
+    CIVector *color0, CIVector *color1, s32 n, s32 tex);
+
+struct SonicMatrix {
+    struct Row {
+        sceVu0FVECTOR v;
+        Row() {}
+    } rows[4];
+
+    sceVu0FMATRIX &Get() { return *(sceVu0FMATRIX *)rows; }
+};
+
+static inline bool SonicMakePacket(CGifPacket *pp, SonicMatrix *lsm, CIVector *color) {
+    return MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii(
+        (CSonicModel *)0x70000180, pp, (sceVu0FMATRIX *)lsm, color, color, 24, 1);
+}
+
+extern "C" void func_002C90E0(SonicWork *work, OBJWORK *objw) {
+    CGifPacket pack;
+    pack.Init((void *)0x700004A0);
+    CGifPacket *pp = &pack;
+    CSonicModel *src = SonicWork::modelData;
+    volatile u32 *dma = D9_CHCR;
+    dma[0x80 / 4] = 0x70000180 | 0x80000000;
+    dma[0x10 / 4] = (u32)src;
+    dma[0x20 / 4] = sizeof(CSonicModel) / 16;
+    dma[0] = 0x100;
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_ALPHA_2, 0x48);
+    pp->Add(SCE_GS_TEST_2, 0x70000);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, ParticleTex0<1, 0>(src->m_tex0));
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(((CSonicModel *)0x70000180)->m_texid));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+
+    SonicMatrix lsm[2];
+    for (s32 i = 0; i < 2; i++) {
+        sceVu0FMATRIX &m = lsm[i].Get();
+        ee_unit_matrix(m);
+        f32 scale = work->m_zoom - (1 - i) * 400.0f;
+        if (scale < 0.0f)
+            scale = 0.0f;
+        m[2][2] = scale;
+        m[1][1] = scale;
+        m[0][0] = scale;
+        ee_translate_matrix(m, m, objw->posi);
+        ee_mul_matrix(m, GameGbl.wsm, m);
+    }
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    if (SonicMakePacket(pp, lsm, (CIVector *)work->m_color)) {
+        SetDrawEnv(pp);
+        pp->SendFromSPAD();
+        sceDmaSync(DmaChGIF, 0, 0);
+    }
+}
+
 extern "C" void func_002C9888(OBJWORK *);
 
 extern "C" void func_002C97B8(sceVu0FVECTOR pos) {
     OBJWORK *objw;
-    CObjSonicA *work;
+    SonicWork *work;
     if (!SonicWork::Create(objw, work, pos))
         return;
     objw->drmiref = objw->dreff = func_002C9888;
@@ -83,7 +149,11 @@ extern "C" void func_002C9880(OBJWORK *objw) {
 }
 
 extern "C" void func_002C9888(OBJWORK *objw) {
-    func_002C90E0((CObjSonicA *)objw->work, objw);
+    func_002C90E0((SonicWork *)objw->work, objw);
+}
+
+template <> void Heap::Delete<CObjSonicA>(CObjSonicA *ptr) {
+    freemem(ptr);
 }
 
 extern "C" void abVu0RotTransPers(sceVu0IVECTOR v0, sceVu0FMATRIX m0, sceVu0FVECTOR v1, s32 mode);

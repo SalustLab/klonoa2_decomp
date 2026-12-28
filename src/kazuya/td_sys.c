@@ -111,6 +111,7 @@ extern DVECTOR FULLSCR;
 extern KZCOLOR A_OFF;
 extern KZCOLOR A_ON;
 extern KZCOLOR GCOL_STD;
+extern KZCOLOR GCOL_PSH;
 extern DVECTOR D_3FB6F8;
 extern DVECTOR D_3FB700;
 extern DVECTOR D_3FB708;
@@ -692,6 +693,97 @@ s32 kzTD_Check_Plate_Status(SELECTOR *sel, s32 mode, s16 status) {
     }
     return result;
 }
+
+#define SET_PLATE_UV(u0, u1, u2, u3, org, wh) do { \
+    (u0).vx = (org).vx; \
+    (u0).vy = (org).vy; \
+    (u1).vx = (org).vx + (wh).vx; \
+    (u1).vy = (org).vy; \
+    (u2).vx = (org).vx; \
+    (u2).vy = (org).vy + (wh).vy; \
+    (u3).vx = (org).vx + (wh).vx; \
+    (u3).vy = (org).vy + (wh).vy; \
+    if (kz_colsys_mode == 1) { \
+        (u0).vy += 16; \
+        (u1).vy += 16; \
+        (u2).vy += 16; \
+        (u3).vy += 16; \
+    } \
+} while (0)
+
+#define SET_PLATE_TEXTURE(uv0, uv1, uv2, uv3, wh) do { \
+    nkGsSetNormalFZ2(); \
+    kz_Set_Test(2, 1, 6, 0, 0, 0, 0, 1, 1); \
+    SET_PLATE_UV(uv0, uv1, uv2, uv3, ORIGIN, wh); \
+} while (0)
+
+void kzTD_Draw_Plate_Std(void *arg, s32 idx) {
+    SELECTOR *sel = arg;
+    PLATE *plate = sel->plates[idx];
+    GIM_FORM *form = kzTD_Get_PlateForm(plate);
+    DVECTOR pos;
+    sceVu0IVECTOR crd0;
+    sceVu0IVECTOR crd1;
+    sceVu0IVECTOR crd2;
+    sceVu0IVECTOR crd3;
+    sceVu0IVECTOR crd4;
+    sceVu0IVECTOR crd5;
+    sceVu0IVECTOR crd6;
+    sceVu0IVECTOR crd7;
+    DVECTOR uv0;
+    DVECTOR uv1;
+    DVECTOR uv2;
+    DVECTOR uv3;
+    s32 row_no;
+    s32 idx_top;
+    s32 shadow = 0;
+    s32 delay;
+
+    kzTD_Set_PlateParam(plate);
+    row_no = idx % sel->cols;
+    pos.vx = sel->pos.vx + sel->offset_x[idx / sel->cols - sel->idx_page];
+    pos.vy = sel->pos.vy + sel->offset_y[row_no];
+    idx_top = sel->idx_page * sel->cols;
+    delay = sel->delay[idx - idx_top];
+    nkGsSetEffectFZ2();
+    kzTD_Draw_AlphaBase(plate);
+    if (sel->slide) {
+        kzTD_Draw_AlphaMask(plate, sel->slide, delay);
+    } else if (sel->idx_plate == idx) {
+        if (sel->pop >= 0) {
+            shadow = 1;
+            kzTD_Move_Plate_Crd(sel, plate, &pos, 0xFFFF, crd0, crd1, crd2, crd3,
+                                crd4, crd5, crd6, crd7);
+            goto draw;
+        } else if (sel->pop >= -10) {
+            plate->status = 6;
+        } else {
+            plate->status = 7;
+        }
+    } else {
+        plate->status = 1;
+    }
+
+    SETVEC(crd0, pos.vx * 16, pos.vy * 8, 0xFFFF, 1);
+    SETVEC(crd1, (pos.vx + form->wh.vx - 1) * 16, pos.vy * 8, 0xFFFF, 1);
+    SETVEC(crd2, pos.vx * 16, (pos.vy + form->wh.vy - 1) * 8, 0xFFFF, 1);
+    SETVEC(crd3, (pos.vx + form->wh.vx - 1) * 16, (pos.vy + form->wh.vy - 1) * 8, 0xFFFF, 1);
+
+draw:
+    kz_Set_Test(2, 1, 0, 0, 3, 0, 0, 1, 1);
+    plate->draw_contents(sel, idx);
+    kz_Set_Texflush();
+    SET_PLATE_TEXTURE(uv0, uv1, uv2, uv3, form->wh);
+    if (shadow) {
+        kz_Set_Tex0(0x1680, 10, 0, 10, 8, 1, 0, 0, 0, 0, 0, 0);
+        kz_Set_PolyFT4UV(&crd4, &crd5, &crd6, &crd7, &uv0, &uv1, &uv2, &uv3, &GCOL_PSH);
+    }
+    kz_Set_Tex0(0x1680, 10, 0, 10, 8, 1, 1, 0, 0, 0, 0, 0);
+    kz_Set_PolyFT4UV(&crd0, &crd1, &crd2, &crd3, &uv0, &uv1, &uv2, &uv3, &GCOL_STD);
+}
+
+#undef SET_PLATE_UV
+#undef SET_PLATE_TEXTURE
 
 void kzTD_Draw_Contents_Std(SELECTOR *sel, s32 idx) {
     PLATE *plate = sel->plates[idx];

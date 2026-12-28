@@ -158,7 +158,8 @@ void OkZWALK06TurnSub(OBJWORK *objw, ZAKO_COMMON *zakow) {
     NORMRAD(objw->rot[1]);
 }
 
-extern void OkZWALK06StopSub(OBJWORK *objw, ZAKO_COMMON *zakow);
+void OkZWALK06StopSub(OBJWORK *objw, ZAKO_COMMON *zakow) {
+}
 
 void OkZWALK06JumpSub(OBJWORK *objw, ZAKO_COMMON *zakow) {
     s32 i;
@@ -198,7 +199,8 @@ void OkZWALK06JumpSub(OBJWORK *objw, ZAKO_COMMON *zakow) {
     objw->reg3 = zakow->wspd;
 }
 
-extern void OkZWALK06LandSub(OBJWORK *objw, ZAKO_COMMON *zakow);
+void OkZWALK06LandSub(OBJWORK *objw, ZAKO_COMMON *zakow) {
+}
 
 void OkZWALK06SDownSub(OBJWORK *objw, ZAKO_COMMON *zakow) {
     sceVu0FVECTOR muki;

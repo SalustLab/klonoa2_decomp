@@ -11,6 +11,7 @@ extern "C" {
 struct SparcParticle : CObject {
     struct Point {
         s32 x, y, z, w;
+        Point() {}
     };
     u8 unk02[0x1E];
     Point point[4];
@@ -22,17 +23,13 @@ struct SparcParticle : CObject {
 typedef ParticlePool<SparcParticle> SparcPool;
 typedef SparcPool::iterator SparcCursor;
 
-struct SparcWork {
-    WorkList::Cursor first;
-    WorkList::Cursor end;
-    s32 capacity;
-    SparcParticle *free;
+struct SparcWork : ParticleStorage<SparcParticle> {
     sceVu0IVECTOR color;
     f32 gravity;
     s16 fade;
 
-    SparcWork() : first(NULL), end(NULL) {
-        first = end = NULL;
+    SparcWork() {
+        data = end = NULL;
         capacity = 0;
     }
 };
@@ -50,7 +47,7 @@ void func_002CA5A8(OBJWORK *objw) {
     SparcWork *work = (SparcWork *)objw->work;
     work->color[3] -= work->fade;
     if (work->color[3] <= work->fade && objw) objw->bun0 = 2;
-    SparcParticle *p = func_002CA8F0(work, SparcCursor((SparcParticle *)work->first.p) + (-1));
+    SparcParticle *p = func_002CA8F0(work, SparcCursor(work->data.ptr) + (-1));
     for (; p; p = func_002CA8F0(work, p)) {
         f32 gravity = work->gravity;
         ee_add_xyzw(p->pos, p->pos, p->speed);
@@ -60,8 +57,8 @@ void func_002CA5A8(OBJWORK *objw) {
 
 void func_002CA658(OBJWORK *objw) {
     SparcWork *work = (SparcWork *)objw->work;
-    if (work->first.p) func_002CAA18(work->first.p);
-    work->first = work->end = NULL;
+    if (work->data.ptr) func_002CAA18(work->data.ptr);
+    work->data = work->end = NULL;
     work->capacity = 0;
     func_002CAA10(work);
     abEraseObjwork(objw);
@@ -108,12 +105,28 @@ void func_002CA6F0(f32 *pos, s32 n, s32 alpha, s32 *color, f32 gravity) {
         objw->drmir = NULL;
         objw->dreff = func_002C9C98;
     }
-    if (temp.first.p) func_002CAA18(temp.first.p);
-    temp.first = temp.end = NULL;
+    if (temp.data.ptr) func_002CAA18(temp.data.ptr);
+    temp.data = temp.end = NULL;
     temp.capacity = 0;
 }
 
 void func_002CA858(s8 *) {}
+
+SparcParticle *func_002CA860(SparcWork *pool, SparcParticle *top) {
+    ParticleStorage<SparcParticle>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    SparcParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
 
 SparcParticle *func_002CA8F0(SparcWork *work, SparcParticle *top) {
     return ((SparcPool *)work)->Next(top);
@@ -121,6 +134,10 @@ SparcParticle *func_002CA8F0(SparcWork *work, SparcParticle *top) {
 
 void func_002CA940(OBJWORK *objw) {
     objw->stat0 = 0;
+}
+
+void func_002CA948(SparcWork *work, s32 n) {
+    work->Reset(n);
 }
 
 void func_002CAA10(void *ptr) {

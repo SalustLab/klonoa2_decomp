@@ -35,8 +35,6 @@ extern void abSetShadow(sceVu0FVECTOR pos, SFXOBJ *sfx);
 extern s32 htHitCheckKlonoaMe2(sceVu0FVECTOR pos, f32 range);
 extern s32 htSoundSEKeyOn(s64 sound, sceVu0FVECTOR pos, s32 reserve, htSndData *data);
 extern void abSetItemptclA(sceVu0FVECTOR pos, f32 rot, s32 type, s32 count);
-extern void htDrawEffItem(OBJWORK *objw);
-extern void htItemNull(OBJWORK *objw);
 
 void htSetItem(void) {
     OBJWORK *objw;
@@ -283,6 +281,9 @@ static void htDrawItem(OBJWORK *objw) {
     abSetShadow(objw->posi, ITEM(objw)->sfx_item);
 }
 
+static void htDrawEffItem(OBJWORK *objw) {
+}
+
 static void htKlonoaGetCheck(OBJWORK *objw) {
     if (ITEM(objw)->f_get == 1 || GameGbl.kloLife[0] == 0) {
         return;
@@ -435,6 +436,9 @@ static void htItemDelWait(OBJWORK *objw) {
 static void htItemDel(OBJWORK *objw) {
     EraseSfxObject(ITEM(objw)->sfx_item);
     htDeleteObjwork(objw);
+}
+
+static void htItemNull(OBJWORK *objw) {
 }
 
 void (*ObjItemTbl[])(OBJWORK *) = {

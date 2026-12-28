@@ -29,6 +29,80 @@ void func_00233750(u128 *packet) {
     D_3FC510 = (kitDMAPACKET *)((u32)kitfirestructGBL->tags[D_3FC500] | 0x20000000);
 }
 
+static inline void RepeatFireVertices(s32 count) {
+    sceVu0FVECTOR vec[3];
+
+    sceVu0CopyVector(vec[0], D_3FC504[-3].fl);
+    sceVu0CopyVector(vec[1], D_3FC504[-2].fl);
+    sceVu0CopyVector(vec[2], D_3FC504[-1].fl);
+    while (count) {
+        sceVu0CopyVector(D_3FC504->fl, vec[0]);
+        D_3FC504++;
+        sceVu0CopyVector(D_3FC504->fl, vec[1]);
+        D_3FC504++;
+        sceVu0CopyVector(D_3FC504->fl, vec[2]);
+        D_3FC504++;
+        count -= 3;
+    }
+}
+
+static inline void RepeatFireTypes(s32 count) {
+    while (count) {
+        D_3FC50C->in[0] = D_3FC502;
+        D_3FC50C++;
+        D_3FC501++;
+        count--;
+    }
+}
+
+static inline kitDMAPACKET *FireVertexTag(kitDMAPACKET *p) {
+    p->ul[0] = 0;
+    p->ul[0] = SET_DMAREF(120, (u32)D_3FC508);
+    p->ui[2] = 0;
+    // Each UNPACK reads the VU bank separately at 0x00233918 and 0x00233974.
+    p->ui[3] = SCE_VIF1_SET_UNPACK(!*(volatile s32 *)&D_3FC4FC ? 0x180 : 0x100, 120, 0xC, 0);
+    p++;
+    D_3FC508 = D_3FC504;
+    return p;
+}
+
+static inline kitDMAPACKET *FireTypeTag(kitDMAPACKET *p) {
+    p->ul[0] = 0;
+    p->ul[0] = SET_DMAREF((u64)D_3FC501, (u32)D_3FC510);
+    p->ui[2] = 0;
+    p->ui[3] = SCE_VIF1_SET_UNPACK(!D_3FC4FC ? 0x40 : 0x30, D_3FC501, 0xC, 0);
+    p++;
+    D_3FC501 = 0;
+    D_3FC510 = D_3FC50C;
+    return p;
+}
+
+static inline kitDMAPACKET *FireFlush(kitDMAPACKET *p) {
+    p->ul[0] = SET_DMACNT(0);
+    p->ui[2] = SCE_VIF1_SET_FLUSH(0);
+    p->ui[3] = SCE_VIF_CODE(0, 0, 0x17, 0);
+    return p + 1;
+}
+
+u128 *func_002337E0(void) {
+    s32 last;
+
+    if (!D_3FC4F8) {
+        return (u128 *)D_3FC4F4;
+    }
+    last = D_3FC4F8 % 120;
+    if (last) {
+        last = 120 - last;
+        RepeatFireTypes(last / 12);
+        RepeatFireVertices(last);
+    }
+    D_3FC4F4 = FireVertexTag(D_3FC4F4);
+    D_3FC4F4 = FireTypeTag(D_3FC4F4);
+    D_3FC4F4 = FireFlush(D_3FC4F4);
+    D_3FC508 = D_3FC504;
+    return (u128 *)D_3FC4F4;
+}
+
 u128 *func_002339E8(u128 *packet) {
     kitDMAPACKET *tag = (kitDMAPACKET *)packet;
     kitADDR_DATA *p = (kitADDR_DATA *)(packet + 1);
@@ -217,29 +291,11 @@ void func_00233DF0(u32 r, u32 g, u32 b, u32 a) {
 }
 
 void func_00233EB8(s32 count) {
-    sceVu0FVECTOR vec[3];
-
-    sceVu0CopyVector(vec[0], D_3FC504[-3].fl);
-    sceVu0CopyVector(vec[1], D_3FC504[-2].fl);
-    sceVu0CopyVector(vec[2], D_3FC504[-1].fl);
-    while (count) {
-        sceVu0CopyVector(D_3FC504->fl, vec[0]);
-        D_3FC504++;
-        sceVu0CopyVector(D_3FC504->fl, vec[1]);
-        D_3FC504++;
-        sceVu0CopyVector(D_3FC504->fl, vec[2]);
-        D_3FC504++;
-        count -= 3;
-    }
+    RepeatFireVertices(count);
 }
 
 kitDMAPACKET *func_00233F58(kitDMAPACKET *p) {
-    p->ul[0] = 0;
-    p->ul[0] = SET_DMAREF(120, (u32)D_3FC508);
-    p->ui[2] = 0;
-    p->ui[3] = SCE_VIF1_SET_UNPACK(!D_3FC4FC ? 0x180 : 0x100, 120, 0xC, 0);
-    D_3FC508 = D_3FC504;
-    return p + 1;
+    return FireVertexTag(p);
 }
 
 void func_00233FB0(s32 type) {
@@ -250,29 +306,15 @@ void func_00233FB0(s32 type) {
 }
 
 void func_00233FD8(s32 count) {
-    while (count) {
-        D_3FC50C->in[0] = D_3FC502;
-        D_3FC50C++;
-        D_3FC501++;
-        count--;
-    }
+    RepeatFireTypes(count);
 }
 
 kitDMAPACKET *func_00234010(kitDMAPACKET *p) {
-    p->ul[0] = 0;
-    p->ul[0] = SET_DMAREF((u64)D_3FC501, (u32)D_3FC510);
-    p->ui[2] = 0;
-    p->ui[3] = SCE_VIF1_SET_UNPACK(!D_3FC4FC ? 0x40 : 0x30, D_3FC501, 0xC, 0);
-    D_3FC501 = 0;
-    D_3FC510 = D_3FC50C;
-    return p + 1;
+    return FireTypeTag(p);
 }
 
 kitDMAPACKET *func_00234088(kitDMAPACKET *p) {
-    p->ul[0] = SET_DMACNT(0);
-    p->ui[2] = SCE_VIF1_SET_FLUSH(0);
-    p->ui[3] = SCE_VIF_CODE(0, 0, 0x17, 0);
-    return p + 1;
+    return FireFlush(p);
 }
 
 void func_002340A8(sceVu0FMATRIX m) {

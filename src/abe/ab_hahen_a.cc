@@ -7,21 +7,8 @@
 extern "C" {
 #include "nakano/objfunc.h"
 void func_0026EE48(OBJWORK *);
-void func_0026F0B0(OBJWORK *);
 void func_0026F7C0(void *);
 void func_0026F7C8(void *);
-
-void func_0026F1F0(OBJWORK *objw) {
-    WorkList::Node *work = (WorkList::Node *)objw->work;
-    ClearPool<func_0026F7C8>(work);
-    func_0026F7C0(work);
-    abEraseObjwork(objw);
-}
-
-void abObjHahenA(OBJWORK *objw) {
-    static void (*table[])(OBJWORK *) = {func_0026EE48, func_0026F0B0, func_0026F1F0};
-    table[objw->bun0](objw);
-}
 
 struct HahenParticle : CObject {
     sceVu0FVECTOR pos;
@@ -29,21 +16,7 @@ struct HahenParticle : CObject {
     sceVu0FVECTOR rot;
 };
 
-struct HahenWork {
-    struct Cursor {
-        HahenParticle *ptr;
-        Cursor() {}
-        Cursor(const Cursor &other) : ptr(other.ptr) {}
-        Cursor operator=(HahenParticle *p) {
-            ptr = p;
-            return *this;
-        }
-        operator HahenParticle *() { return ptr; }
-    };
-    Cursor begin;
-    Cursor end;
-    s32 capacity;
-    Cursor free;
+struct HahenWork : ParticleStorage<HahenParticle> {
     sceVu0IVECTOR color;
     f32 gravity;
     s16 timer;
@@ -53,12 +26,8 @@ struct HahenWork {
 typedef ParticlePool<HahenParticle>::iterator HahenCursor;
 HahenParticle *func_0026F6C8(ParticlePool<HahenParticle> *, HahenParticle *);
 
-HahenParticle *func_0026F6C8(ParticlePool<HahenParticle> *pool, HahenParticle *top) {
-    return pool->Next(top);
-}
-
 inline HahenParticle *HahenWork::First() {
-    return func_0026F6C8((ParticlePool<HahenParticle> *)this, HahenCursor(begin) + (-1));
+    return func_0026F6C8((ParticlePool<HahenParticle> *)this, HahenCursor(data) + (-1));
 }
 
 void func_0026F0B0(OBJWORK *objw) {
@@ -89,33 +58,58 @@ void func_0026F0B0(OBJWORK *objw) {
     }
 }
 
-void func_0026F718(OBJWORK *objw) {
-    objw->stat0 = 0;
+void func_0026F1F0(OBJWORK *objw) {
+    WorkList::Node *work = (WorkList::Node *)objw->work;
+    ClearPool<func_0026F7C8>(work);
+    func_0026F7C0(work);
+    abEraseObjwork(objw);
 }
 
-void func_0026F7C0(void *work) {
-    freemem(work);
-}
-
-void func_0026F7C8(void *data) {
-    freemem(data);
+void abObjHahenA(OBJWORK *objw) {
+    static void (*table[])(OBJWORK *) = {func_0026EE48, func_0026F0B0, func_0026F1F0};
+    table[objw->bun0](objw);
 }
 }
 
-extern "C" void func_0026F7D0(CGifPacket *pack) {
-    pack->m_buf->quad = 0;
-    pack->m_buf->word[0] = (pack->m_end - pack->m_buf - 2) | 0x70000000;
-    if (pack->m_end - pack->m_buf > 2) {
-        FlushCache(0);
-        DmaChGIF->chcr.TTE = 1;
-        sceDmaSend(DmaChGIF, (void *)((u32)pack->m_buf | 0x80000000));
+extern "C" void func_0026E4A8(OBJWORK *);
+extern "C" void func_0026F720(HahenWork *, s32);
+
+extern "C" void abSetHahenA(sceVu0FVECTOR pos, sceVu0IVECTOR color, f32 gravity) {
+    OBJWORK source;
+    source.posi[0] = pos[0];
+    source.posi[1] = pos[1];
+    source.posi[2] = pos[2];
+    source.posi[3] = 1.0f;
+    HahenWork initial;
+    initial.data = initial.end = (HahenParticle *)NULL;
+    initial.capacity = 0;
+    HahenWork *init = &initial;
+    ee_copy_qword(initial.color, color);
+    initial.gravity = gravity;
+    init->timer = 120;
+    OBJWORK *objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+    if (objw) {
+        HahenWork *work = (HahenWork *)getmem(sizeof(HahenWork));
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = 16;
+        objw->bun0 = 0;
+        ee_copy_qword(objw->posi, source.posi);
+        f32 *spd = objw->spd;
+        SETVEC(spd, 0.0f, 0.0f, 0.0f, 0.0f);
+        f32 *rot = objw->rot;
+        SETVEC(rot, 0.0f, 0.0f, 0.0f, 0.0f);
+        *work = initial;
+        func_0026F720(work, 32);
+        objw->draw = func_0026E4A8;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
     }
-}
-
-extern "C" void func_0026F870(CGifPacket *pack, void *buf) {
-    pack->m_buf = (CGifPacket::CData *)buf;
-    pack->m_end = pack->m_buf + 2;
-    pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
+    if (initial.data) {
+        func_0026F7C8(initial.data);
+    }
+    initial.data = initial.end = (HahenParticle *)NULL;
+    initial.capacity = 0;
 }
 
 struct HahenModel {
@@ -203,43 +197,56 @@ extern "C" void abInitHahenA() {
     model->point[3][3] = 1.0f;
 }
 
-extern "C" void func_0026E4A8(OBJWORK *);
-extern "C" void func_0026F720(HahenWork *, s32);
+extern "C" {
+HahenParticle *func_0026F638(HahenWork *pool, HahenParticle *top) {
+    ParticleStorage<HahenParticle>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    HahenParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
 
-extern "C" void abSetHahenA(sceVu0FVECTOR pos, sceVu0IVECTOR color, f32 gravity) {
-    OBJWORK source;
-    source.posi[0] = pos[0];
-    source.posi[1] = pos[1];
-    source.posi[2] = pos[2];
-    source.posi[3] = 1.0f;
-    HahenWork initial;
-    initial.begin = initial.end = (HahenParticle *)NULL;
-    initial.capacity = 0;
-    HahenWork *init = &initial;
-    ee_copy_qword(initial.color, color);
-    initial.gravity = gravity;
-    init->timer = 120;
-    OBJWORK *objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
-    if (objw) {
-        HahenWork *work = (HahenWork *)getmem(sizeof(HahenWork));
-        objw->stat0 = 6;
-        objw->work = work;
-        objw->stat1 = 16;
-        objw->bun0 = 0;
-        ee_copy_qword(objw->posi, source.posi);
-        f32 *spd = objw->spd;
-        SETVEC(spd, 0.0f, 0.0f, 0.0f, 0.0f);
-        f32 *rot = objw->rot;
-        SETVEC(rot, 0.0f, 0.0f, 0.0f, 0.0f);
-        *work = initial;
-        func_0026F720(work, 32);
-        objw->draw = func_0026E4A8;
-        objw->drmir = NULL;
-        objw->dreff = NULL;
+HahenParticle *func_0026F6C8(ParticlePool<HahenParticle> *pool, HahenParticle *top) {
+    return pool->Next(top);
+}
+
+void func_0026F718(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+void func_0026F720(HahenWork *work, s32 n) {
+    work->Reset(n);
+}
+
+void func_0026F7C0(void *work) {
+    freemem(work);
+}
+
+void func_0026F7C8(void *data) {
+    freemem(data);
+}
+}
+
+extern "C" void func_0026F7D0(CGifPacket *pack) {
+    pack->m_buf->quad = 0;
+    pack->m_buf->word[0] = (pack->m_end - pack->m_buf - 2) | 0x70000000;
+    if (pack->m_end - pack->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pack->m_buf | 0x80000000));
     }
-    if (initial.begin) {
-        func_0026F7C8(initial.begin);
-    }
-    initial.begin = initial.end = (HahenParticle *)NULL;
-    initial.capacity = 0;
+}
+
+extern "C" void func_0026F870(CGifPacket *pack, void *buf) {
+    pack->m_buf = (CGifPacket::CData *)buf;
+    pack->m_end = pack->m_buf + 2;
+    pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
 }

@@ -52,7 +52,6 @@ extern s32 htHitCheckBalloonCmn(sceVu0FVECTOR pos, f32 range, f32 height);
 extern s32 htHitCheckBalloonCmn2(sceVu0FVECTOR pos, f32 range);
 extern s32 htSoundSEKeyOn(s64 sound, sceVu0FVECTOR pos, s32 reserve, htSndData *data);
 extern void htSoundSEKeyOFF(htSndData *data);
-extern void htBoss06MistBallNull(OBJWORK *objw);
 
 void htSetBoss06MistBall(OBJWORK *boss, s32 rt_spd, s32 offset) {
     OBJWORK *objw = htGetObjworkMem(0x1000);
@@ -527,6 +526,9 @@ void htBoss06MistBallDel(OBJWORK *objw) {
     EraseSfxObject(MIST(objw)->sfx_belt1);
     EraseSfxObject(MIST(objw)->sfx_belt2);
     htDeleteObjwork(objw);
+}
+
+static void htBoss06MistBallNull(OBJWORK *objw) {
 }
 
 void (*ObjBoss06MistBallTbl[])(OBJWORK *) = {

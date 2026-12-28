@@ -5,6 +5,7 @@
 
 extern "C" {
 #include "nakano/main.h"
+#include "nakano/objfunc.h"
 }
 
 class CObjPt0706_0Model : public CObjFixedModel {
@@ -51,29 +52,11 @@ void CObjFixedModel::OnInit(OBJWORK *objw) {
 void CObjFixedModel::OnMain(OBJWORK *objw) {
 }
 
+template <> void Heap::Delete<CObjFixedModel>(CObjFixedModel *ptr);
+
 void CObjFixedModel::OnDelete(OBJWORK *objw) {
     Heap::Delete(this);
     abEraseObjwork(objw);
-}
-
-extern "C" void func_0026C3A0(CObjPt0706_0Model *work, CBasicModel::CHeader *header) {
-    work->Init(header);
-    work->m_scroll[0].u = 0;
-    work->m_scroll[0].v = CObjPt0706_0Model::V_INIT;
-    work->m_scroll[1].u = 1;
-    work->m_scroll[1].v = 1;
-}
-
-void CObjPt0706_0Model::OnInit(OBJWORK *objw) {
-}
-
-void CObjPt0706_0Model::OnMain(OBJWORK *objw) {
-    if (m_scroll[0].v > SPEED) {
-        m_scroll[0].v -= SPEED;
-        m_scroll[1].v -= SPEED;
-    } else if (objw != NULL) {
-        objw->bun0 = 2;
-    }
 }
 
 extern "C" s32 func_002AB7B0(CBasicModel *, CGifPacket *, sceVu0FMATRIX);
@@ -114,6 +97,26 @@ void CObjFixedModel::OnDrEff(OBJWORK *objw) {
     }
 }
 
+extern "C" void func_0026C3A0(CObjPt0706_0Model *work, CBasicModel::CHeader *header) {
+    work->Init(header);
+    work->m_scroll[0].u = 0;
+    work->m_scroll[0].v = CObjPt0706_0Model::V_INIT;
+    work->m_scroll[1].u = 1;
+    work->m_scroll[1].v = 1;
+}
+
+void CObjPt0706_0Model::OnInit(OBJWORK *objw) {
+}
+
+void CObjPt0706_0Model::OnMain(OBJWORK *objw) {
+    if (m_scroll[0].v > SPEED) {
+        m_scroll[0].v -= SPEED;
+        m_scroll[1].v -= SPEED;
+    } else if (objw != NULL) {
+        objw->bun0 = 2;
+    }
+}
+
 extern "C" void func_0026C428(CObjPt0706_0Model *work, OBJWORK *objw) {
     FixedPacket storage;
     FixedPacket *pp = &storage;
@@ -139,17 +142,83 @@ extern "C" void func_0026C428(CObjPt0706_0Model *work, OBJWORK *objw) {
     }
 }
 
-extern "C" void func_0026C958(OBJWORK *objw) {
-    func_0026C428((CObjPt0706_0Model *)objw->work, objw);
+extern "C" void func_0026C760(CObjFixedModel *work, OBJWORK *objw) {
+    objw->bun0 = 1;
 }
+
+extern "C" void func_0026C958(OBJWORK *objw);
 
 template<class T>
 struct CObjectManager {
     static void DrEff(OBJWORK *objw);
+
+    template<int type> static bool Create(OBJWORK *&objw, T *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (T *)getmem(sizeof(T));
+        objw->stat0 = 6;
+        objw->stat1 = type;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
+
+template <> void CObjectManager<CObjFixedModel>::DrEff(OBJWORK *objw);
+
+extern "C" OBJWORK *abSetFixedModel(CBasicModel::CHeader *header) {
+    sceVu0FVECTOR pos;
+    OBJWORK *objw;
+    CObjFixedModel *work;
+    SETVEC(pos, 0.0f, 0.0f, 0.0f, 1.0f);
+    bool failed = !CObjectManager<CObjFixedModel>::Create<48>(objw, work, pos);
+    if (failed) {
+        return NULL;
+    }
+    objw->dreff = CObjectManager<CObjFixedModel>::DrEff;
+    objw->drmiref = CObjectManager<CObjFixedModel>::DrEff;
+    work->Init(header);
+    return objw;
+}
+
+extern "C" OBJWORK *func_0026C860(CBasicModel::CHeader *header) {
+    sceVu0FVECTOR pos;
+    OBJWORK *objw;
+    CObjPt0706_0Model *work;
+    SETVEC(pos, 0.0f, 0.0f, 0.0f, 1.0f);
+    bool failed = !CObjectManager<CObjPt0706_0Model>::Create<49>(objw, work, pos);
+    if (failed) {
+        return NULL;
+    }
+    objw->dreff = func_0026C958;
+    objw->drmiref = func_0026C958;
+    func_0026C3A0(work, header);
+    return objw;
+}
+
+extern "C" void func_0026C950(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+extern "C" void func_0026C958(OBJWORK *objw) {
+    func_0026C428((CObjPt0706_0Model *)objw->work, objw);
+}
 
 template <> void CObjectManager<CObjFixedModel>::DrEff(OBJWORK *objw) {
     ((CObjFixedModel *)objw->work)->OnDrEff(objw);
+}
+
+template <> void Heap::Delete<CObjFixedModel>(CObjFixedModel *ptr) {
+    freemem(ptr);
 }
 
 extern "C" void func_0026C980(CGifPacket *pp) {
@@ -160,14 +229,6 @@ extern "C" void func_0026C980(CGifPacket *pp) {
         DmaChGIF->chcr.TTE = 1;
         sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
     }
-}
-
-extern "C" void func_0026C760(CObjFixedModel *work, OBJWORK *objw) {
-    objw->bun0 = 1;
-}
-
-extern "C" void func_0026C950(OBJWORK *objw) {
-    objw->stat0 = 0;
 }
 
 extern "C" void func_0026CA20(CGifPacket *pp, void *buf) {

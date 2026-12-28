@@ -38,8 +38,8 @@ def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
             and table.data()[:16] == bytes(16) and not any(table.data()[13::16]), "invalid symbol table")
     expected = Counter()
     expected["", "SHN_UNDEF", 0, 0, "STT_NOTYPE", True] += 1
-    for name in undefined:
-        expected[name, "SHN_UNDEF", 0, 0, "STT_NOTYPE", False] += 1
+    for name, size in undefined:
+        expected[name, "SHN_UNDEF", 0, size, "STT_NOTYPE", False] += 1
     if linked:
         expected["_gp", "SHN_ABS", binary.GP, 0, "STT_NOTYPE", False] += 1
         for i, sec in enumerate(elf.iter_sections()):
@@ -85,7 +85,15 @@ def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
     return symbols
 
 
-def _fields(elf, parts, table, references):
+def early_low(pc, idx, refs, paired, verified):
+    """An early LO needs two proven uses of the same symbol and addend."""
+    return any(i == idx and high < pc < low and (high, pc) in verified and any(l == low for _, l in verified)
+               and refs.get(pc) == refs.get(low) and refs.get(pc) is not None
+               and refs.get(high) == (refs[pc][0], R_MIPS_HI16, refs[pc][2])
+               for i, high, low in paired)
+
+
+def _fields(elf, parts, table, references, verified=()):
     """Verify REL destinations and HI/LO pairing in input table order."""
     destinations = {".rel" + p.selector: p for p in parts}
     fields = {}
@@ -97,7 +105,7 @@ def _fields(elf, parts, table, references):
                 and rel["sh_addr"] == 0 and rel["sh_addralign"] == 4 and rel["sh_flags"] == 0x40
                 and rel["sh_info"] == elf.get_section_index(p.selector) and rel["sh_size"]
                 and not rel["sh_size"] % 8, f"unexpected relocations {rel.name}")
-        pending = {}
+        pending, early, paired = {}, [], []
         for off, info in struct.iter_unpack("<II", rel.data()):
             pc = p.start + off
             require(pc % 4 == 0 and off + 4 <= p.size and pc not in fields, f"bad relocation offset {pc:#x}")
@@ -105,12 +113,17 @@ def _fields(elf, parts, table, references):
             if kind == R_MIPS_HI16:
                 pending.setdefault(idx, []).append(pc)
             elif kind == R_MIPS_LO16:
-                require(idx in pending, f"LO16 before HI16 at {pc:#x}")
+                if idx not in pending:
+                    early.append((pc, idx))
+                    continue
                 for high in pending[idx]:
                     require(high in references and pc in references and references[high][-1] == references[pc][-1],
                             f"wrong HI/LO addend at {pc:#x}")
+                    paired.append((idx, high, pc))
                 pending[idx].clear()
         require(not any(pending.values()), f"unpaired HI16 in {rel.name}")
+        for pc, idx in early:
+            require(early_low(pc, idx, references, paired, verified), f"LO16 before HI16 at {pc:#x}")
     return fields
 
 
@@ -129,8 +142,12 @@ def _redirect(pc, kind, target, exports, fields, references, symbols):
     return addend
 
 
-def _data(elf, parts, image, layout, owned, exports, fields, references, symbols):
+def _data(elf, parts, image, layout, owned, exports, fields, references, symbols, *,
+          definitions=(), proof=None, literals=(), compiled=()):
     """Only aligned pointers into provider data may differ from the original bytes."""
+    recorded = {r[0]: r for r in literals}
+    require(len(recorded) == len(literals), "duplicate literal witness")
+    storage = {a: p for p in owned for a in range(p.start, p.start+p.size)} if recorded else {}
     for p in parts:
         s = layout[p.section]
         if p.section == ".text" or not s.stored:
@@ -141,12 +158,19 @@ def _data(elf, parts, image, layout, owned, exports, fields, references, symbols
             for i in range(-p.start % 4, p.size-3, 4):
                 target, = struct.unpack_from("<I", expected, i)
                 if _find(owned, target):
-                    addend = _redirect(p.start+i, R_MIPS_32, target, exports, fields, references, symbols)
+                    pc = p.start+i
+                    if pc in recorded:
+                        witness = batch.literal_proof(proof, pc, p.section, target, storage, compiled, definitions)
+                        require(witness and recorded.pop(pc) == witness and pc not in fields and pc not in references,
+                                f"unproven or relocated literal at {pc:#x}")
+                        continue
+                    addend = _redirect(pc, R_MIPS_32, target, exports, fields, references, symbols)
                     struct.pack_into("<I", expected, i, addend)
         require(elf.get_section_by_name(p.selector).data() == expected, f"wrong bytes {p.selector}")
+    require(not recorded, "unused literal witness")
 
 
-def _text(elf, parts, code, small, owned, exports, fields, references, symbols):
+def _text(elf, parts, code, small, owned, exports, fields, references, symbols, proof=None):
     pairs = {}
     addresses = {a for p in owned for a in range(p.start, p.start+p.size)}
     for high, low, target, indirect in batch.hilo(code, addresses):
@@ -155,7 +179,13 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols):
         a, b = _find(parts, high), _find(parts, low)
         require(a == b, f"split HI/LO at {high:#x}")
         if a:
-            require(not indirect, f"ambiguous HI/LO at {high:#x}")
+            if indirect or struct.unpack_from("<I", code, low-BASE)[0] >> 26 == 13:
+                dest = next((s for s in exports.values() if s.address <= target < s.address+s.size), None)
+                witness = proof and proof(high, low, target, dest)
+                require(witness, f"ambiguous HI/LO at {high:#x}")
+                if witness == "literal":
+                    require(high not in references and low not in references, "relocated scalar")
+                    continue
             for pc, kind in ((high, R_MIPS_HI16), (low, R_MIPS_LO16)):
                 require(pairs.setdefault(pc, (kind, target)) == (kind, target), f"ambiguous HI/LO at {pc:#x}")
     for p in parts:
@@ -208,7 +238,7 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols):
     require(not fields and not references, "extra REL or missing reference")
 
 
-def retained(data, image, pieces, definitions, references, labels):
+def retained(data, image, pieces, definitions, references, labels, *, proof=None, literals=()):
     """Prove the input partition and every retained word before invoking Gold."""
     elf = ELFFile(io.BytesIO(data))
     require(elf.elfclass == 32 and elf.little_endian and elf["e_type"] == "ET_REL"
@@ -236,14 +266,16 @@ def retained(data, image, pieces, definitions, references, labels):
                 and sec["sh_flags"] == s.flags and sec["sh_size"] == p.size and sec["sh_addralign"] == 1
                 and sec["sh_addr"] == 0, f"wrong retained section {name}")
     require(not by_name, f"missing retained sections {list(by_name)}")
-    fields = _fields(elf, parts, elf.get_section_index(".symtab"), references)
+    verified = {(h, l) for (h, l, _), (_, _, kind) in proof.used.items()
+                if kind == "relocation"} if proof else set()
+    fields = _fields(elf, parts, elf.get_section_index(".symtab"), references, verified)
     # Undefined names must be redirected imports or GP bases used by the remaining references.
     _, table = section(elf, ".symtab")
     indices = {idx for pc, (kind, idx) in fields.items() if kind == R_MIPS_GPREL16 and pc not in references}
     bases = {table.get_symbol(i).name for i in indices if i < table.num_symbols()}
     require(bases <= small.keys(), "unexpected GP symbol")
     names = {r if isinstance(r, str) else r[0] for r in references.values()}
-    symbols = _symbols(elf, definitions, parts, labels, undefined=bases | names)
+    symbols = _symbols(elf, definitions, parts, labels, undefined=((n, 0) for n in bases | names))
     exports = {s.name: s for s in definitions if not s.local and s.obj != KEEP}
     owned = [p for p in pieces if p.obj != KEEP and p.section != ".text"]
     for sym in exports.values():
@@ -251,15 +283,35 @@ def retained(data, image, pieces, definitions, references, labels):
         require(p and p.obj == sym.obj and p.section == sym.section and sym.address + sym.size <= p.start + p.size,
                 f"wrong contribution for {sym.name}")
     pending = dict(references)
-    _data(elf, parts, image, layout, owned, exports, fields, pending, symbols)
+    compiled = {a for p in pieces if p.obj != KEEP and p.section == ".text"
+                for a in range(p.start, p.start+p.size, 4)} if literals else set()
+    _data(elf, parts, image, layout, owned, exports, fields, pending, symbols,
+          definitions=definitions, proof=proof, literals=literals, compiled=compiled)
     s = layout[".text"]
-    _text(elf, parts, image[s.offset:s.offset+s.size], small, owned, exports, fields, pending, symbols)
+    _text(elf, parts, image[s.offset:s.offset+s.size], small, owned, exports, fields, pending, symbols, proof)
+
+
+def common_owner(lines, pieces, definitions):
+    pools = [p for p in pieces if p.selector == "COMMON"]
+    if not pools:
+        return None
+    require(len(pools) == 1 and len(lines) >= 3 and lines[:2] == [
+        "Allocating common symbols", "Common symbol size file"], "COMMON header")
+    p, = pools
+    owners = [s for s in definitions if s.obj == p.obj and s.section == ".bss"]
+    require(len(owners) == 1 and p.section == ".bss" and p.obj != KEEP and not owners[0].local
+            and owners[0].kind == "STT_OBJECT" and (owners[0].address, owners[0].size) == (p.start, p.size)
+            and lines[2].split() == [owners[0].name, hex(p.size), p.obj], "COMMON allocation")
+    del lines[:3]
+    return owners[0]
 
 
 def _map(mapping, layout, pieces, definitions, metadata):
     """Match each global to its preceding input row, including in split data sections."""
     discard, sep, body = mapping.partition("Memory map")
-    rows = [row.split() for row in discard.splitlines() if row.strip()]
+    lines = [" ".join(row.split()) for row in discard.splitlines() if row.strip()]
+    pooled = common_owner(lines, pieces, definitions)
+    rows = [row.split() for row in lines]
     require(sep and rows and rows.pop(0) == ["Discarded", "input", "sections"], "map headings")
     unused = {(name, p.obj) for p in pieces for name in (".data", ".bss")}
     unused.difference_update((p.selector, p.obj) for p in pieces)
@@ -281,7 +333,8 @@ def _map(mapping, layout, pieces, definitions, metadata):
         rows.append((s.name, s.addr, s.size, None, None))
         rows.extend((p.selector, p.start, p.size, p.obj, p.section) for p in pieces if p.section == s.name)
     # Compare the raw spelling, including GCC 2 signatures and '$' symbols.
-    names = {batch.identifier(s.name): (s.address, s.obj, s.section) for s in definitions if not s.local}
+    names = {batch.symbol_name(s, True): (s.address, s.obj, s.section)
+             for s in definitions if not s.local and s != pooled}
     names[ENTRY] = (0x100008, KEEP, ".text")
     body = re.sub(r"^( ?\.\S+)\n +(?=0x)", r"\1 ", body, flags=re.M)
     current = None
@@ -289,6 +342,10 @@ def _map(mapping, layout, pieces, definitions, metadata):
         fields = line.split()
         if not fields:
             continue
+        if fields[:2] == ["**", "common"]:
+            require(pooled and len(fields) == 4, "unexpected COMMON row")
+            fields = ["COMMON", *fields[2:], pooled.obj]
+            pooled = None
         if len(fields) == 2 and fields[0].startswith("0x"):
             addr, name = int(fields[0], 16), fields[1]
             require(current and current[1] <= addr < current[1]+current[2]
@@ -298,10 +355,10 @@ def _map(mapping, layout, pieces, definitions, metadata):
             current = rows.pop(0)
             require((fields[0], int(fields[1], 16), int(fields[2], 16), fields[3] if len(fields) == 4 else None)
                     == current[:4], f"expected {current}, saw {line}")
-    require(not rows and not names, "incomplete map")
+    require(not rows and not names and not pooled, "incomplete map")
 
 
-def linked(raw, mapping, image, pieces, definitions, labels):
+def linked(raw, mapping, image, pieces, definitions, labels, *, declarations=()):
     """Supplement mixed.check_raw's load and BFD checks with the full Gold output contract."""
     layout = [s for s in rebuild.sections(image) if s.loaded]
     sections = rebuild.sections(raw)
@@ -326,4 +383,12 @@ def linked(raw, mapping, image, pieces, definitions, labels):
     expected = sorted((s.name for s in sections[1:]), key=lambda name: name[::-1], reverse=True)
     require(raw[names.offset:cursor] == b"\0" + b"".join(n.encode() + b"\0" for n in expected), "section names")
     _map(mapping, layout, pieces, definitions, metadata)
-    _symbols(ELFFile(io.BytesIO(raw)), definitions, [p for p in pieces if p.obj == KEEP], labels, linked=True)
+    # Gold coalesces unused declarations, retaining a single UND only
+    # when no real global definition satisfied the name in this link.
+    defined = {s.name for s in definitions if not s.local}
+    unresolved = {}
+    for name, size in declarations:
+        if name not in defined:
+            require(unresolved.setdefault(name, size) == size, f"inconsistent declarations for {name}")
+    _symbols(ELFFile(io.BytesIO(raw)), definitions, [p for p in pieces if p.obj == KEEP], labels,
+             linked=True, undefined=unresolved.items())

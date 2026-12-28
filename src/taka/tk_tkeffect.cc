@@ -18,8 +18,19 @@ void func_002E6860(CTkEffect *effect, s32 id) {
     effect->rng.srand(777);
 }
 
-u32 func_002E68B8(CTkEffect *effect);
-u32 func_002E68F8(CTkEffect *effect);
+static inline u32 EffectDrawPage() {
+    return ((GameGbl.fr - 1) & 1) ? GameGbl.db.draw12.frame2.FBP : GameGbl.db.draw02.frame2.FBP;
+}
+
+u32 func_002E68B8(CTkEffect *effect) {
+    unsigned long block = EffectDrawPage() << 5;
+    return block;
+}
+
+u32 func_002E68F8(CTkEffect *effect) {
+    unsigned long page = EffectDrawPage();
+    return page;
+}
 
 GifAD *func_002E3888(GifPacket *packet);
 GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices);

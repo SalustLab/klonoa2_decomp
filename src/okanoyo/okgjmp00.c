@@ -28,6 +28,7 @@ extern OBJWORK *OkGetKloPtr2(void);
 extern HITTBL2 *OkZakoDefHITTBL2(s16 tekipic);
 extern s32 OkZakoKLHitCheckGeneral(sceVu0FVECTOR pos, HITTBL2 *hit);
 extern s32 OkSeOnReq(OBJWORK *objw, s32 se_no);
+extern s32 OkSePitReq(OBJWORK *objw, s32 se_no, s16 pit, s16 add);
 extern void func_002C86E8(sceVu0FVECTOR pos, f32 scale);
 extern void OkModelSetT(OBJWORK *objw, s32 p_id, void *Draw, void *Draw2);
 extern void OkDrawGeneralT(OBJWORK *objw);
@@ -191,8 +192,42 @@ static void func_001CC438(OBJWORK *objw, ZAKO_COMMON *zakow) {
     }
 }
 
-extern void func_001CC968(OBJWORK *objw, ZAKO_COMMON *zakow);
-extern void func_001CC8A8(OBJWORK *objw, ZAKO_COMMON *zakow);
+// Both later jump states retain the setup of JumpDai_Nori. The unused
+// position vector is inferred from that sibling and the two stack frames.
+static void func_001CC8A8(OBJWORK *objw, ZAKO_COMMON *zakow) {
+    ITEM_JUMP00 *zmovetbl = &tekidata.item_jump00[objw->option];
+    OBJWORK *p = OkGetKloPtr2();
+    sceVu0FVECTOR pos;
+    HERO_WORK *klw = p->work;
+
+    if (zakow->timer < 6) {
+        HITTBL2 *hit = OkZakoDefHITTBL2(zakow->tekipic);
+        objw->freg4 -= 8.0;
+        p->posi[1] = (hit->yoff - hit->ysize + objw->freg4) + objw->posi[1] + 5.0f;
+    } else {
+        zakow->timer = 0;
+        objw->bun0 = 1;
+        OkSeOnReq(objw, 16);
+        objw->freg2 = 0.0f;
+    }
+}
+
+static void func_001CC968(OBJWORK *objw, ZAKO_COMMON *zakow) {
+    ITEM_JUMP00 *zmovetbl = &tekidata.item_jump00[objw->option];
+    OBJWORK *p = OkGetKloPtr2();
+    sceVu0FVECTOR pos;
+    HERO_WORK *klw = p->work;
+
+    if (zakow->timer >= 6) {
+        ZMOTSET(zakow, 1);
+        objw->bun0 = 1;
+        if (zakow->tekipic == 65) {
+            OkSeOnReq(objw, 16);
+            OkSePitReq(objw, 16, 400, 0);
+        }
+        objw->freg2 = 0.0f;
+    }
+}
 
 void func_001CC9F0(OBJWORK *objw) {
     static void (*Move_Sub[])(OBJWORK *, ZAKO_COMMON *) = {

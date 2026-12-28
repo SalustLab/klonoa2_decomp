@@ -1,4 +1,5 @@
-#include "tk_gif.h"
+#include "taka_spr.h"
+#include <eekernel.h>
 #include <libdma.h>
 #include <stdio.h>
 #include <string.h>
@@ -22,7 +23,10 @@ struct MovieBlock {
 struct aSevenMovie {
     void *buffers[2];
     MovieBlock *blocks[2];
-    u8 decoder[0x48];
+    struct {
+        s32 width, height;
+        u8 unk08[0x40];
+    } decoder;
     void *work;
     void *picture;
     void *packet;
@@ -159,8 +163,8 @@ s32 func_002FE1F0(aSevenMovie *m, s32 stop) {
         m->state = 7;
         return -1;
     }
-    sceMpegCreate(m->decoder, m->work, 0x13B800);
-    func_00312288(m->decoder, m->blocks[1] + 1, m->blocks[1]->pictureSize);
+    sceMpegCreate(&m->decoder, m->work, 0x13B800);
+    func_00312288(&m->decoder, m->blocks[1] + 1, m->blocks[1]->pictureSize);
     func_002DA080(m->sector, m->blocks[1]->nextSize, m->buffers[0]);
     m->sector += m->blocks[1]->nextSize / 2048;
     m->videoIndex = 1;
@@ -210,7 +214,7 @@ s32 func_002FE3A0(aSevenMovie *m, s32 stop) {
         func_002FDB38(&D_3D94D8, audio, m->channel);
         m->channel = (m->channel + 1) % 2;
     }
-    if (func_003123D8(m->decoder)) {
+    if (func_003123D8(&m->decoder)) {
         if (!hMovSync()) {
             m->timer = 0;
             m->state = 5;
@@ -219,8 +223,8 @@ s32 func_002FE3A0(aSevenMovie *m, s32 stop) {
             return 0;
         }
         m->videoIndex = (m->videoIndex + 1) % 2;
-        func_003123F8(m->decoder);
-        func_00312288(m->decoder, m->blocks[m->videoIndex] + 1, m->blocks[m->videoIndex]->pictureSize);
+        func_003123F8(&m->decoder);
+        func_00312288(&m->decoder, m->blocks[m->videoIndex] + 1, m->blocks[m->videoIndex]->pictureSize);
         if (m->blocks[m->videoIndex]->nextSize) {
             func_002DA080(m->sector, m->blocks[m->videoIndex]->nextSize, m->buffers[(m->videoIndex + 1) % 2]);
             m->sector += m->blocks[m->videoIndex]->nextSize / 2048;
@@ -250,7 +254,7 @@ s32 func_002FE698(aSevenMovie *m, s32 stop) {
         }
         m->channel = (m->channel + 1) % 2;
     }
-    if (func_003123D8(m->decoder)) {
+    if (func_003123D8(&m->decoder)) {
         m->timer = 0;
         m->state = 5;
     }
@@ -296,7 +300,148 @@ s32 func_002FE938(aSevenMovie *m, s32 stop) {
     return 0;
 }
 
-s32 func_002FE9F8(aSevenMovie *m, s32 arg);
+s32 sceMpegGetPicture(void *decoder, void *picture, s32 blocks);
+GifAD *func_002E6420(GifPacket *packet);
+GifAD *func_002E64B8(GifPacket *packet);
+GifAD *func_002E65E8(GifPacket *packet);
+GifAD *func_002E4BC0(GifPacket *packet);
+GifAD *func_002E4C58(GifPacket *packet);
+GifAD *func_002E4CF0(GifPacket *packet);
+GifAD *func_002E4D88(GifPacket *packet);
+GifAD *func_002E3888(GifPacket *packet);
+GifAD *func_002E6550(GifPacket *packet);
+GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices);
+void func_002E4488(GifPacket *packet, sceDmaChan *channel);
+
+struct MovieSize {
+    u32 width, height;
+
+    void Set(u32 w, u32 h) {
+        width = w;
+        height = h;
+    }
+};
+
+struct MovieBlit {
+    u16 sbp;
+    u8 sbw, spsm;
+    u16 dbp;
+    u8 dbw, dpsm;
+
+    void Set(u16 bp) {
+        sbp = 0;
+        sbw = 1;
+        spsm = 0;
+        dbp = bp;
+        dbw = 1;
+        dpsm = 0;
+    }
+};
+
+struct SpriteTransfer : GifPacket {
+    GifAD *At(s32 offset) { return (GifAD *)((offset << 4) + (u32)base); }
+
+    // Split large transfers at the GIFtag NLOOP limit.
+    void Image(u32 qwc, u8 *pixels) {
+        if (tag) {
+            tag->data = value | loops;
+        }
+        loops = 0;
+        while (qwc > 0x7FFF) {
+            base[pos].data = 0x0800000000007FFFUL;
+            *(u64 *)unkC = (u32)(0x10000000 | (size + 1));
+            GifAD *ref = At(pos + 1);
+            ref->data = 0x40007FFFUL | ((u64)(u32)pixels << 32);
+            unkC = (s32)(ref + 1);
+            pos += 3;
+            qwc -= 0x7FFF;
+            pixels += 0x7FFF * 16;
+            size = 0;
+        }
+        value = 0x0800000000000000UL | qwc;
+        tag = &base[pos];
+        *(u64 *)unkC = (u32)(0x10000000 | (size + 1));
+        GifAD *ref = At(pos + 1);
+        ref->data = (u32)(0x40000000 | qwc) | ((u64)(u32)pixels << 32);
+        unkC = (s32)(ref + 1);
+        pos += 3;
+        size = 0;
+    }
+};
+
+static inline u64 MovieTex0(s32 base, u32 width, u32 psm, u32 tw, u32 th, u32 tcc, u32 tfx,
+                            u32 cbp, u32 cpsm, u32 csm, u32 csa, u32 cld) {
+    return SCE_GS_SET_TEX0(base, width, psm, tw, th, tcc, tfx, cbp, cpsm, csm, csa, cld);
+}
+
+static inline void EndPacket(GifPacket *packet, s32 flags) {
+    if (packet->tag) {
+        u64 loops = packet->loops;
+        packet->tag->data = packet->value | (loops | flags);
+        packet->tag = NULL;
+    }
+    *(u64 *)packet->unkC = (u32)(packet->size | 0x70000000);
+}
+
+s32 func_002FE9F8(aSevenMovie *m, s32 tbp) {
+    SpriteTransfer packet;
+    s32 x, y;
+    sceDmaChan *channel = sceDmaGetChan(SCE_DMA_GIF);
+
+    if (m->state != 3 && m->state != 4) {
+        return 0;
+    }
+    sceMpegGetPicture(&m->decoder, m->picture, 0x460);
+    x = (640 - m->decoder.width) / 2;
+    y = (448 - m->decoder.height) / 2;
+    s32 alpha;
+    if (m->stop) {
+        if (m->duration <= 0) {
+            alpha = 0;
+        } else {
+            alpha = (m->duration - m->timer) * 128 / m->duration;
+        }
+    } else {
+        alpha = 128;
+    }
+
+    packet.base = (GifAD *)m->packet;
+    packet.size = 0;
+    packet.pos = 1;
+    packet.unkC = (s32)packet.base;
+    packet.tag = NULL;
+    packet.loops = 0;
+    func_002E6420(&packet)->data = SCE_GS_SET_TEST_1(1, 6, 0, 0, 0, 0, 0, 0);
+    ((SpriteAlpha *)func_002E64B8(&packet))->Set(0, 1, 0, 1, 128);
+    func_002E65E8(&packet)->data = 0;
+    for (s32 i = 0; i < m->decoder.width / 16; i++) {
+        ((MovieBlit *)func_002E4BC0(&packet))->Set(tbp);
+        u16 *xy = (u16 *)func_002E4C58(&packet);
+        xy[0] = 0;
+        xy[1] = 0;
+        xy[2] = 0;
+        xy[3] = 0;
+        ((MovieSize *)func_002E4CF0(&packet))->Set(16, m->decoder.height);
+        func_002E4D88(&packet)->data = 0;
+        packet.Image(m->decoder.height * 4, (u8 *)m->picture + i * ((m->decoder.height / 16) * 1024));
+        func_002E3888(&packet);
+        func_002E6550(&packet)->data = MovieTex0(tbp, 1, 0, 10, 10, 1, 0, 0, 0, 0, 0, 1);
+        SpriteQuad *v = (SpriteQuad *)func_002E3CB0(&packet, 0x40, 1);
+        v->color.Set(128, 128, 128, alpha);
+        v->vertices[0].xyz.Set((x + 0x6C0 + i * 16) * 16, (y + 0x720) * 16, 0);
+        v->vertices[1].xyz.Set((x + 0x6C0 + (i + 1) * 16) * 16, (y + 0x720 + (u16)m->decoder.height) * 16, 0);
+        v->vertices[0].uv.Set(0, 0);
+        v->vertices[1].uv.Set(0x100, (u16)m->decoder.height * 16);
+    }
+    EndPacket(&packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(&packet, channel);
+    if (sceGsSyncPath(0, 0) == -1) {
+        sceGsResetPath();
+    }
+    m->frame++;
+    return 0;
+}
 
 GifAD *func_002FEF30(GifPacket *packet) {
     return packet->Add(SCE_GS_TEST_1);

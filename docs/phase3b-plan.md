@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 10B](#stage-10b) (2026-12-28).** Both 264-object links
+> reproduced retail with 722,960 compiled text bytes (31.6348%).
+> The ten checkpoints added 62 providers. BFD remains operational.
+
 > **[Stage 10A](#stage-10a) (2026-12-28).** Both 202-object links reproduced
 > retail with 460,336 compiled text bytes (20.1431%). Three additions passed
 > one-byte trials. The gate requires four distinct new providers.
@@ -2389,6 +2393,355 @@ compiler outputs hidden, 179 batch and GAS/Gold tests passed. Phase 3A
 `extract`, `clean`, `build` and `validate` reproduced all 67 BFD files.
 `python3 tools/ci_checks.py --all` checked 845 files and 6,255 ledger
 entries in an isolated index including the eleven changed or new files.
+
+## Stage 10B
+
+All checkpoints use the NTSC-U retail image and the pinned Stage 7 Gold
+reader in private mounts. BFD remains the operational linker. Replay with
+the [driver](../tools/tests/stage10b.py) **at that checkpoint**. It pins
+the previous manifest, the reservation list and the complete checker
+snapshot. It requires every prior object, in its original path and with
+its original digest. Only new candidates can drop out during qualification.
+The private directory is `local/phase3b-research/stage10b`.
+
+### 10B.1 — Undefined declarations
+
+Over `305be90`, all eight candidates had global NOTYPE declarations with
+value zero and no relocation naming their symbol index. There were 34
+such declarations. The checked REL headers cover text, data and read-only
+data. Each referenced UND must still bind and pass relocation replay.
+The retained input defines only imports with real consumers. Gold keeps
+one UND per otherwise unresolved name in the non-allocated symbol table.
+The validator checks the exact name, binding, size, value and multiplicity.
+The earlier drivers keep their previous import policy.
+
+Six C++ objects qualified, `ab_camera_effect`, `ab_kazedama_c`, `nkpad`,
+`tk_effectman`, `tk_loadplate` and `tk_pp2601`. Of their 30 unused
+declarations, four names remained undefined, `_12CPressButton$default_pressure`,
+`_vt$8CPartMan`, `_vt$8CLineMan` and `_vt$5CLine`. No REL uses any of
+these names. A retained word at 0x335C88 contains 0x2D0000 inside
+`ab_sys.cc`. A reference at 0x226D84 targets 0x64F700 in `tatto.c`
+without a bounded global export. Both objects remained outside the link.
+
+The two links preserved the 202 previous providers, 17,609 RELs and
+3,453 import identities. Each linked 191 C and 17 C++ TUs, 1,721 functions,
+486,044 text bytes (21.2680%) and 18,162 original RELs. The additional
+data comprised 152 bytes of `.rodata` and four of `.lit4`.
+The independent standard-library ELF audit and `readelf -WhlSsrn`
+confirmed one RWE load, ten allocated sections, both NOBITS extents,
+256-byte BSS alignment, memory end 0x665A44, 33,082 symbols,
+`sh_info` 30,443, 416 compiler markers and no output relocations.
+
+All six single-input omissions failed without an ELF. Private source
+changes to the count in `tk_pp2601` and the loop in `ab_camera_effect`
+each changed one object byte, one raw byte and one packaged byte at the
+predicted offsets (output 0x1F5A54 C0 → C1 and 0x14D374 01 → 02).
+Both maps stayed identical and both retail comparisons rejected each mutant.
+
+| Product in `w1` | SHA-256 in both clean runs |
+|---|---|
+| Manifest | `69ab0d89c631e5ec114dfd249e9a3f8f39fcf3bcaff9c774d471b2fa64f54aa0` |
+| ELF | `31285b73e4d5625e986531e09274fa488429c440294de3a8ca578e87ea8ad7a9` |
+| Map | `f14dd2505e18caddafe60794001d07ac81397b89283b90eb3f7cbd24426678bb` |
+| Edges | `f43e20a4326207cd3cd735b3e1bb8c2c5631c9d70d910681a0d1cc4f1b7f2076` |
+| Package | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+
+`bash "$z/link.sh" TAG` with `z=$PWD/local/phase3b-research/stage10b`
+runs the driver twice in fresh directories. Check the five products,
+`audit/report.json`, `controls/results.json` and `reg1/`. GAS and Gold
+were silent. Both packages matched retail SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+
+### 10B.2 — Stored words
+
+The second link admits `ab_sys`, `firetest`, `ht_tat2`, `okimot`,
+`okzfk01`, `okzwk04`, `tk_2ebad0`, `hotaru`, `kurosuke` and `ndhit`.
+The manifest records 179 retained words, their values and the evidence
+used by [the recognisers](../tools/kl2lib/scalars.py). All four bytes
+must belong to the same owner. A compiled table still needs an exact
+R_MIPS_32 at the field, including the 105 switch entries in `okimot`
+and five in `hotaru`. Retained entry pointers still generate references.
+Interior matches require a real function extent and the pinned retail
+image. Padding and unclassified words fail qualification.
+
+* The compiled string renderer addresses five arrays of 354 pointers
+  and the font table. Its bounded glyph dimensions and terminated
+  halfword strings account for 152 words. Of 47 hits in `ht_tat2`,
+  45 are dimensions, starting with 8 by 22 at 0x355814. One is a string
+  pair. The last at 0x3658B4 is a pair of `POINT_INFO.clr_ev` indices
+  read by the indexed LH at 0x17A9CC.
+* Twenty words are inside VU microprogram uploads. The overlay directory,
+  section bounds and preceding VIF MPG destination and length agree.
+  Three more belong to the CFA instructions in registered CIEs.
+* The word at 0x3F3BA0 is inside the unique 66-limb expansion of 2/pi.
+  For 0x3BB31C the relocated image source and all three lengths in
+  the GIF image, DMA REF and VIF DIRECT sequence agree on 128 quadwords.
+  At 0x335C88 the counted puppet descriptor leads to a 0x307 command.
+  The route test loads its distance at +8 and compares it to the route
+  counter with SLTU.
+
+Three candidates stayed out. The additional GIM and selector data of
+`okzwk02` lack a complete proof. The word at 0x3DB088 in `hr_mapv`
+belongs to a frame descriptor outside the CIE rule. Its local target
+0x3FC200 also lacks a bounded export. `object` reaches an ambiguous
+HI/LO use at 0x16DB88.
+
+Over `11acc58` the gain was 125 functions, 42,364 text bytes, 544 data
+bytes, 1,188 read-only bytes and 688 bytes of literals. Both runs linked
+218 TUs (199 C, 19 C++), 1,846 functions, 528,408 text bytes (23.1217%)
+and 19,628 RELs. Five products agreed. The independent audit found 436
+markers, 32,664 symbols, `sh_info` 29,936 and no residual relocations.
+All ten omissions failed. Six one-byte changes in the new providers
+covered the seven classes above. Each preserved the map and failed both
+retail comparisons. The checker repeated 6,255 verified entries and an
+identical report. The suite passed 946 tests without skips. CI passed
+and Phase 3A reproduced all 67 files.
+
+### 10B.3 — Allocation and retained callers
+
+The pinned reader groups COMMON before every scripted input in `.bss`.
+Six script variants gave that ordering. A synthetic 8,192-byte common at
+the start of a 256-aligned NOBITS section linked at the predicted address.
+The C policy accepts only one such global object with a measured consumer,
+a power-of-two alignment, an exclusive map extent and matching allocation
+preamble, pool row and output symbol. It cannot displace a prior cut.
+SCOMMON remains forbidden. No real common qualified.
+
+| TU | Obstacle |
+| --- | --- |
+| `okprint` | The only pool starts at 0x3FC900. The map puts `testfont` at 0x6421F0. |
+| `h_menu` | Three commons plus ordinary BSS. No mapped `hPacketArea`. |
+| `main` | The map gives one byte for each buffer. The 0x200000-byte `PsfxWorkBuff` overlaps `p1_packet_buff`. |
+| `h_event` | Five commons plus ordinary BSS. `EvRestart` is 0x2800 bytes in the object and 16 in the map. |
+
+The retained scan still enumerates indirect paths. For a disputed use,
+the pinned checker object must reproduce the containing ledger function
+as EXACT without flagged assembly. The [pair check](../tools/kl2lib/hilo_proof.py)
+requires the same external symbol and replays each field with its actual
+REL partner. Any partner outside the caller needs another verified function
+in that object. This resolves the saved-register uses at 0x101984 in
+`hr_anmvp` and the branch join at 0x10B210 in `hr_pall`. GAS placed the LO
+at 0x111A14 before the first HI in relocation order and did the same at
+0x11AF98. Both the early use and the LO paired by GAS have independent
+evidence for the identical symbol and addend. The retained validator also
+checks the actual register paths, field values and REL section boundaries.
+
+In `hBgmGetLoopSize`, the unrelocated LUI/ORI arm at 0x16DB58 jumps
+directly to a signed division by 448 and a return shift by eight. It
+computes a size. The recognised tail admits `h_gamesnd`. The remaining
+callers at 0x31BB48 (`gim_test2`) and 0x218774 (`object`) lack that proof.
+
+Four other input sections now have independent anchors.
+
+* `dma` has eight R_MIPS_32 pointers at 0x366420. The entire string
+  pool and the relocated table each occur once.
+* `hr_pread` uses both ends of a mapped 60-byte private block. All 15
+  local slots are four bytes apart and four have no direct code use.
+* `td_mhjob` has a referenced, zero-size local array label at data+0x50.
+  Its bytes pass full replay. The script quotes the proven data import
+  `ORIGIN` in the assertion expression and preserves the raw symbol.
+* `ab_util` defines `MfifoOn` at 0x3FC08C. The complete four-byte object
+  agrees with the map and the preceding core's compiled consumer.
+
+`t_menu` has a unique string pool but the first menu field at 0x3BA0F0
+fails replay. `t_func` implies bases 0x3BA090 and 0x3BA0A0. `view` still
+differs at 0x3BAD42. No anchor places `hrpt_vcntid` in `hr_prm`. The raw
+C++ name in `cpad` is absent and the two `pad` sizes disagree. The
+references in `vu1dump`, `kabe`, `ab_lensflaer` and `tatto` still lack
+bounded global targets.
+
+Over `a6a01dc`, 81 witnessed pairs (80 RELs and one literal pair)
+helped admit seven TUs with 268 functions and 34,024 text bytes. The
+other gains were 33,784 bytes of data, 186 read-only bytes, 84 literal
+bytes, 725 small-data bytes and 92 small BSS bytes. Both clean runs
+linked 205 C and 20 C++ objects, 2,114 functions and 562,432 text bytes
+(24.6105%). All five products agreed. The independent ELF checks found
+32,459 symbols, `sh_info` 29,439, 450 markers and zero residual RELs.
+All seven omissions and seven private one-byte trials passed. Verification
+proved 6,255 entries, comparison found no changed function, 966 tests
+passed without skips, CI passed and all 67 BFD files matched.
+
+### 10B.4 — Bucket B, batch 1
+
+The nine gap repairs at `7a04ad2` all qualify. Six identical values
+0x1F3F54 at 0x3547D0, 0x354CB8, 0x3551C0, 0x355270, 0x355350 and
+0x3BC4F8 fall inside `okzjg00`. Each light initialiser loads a 4 by 4
+array with LBU and divides each converted component by 255. The first
+array is retained. The remaining five are 16-byte local objects owned
+by `obj_mmd`, `obj_std`, `obj_vov`, `obj_wmp` and `smpl_myu`. Each
+owner supplies both REL fields for the base, the entire loop and a
+byte-exact array free of relocations. All other unrelocated compiled
+table hits still fail. Four interventions cover named and address-based
+labels with internal and external linkage.
+
+Over the preceding link, `ht_mist`, `okafl00`, `okajp00`, `okawk00`,
+`okgbs10`, `okgbs16`, `okzjg00`, `okzwk00`, `okzwk01` added 116 functions and
+37,900 text bytes. Both clean links reproduced retail with 234 inputs (214 C
+and 20 C++), 2,230 functions and 600,332 text bytes (26.2689%).
+
+The five products matched. The independent audit counted 23,622 original
+relocations, 468 compiler markers, 31,899 symbols and `sh_info` 28,801. There
+were no output relocations. The 9 omissions and 4 one-byte controls passed.
+The checker proved 6,264 entries with no regressions. All 968 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
+### 10B.5 — Bucket B, batch 2
+
+The first link stopped short of `okzwk06` because the retained word at
+0x36E9BC equals 0x202020, inside a compiled function. The selection in
+`_nkLightInit` at 0x1A1DCC loads a 40-byte preset at 0x36E998. Follow
+the path for vision 0x0400 past the other presets, with s5 preserved
+across the trigonometric calls. At 0x1A2020, s2 points at offset 36.
+Four unsigned byte loads feed floating-point division by 255. Only
+this ambient field has the new witness. The mapped preset name alone
+does not establish identity. The name and the source order disagree.
+
+The controls changed the effect id, route counter, laser status,
+period, sound queue capacity, RNG seed and sound request. Each
+changed one byte in the object and one in each linked image.
+
+Over the preceding link, `ab_energyforge_a`, `ab_laser1208`, `ht_item`,
+`okzfx00`, `okzwk06`, `tk_moviesound`, `tk_tkeffect`, `wm_sys` added 127
+functions and 18,604 text bytes. Both clean links reproduced retail with 242
+inputs (218 C and 24 C++), 2,357 functions and 618,936 text bytes (27.0830%).
+
+The five products matched. The independent audit counted 24,162 original
+relocations, 484 compiler markers, 31,680 symbols and `sh_info` 28,444. There
+were no output relocations. The 8 omissions and 7 one-byte controls passed.
+The checker proved 6,276 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
+### 10B.6 — Bucket B, batch 3
+
+The 242 previous providers stayed in place. In `okgjmp00` the 24
+internal destinations beginning at 0x3ED9D0 have their own R_MIPS_32
+relocations. No scalar exception applies. Seven additional unreferenced
+C++ declarations survive without definitions or output relocations.
+The controls changed the pool timer, particle alpha, Sparc status, boss
+flare count, jump pitch, fixed model type and ring transfer destination.
+
+Over the preceding link, `ab_fixedmodel`, `ab_gate`, `ab_hahen_a`,
+`ab_itemptcl_b`, `ab_shougrd_a`, `ab_sparc_a`, `ht_boss06`, `okgjmp00` added
+242 functions and 44,072 text bytes. Both clean links reproduced retail with
+250 inputs (220 C and 30 C++), 2,599 functions and 663,008 text bytes
+(29.0115%).
+
+The five products matched. The independent audit counted 25,093 original
+relocations, 500 compiler markers, 31,320 symbols and `sh_info` 27,938. There
+were no output relocations. The 8 omissions and 7 one-byte controls passed.
+The checker proved 6,290 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
+### 10B.7 — Bucket B, batch 4
+
+The five TUs from `0ec70c2` passed. The plate contributes 108 bytes
+of read-only data with 26 internal relocations. The switch contributes
+eight bytes of initialised data. The two C++ inputs and the VU packet
+input have no additional data sections. The probes changed the plate
+texture, effect index, repeat count, screen corner and particle colour.
+Changing the vertex tag instead had affected both inlined copies.
+
+Over the preceding link, `engsys`, `kitfirevu`, `td_sys`, `tk_flame`,
+`tk_smoke` added 92 functions and 21,748 text bytes. Both clean links
+reproduced retail with 255 inputs (223 C and 32 C++), 2,691 functions and
+684,756 text bytes (29.9631%).
+
+The five products matched. The independent audit counted 25,837 original
+relocations, 510 compiler markers, 31,115 symbols and `sh_info` 27,603. There
+were no output relocations. The 5 omissions and 5 one-byte controls passed.
+The checker proved 6,296 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
+### 10B.8 — Bucket B, batch 5
+
+The movie jump table at 0x3F2F00 has eight entries. Each points inside
+the movie code and has its own R_MIPS_32 in the same object. The route
+table occupies 512 bytes at 0x641D08. Two more words at 0x3FC4A8 occupy
+small BSS. The source probes changed the decoder block limit, the warp
+effect number and the frame page.
+
+Over the preceding link, `rtconn`, `tk_mpeg`, `tk_tone` added 54 functions
+and 12,476 text bytes. Both clean links reproduced retail with 258 inputs
+(224 C and 34 C++), 2,745 functions and 697,232 text bytes (30.5090%).
+
+The five products matched. The independent audit counted 26,096 original
+relocations, 516 compiler markers, 30,964 symbols and `sh_info` 27,382. There
+were no output relocations. The 3 omissions and 3 one-byte controls passed.
+The checker proved 6,299 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
+### 10B.9 — Bucket B, batch 6
+
+The last ten rows of the 64-TU list yielded five complete providers.
+Two private arrays in tornado account for 26,784 bytes of NOBITS.
+AlphaClear accesses the two shared packet variables via GP in retained
+code. The checker verified all 6,306 ledger entries after four data map
+additions. The comparison added seven clean matches and left every
+previous result intact.
+
+A separate retry of tk_startplate yielded 20 local matches. Its direct
+call to the base drawing method has a matching slot in both virtual
+tables, but no object defines the raw C++ target. The global check caught
+that missing definition. The checkpoint excludes the retry and keeps
+the existing C++ binding rules.
+
+Over the preceding link, `ab_flaer`, `ab_sonic_a`, `objklo2`, `tk_bezier`,
+`tornado` added 41 functions and 24,392 text bytes. Both clean links
+reproduced retail with 263 inputs (226 C and 37 C++), 2,786 functions and
+721,624 text bytes (31.5763%).
+
+The five products matched. The independent audit counted 26,659 original
+relocations, 526 compiler markers, 30,685 symbols and `sh_info` 27,062. There
+were no output relocations. The 5 omissions and 5 one-byte controls passed.
+The checker proved 6,306 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
+### 10B.10 — Retained literals and private storage
+
+The two remaining hits on the private arrays in `kabe.c` have independent
+compiler evidence. Neither address is a symbol or an aligned pointer.
+The checker snapshot is unchanged from 10B.9.
+
+| Stored word | Apparent destination | Evidence |
+|---|---|---|
+| 0x0036E960 | 0x00647079 | The HI/LO at 0x001A1D90 selects a local 40-byte preset. Its listing emits six words and 16 bytes. The first four channels at +24 feed the three-row LBU and division loop. |
+| 0x003FA4B8 | 0x00646C57 | The HI/LO at 0x0010A574 selects a terminated three-letter string. The listing emits ASCII. The next four instructions copy the bytes with LWL/LWR and SWL/SWR. |
+
+The two retained sections match their entire unique input images and
+contain no relocations. The validator replays both proofs before the
+link. It requires an exact caller, a pinned listing, matching local REL
+addends and intact retained bytes. The preset path includes the low-byte
+switch and the delay slots of the subsequent vision tests. A repeated
+literal, a relocation at the site or an overlapping map entry invalidates
+the proof. A real exported target still needs a redirect.
+
+Over 10B.9, `kabe` added four functions, 1,336 text bytes, 672 data bytes,
+40 bytes of rodata, eight bytes of lit4 and 8,192 bytes of NOBITS. Omitting
+it failed all five size assertions. Changing the packet field at 0x00207CAC
+changed only 0x108CAC in the raw ELF and package, from 0D to 0E.
+
+| Product in `w10ok` | SHA-256 in both clean runs |
+|---|---|
+| Manifest | `827aef7ca40215b74ee80622d9bc8af67bd8e5ff4f74cddf5da98430cd92207b` |
+| ELF | `60a58148a1904089443ec634a9313dba3d915f2ef338995f714c9cb2d6e06a41` |
+| Map | `e9dc563e0727af5eb532ab6a44e900bd63551e7cd5b95eb773a62b3fe394204c` |
+| Edges | `0e254077b79140463f9946e73a4650f3db541a2540ccc28ebb77487100b73ca3` |
+| Package | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+
+The two clean links reproduced retail with 264 providers (227 C and 37
+C++), 2,790 functions and 722,960 text bytes (31.6348%). The independent
+audit verified one RWE load, ten sections, two NOBITS ranges, 256-byte
+BSS alignment and an end address of 0x00665A44. The inputs supplied 26,731
+relocations. None remained. The ELF had 30,681 symbols, 528 compiler
+markers and `sh_info` 27,058.
+
+The campaign covered 64 Bucket B rows in six batches. All 38 completed
+TUs entered the link. The other 26 have outstanding code, data or
+integration issues. Across the ten checkpoints all 62 additions passed
+real omission tests and 47 one-byte trials passed. The ledger gained
+51 functions and 28,584 mapped bytes. The final checker verified 6,306
+entries and reported no regressions or link conflicts. All 1,008 tests
+passed without skips, CI passed and BFD reproduced 67/67 files.
 
 ## Risks, limitations and open maintainer decisions
 

@@ -38,6 +38,9 @@ void OkVec2XZRot(sceVu0FVECTOR vec, sceVu0FVECTOR out) {
     NORMRAD(out[2]);
 }
 
+void Okdebb(OBJWORK *objw, ZM_WORK *zmw) {
+}
+
 void Z_Walk01(OBJWORK *objw) {
     OBJWORK *klo = GameGbl.klonoa;
     ZAKO_COMMON *zakow = objw->work;
