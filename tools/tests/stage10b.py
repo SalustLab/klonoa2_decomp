@@ -8,16 +8,15 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 6
-PRIOR = "stage10b/w5ok/a/manifest.json"
-CORE = "ae7a6c6ec56480e98e566422c9a584ad7e85b8a7a73ddcd2e9ba6738a196d4dd"
-CHECK = "a46cc3e344282643b70de720d1d46e6a3a3501f289c4175207f429d875032252"
-INDEX = "202a04b7eae6014bc53cdded2fd17beafd35b6e5ba9e6ecdf310e9753721ccea"
-COMMON = "2b9dee7274eb583a76a72aa6e044e34e0375d04ad273badb794c2914dbd7fe1d"
+WAVE = 7
+PRIOR = "stage10b/w6/a/manifest.json"
+CORE = "521bc5a653d5d590e9b37b7103a3fb2a35e16312fc2b2ae8cb15d3ac0bf188da"
+CHECK = "4d8533244ac222183fbfe630930ad20955273908fc675129c70909975e2c8a60"
+INDEX = "bed211c42d783ca475118f4d50f997a85c42558eb12712060744d166176e0718"
+COMMON = "e3e34a5f50824bf8de8ce812f83a116da7a1962edd52df3210e26a4e0d3047a4"
 ADDITIONS = {
-    "src/abe/ab_fixedmodel.cc", "src/abe/ab_gate.cc", "src/abe/ab_hahen_a.cc",
-    "src/abe/ab_itemptcl_b.cc", "src/abe/ab_shougrd_a.cc", "src/abe/ab_sparc_a.cc",
-    "src/hato/ht_boss06.c", "src/okanoyo/okgjmp00.c",
+    "src/kazuya/td_sys.c", "src/nakano/gimmick/engsys.c", "src/taka/tk_flame.cc",
+    "src/taka/tk_smoke.cc", "src/vtusr/kit/kitfirevu.c",
 }
 
 

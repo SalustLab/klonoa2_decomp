@@ -2628,6 +2628,26 @@ were no output relocations. The 8 omissions and 7 one-byte controls passed.
 The checker proved 6,290 entries with no regressions. All 969 tests passed
 without skips. CI passed and BFD matched 67/67 files.
 
+### 10B.7 — Bucket B, batch 4
+
+The five TUs from `0ec70c2` passed. The plate contributes 108 bytes
+of read-only data with 26 internal relocations. The switch contributes
+eight bytes of initialised data. The two C++ inputs and the VU packet
+input have no additional data sections. The probes changed the plate
+texture, effect index, repeat count, screen corner and particle colour.
+Changing the vertex tag instead had affected both inlined copies.
+
+Over the preceding link, `engsys`, `kitfirevu`, `td_sys`, `tk_flame`,
+`tk_smoke` added 92 functions and 21,748 text bytes. Both clean links
+reproduced retail with 255 inputs (223 C and 32 C++), 2,691 functions and
+684,756 text bytes (29.9631%).
+
+The five products matched. The independent audit counted 25,837 original
+relocations, 510 compiler markers, 31,115 symbols and `sh_info` 27,603. There
+were no output relocations. The 5 omissions and 5 one-byte controls passed.
+The checker proved 6,296 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
