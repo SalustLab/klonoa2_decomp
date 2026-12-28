@@ -1,7 +1,7 @@
-"""Structural evidence for non-pointer words in retained NTSC-U data.
+"""Structural evidence for non-pointer words in the pinned NTSC-U image.
 
-These witnesses apply only to retained storage. They never justify an
-unrelocated word in a checker object or a reference into text padding.
+Only a full local light array with same-object REL consumers has a
+compiled-data proof. No witness applies to a reference into text padding.
 """
 import struct
 from itertools import pairwise
@@ -244,6 +244,47 @@ def route_distances(retail):
     return result
 
 
+def compiled_light(unit, addr, high):
+    """Check the input that owns both the array and the normalisation loop."""
+    arrays = [s for s in unit.symbols if s.section == ".data" and s.address == addr]
+    return (len(arrays) == 1 and arrays[0].local and arrays[0].kind == "STT_OBJECT"
+            and arrays[0].obj == unit.obj and arrays[0].size == 16
+            and any(p.section == ".data" and p.obj == unit.obj and p.start <= addr <= p.start+p.size-16
+                    for p in unit.data)
+            and any(s.kind == "STT_FUNC" and s.obj == unit.obj and s.address <= high-8
+                    and high+108 <= s.address+s.size for s in unit.symbols)
+            and (high, R_MIPS_HI16, ".data", addr) in unit.relocations
+            and (high+4, R_MIPS_LO16, ".data", addr) in unit.relocations
+            and not any(addr <= site < addr+16 for site, *_ in unit.relocations))
+
+
+def light_colours(retail, units=()):
+    """Four RGBA vectors. Each LBU feeds a float conversion and division by 255."""
+    text = retail.section(".text")
+    data = retail.section(".data")
+    prefix = struct.pack("<II", 0x982d, 0x27a70030)  # row = 0, output = sp + 48
+    loop = struct.pack(
+        "<25I", 0x3c01437f, 0x44810800, 0x202d, 0,
+        0x133100, 0x132880, 0x41880, 0x661821, 0xe31821, 0x851021, 0x481021,
+        0x90420000, 0x44820000, 0x46800020, 0, 0, 0x46010003,
+        0x24840001, 0x28820004, 0x1440fff2, 0xe4600000, 0x26730001, 0x2a620004, 0x1440ffec, 0x202d)
+    result = set()
+    pos = text.data.find(loop)
+    while pos >= 0:
+        pc = text.address+pos
+        if (pos >= 16 and not pc % 4 and retail.read(pc-16, 8) == prefix and
+                any(f.address <= pc-16 and pc+len(loop) <= f.address+f.span for f in retail.functions)):
+            high, low = retail.word(pc-8), retail.word(pc-4)
+            addr = ((high & 65535) << 16) + ((low & 65535) ^ 32768) - 32768
+            if (high >> 16 == 0x3c02 and low >> 16 == 0x2448 and not addr % 4
+                    and data.address <= addr <= data.address+data.size-16):
+                owners = [u for u in units for p in u.data if p.start < addr+16 and addr < p.start+p.size]
+                if not owners or len(owners) == 1 and compiled_light(owners[0], addr, pc-8):
+                    result.update(range(addr, addr+16, 4))
+        pos = text.data.find(loop, pos+1)
+    return result
+
+
 def evidence(image, retail, units):
     """Bind the layout witnesses to the authenticated image and actual REL consumers."""
     binary.check_retail(image, "stored words")
@@ -277,6 +318,7 @@ def evidence(image, retail, units):
         "point event ids": point_events(retail, points, points_rel),
         "route distance": route_distances(retail),
         "DMA image": dma_images(retail, fields),
+        "light colours": light_colours(retail, units),
     }
     result = {}
     for kind, sites in groups.items():

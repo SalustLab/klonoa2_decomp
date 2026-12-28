@@ -1,5 +1,6 @@
 """Structural witnesses for aligned words in retained non-code sections."""
 import struct
+from dataclasses import replace
 
 import pytest
 
@@ -10,6 +11,41 @@ from test_ownership import words
 
 def section(name, addr, data):
     return binary.Section(name, addr, len(data), data)
+
+
+def test_light_colour_loop_needs_unsigned_bytes_normalised_by_255():
+    code = words(0x982d, 0x27a70030, 0x3c020031, 0x24488000, 0x3c01437f, 0x44810800, 0x202d, 0,
+                 0x133100, 0x132880, 0x41880, 0x661821, 0xe31821, 0x851021, 0x481021, 0x90420000,
+                 0x44820000, 0x46800020, 0, 0, 0x46010003, 0x24840001, 0x28820004, 0x1440fff2,
+                 0xe4600000, 0x26730001, 0x2a620004, 0x1440ffec, 0x202d)
+
+    def hits(text, length=16):
+        retail = binary.Retail([section(".text", BASE, text), section(".data", 0x308000, bytes(length))],
+                               [binary.Symbol("setup", BASE, True)])
+        return scalars.light_colours(retail)
+
+    assert hits(code) == {0x308000, 0x308004, 0x308008, 0x30800c}
+    assert not hits(code, 15)
+    for i in (0, 2, 3, 4, 15, 20, 22, 26, 27, 28):
+        assert not hits(code[:i*4]+words(0)+code[i*4+4:])
+
+
+def test_compiled_colour_array_has_local_extent_and_same_tu_consumer():
+    table = batch.Symbol("col.10", DATA.addr, 16, ".data", A.obj, "STT_OBJECT", True)
+    func = replace(ALPHA, size=128)
+    fields = ((A.start+8, 5, ".data", DATA.addr), (A.start+12, 6, ".data", DATA.addr))
+    part = batch.Piece(".data", DATA.addr, 16, A.obj, ".data")
+    unit = batch.Unit("a.c", A.obj, "sha", ".text", A.start, 128, 0, 0,
+                      (table, func), (), fields, (part,))
+    def valid(obj):
+        return scalars.compiled_light(obj, DATA.addr, A.start+8)
+    assert valid(unit)
+    assert not valid(replace(unit, data=(replace(part, size=12),)))
+    assert not valid(replace(unit, symbols=(replace(table, local=False), func)))
+    assert not valid(replace(unit, symbols=(replace(table, size=12), func)))
+    assert not valid(replace(unit, symbols=(table, replace(func, size=100))))
+    assert not valid(replace(unit, relocations=fields[:1]))
+    assert not valid(replace(unit, relocations=fields+((DATA.addr, 2, ".text", A.start+4),)))
 
 
 def test_overlay_must_agree_with_vif_and_section_table():

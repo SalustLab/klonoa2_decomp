@@ -726,7 +726,7 @@ class UnprovenReference(ValueError):
 
 
 def stored_entries(image, layout, units, *, retail=None, evidence=None):
-    """Only retained words with a structural witness can be classified as scalars."""
+    """A scalar needs a structural witness that covers its storage class."""
     numeric = scalars.evidence(image, retail, units) if retail is not None else {}
     functions = [s for u in units for s in u.symbols if s.kind == "STT_FUNC"]
     starts = {s.address: s.name for u in units for s in u.symbols if s.kind == "STT_FUNC"}
@@ -742,13 +742,15 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None):
                     require(all(data.get(pc+j) == data.get(pc) for j in range(1, 4)),
                             f"split stored word at {pc:#x}")
                     if pc in data:
-                        if fields.get(pc) != addr:
+                        if fields.get(pc) == addr:
+                            continue
+                        if pc in fields or numeric.get(pc) != "light colours" or addr in starts:
                             raise UnprovenReference(data[pc], f"unrelocated table at {pc:#x}")
-                        continue
                     if addr not in starts:
                         if pc in numeric and any(s.address < addr < s.address+s.size for s in functions):
                             require(evidence is not None and retail.word(pc) == addr, "missing scalar evidence")
-                            evidence.append((pc, addr, numeric[pc]))
+                            kind = ("compiled " if pc in data else "") + numeric[pc]
+                            evidence.append((pc, addr, kind))
                             continue
                         raise UnprovenReference(owned[addr], f"stored interior reference at {pc:#x} to {addr:#x}")
                     result.append((pc, addr, starts[addr]))

@@ -1682,6 +1682,13 @@ No match was recorded.
   seven single-byte interventions passed. The checker results were identical,
   966 tests passed without skips and all 67 BFD files matched.
 
+- **[Phase 3B, stage 10B.4](phase3b-plan.md#stage-10b)** (over `7a04ad2`).
+  Batch 1 qualified 9 additional TUs. Both clean links reproduced retail with
+  234 inputs (214 C and 20 C++), 2,230 functions and 600,332 text bytes
+  (26.2689%). All 9 omission checks and 4 causal trials passed. The checker
+  proved 6,264 entries with no regressions. All 968 tests passed without skips.
+  CI passed and BFD matched 67/67 files.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)

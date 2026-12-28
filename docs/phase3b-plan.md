@@ -2557,6 +2557,30 @@ All seven omissions and seven private one-byte trials passed. Verification
 proved 6,255 entries, comparison found no changed function, 966 tests
 passed without skips, CI passed and all 67 BFD files matched.
 
+### 10B.4 — Bucket B, batch 1
+
+The nine gap repairs at `7a04ad2` all qualify. Six identical values
+0x1F3F54 at 0x3547D0, 0x354CB8, 0x3551C0, 0x355270, 0x355350 and
+0x3BC4F8 fall inside `okzjg00`. Each light initialiser loads a 4 by 4
+array with LBU and divides each converted component by 255. The first
+array is retained. The remaining five are 16-byte local objects owned
+by `obj_mmd`, `obj_std`, `obj_vov`, `obj_wmp` and `smpl_myu`. Each
+owner supplies both REL fields for the base, the entire loop and a
+byte-exact array free of relocations. All other unrelocated compiled
+table hits still fail. Four interventions cover named and address-based
+labels with internal and external linkage.
+
+Over the preceding link, `ht_mist`, `okafl00`, `okajp00`, `okawk00`,
+`okgbs10`, `okgbs16`, `okzjg00`, `okzwk00`, `okzwk01` added 116 functions and
+37,900 text bytes. Both clean links reproduced retail with 234 inputs (214 C
+and 20 C++), 2,230 functions and 600,332 text bytes (26.2689%).
+
+The five products matched. The independent audit counted 23,622 original
+relocations, 468 compiler markers, 31,899 symbols and `sh_info` 28,801. There
+were no output relocations. The 9 omissions and 4 one-byte controls passed.
+The checker proved 6,264 entries with no regressions. All 968 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

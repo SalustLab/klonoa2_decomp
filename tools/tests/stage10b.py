@@ -8,17 +8,16 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 3
-PRIOR = "stage10b/w2final/a/manifest.json"
-CORE = "f4e92e04816a420271563c6d00cbccf6a2b9afc8d95f9fd4098ce005bae9a728"
-CHECK, INDEX, COMMON = stage10a.CHECK, stage10a.INDEX, stage10a.COMMON
+WAVE = 4
+PRIOR = "stage10b/w3final/a/manifest.json"
+CORE = "2fff5db503baf5b130455f72ce9aaaaead9fa354be7c50df63f30a7bde002ab6"
+CHECK = "e71b7886747c951523745463e85df657782b0a45639248cedc298ee75649e1b7"
+INDEX = "f9c7ef2f53394a449351139e72b41a432582a9fd27585b1f65ad378f53237471"
+COMMON = "70721a04bc53d34af4a3042d1fc2ee2d9a27554883f4e1d29fb84beeb6bbd93f"
 ADDITIONS = {
-    "src/abe/ab_lensflaer.cc", "src/abe/ab_util.cc", "src/harada/hr_anmvp.c", "src/harada/hr_pall.c",
-    "src/harada/hr_pread.c", "src/harada/hr_prm.c", "src/hoshino/h_event.c", "src/hoshino/h_gamesnd.c",
-    "src/hoshino/h_menu.c", "src/kazuya/td_mhjob.c", "src/nakano/cpad.cc", "src/nakano/dma.c",
-    "src/nakano/gimmick/gim_test2.c", "src/nakano/gimmick/tatto.c", "src/nakano/main.c",
-    "src/okanoyo/okprint.c", "src/take/kabe.c", "src/take/object.c", "src/take/t_func.c",
-    "src/take/t_menu.c", "src/take/view.c", "src/vtusr/ao/vu1dump.c",
+    "src/hato/ht_mist.c", "src/okanoyo/okafl00.c", "src/okanoyo/okajp00.c", "src/okanoyo/okawk00.c",
+    "src/okanoyo/okgbs10.c", "src/okanoyo/okgbs16.c", "src/okanoyo/okzjg00.c", "src/okanoyo/okzwk00.c",
+    "src/okanoyo/okzwk01.c",
 }
 
 
