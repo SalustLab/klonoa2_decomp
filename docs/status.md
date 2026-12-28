@@ -14,12 +14,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Measure | Current |
 |---|---|
 | Compiling TUs | 442 of 442 |
-| Compared functions | 6,606 |
-| EXACT | 6,458, including 30 flagged for inline assembly |
+| Compared functions | 6,617 |
+| EXACT | 6,469, including 30 flagged for inline assembly |
 | DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,428 of 6,428 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,428 of 8,637 (74.42%) |
-| Mapped bytes | 1,635,344 of 2,285,324 (71.56%) |
+| Verified ledger | 6,439 of 6,439 in 433 TUs (314 C, 119 C++) |
+| Functions | 6,439 of 8,637 (74.55%) |
+| Mapped bytes | 1,637,536 of 2,285,324 (71.65%) |
 | [Stage 11.4 mixed link](phase3b-plan.md#stage-11) | 281 TUs, 891,964 of 2,285,332 text bytes (39.0300%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,15 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.5**. All 39 functions in `ab_shibuki_a.cc` share the text
+  base 0x2B5B58. The manager tests the absolute displacement against
+  three limits, allocates objects on entry and releases them on exit.
+  A separate VU0 helper implements the four-component absolute value
+  at 0x2B6FD0. Retail calls 0x2B8628 from 0x2B86E4 and jumps via
+  0x2B8620 to 0x2B8558. The two wrapper signatures are inferred from
+  the particle list and its underlying work list. Their raw names,
+  placements and jump targets distinguish the repeated map label.
 
 - **Stage 11.4**. The four route and speed callbacks in `okggum00.c`
   now share one text base and one placement for each data section.
@@ -3949,8 +3958,6 @@ the function matches.
 - `func_002768D8` | 0x002768D8 | 46 | local seed | direct abFRand stores rndnum before the copy at +0x48 | 2026-12-27
 - `func_00276C18` | 0x00276C18 | 2 | three identical results | addiu at +0x23C and +0x240 swapped | 2026-12-27
 - `func_00276F98` | 0x00276F98 | 9 | iterator lifetime | first cursor at +0x234, stack slots 0x10 too high | 2026-12-27
-- `func_002B6930`, `func_002B6E70` | 0x002B6930, 0x002B6E70 | 4, 2 | work list traversal | first spill at +0x18, two cursor stores swap at +0x44/48 | 2026-12-27
-- `func_002B6F70`, `func_002B7190` | 0x002B6F70, 0x002B7190 | 49, 45 | private absolute value trial matched through +0x110 | inlined iterator adds 16 stack bytes | 2026-12-27
 - `func_00240ED8` | 0x00240ED8 | 57 | quadword position copy, 280 of 288 bytes | first random division scheduled differently | 2026-12-27
 - `CObjBosshitA::Initialize` | 0x00241470 | 0 | all 312 instruction bytes match | missing rotation literals split .lit4 at 0x003F96F0/F8 | 2026-12-27
 - `abSetBosshitA` | 0x00241E88 | 137 | integer parameters and cleared flags reach 712 bytes | three moving pointers instead of stack indexing | 2026-12-27

@@ -5,6 +5,7 @@
 
 extern "C" {
 #include <ee_vu0.h>
+#include <ee_abs.h>
 #include <ee_qword.h>
 #include "nakano/k_math.h"
 #include "nakano/objfunc.h"
@@ -36,18 +37,7 @@ struct CShibukiAModel {
 };
 
 template <class T, void (*release)(void *)>
-struct ShibukiPool {
-    struct Cursor {
-        T *ptr;
-        Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(T *p) { ptr = p; return *this; }
-    };
-    Cursor data;
-    Cursor end;
-    s32 capacity;
-    u8 unk0C[4];
-
+struct ShibukiPool : ParticleStorage<T> {
     ShibukiPool() {
         data = end = NULL;
         capacity = 0;
@@ -81,6 +71,13 @@ struct ShibukiList {
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
         iterator operator--(int) {
             iterator old = *this;
             ptr = ptr->prev;
@@ -157,14 +154,62 @@ struct ShibukiEntry {
     CObjShibukiA *obj;
 };
 
+extern "C" CObjShibukiA *func_002B8700(ObjectSlots *, CObjShibukiA *);
+extern "C" CObjShibukiA *func_002B8790(ParticlePool<CObjShibukiA> *, CObjShibukiA *);
+
+static inline ObjectSlots::Cursor operator-(const ObjectSlots::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
+
 class CObjShibukiAManager {
 public:
     ShibukiList<ObjectSlots, func_002B8630> list;
-    WorkList::iterator current;
+    ShibukiList<ObjectSlots, func_002B8630>::iterator current;
     s32 active;
     ShibukiEntry requests[150];
     s16 count;
     sceVu0FVECTOR range;
+
+    CObjShibukiA *Reserve() {
+        current = list.begin();
+        ObjectSlots::Cursor start = current->work.data;
+        CObjShibukiA *top = start;
+        CObjShibukiA *p = NULL;
+        bool available = current != list.end();
+        if (available) {
+            do {
+                p = func_002B8700(&current->work, top);
+                if (p) {
+                    break;
+                }
+                current++;
+                if (current == list.end()) {
+                    break;
+                }
+                top = current->work.data;
+            } while (current != list.end());
+        }
+        return p;
+    }
+
+    CObjShibukiA *Next(CObjShibukiA *top) {
+        CObjShibukiA *p = NULL;
+        while (current != list.end()) {
+            p = func_002B8790((ParticlePool<CObjShibukiA> *)&current->work, top);
+            if (p) {
+                break;
+            }
+            current++;
+            top = ObjectSlots::Cursor(current->work.data) - 1;
+        }
+        return p;
+    }
+
+    CObjShibukiA *Begin() {
+        active = 0;
+        current = list.begin();
+        return Next(ObjectSlots::Cursor(current->work.data) - 1);
+    }
 
     static CObjShibukiAManager *m_instance;
     static void Initialize();
@@ -288,9 +333,19 @@ extern "C" bool func_002B6148(ShibukiParticle *p, ShibukiCommand *cmd, CShibukiA
     return visible;
 }
 
+extern "C" CParticleShibukiA *func_002B7478(ParticleSlots *, CParticleShibukiA *);
+template <>
+CParticleShibukiA *CObjwork<CParticleShibukiA>::Next(CParticleShibukiA *top);
+
+static inline ParticleSlots::Cursor operator-(const ParticleSlots::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
+
 struct ShibukiData {
     ShibukiList<ParticleSlots, func_002B73D0> m_list;
-    u8 unk24[0xC];
+    ShibukiList<ParticleSlots, func_002B73D0>::iterator m_cursor;
+    s32 m_count;
+    u8 unk2C[4];
     ShibukiCommand m_cmd;
     struct {
         sceVu0FVECTOR min, max;
@@ -305,6 +360,47 @@ struct ShibukiData {
             enabled = 1;
         }
     } m_clip;
+
+    CParticleShibukiA *Reserve() {
+        m_cursor = m_list.begin();
+        ParticleSlots::Cursor start = m_cursor->work.data;
+        CParticleShibukiA *top = start;
+        CParticleShibukiA *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_002B7478(&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
+    CParticleShibukiA *Next(CParticleShibukiA *top) {
+        CParticleShibukiA *p = NULL;
+        while (m_cursor != m_list.end()) {
+            p = ((CObjwork<CParticleShibukiA> *)&m_cursor->work)->Next(top);
+            if (p) {
+                break;
+            }
+            m_cursor++;
+            top = ParticleSlots::Cursor(m_cursor->work.data) - 1;
+        }
+        return p;
+    }
+
+    CParticleShibukiA *Begin() {
+        m_count = 0;
+        m_cursor = m_list.begin();
+        return Next(ParticleSlots::Cursor(m_cursor->work.data) - 1);
+    }
 };
 
 extern "C" void func_002B65D8(CObjShibukiA *obj, f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color) {
@@ -336,6 +432,14 @@ extern "C" void func_002B7190(CObjShibukiAManager *manager, OBJWORK *objw);
 extern "C" void func_002B6858(CObjShibukiA *obj) {
     ClearWork<func_002B8800, func_002B87F8>((WorkList *)obj);
     obj->Delete();
+}
+
+extern "C" void func_002B6930(CObjShibukiA *obj) {
+    ShibukiData *work = (ShibukiData *)obj;
+    CParticleShibukiA *p = work->Reserve();
+    if (p) {
+        func_002B5E58((ShibukiParticle *)p, &work->m_cmd);
+    }
 }
 
 extern "C" void func_002B69C8(CObjShibukiA *obj, void *packet) {
@@ -405,13 +509,6 @@ extern "C" void func_002B6B80(CObjShibukiAManager *manager) {
     }
 }
 
-extern "C" void func_002B6F58(CObjShibukiAManager *manager, OBJWORK *objw) {
-    objw->bun0 = 1;
-}
-
-extern "C" void func_002B6F68(CObjShibukiAManager *manager, OBJWORK *objw) {
-}
-
 extern "C" CObjShibukiA *func_002B6E70(CObjShibukiAManager *manager, f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color);
 
 extern "C" void func_002B6E10(CObjShibukiAManager *manager, f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color) {
@@ -424,6 +521,65 @@ extern "C" void func_002B6E10(CObjShibukiAManager *manager, f32 *pos, f32 area, 
         entry->speed = speed;
         entry->gravity = gravity;
         entry->obj = NULL;
+    }
+}
+
+extern "C" CObjShibukiA *func_002B6E70(CObjShibukiAManager *manager, f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color) {
+    CObjShibukiA *obj = manager->Reserve();
+    if (obj) {
+        func_002B65D8(obj, pos, area, speed, gravity, color);
+    }
+    return obj;
+}
+
+extern "C" void func_002B6F58(CObjShibukiAManager *manager, OBJWORK *objw) {
+    objw->bun0 = 1;
+}
+
+extern "C" void func_002B6F68(CObjShibukiAManager *manager, OBJWORK *objw) {
+}
+
+struct ShibukiPacket {
+    u8 unk[0x30];
+    sceVu0FVECTOR pos;
+    u8 data[0xB0];
+};
+
+extern "C" OBJWORK *klonoa[2];
+
+extern "C" void func_002B6F70(CObjShibukiAManager *manager, OBJWORK *objw) {
+    ShibukiPacket packet;
+    for (s32 i = 0; i < manager->count; i++) {
+        ShibukiEntry *entry = &manager->requests[i];
+        sceVu0FVECTOR delta;
+        ee_sub_xyzw(delta, entry->pos, klonoa[0]->posi);
+        ee_abs_xyzw(delta, delta);
+        bool inside = delta[0] < manager->range[0] &&
+                      delta[1] < manager->range[1] &&
+                      delta[2] < manager->range[2];
+        if (!entry->obj) {
+            if (inside) {
+                entry->obj = func_002B6E70(manager, entry->pos, entry->area,
+                                           entry->speed, entry->gravity, entry->color);
+            }
+        } else if (!inside) {
+            func_002B6858(entry->obj);
+            entry->obj = NULL;
+        }
+    }
+    manager->active = 0;
+    for (CObjShibukiA *p = manager->Begin(); p; p = manager->Next(p)) {
+        func_002B69C8(p, &packet);
+    }
+}
+
+extern "C" void func_002B7190(CObjShibukiAManager *manager, OBJWORK *objw) {
+    ShibukiPacket packet;
+    manager->active = 0;
+    for (CObjShibukiA *p = manager->Begin(); p; p = manager->Next(p)) {
+        ShibukiWork *work = (ShibukiWork *)p;
+        ee_copy_qword(packet.pos, work->m_cmd.m_posi);
+        func_002B6A20(work, &packet);
     }
 }
 
@@ -446,8 +602,43 @@ extern "C" void abDeleteShibukiA(void *obj) {
     func_002B6858((CObjShibukiA *)obj);
 }
 
-template CParticleShibukiA *CObjwork<CParticleShibukiA>::Next(CParticleShibukiA *);
-template void CObjwork<CParticleShibukiA>::CopyToSPAD(void *, CObjwork<CParticleShibukiA> *);
+extern "C" void func_002B73D0(ParticleSlots *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleShibukiA *func_002B7478(ParticleSlots *pool, CParticleShibukiA *top) {
+    ParticleStorage<CParticleShibukiA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleShibukiA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+template <>
+CParticleShibukiA *CObjwork<CParticleShibukiA>::Next(CParticleShibukiA *top) {
+    return ((ParticlePool<CParticleShibukiA> *)this)->Next(top);
+}
+
+extern "C" void func_002B7558(CObjShibukiA *obj, void *packet) {
+    ShibukiData *work = (ShibukiData *)obj;
+    for (CParticleShibukiA *p = work->Begin(); p; p = work->Next(p)) {
+        func_002B60C8((ShibukiParticle *)p, &work->m_cmd);
+    }
+}
+
+template <>
+void CObjwork<CParticleShibukiA>::CopyToSPAD(void *addr, CObjwork<CParticleShibukiA> *dst) {
+    ((ParticlePool<CParticleShibukiA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleShibukiA> *)dst);
+}
 
 #include "abe/ab_particle_draw.h"
 
@@ -479,10 +670,6 @@ extern "C" s32 func_002B7778(ShibukiWork *work, OBJWORK *objw) {
     return draw.Draw(work, objw);
 }
 
-extern "C" CObjShibukiA *func_002B8790(ParticlePool<CObjShibukiA> *pool, CObjShibukiA *top) {
-    return pool->Next(top);
-}
-
 extern "C" void func_0031DA88(void *);
 extern "C" void func_002B8558(WorkList *list, s32 flags) {
     FreeNodes<func_002B87F8>(list);
@@ -490,6 +677,55 @@ extern "C" void func_002B8558(WorkList *list, s32 flags) {
     if (flags & 1) {
         func_0031DA88(list);
     }
+}
+
+typedef ShibukiList<ParticleSlots, func_002B73D0> ShibukiParticleList;
+void thunk_FUN_002b8558(WorkList *list, s32 flags) {
+    func_002B8558(list, flags);
+}
+
+void thunk_FUN_002b8558(ShibukiParticleList *list, s32 flags) {
+    thunk_FUN_002b8558((WorkList *)list, flags);
+}
+
+static inline void InitEmptyObject(CObjShibukiA *obj) {
+    ShibukiParticleList *list = (ShibukiParticleList *)obj;
+    list->root.work.data = list->root.work.end = NULL;
+    list->root.work.capacity = 0;
+    list->init();
+}
+
+extern "C" void func_002B8630(ObjectSlots *pool, s32 n) {
+    CObjShibukiA initial;
+    InitEmptyObject(&initial);
+    pool->Allocate(n, initial);
+    pool->end = pool->data.ptr + n;
+    pool->free = pool->data;
+    for (ObjectSlots::Cursor p(pool->data); p != pool->End(); p++) {
+        p->Delete();
+    }
+    thunk_FUN_002b8558((ShibukiParticleList *)&initial, 2);
+}
+
+extern "C" CObjShibukiA *func_002B8700(ObjectSlots *pool, CObjShibukiA *top) {
+    ParticleStorage<CObjShibukiA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CObjShibukiA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // The CObject base follows the 0xB0-byte particle work.
+    *(u16 *)((u8 *)addr + 0xB0) = 1;
+    return addr;
+}
+
+extern "C" CObjShibukiA *func_002B8790(ParticlePool<CObjShibukiA> *pool, CObjShibukiA *top) {
+    return pool->Next(top);
 }
 
 extern "C" void func_002B87E0(void *data) {
