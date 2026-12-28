@@ -8,15 +8,14 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 9
-PRIOR = "stage10b/w8/a/manifest.json"
-CORE = "18c836c6609ef0cea710c2d856ad82fe43a60f950e50fed78ff03673df3dfde9"
+WAVE = 10
+PRIOR = "stage10b/w9/a/manifest.json"
+CORE = "e207410174d397ce799cec7a88de7ea6002910020c90f95aebe865d8f5d03aac"
 CHECK = "4f0da3659df1f58e79a35cfe449ce232362a88c3a0b19c2bf914a6a2fc75bc42"
 INDEX = "c825f6ce028db541edd2522bf187ac57e07a616699c9de591496eaada962f481"
 COMMON = "428fa39f4afebed76255306ac928c7692180bc7d7f6df944b31a0497d3598e6d"
 ADDITIONS = {
-    "src/abe/ab_flaer.cc", "src/abe/ab_sonic_a.cc", "src/nakano/objklo2.c", "src/taka/tk_bezier.cc",
-    "src/take/tornado.c",
+    "src/take/kabe.c",
 }
 
 

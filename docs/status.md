@@ -20,6 +20,7 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 6,306 of 6,306 in 433 TUs (314 C, 119 C++) |
 | Functions | 6,306 of 8,637 (73.01%) |
 | Mapped bytes | 1,628,672 of 2,285,324 (71.27%) |
+| [Stage 10B mixed link](phase3b-plan.md#stage-10b) | 264 TUs, 722,960 of 2,285,332 text bytes (31.6348%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
 ### Checker history
@@ -697,7 +698,7 @@ All 6,299 entries verified (72.93%) with 1,611,488 mapped bytes (70.51%).
 All 442 TUs compiled with 6,329 EXACT, including 30 flagged, 143 DIFFER
 and five ERROR. There were no regressions or link conflicts.
 
-- **Stage 10B, Bucket B, batch 6** (over `9000e73`). Seven new functions
+**Stage 10B, Bucket B, batch 6** (over `9000e73`). Seven new functions
   in five TUs passed the checker without flagged asm. All 41 functions
   in these TUs share their respective text bases. The seven additions
   account for 17,184 mapped bytes.
@@ -1844,6 +1845,14 @@ No match was recorded.
   (31.5763%). All 5 omission checks and 5 causal trials passed. The checker
   proved 6,306 entries with no regressions. All 969 tests passed without skips.
   CI passed and BFD matched 67/67 files.
+
+- **[Phase 3B, stage 10B.10](phase3b-plan.md#stage-10b)** (over `c3019b3`).
+  Two typed literals in retained data prove the remaining hits inside
+  kabe's private arrays. The link now uses 264 TUs, 2,790 functions and
+  722,960 text bytes (31.6348%). The omission, single-byte mutation and
+  independent ELF audit passed. Both runs reproduced retail. The checker
+  verified 6,306 entries without regressions. All 1,008 tests passed
+  without skips, CI passed and BFD matched 67/67 files.
 
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates

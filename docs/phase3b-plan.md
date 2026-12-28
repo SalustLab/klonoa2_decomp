@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 10B](#stage-10b) (2026-12-28).** Both 264-object links
+> reproduced retail with 722,960 compiled text bytes (31.6348%).
+> The ten checkpoints added 62 providers. BFD remains operational.
+
 > **[Stage 10A](#stage-10a) (2026-12-28).** Both 202-object links reproduced
 > retail with 460,336 compiled text bytes (20.1431%). Three additions passed
 > one-byte trials. The gate requires four distinct new providers.
@@ -2691,6 +2695,53 @@ relocations, 526 compiler markers, 30,685 symbols and `sh_info` 27,062. There
 were no output relocations. The 5 omissions and 5 one-byte controls passed.
 The checker proved 6,306 entries with no regressions. All 969 tests passed
 without skips. CI passed and BFD matched 67/67 files.
+
+### 10B.10 — Retained literals and private storage
+
+The two remaining hits on the private arrays in `kabe.c` have independent
+compiler evidence. Neither address is a symbol or an aligned pointer.
+The checker snapshot is unchanged from 10B.9.
+
+| Stored word | Apparent destination | Evidence |
+|---|---|---|
+| 0x0036E960 | 0x00647079 | The HI/LO at 0x001A1D90 selects a local 40-byte preset. Its listing emits six words and 16 bytes. The first four channels at +24 feed the three-row LBU and division loop. |
+| 0x003FA4B8 | 0x00646C57 | The HI/LO at 0x0010A574 selects a terminated three-letter string. The listing emits ASCII. The next four instructions copy the bytes with LWL/LWR and SWL/SWR. |
+
+The two retained sections match their entire unique input images and
+contain no relocations. The validator replays both proofs before the
+link. It requires an exact caller, a pinned listing, matching local REL
+addends and intact retained bytes. The preset path includes the low-byte
+switch and the delay slots of the subsequent vision tests. A repeated
+literal, a relocation at the site or an overlapping map entry invalidates
+the proof. A real exported target still needs a redirect.
+
+Over 10B.9, `kabe` added four functions, 1,336 text bytes, 672 data bytes,
+40 bytes of rodata, eight bytes of lit4 and 8,192 bytes of NOBITS. Omitting
+it failed all five size assertions. Changing the packet field at 0x00207CAC
+changed only 0x108CAC in the raw ELF and package, from 0D to 0E.
+
+| Product in `w10ok` | SHA-256 in both clean runs |
+|---|---|
+| Manifest | `827aef7ca40215b74ee80622d9bc8af67bd8e5ff4f74cddf5da98430cd92207b` |
+| ELF | `60a58148a1904089443ec634a9313dba3d915f2ef338995f714c9cb2d6e06a41` |
+| Map | `e9dc563e0727af5eb532ab6a44e900bd63551e7cd5b95eb773a62b3fe394204c` |
+| Edges | `0e254077b79140463f9946e73a4650f3db541a2540ccc28ebb77487100b73ca3` |
+| Package | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+
+The two clean links reproduced retail with 264 providers (227 C and 37
+C++), 2,790 functions and 722,960 text bytes (31.6348%). The independent
+audit verified one RWE load, ten sections, two NOBITS ranges, 256-byte
+BSS alignment and an end address of 0x00665A44. The inputs supplied 26,731
+relocations. None remained. The ELF had 30,681 symbols, 528 compiler
+markers and `sh_info` 27,058.
+
+The campaign covered 64 Bucket B rows in six batches. All 38 completed
+TUs entered the link. The other 26 have outstanding code, data or
+integration issues. Across the ten checkpoints all 62 additions passed
+real omission tests and 47 one-byte trials passed. The ledger gained
+51 functions and 28,584 mapped bytes. The final checker verified 6,306
+entries and reported no regressions or link conflicts. All 1,008 tests
+passed without skips, CI passed and BFD reproduced 67/67 files.
 
 ## Risks, limitations and open maintainer decisions
 

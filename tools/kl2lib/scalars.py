@@ -3,10 +3,11 @@
 Only a full local light array with same-object REL consumers has a
 compiled-data proof. No witness applies to a reference into text padding.
 """
+import re
 import struct
 from itertools import pairwise
 
-from . import binary, rebuild
+from . import binary, compare, rebuild
 from .compare import R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16
 from .ownership import instruction, require
 
@@ -271,39 +272,203 @@ def ambient_colours(retail):
             or len(records) != 1 or records[0].is_func or records[0].size != 40):
         return set()
 
+    return {addr+36} if preset_path(retail, func.address+start+20, func.address+end, ambient=True) else set()
+
+
+def vision_test(retail, pc):
+    """Recover a comparison of GameGbl.vision / 256 with a positive constant."""
+    game = retail.by_name.get("GameGbl", ())
+    if len(game) != 1 or game[0].is_func or game[0].size < 8:
+        return None
+    addr = game[0].address+4
+    high, load, *calc, limit = struct.unpack("<8I", retail.read(pc, 32))
+    if (high != address_pair(addr, 2)[0] or load & 65535 != addr & 65535
+            or limit >> 16 != 0x2402 or not 0 < limit & 65535 < 256):
+        return None
+    if (load >> 16, *calc) not in (
+            (0x8c44, 0x248300ff, 0x2402ffff, 0x44102a, 0x82180b, 0x31a03),
+            (0x8c43, 0x246400ff, 0x2402ffff, 0x43102a, 0x82180a, 0x31a03)):
+        return None
+    return limit & 65535
+
+
+def preset_case(retail, begin, function):
+    """Follow a bounded low-byte switch to the selected s5 assignment."""
+    pc = begin-100
+    if function is None or pc < function:
+        return None
+    vision = vision_test(retail, pc)
+    if not vision or retail.word(pc+4) >> 16 != 0x8c44:
+        return None
+    branch, slot, mask, bound, skip, hi, lo, *jump = struct.unpack("<12I", retail.read(pc+32, 48))
+    table = ((hi & 65535) << 16) + ((lo & 65535) ^ 32768) - 32768
+    count = bound & 65535
+    if (branch != 0x14620011 or slot != retail.word(pc) or mask != 0x308300ff
+            or bound >> 16 != 0x2c62 or not 0 < count <= 256 or skip != 0x1040000c
+            or (hi, lo) != address_pair(table, 2) or table % 4
+            or jump != [0x31880, 0x621821, 0x8c620000, 0x400008, 0]
+            or retail.section_of(table) != retail.section(".rodata")):
+        return None
+    raw = retail.read(table, 4*count)
+    if raw and begin-8 in struct.unpack(f"<{count}I", raw):
+        return vision
+    return None
+
+
+def preset_path(retail, begin, stop, *, ambient=False, function=None):
     # Take the forward BNEs past the other presets. Check every instruction
     # in the bounded direction/colour loops, including all delay slots.
-    pc, stop = func.address+start+20, func.address+end
+    pc = begin
     resume = None
+    block = begin
     while pc < stop:
         word = retail.word(pc)
         ins = instruction(word, pc)
         if (not ins.isValid() or (word >> 11 & 31 == 21 and ins.modifiesRd())
                 or (word >> 16 & 31 == 21 and ins.modifiesRt())
                 or (word >> 21 & 31 == 21 and ins.modifiesRs())):
-            return set()
+            return False
         if ins.hasDelaySlot():
             if resume is not None or (pc+4 == stop and word != 0x1440ffec):
-                return set()
+                return False
             if word >> 16 == 0x1462 and 1 < word & 65535 < 32768:
+                if not ambient:
+                    # Each skipped assignment must test a different vision
+                    # from the case that selected this preset.
+                    if pc != block+32:
+                        return False
+                    selected = preset_case(retail, begin, function)
+                    other = vision_test(retail, block)
+                    if not selected or not other or selected == other:
+                        return False
                 resume = pc+4+4*(word & 65535)
+                block = resume
+                # A taken branch may supply the next LUI in its delay slot.
+                if resume <= stop and retail.word(pc+4) == retail.word(resume-4):
+                    block -= 4
             elif word >> 26 == 3:
                 target = retail.function_at.get(ins.getBranchVramGeneric())
                 if not target or target.name not in ("sinf", "cosf"):
-                    return set()
+                    return False
                 resume = pc+8
             elif word in (0x1440ffb4, 0x1440fff2, 0x1440ffec):
-                if (ins.getBranchVramGeneric() < func.address+start+20
+                if (ins.getBranchVramGeneric() < begin
                         or retail.word(pc-4) not in (0x2a820003, 0x28820004)):
-                    return set()
+                    return False
                 resume = pc+8
             else:
-                return set()
+                return False
             pc += 4
         else:
             pc, resume = resume or pc+4, None
     # The last back edge may carry the zero initialiser in its slot.
-    return {addr+36} if pc == stop and resume in (None, stop+4) else set()
+    return pc == stop and (resume is None or ambient and resume == stop+4)
+
+
+def literal_label(asm, obj, section, offset, payload):
+    """Bind the exact bytes to integer or ASCII directives in the pinned listing."""
+    if section == ".sdata":
+        if not payload[:3].isalpha() or payload[3:] != bytes(5):
+            return None
+        item = b'\t.ascii\t"'+payload[:3]+b'\\000"\n'
+        names = re.findall(rb'(?m)^\t\.align\t3\n(\$LC[0-9]+):\n'+re.escape(item), asm)
+        return names[0] if len(names) == 1 else None
+
+    symbols = [s for s in obj.symbols if s.section == section and s.kind != "section"
+               and s.value < offset+40 and offset < s.value+max(1, s.size)]
+    if (len(symbols) != 1 or not symbols[0].local or symbols[0].kind != "object"
+            or symbols[0].value != offset or symbols[0].size != 40
+            or not re.fullmatch(r"[A-Za-z_]\w*", symbols[0].name, re.ASCII)):
+        return None
+    label = symbols[0].name.encode()
+    lines = b"\t.size\t "+label+b",40\n"+label+b":\n"
+    lines += b"".join(b"\t.word\t%d\n" % v for v in struct.unpack("<6i", payload[:24]))
+    lines += b"".join(b"\t.byte\t%d\n" % v for v in payload[24:])
+    return label if asm.count(lines) == 1 else None
+
+
+def retained_literal(proof, site, section, owned, compiled):
+    """Prove an unrelocated field in an entire retained input, via an exact caller."""
+    retail = proof.retail
+    if section == ".sdata":
+        base, size, reg, kind = site, 8, 7, "ASCII copy"
+        # LWL/LWR and SWL/SWR copy a terminated three-letter string.
+        loop = struct.pack("<4I", 0x88e80003, 0x98e80000, 0xa8a80003, 0xb8a80000)
+    elif section == ".data":
+        base, size, reg, kind = site-24, 40, 21, "light channels"
+        # For each of three rows, convert four bytes from s5+24 to floats / 255.
+        loop = struct.pack("<28I", 0xa02d, 0x27a80030, 0x26a70018, 0x3c01437f, 0x44810800, 0x202d, 0,
+                           0x143100, 0x142880, 0x41880, 0x661821, 0x1031821, 0x851021, 0xe21021,
+                           0x90420000, 0x44820000, 0x46800020, 0, 0, 0x46010003, 0x24840001, 0x28820004,
+                           0x1440fff2, 0xe4600000, 0x26940001, 0x2a820003, 0x1440ffec, 0x202d)
+    else:
+        return None
+    data, code = retail.section(section), retail.section(".text")
+    if base % 8 or not data.address <= base <= data.address+data.size-size:
+        return None
+
+    def pair(addr):
+        return struct.pack("<II", 0x3c020000 | (addr+0x8000) >> 16, 0x24400000 | reg << 16 | addr & 65535)
+
+    pos = code.data.find(pair(base))
+    if pos < 0 or pos % 4 or code.data.rfind(pair(base)) != pos:
+        return None
+    high = code.address+pos
+    found = proof.exact(high, high+4)
+    if not found:
+        return None
+    entry, obj, start, _ = found
+    if (section not in obj.sections
+            or any(i in compiled for i in range(entry.address, entry.address+entry.size, 4))):
+        return None
+    part = obj.sections[section]
+    if not part.data or part.relocs:
+        return None
+    begin = data.data.find(part.data)
+    addr = data.address+begin
+    off = base-addr
+    if (begin < 0 or data.data.rfind(part.data) != begin or not 0 <= off <= len(part.data)-size
+            or any(a in owned for a in range(addr, addr+len(part.data)))):
+        return None
+    payload = part.data[off:off+size]
+    literal = payload[:4] if section == ".sdata" else payload
+    if part.data.find(literal) != off or part.data.rfind(literal) != off:
+        return None
+    field = start+high-entry.address
+    text = obj.sections[".text"]
+    rels = [r for r in text.relocs if field <= r.offset < field+8]
+    if ([(r.offset, r.type) for r in rels] != [(field, R_MIPS_HI16), (field+4, R_MIPS_LO16)]
+            or rels[0].symbol is not rels[1].symbol or not rels[0].symbol.local
+            or rels[0].symbol.kind != "section" or rels[0].symbol.section != section
+            or rels[0].symbol.value or compare._pair_hi_lo(text.relocs).get(id(rels[1])) is not rels[0]
+            or text.data[field:field+8] != pair(off)):
+        return None
+
+    tail = retail.read(high+8, entry.address+entry.size-high-8)
+    end = tail.find(loop)
+    if end < 0 or end % 4 or (section == ".sdata" and end):
+        return None
+    if section == ".data" and (end != tail.rfind(loop)
+                               or not preset_path(retail, high+8, high+8+end, function=entry.address)):
+        return None
+    asm = proof.listing(entry)
+    label = literal_label(asm, obj, section, off, payload)
+    if not label or asm.count(b"\n"+label+b":\n") != 1:
+        return None
+    before = asm[:asm.index(b"\n"+label+b":\n")]
+    switches = re.findall(rb"(?m)^[ \t]*\.(?:[sr]?data|s?bss|text|rodata|section|"
+                          rb"pushsection|popsection|previous)\b.*", before)
+    if not switches or switches[-1].strip() != section.encode():
+        return None
+    fn = entry.symbol.encode()
+    begin, stop = b"\n\t.ent\t"+fn+b"\n", b"\n\t.end\t"+fn+b"\n"
+    if asm.count(begin) != 1 or asm.count(stop) != 1 or asm.index(stop) <= asm.index(begin):
+        return None
+    caller = [line.split(b"#", 1)[0].rstrip() for line in asm[asm.index(begin):asm.index(stop)].splitlines()]
+    hi, lo = b"\tlui\t$2,%%hi(%s)" % label, b"\taddiu\t$%d,$2,%%lo(%s)" % (reg, label)
+    if caller.count(hi) != 1 or caller.count(lo) != 1 or caller.index(lo) <= caller.index(hi):
+        return None
+    return kind, high, entry.source, entry.symbol
 
 
 def compiled_light(unit, addr, high):

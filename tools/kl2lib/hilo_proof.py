@@ -102,7 +102,8 @@ class Callers:
                 words[off] = self.retail.word(pc+i)
         return words
 
-    def __call__(self, high, low, target, dest):
+    def exact(self, high, low):
+        """Locate two sites in one independently rechecked compiler function."""
         i = bisect_right(self.starts, high)
         if not i:
             return None
@@ -126,7 +127,20 @@ class Callers:
         symbols = [s for s in obj.symbols if s.kind == "func" and s.section == ".text" and s.name == e.symbol]
         if len(symbols) != 1 or symbols[0].size != e.size or (e.address, e.symbol, e.size) not in proven:
             return None
-        result = classify(self.retail.read(e.address, e.size), e.address, obj.sections[".text"], symbols[0].value,
+        return e, obj, symbols[0].value, external
+
+    def listing(self, entry):
+        path = Path(self.rows[entry.source]["asm"])
+        require(path == Path(self.rows[entry.source]["object"]).with_suffix(".s") and path in self.pins,
+                "unbound compiler listing")
+        return mixed.pin(path, self.pins[path])
+
+    def __call__(self, high, low, target, dest):
+        found = self.exact(high, low)
+        if not found:
+            return None
+        e, obj, offset, external = found
+        result = classify(self.retail.read(e.address, e.size), e.address, obj.sections[".text"], offset,
                           high, low, target, dest, external=external)
         if result:
             self.used[high, low, target] = (e.source, e.symbol, result)

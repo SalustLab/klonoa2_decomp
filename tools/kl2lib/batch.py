@@ -640,7 +640,32 @@ def transfers(code, phase, units):
     return redirects, sorted(edges, key=lambda e: int(e[0], 16))
 
 
-def incoming(code, image, layout, units, refs, edges, *, proof=None):
+def private_bss(retail, part, target, definitions):
+    """Only the unaligned interior of one named private allocation qualifies."""
+    if part.section != ".bss" or not target % 4:
+        return False
+    matches = overlaps_map(retail, target, 1)
+    if len(matches) != 1:
+        return False
+    item = matches[0]
+    members = [s for s in definitions if s.section == ".bss"
+               and s.address < item.address+item.size and item.address < s.address+max(1, s.size)]
+    return (not item.is_func and part.start <= item.address < target < item.address+item.size <= part.start+part.size
+            and overlaps_map(retail, item.address, item.size) == matches and len(members) == 1
+            and members[0].local and members[0].obj == part.obj and members[0].name == item.name
+            and members[0].address == item.address and members[0].size in (0, item.size))
+
+
+def literal_proof(proof, pc, section, target, owned, compiled, definitions):
+    if (proof and private_bss(proof.retail, owned[target], target, definitions)
+            and not overlaps_map(proof.retail, pc, 4) and proof.retail.word(pc) == target):
+        witness = scalars.retained_literal(proof, pc, section, owned, compiled)
+        if witness:
+            return pc, target, *witness
+    return None
+
+
+def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=None):
     """Redirect retained references only to a unique, bounded global OBJECT.
     The stage 6 seed already has a separate four-site proof.
     """
@@ -715,6 +740,12 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None):
                 if pc in owned:
                     check(pc, fields.get(pc) == (R_MIPS_32, target), f"unrelocated data pointer at {pc:#x}")
                 else:
+                    if evidence is not None and pc not in refs and target not in exports:
+                        witness = literal_proof(proof, pc, sec.name, target, owned, compiled,
+                                                (s for u in units for s in u.symbols))
+                        if witness:
+                            evidence.append(witness)
+                            continue
                     redirect(pc, R_MIPS_32, target)
     edges.sort(key=lambda e: int(e[0], 16))
 

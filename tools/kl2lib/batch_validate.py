@@ -142,8 +142,12 @@ def _redirect(pc, kind, target, exports, fields, references, symbols):
     return addend
 
 
-def _data(elf, parts, image, layout, owned, exports, fields, references, symbols):
+def _data(elf, parts, image, layout, owned, exports, fields, references, symbols, *,
+          definitions=(), proof=None, literals=(), compiled=()):
     """Only aligned pointers into provider data may differ from the original bytes."""
+    recorded = {r[0]: r for r in literals}
+    require(len(recorded) == len(literals), "duplicate literal witness")
+    storage = {a: p for p in owned for a in range(p.start, p.start+p.size)} if recorded else {}
     for p in parts:
         s = layout[p.section]
         if p.section == ".text" or not s.stored:
@@ -154,9 +158,16 @@ def _data(elf, parts, image, layout, owned, exports, fields, references, symbols
             for i in range(-p.start % 4, p.size-3, 4):
                 target, = struct.unpack_from("<I", expected, i)
                 if _find(owned, target):
-                    addend = _redirect(p.start+i, R_MIPS_32, target, exports, fields, references, symbols)
+                    pc = p.start+i
+                    if pc in recorded:
+                        witness = batch.literal_proof(proof, pc, p.section, target, storage, compiled, definitions)
+                        require(witness and recorded.pop(pc) == witness and pc not in fields and pc not in references,
+                                f"unproven or relocated literal at {pc:#x}")
+                        continue
+                    addend = _redirect(pc, R_MIPS_32, target, exports, fields, references, symbols)
                     struct.pack_into("<I", expected, i, addend)
         require(elf.get_section_by_name(p.selector).data() == expected, f"wrong bytes {p.selector}")
+    require(not recorded, "unused literal witness")
 
 
 def _text(elf, parts, code, small, owned, exports, fields, references, symbols, proof=None):
@@ -227,7 +238,7 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
     require(not fields and not references, "extra REL or missing reference")
 
 
-def retained(data, image, pieces, definitions, references, labels, *, proof=None):
+def retained(data, image, pieces, definitions, references, labels, *, proof=None, literals=()):
     """Prove the input partition and every retained word before invoking Gold."""
     elf = ELFFile(io.BytesIO(data))
     require(elf.elfclass == 32 and elf.little_endian and elf["e_type"] == "ET_REL"
@@ -272,7 +283,10 @@ def retained(data, image, pieces, definitions, references, labels, *, proof=None
         require(p and p.obj == sym.obj and p.section == sym.section and sym.address + sym.size <= p.start + p.size,
                 f"wrong contribution for {sym.name}")
     pending = dict(references)
-    _data(elf, parts, image, layout, owned, exports, fields, pending, symbols)
+    compiled = {a for p in pieces if p.obj != KEEP and p.section == ".text"
+                for a in range(p.start, p.start+p.size, 4)} if literals else set()
+    _data(elf, parts, image, layout, owned, exports, fields, pending, symbols,
+          definitions=definitions, proof=proof, literals=literals, compiled=compiled)
     s = layout[".text"]
     _text(elf, parts, image[s.offset:s.offset+s.size], small, owned, exports, fields, pending, symbols, proof)
 
