@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 9C](#stage-9c) (2026-12-27).** The 189 C objects reproduced
+> retail alone and with ten C++ objects. The combined link supplied
+> 452,720 bytes of `.text` (19.81%). BFD remains operational.
+
 > **[Stage 9B](#stage-9b) (2026-12-27).** The 51- and 101-input links
 > reproduced retail with compiled contributions in all six data sections.
 > Ranks 53 and 83 failed admission. BFD remains the operational linker.
@@ -2008,6 +2012,227 @@ All 864 tests passed without skips. The separate `extra.sh` run with
 retail and the object cache hidden passed 113 batch tests including
 the two opt-in GAS/Gold tests. Phase 3A `extract`, `clean`, `build`
 and `validate` reproduced all 67 BFD control files.
+
+## Stage 9C
+
+2026-12-27 to 2026-12-28 · NTSC-U · working tree over `67e6c0e` (PR #101).
+The [private driver](../tools/tests/stage9c.py) linked 189 C objects,
+then the same 189 with ten C++ objects. Both runs of each wave produced
+the 3,208,684-byte retail file, SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+Each attempt used a fresh BFD control, one retained GAS object, the original
+checker objects and a single [authenticated Gold reader](toolchain.md#stage-7-reader-and-pair-reproduction)
+link. The GAS and Gold diagnostic files were empty. Phase 3A still uses BFD.
+
+### Selection and symbol identity
+
+The Stage 8 `ranking.tsv` SHA-256 is
+`d696d463ffd7d2bb6e4244078c8d1e19dbcdf8657b501a4001bf4c4f02eefeb8`.
+[Stage 9B.2](#stage-9b) supplied 101 mandatory providers. Ranks 53 and 83
+remained outside both cohorts. Wave one admitted 88 of ranks 101–217.
+The second wave repeated the C qualification before considering ranks
+218–236. Only the new C++ inputs could be removed at that point.
+
+In [the batch engine](../tools/kl2lib/batch.py), an aligned word in
+compiled data matching an owned code or data address needs a matching
+R_MIPS_32. A missing relocation identifies the TU containing the word.
+[Qualification](../tools/tests/stage9b.py) removes an optional owner and
+derives the graph again. A required owner still stops the run. The same
+rule for optional inputs applies to imports outside the load image and
+undefined names that overlap the consumer's own data.
+
+The two local markers at text offset zero were `gcc2_compiled.` and
+`__gnu_compiled_c` or `__gnu_compiled_cplusplus`. The [validator](../tools/kl2lib/batch_validate.py)
+checked the full symbol identities and raw Gold map spellings. Of the 76
+C++ function names, 51 occurred verbatim in the retail map. The other
+25 had a unique raw ledger key and one function at the verified address.
+The same split was 66 and five for the 71 C++ imports. The link used
+the original signature in each case. Only after the raw lookup did the
+engine check the readable label and any ledger entry at that address.
+It rejected the 81 keywords from the Gold 2.42 script lexer. The only
+accepted `$` forms were length-checked static members and vtable names.
+
+`ab_xsi.cc` called
+`Init__11CBasicModeliUlUl` in `ab_ptmodel.cc` seven times.
+The output kept `_11CObjShabonA$modelData` at 0x3FBFDC and
+`_11CTexManager$m_instance` at 0x3BE7A8.
+
+The accepted C++ ranks were 218, 219, 220, 222, 224, 229, 231, 232,
+233 and 235. `taka_mem.cc` supplied ordinary text constructors
+`__12TakaMemBlock` and `__14TakaMemManager` at 0x2DE340 and 0x2DE448.
+None of the 19 inputs had a `.ctors` section or a weak symbol. Neither
+TU importing vtables passed the complete relocation check.
+
+### Measurements
+
+| Per clean link | 9C.1 | 9C.2 |
+|---|---:|---:|
+| New candidates / admitted / excluded | 117 / 88 / 29 | 19 / 10 / 9 |
+| C / C++ TUs | 189 / 0 | 189 / 10 |
+| Functions / local functions | 1,562 / 457 | 1,638 / 457 |
+| Function bytes / internal padding | 432,024 / 2,824 | 449,784 / 2,936 |
+| Compiled `.text` / share of 2,285,332 retail bytes | 434,848 / 19.0278% | 452,720 / 19.8098% |
+| Compiled `.rodata` | 11,106 | 11,182 |
+| Compiled `.data` | 35,144 | 35,144 |
+| Compiled `.lit4` | 3,692 | 3,736 |
+| Compiled `.sdata` including `ht_g_rand` | 1,818 | 1,882 |
+| Compiled `.sbss` | 244 | 244 |
+| Compiled `.bss` | 4,552 | 4,552 |
+| Input ranges / retained redirects | 817 / 1,566 | 853 / 1,671 |
+| Original RELs / R_MIPS_32 / R_MIPS_LITERAL | 17,167 / 3,223 / 923 | 17,410 / 3,237 / 934 |
+| Input GP 0x4000 / ranked TUs with no incoming calls | 96 / 34 | 99 / 37 |
+| Inter-TU J/JAL / retained J/JAL redirects | 700 / 1,353 | 711 / 1,458 |
+| Output symbols / `sh_info` / compiler markers | 33,839 / 31,435 / 378 | 33,723 / 31,216 / 398 |
+| Omissions rejected without ELF or package | 189 / 189 | 199 / 199 |
+| One-byte interventions confirmed | 4 / 4 | 3 / 3 |
+
+The denominator is the entire retail `.text` from `readelf -WS`.
+Compiled text includes internal alignment. Terminal alignment stays
+in the retained input. The checker counts mapped spans separately.
+
+Both waves preserved the 101 original objects, 3,445 RELs and 965 import
+identities. In 9C.1, 74 of those imports changed provider and 64 changed
+extent. In 9C.2, all 17,167 C RELs and 3,336 C import identities remained
+intact. Three calls from `okisub.c` now bind to `abSetShabonA` and
+`abDeleteShabonA` in `ab_shabon_a.cc`.
+
+A separate Python standard-library reader and GNU `readelf -WhlSsrn`
+checked both attempts in each wave, including symbol partition, map
+contributions, relocations, control transfers, receipts and products.
+Each raw ELF had one RWE PT_LOAD (file size 0x2FC188, memory size
+0x565A44), ten allocated sections and no residual REL or RELA.
+`.sbss` and `.bss` remained SHT_NOBITS with a four-byte gap. Raw
+`.bss` alignment was 256 and memory ended at 0x665A44.
+
+In each wave, 110 aligned words in retained `.vudata` fell in the
+`BGMvision` range and were reproduced through R_MIPS_32. Their runtime
+meaning remains unknown. The checks establish byte identity and static
+references only.
+
+### Exclusions from ranks 101–236
+
+Addresses are hexadecimal. A stored interior match gives the address
+of the word and its value. The scan does not establish that the word
+is a runtime pointer.
+
+| Rank | Input under `src/` | Blocking evidence |
+|---:|---|---|
+| 103 | `vtusr/ao/vu1dump.c` | 22BDC0 targets 3FBE28 without a unique bounded export. |
+| 114 | `nakano/dma.c` | No base for the 32-byte `.data` table `nk_dma_mode_name`. |
+| 115 | `kazuya/mcard_kl2.c` | Undefined `mcard_read_kl2_s_mode` at 3FADDC lies inside its own `.sdata`. |
+| 117 | `nakano/gimmick/tatto.c` | No REL for import `GameGbl`. |
+| 118 | `okanoyo/okimot.c` | Stored interior match 3581B8 → 1D0028. |
+| 128 | `okanoyo/okzwk04.c` | Stored interior match 3E9FCC → 200CC8. |
+| 132 | `take/hotaru.c` | Stored interior match 3DC93C → 207390. |
+| 137 | `take/kurosuke.c` | Stored interior match 3E9934 → 209490. |
+| 152 | `vtusr/kit/kitwavemain.c` | `D_331878` falls in non-allocated `.reginfo`. |
+| 156 | `okanoyo/okzfk01.c` | Stored interior match 358154 → 1F002C. |
+| 164 | `take/t_menu.c` | No base for 47 bytes of `.sdata`. |
+| 177 | `okanoyo/okzwk02.c` | Stored interior match 3584F8 → 200048. |
+| 178 | `take/ndhit.c` | Stored interior match 3E9DF4 → 20ECC8. |
+| 184 | `nakano/gimmick/gim_test2.c` | Ambiguous HI/LO path at 31BB48. |
+| 186 | `hoshino/h_gamesnd.c` | Ambiguous HI/LO path at 16DB58. |
+| 187 | `harada/hr_anmvp.c` | Ambiguous HI/LO path at 101984. |
+| 192 | `harada/hr_pread.c` | No code anchors for `p64d`, `p96b`, `p96d`, `p128c` in `.sbss`. |
+| 197 | `take/kabe.c` | 36E960 targets 647079 without a unique bounded export. |
+| 199 | `nakano/camera.c` | Zero-size `cmnor0701` in empty `.data`. |
+| 202 | `harada/hr_pall.c` | Ambiguous HI/LO path at 10B210. |
+| 203 | `take/view.c` | First difference outside REL fields at 3BAD42, object 20, retail 00. |
+| 205 | `harada/hr_prm.c` | No `.sbss` base for `hrpt_vcntid`. |
+| 209 | `kazuya/td_mhjob.c` | Import `ORIGIN` is a Gold keyword. Local `sel_group.31` has size zero at `.data`+50. |
+| 210 | `take/object.c` | Stored interior match 358708 → 210028. |
+| 212 | `harada/hr_mapv.c` | Stored interior match 3DB088 → 109200. |
+| 214 | `okanoyo/okprint.c` | SHN_COMMON `testfont`. |
+| 215 | `hoshino/h_menu.c` | SHN_COMMON `hG`, `RpcArg`, `hPacketArea`. |
+| 216 | `nakano/main.c` | SHN_COMMON `PsfxWorkBuff`, `p1_packet_buff`, `p1_ot_buff`. |
+| 217 | `hoshino/h_event.c` | SHN_COMMON `pEvObj`, `EvObj`, `EvTbl`, `EvMng`, `EvRestart`. |
+| 221 | `taka/tk_2ebad0.cc` | Stored interior match 3F3BA0 → 2EBB44. |
+| 223 | `taka/tk_loadplate.cc` | Nine `_vt$` imports and `D_3C0620` have no REL. |
+| 225 | `nakano/nkpad.cc` | No raw map entry or REL for import `_12CPressButton$default_pressure`. |
+| 226 | `abe/ab_kazedama_c.cc` | No REL for `texinfo`, `texdeb` or `_11CTexManager$m_instance`. |
+| 227 | `taka/tk_effectman.cc` | No REL for `_vt$8CPartMan`, `_vt$8CLineMan` or `_vt$5CLine`. |
+| 228 | `abe/ab_util.cc` | Unreferenced `.sdata` at 3FC08C contains four zero bytes. |
+| 230 | `abe/ab_sys.cc` | No REL for `texinfo`, `texdeb` or `_11CTexManager$m_instance`. |
+| 234 | `abe/ab_lensflaer.cc` | 2915BC targets 3FC6D4 without a unique bounded export. |
+| 236 | `nakano/cpad.cc` | No raw map entry for export `_12CPressButton$default_pressure`. `pad` has 896 bytes in the input and 776 in the map. |
+
+### Interventions and repeatability
+
+For each omission the Gold command dropped only one object. Every
+omission failed without an ELF or package, including all ten C++ TUs.
+The private compiler runs first reproduced the original assembly,
+preprocessed input and object. Each source intervention changed one
+object byte, one raw ELF byte and one package byte. Each Gold map
+remained identical. Both retail comparisons rejected each mutant.
+The initial C++ control selection included excluded rank 230. The
+membership check stopped it before the omissions. The controls then
+used rank 229 with the same two clean links.
+
+| Rank | Intervention | Raw ELF and package offset | Byte, hex |
+|---:|---|---|---|
+| 189 | `h_game.c`, first BGMAREA ID in 28,172 bytes of `.data` | 0x23B690 | FF → FE |
+| 113 | `hr_pmes.c`, R_MIPS_32 switch entry in `.rodata` | 0x2EBB88 | 54 → 80 |
+| 204 | `gscreen.c`, `.lit4` with R_MIPS_LITERAL and GP 0x4000 | 0x2F8095 | 80 → A0 |
+| 133 | `klopipe.c`, store through `klpJyuVec` in `.bss` | 0xA0AAC | 08 → 0C |
+| 218 | `taka_mem.cc`, comparison in `AllocBlock__12TakaMemBlocki` | 0x1DF378 | 41 → 40 |
+| 233 | `randmt.cc`, `mag01[0]` in `.sdata` | 0x2FD178 | 00 → 01 |
+| 229 | `ab_flaer_a.cc`, `.lit4` in a caller of `abGetKlonoa` and `Instance__15PtEffectManager` | 0x2FABC8 | 83 → 84 |
+
+| Product | 9C.1 A and B SHA-256 | 9C.2 A and B SHA-256 |
+|---|---|---|
+| `manifest.json` | `b301ead825a94035a9cdabf0e943874827366cbf914d22f51601b65fa5ad811a` | `8180f7ad334d7b637a821940d6a5e40819c873c3a7405c341046493ca6746cfd` |
+| `mixed.elf` | `f9c6816a779d786c6af449c068759aa2dcdf2d97c884f605a835e70267b98d2e` | `74919cb07a76f5e248092a138a35de826a7c222cd75cfe5f5d1ce0f5df56577d` |
+| `mixed.map` | `eb384bcf6b6f0d7d5d5c64c51833e0ef1bf5f6fd81855c452c9b29ac2d6e72f4` | `36fbf4de0397eabce20339738594bc8e01ffc0087d9ee9f3a8e5b0e40072ff48` |
+| `edges.tsv` | `05ab9ad37802143362f039edb2d6fcca24b54e71e7a7222f760e5564a965a823` | `3c7c90a7b0a534bfffc2d2c68fb9bed0b2701c7ffbfc36697ae2dfa54edbef38` |
+| `SLUS_201.51` | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` | `5d92198f00dbdec73bf9b57ddf8b847d72cbe6ecc83a59c028c73826ca224a05` |
+
+### Stage 9C reproduction
+
+Use the qualified WSL Ubuntu 24.04 checkout and the Stage 8 read-only
+input view. The private `qualification/README.md` gives the compiler
+commands for the seven source copies. `replay.sh` runs the synthetic
+tests with game and cache hidden, then calls `qualification/wave.sh`
+and `audit/run.sh` in order for each wave. Each positive attempt calls
+`python3 tools/tests/stage9c.py --wave N --check REPORT --gold READER --out DIR`.
+Use a new suffix. The first runs used `-measured` and the final runs `-final`.
+
+```bash
+set -eu
+export PATH="$HOME/.cache/kl2/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+d=$PWD/local/phase3b-research
+z=$d/stage9c
+suffix=-repeat$(date +%s)
+bash "$z/replay.sh" "$suffix"
+for script in qualification/reasons.py qualification/reasons-cpp.py audit/excluded.py audit/report.py; do
+    bash "$d/stage9a/qualification/launch.sh" python3 "$z/$script"
+done
+unshare --mount --propagation private bash "$d/private.sh" bash "$z/regression.sh" "regression$suffix"
+bash "$z/audit/ci.sh" "candidate$suffix"
+```
+
+The first audit after the lexer change stopped on the rank 209 diagnostic.
+`readelf -Ws` confirmed `ORIGIN` at symbol 91 and `sel_group.31` at 116.
+`audit/diagnostic.py` predicted both new manifest hashes from the first
+pair by changing only that diagnostic. The final links matched those
+predictions and the original hashes for the other four products per wave.
+
+`9c1-final.sha256` and `9c2-final.sha256` list both final attempts.
+In `9c{1,2}-final` see `{a,b}/manifest.json`, the ordered input and
+product receipts, `mixed/commands.jsonl` and `controls/results.json`.
+`audit/9c{1,2}-final-all/audit.json` records the independent results
+with per-object `readelf` outputs and an inventory in the same directory.
+`audit/report.py` inspects the final pair. `regression-reviewed` contains
+the checker and operational BFD comparisons.
+
+`verify` proved 6,255 of 6,255 entries. `check --all` compiled all
+442 TUs and reported 6,285 EXACT (30 flagged), 143 DIFFER, five ERROR
+and zero link conflicts. `compare` reported zero changes. The checker
+JSON and all 1,326 intermediate hashes matched Stage 8. All 917 general
+tests passed with zero skips. The isolated batch run passed 167 tests,
+including the three opt-in GAS/Gold tests. Phase 3A `extract`, `clean`,
+`build` and `validate` reproduced all 67 BFD control files.
+
+`python3 tools/ci_checks.py --all` checked 843 files and 6,255 ledger
+entries in an isolated index containing the eight changed or new files.
 
 ## Risks, limitations and open maintainer decisions
 
