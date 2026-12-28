@@ -2648,6 +2648,24 @@ were no output relocations. The 5 omissions and 5 one-byte controls passed.
 The checker proved 6,296 entries with no regressions. All 969 tests passed
 without skips. CI passed and BFD matched 67/67 files.
 
+### 10B.8 — Bucket B, batch 5
+
+The movie jump table at 0x3F2F00 has eight entries. Each points inside
+the movie code and has its own R_MIPS_32 in the same object. The route
+table occupies 512 bytes at 0x641D08. Two more words at 0x3FC4A8 occupy
+small BSS. The source probes changed the decoder block limit, the warp
+effect number and the frame page.
+
+Over the preceding link, `rtconn`, `tk_mpeg`, `tk_tone` added 54 functions
+and 12,476 text bytes. Both clean links reproduced retail with 258 inputs
+(224 C and 34 C++), 2,745 functions and 697,232 text bytes (30.5090%).
+
+The five products matched. The independent audit counted 26,096 original
+relocations, 516 compiler markers, 30,964 symbols and `sh_info` 27,382. There
+were no output relocations. The 3 omissions and 3 one-byte controls passed.
+The checker proved 6,299 entries with no regressions. All 969 tests passed
+without skips. CI passed and BFD matched 67/67 files.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

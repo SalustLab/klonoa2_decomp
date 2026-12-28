@@ -1802,6 +1802,13 @@ No match was recorded.
   proved 6,296 entries with no regressions. All 969 tests passed without skips.
   CI passed and BFD matched 67/67 files.
 
+- **[Phase 3B, stage 10B.8](phase3b-plan.md#stage-10b)** (over `3a337db`).
+  Batch 5 qualified 3 additional TUs. Both clean links reproduced retail with
+  258 inputs (224 C and 34 C++), 2,745 functions and 697,232 text bytes
+  (30.5090%). All 3 omission checks and 3 causal trials passed. The checker
+  proved 6,299 entries with no regressions. All 969 tests passed without skips.
+  CI passed and BFD matched 67/67 files.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)

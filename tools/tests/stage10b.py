@@ -8,15 +8,14 @@ from kl2lib.ownership import require
 from stage8 import original
 
 RESERVATIONS = "b2bd784d2bf362e447334b4359e6d7d0c82486b7a3fe778ae75b405b8e7ea729"
-WAVE = 7
-PRIOR = "stage10b/w6/a/manifest.json"
-CORE = "521bc5a653d5d590e9b37b7103a3fb2a35e16312fc2b2ae8cb15d3ac0bf188da"
-CHECK = "4d8533244ac222183fbfe630930ad20955273908fc675129c70909975e2c8a60"
-INDEX = "bed211c42d783ca475118f4d50f997a85c42558eb12712060744d166176e0718"
-COMMON = "e3e34a5f50824bf8de8ce812f83a116da7a1962edd52df3210e26a4e0d3047a4"
+WAVE = 8
+PRIOR = "stage10b/w7/a/manifest.json"
+CORE = "092ad8f4a49d4080c8e0580c7f387d85a4196eac931fb7b412db60d24032c8dc"
+CHECK = "042d0fc22c1dc713c86b7cad573472e62fd8fb21bceb60ef0d262952401d1492"
+INDEX = "70a24f997b17ce707cc2934a9347f167d51c052d31349b053a9355db7cedd419"
+COMMON = "287db72696bceb7170ecc3ea26812e298a57d39cf61315da11bf2d36c7ac9663"
 ADDITIONS = {
-    "src/kazuya/td_sys.c", "src/nakano/gimmick/engsys.c", "src/taka/tk_flame.cc",
-    "src/taka/tk_smoke.cc", "src/vtusr/kit/kitfirevu.c",
+    "src/nakano/rtconn.c", "src/taka/tk_mpeg.cc", "src/taka/tk_tone.cc",
 }
 
 
