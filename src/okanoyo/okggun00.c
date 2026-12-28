@@ -312,9 +312,6 @@ static void Gun_Reaction(OBJWORK *objw, ITEM_WORK3 *itemw) {
     objw->Zintime++;
 }
 
-void Gun_KloSpin(OBJWORK *objw, ITEM_WORK3 *itemw) {
-}
-
 static void Gun_KloSpin0(OBJWORK *objw, ITEM_WORK3 *itemw) {
     GIMM_GUN00 *zmovetbl = &tekidata.gimm_gun00[objw->option];
     OBJWORK *p = GUN_TARGET(objw);
@@ -351,6 +348,9 @@ static void Gun_KloSpin0(OBJWORK *objw, ITEM_WORK3 *itemw) {
         objw->bun0 = 3;
     }
     objw->Zintime++;
+}
+
+void Gun_KloSpin(OBJWORK *objw, ITEM_WORK3 *itemw) {
 }
 
 static void Gun_Wait(OBJWORK *objw, ITEM_WORK3 *itemw) {

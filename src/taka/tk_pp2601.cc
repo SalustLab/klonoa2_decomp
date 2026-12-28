@@ -39,14 +39,6 @@ extern "C" void func_002F43B8(CPp2601Man *man, sceVu0FVECTOR pos) {
     pos[3] = 1.0f;
 }
 
-extern "C" s32 func_002F4A50(CPp2601Man *man) {
-    return 192;
-}
-
-extern "C" CPart *func_002F4A58(CPp2601Man *man, s32 index) {
-    return &man->parts[index];
-}
-
 extern "C" void func_002F4570(CPp2601Man *man, sceVu0FVECTOR dest, sceVu0FVECTOR src, s32 spread) {
     ee_copy_qword_t6(dest, src);
     if (spread > 0) {
@@ -139,4 +131,12 @@ extern "C" s32 func_002F49A0(CPp2601Man *man, s32 tick) {
         } while (1);
     }
     return 1;
+}
+
+extern "C" s32 func_002F4A50(CPp2601Man *man) {
+    return 192;
+}
+
+extern "C" CPart *func_002F4A58(CPp2601Man *man, s32 index) {
+    return &man->parts[index];
 }

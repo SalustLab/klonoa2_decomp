@@ -35,19 +35,25 @@ def cohort(report, filename, ranking_hash, ranks):
     sources.update((r["source"], int(r["rank"])) for r in census if int(r["rank"]) in ranks)
     selected = [dict(row, rank=sources[row["source"]]) for row in rows if row["source"] in sources]
     require(len(selected) == len(ranks) + 3 and {r["source"] for r in selected} == set(sources), "wave membership")
+    expected = {report: CHECK, ranking: ranking_hash, index: INDEX}
+    return selected, expected | intermediate_pins(selected, index, INDEX)
+
+
+def intermediate_pins(rows, index, pin):
     # Authenticate the complete index before using any paths. Never take a
     # checksum from the object whose admission is being decided.
     pins = {}
-    for line in original(index, INDEX).decode().splitlines():
+    for line in original(index, pin).decode().splitlines():
         digest, name = line.split("  ", 1)
+        require(Path(name) not in pins, f"duplicate pin for {name}")
         pins[Path(name)] = digest
-    expected = {report: CHECK, ranking: ranking_hash, index: INDEX}
-    for row in selected:
+    expected = {}
+    for row in rows:
         for field in ("object", "asm", "preprocessed"):
             path = Path(row[field])
             require(path in pins, f"missing pin for {path}")
             expected[path] = pins[path]
-    return selected, expected
+    return expected
 
 
 def authenticated_snapshot(pins):
@@ -59,10 +65,10 @@ def authenticated_snapshot(pins):
     return saved
 
 
-def common(obj):
+def common(obj, pin=COMMON):
     rows = mixed.checker_inputs(ROOT, obj).splitlines(keepends=True)
     source = "".join(rows[:-2]).encode()
-    require(hashlib.sha256(source).hexdigest() == COMMON, "stale checker inputs")
+    require(hashlib.sha256(source).hexdigest() == pin, "stale checker inputs")
     return source
 
 
@@ -71,7 +77,8 @@ def receipt(path, entries):
     return mixed.witness(path, mixed.manifest(entries).encode())
 
 
-def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None):
+def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
+        checker=CHECK, intermediates=INDEX, common_pin=COMMON):
     for p in (report, linker, out):
         require(gold.unredirected(p) and str(p).splitlines() == [str(p)], "invalid path")
     folder = "stage" + stage.lower()
@@ -86,7 +93,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None):
     first = Path(rows[0]["object"])
     out.mkdir()
     split, control, work = out / "split", out / "control", out / "mixed"
-    saved = {out / "common.sha256": mixed.create(out / "common.sha256", common(first))}
+    saved = {out / "common.sha256": mixed.create(out / "common.sha256", common(first, common_pin))}
     saved.update(mixed.control_build(RETAIL, symbols, split, control))
     phase = original(control / "text.o", PHASE)
     image = rebuild.reference(RETAIL)
@@ -111,7 +118,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None):
     else:
         graph = derive([provider(row) for row in rows])
     units, pieces, definitions, pointers, refs, edges = graph
-    record = dict(wave=wave, checker=CHECK, intermediates=INDEX, common=COMMON, phase=PHASE,
+    record = dict(wave=wave, checker=checker, intermediates=intermediates, common=common_pin, phase=PHASE,
                   retail=hashlib.sha1(image).hexdigest(), gold=gold.READER,
                   units=[asdict(u) for u in units], pieces=[asdict(p) for p in pieces],
                   retained=[asdict(s) for s in definitions if s.obj == batch.RETAINED],
@@ -145,7 +152,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None):
     def validate_inputs():
         require(all(gold.unredirected(p) for p in pins), "redirected input")
         require(receipt(before, inputs_saved) == saved[before], "changed input receipt")
-        require(common(first) == (out / "common.sha256").read_bytes(), "checker receipt")
+        require(common(first, common_pin) == (out / "common.sha256").read_bytes(), "checker receipt")
         mixed.inventory(out, saved, (split, control, work))
         for folder in (split, control):
             mixed.inventory(folder, saved)

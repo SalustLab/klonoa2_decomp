@@ -1633,6 +1633,18 @@ No match was recorded.
   6,255 entries, `compare` found no changes and all 917 tests passed
   without skips. The operational BFD build reproduced all 67 files.
 
+- **[Phase 3B, stage 10A](phase3b-plan.md#stage-10a)** (2026-12-28, over `6d8d9a1`).
+  Six of 141 TUs were contiguous in retail order. Reordering preserved
+  all 103 EXACT functions and gave each object one aligned text base.
+  `tools/tests/stage10a.py --wave 1` retained all 199 providers and added
+  `hr_bgwk.c`, `okggun00.c` and `tk_2e4bc0.cc`. Both runs reproduced retail
+  with 1,663 functions and 460,336 compiled text bytes (20.1431%).
+  The independent ELF audits and all three omissions passed. The three
+  one-byte trials covered all four profiles but fell short of four
+  distinct additions. The stage remains open. `verify` proved 6,255
+  entries, `compare` found no changes and 929 tests passed without skips.
+  Phase 3A reproduced all 67 BFD files.
+
 - **External contributions, step 2** (working tree over `b7850fb`).
   The [README](../README.md), [contributor guide](../CONTRIBUTING.md) and issue and PR templates
   cover reservations and local evidence. [Contributor checks](../.github/workflows/contributor-checks.yml)
@@ -3353,7 +3365,7 @@ No match was recorded.
    for the entire object's code and data placement, including local literals, alignment, names
    and cross-object references. The present linker script accepts only the split input sections.
    [Investigation completed](phase3b-plan.md) (2026-12-12). Pinned ld rejected all 188 checker
-   objects at `.symtab`. `hr_bgwk.c` shows three text bases despite five recorded EXACT functions.
+   objects at `.symtab`. `hr_bgwk.c` had three text bases until [stage 10A](phase3b-plan.md#stage-10a).
    The `objkazd.c` example below is historical. Stage 3 resolved one positive link
    with a separate Gold pin. Stage 4 proved causality for that interval. Stage 5
    blocked admission because the manifests could certify incomplete or changed evidence.

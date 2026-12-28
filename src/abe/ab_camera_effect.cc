@@ -30,21 +30,6 @@ static inline void CopyFrame(CGifPacket *pack, s32 sbp, s32 width) {
     pack->Add(SCE_GS_TRXDIR, 2);
 }
 
-extern "C" void func_0024C970() {
-    if (hr_abeoff) {
-        return;
-    }
-    CGifPacket pack;
-    pack.Init((void *)0x70000000);
-    abAlphaFill(0);
-    unsigned long sbp = draw_env->frame2.FBP << 5;
-    CopyFrame(&pack, sbp, 10);
-    pack.Add(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(0xB4, 10, 0, 0));
-    pack.Terminate(SCE_GIF_PACKED_AD, 1, 0);
-    pack.SendFromSPAD();
-    sceDmaSync(DmaChGIF, 0, 0);
-}
-
 static inline CGifPacket *DrawFrame(CGifPacket *pack, CGifPacket::CData *uv, CGifPacket::CData *xy) {
     for (s32 i = 0; i < 2; ++i) {
         pack->Add(SCE_GS_UV, SCE_GS_SET_UV((s32)uv[i].word[0], (s32)uv[i].word[1]));
@@ -78,6 +63,21 @@ extern "C" void func_0024C3C8() {
     SETVEC(xy[1].word, 0x9400, 0x8700 + (GameGbl.inter << 3), 0, 0);
     pack.Add(SCE_GS_RGBAQ, 0xFFFFFF);
     DrawFrame(&pack, uv, xy)->SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
+}
+
+extern "C" void func_0024C970() {
+    if (hr_abeoff) {
+        return;
+    }
+    CGifPacket pack;
+    pack.Init((void *)0x70000000);
+    abAlphaFill(0);
+    unsigned long sbp = draw_env->frame2.FBP << 5;
+    CopyFrame(&pack, sbp, 10);
+    pack.Add(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(0xB4, 10, 0, 0));
+    pack.Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    pack.SendFromSPAD();
     sceDmaSync(DmaChGIF, 0, 0);
 }
 

@@ -58,16 +58,6 @@ static f32 get_bg_rot(/* a0 4 */ s32 rot) {
     }
 }
 
-void hr_bg_workclip() {
-    hrcntdrawbg = 0;
-    if (hrcntbg != 0) {
-        if (GameGbl.pause_flag == 0) {
-            hr_anmVPA_workBG();
-        }
-        hr_bg_workclipM();
-    }
-}
-
 static void hr_bg_workclipM() {
     BGWK *bg;
     s32 i;
@@ -110,5 +100,15 @@ static void hr_bg_workclipM() {
                 *list++ = j;
             }
         }
+    }
+}
+
+void hr_bg_workclip() {
+    hrcntdrawbg = 0;
+    if (hrcntbg != 0) {
+        if (GameGbl.pause_flag == 0) {
+            hr_anmVPA_workBG();
+        }
+        hr_bg_workclipM();
     }
 }

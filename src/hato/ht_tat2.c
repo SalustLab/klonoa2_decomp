@@ -330,6 +330,13 @@ static void htZTat2PaPuppetWait2E(OBJWORK *objw) {
         objw->bun0++;
 }
 
+// These retail handlers return immediately.
+void htZTat2PaPuppetWait2F(OBJWORK *objw) {
+}
+
+void htZTat2PaNull(OBJWORK *objw) {
+}
+
 void htZTat2Pa(OBJWORK *objw) {
     ObjZTat2PaTbl[objw->bun0](objw);
     func_00160160(objw);
@@ -498,6 +505,9 @@ static void htZTat2DeadEnd(OBJWORK *objw) {
     htDeleteObjwork(objw);
 }
 
+void htZTat2Null(OBJWORK *objw) {
+}
+
 void htZTat2(OBJWORK *objw) {
     TAT(objw)->klo_rot_y = htRotY2TargetSetMuki(objw, GameGbl.klonoa->posi);
     objw->rot[1] = htRotateRot(TAT(objw)->klo_rot_y, TAT(objw)->tat_rot);
@@ -610,6 +620,9 @@ static void htZTat2SubHit03(OBJWORK *objw) {
         objw->bun1 = 0;
         objw->bun0 = 2;
     }
+}
+
+void htZTat2SubNull(OBJWORK *objw) {
 }
 
 static void htZTat2Sub(OBJWORK *objw) {
@@ -762,24 +775,11 @@ static void htZTat2BombEnd(OBJWORK *objw) {
     htDeleteObjwork(objw);
 }
 
+void htZTat2BombNull(OBJWORK *objw) {
+}
+
 void htZTat2Bomb(OBJWORK *objw) {
     ObjZTat2BombTbl[objw->bun0](objw);
-}
-
-// These retail handlers return immediately.
-void htZTat2PaPuppetWait2F(OBJWORK *objw) {
-}
-
-void htZTat2PaNull(OBJWORK *objw) {
-}
-
-void htZTat2Null(OBJWORK *objw) {
-}
-
-void htZTat2SubNull(OBJWORK *objw) {
-}
-
-void htZTat2BombNull(OBJWORK *objw) {
 }
 
 void (*ObjZTat2PaTbl[])(OBJWORK *) = {
