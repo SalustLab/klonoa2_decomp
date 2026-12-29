@@ -3001,6 +3001,39 @@ tests passed without skips and BFD reproduced 67/67 files.
 Private run `w11`, manifest SHA-256
 `66bf60f782e8093e36644ce9a866bc080429b2c1a71f3f1c53c4fe67de1c2963`.
 
+### 11.12 — 1 addition
+
+The menu stores two string pointers in small data. Its two `.rel.sdata`
+entries use the same aligned, unique R_MIPS_32 checks as the other
+pointer sections. The resulting words at 0x3FA734 and 0x3FA738 must
+resolve to the strings at 0x3EB030 and 0x3EB040. The message table
+proof now follows a conditional branch only when it tests a call
+result or a global load. A branch on a known table address can skip
+the loads. The stricter proof retained all 16 fields in each earlier
+Stage 11 manifest.
+
+Two fully matched sources lack link proofs. In `game`, the first two
+small BSS timers at 0x3FC460 and 0x3FC464 have no references. The
+reference to the following buffer cannot establish either timer.
+In `hr_obcon2`, the command word at 0x335C88 equals 0x2D0000, inside
+`AbSys::Update`. The 0x307 handler passes the command to
+`hr_strt_check`, which compares its unsigned distance at offset 8.
+The link would need to prove the path from the scene table through
+the object state to that comparison. The control runner rejected the
+initial trial list containing this excluded object. The final list
+covers only the admitted menu.
+
+`hrmenu` added 2 functions and 1,712 text bytes. Both runs reproduced retail
+with 304 TUs, 1,042,908 of 2,285,332 text bytes (45.6349%).
+
+The audit counted 34,109 input relocations, 608 compiler markers, 27,063
+symbols and `sh_info` 22,483. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,593 ledger entries, 1,013 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w12`, manifest SHA-256
+`5e86de2428501e3b4f8d2b460728093635aff0b94c5d32b937d03e08a8b10d7b`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

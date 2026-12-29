@@ -36,7 +36,8 @@ DATA = {
     ".sbss": ("SHT_NOBITS", 0x10000003, "compiled"),
     ".bss": ("SHT_NOBITS", 3, "compiled"),
 }
-ALLOCATED = DATA | {".rel"+n: ("SHT_REL", 0, "apply REL") for n in (".text", ".rodata", ".data")}
+POINTER_SECTIONS = (".rodata", ".data", ".sdata")
+ALLOCATED = DATA | {".rel"+n: ("SHT_REL", 0, "apply REL") for n in (".text", *POINTER_SECTIONS)}
 
 
 @dataclass(frozen=True)
@@ -299,7 +300,7 @@ def sites(obj, imports, base, retail, functions, data=(), *, assisted=False, con
                 require(kind in (R_MIPS_26, R_MIPS_GPREL16, R_MIPS_LITERAL, R_MIPS_HI16, R_MIPS_LO16)
                         and any(s.address <= pc < s.address+s.size for s in functions), f"invalid REL at {pc:#x}")
             else:
-                require(name in (".rodata", ".data") and kind == R_MIPS_32, f"invalid pointer at {pc:#x}")
+                require(name in POINTER_SECTIONS and kind == R_MIPS_32, f"invalid pointer at {pc:#x}")
             word, = struct.unpack_from("<I", body.data, off)
             final = retail.word(pc)
             if sym.section is None:

@@ -3,6 +3,22 @@ from .compare import R_MIPS_HI16, R_MIPS_LO16
 from .ownership import instruction
 
 
+def _conditional(retail, begin, pc, word):
+    # Distinct registers may still hold known constants. Only follow tests
+    # of a call result or a global value against zero or an immediate.
+    if pc < begin+8:
+        return False
+    if word >> 16 in (0x1040, 0x1440):  # beqz/bnez v0 just after jal and its slot
+        return retail.word(pc-8) >> 26 == 3
+    if word >> 16 not in (0x1062, 0x1462) or retail.word(pc-4) >> 16 != 0x2402:
+        return False
+    source = retail.word(pc-8)
+    if source == 0x0040182d:  # daddu v1, v0, zero after jal
+        return pc >= begin+16 and retail.word(pc-16) >> 26 == 3
+    # lw v1, offset(gp) cannot supply the comparison from a call's delay slot.
+    return source >> 16 == 0x8f83 and (pc < begin+12 or retail.word(pc-12) >> 26 != 3)
+
+
 def _reads_fields(retail, high, addr, begin, end):
     # Multiply the index by ten, materialise the table, then keep the row in s0.
     prefix = (0x2402000a, 0x00621818, 0x3c020000 | (addr+0x8000) >> 16,
@@ -39,9 +55,9 @@ def _reads_fields(retail, high, addr, begin, end):
             target = ins.getInstrIndexAsVram()
             if delay or target not in retail.function_at or begin <= target < end:
                 return False
-        elif op in (4, 5):  # beq, bne with distinct operands and a forward target
+        elif op in (4, 5):  # conditional beq or bne with a forward target
             target = pc + 4 + 4*(word & 0xffff)
-            if delay or (word >> 21 & 31) == (word >> 16 & 31) or not pc+8 <= target < end:
+            if delay or not pc+8 <= target < end or not _conditional(retail, begin, pc, word):
                 return False
         elif (word and (word & 0xfc00003f) != 0x2d  # daddu
               and op not in (9, 32, 33, 35, 55, 63)):  # addiu, lb, lh, lw, ld, sd

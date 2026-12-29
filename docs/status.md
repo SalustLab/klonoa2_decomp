@@ -20,8 +20,15 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 6,593 of 6,593 in 437 TUs (318 C, 119 C++) |
 | Functions | 6,593 of 8,637 (76.33%) |
 | Mapped bytes | 1,684,016 of 2,285,324 (73.69%) |
-| [Stage 11.11 mixed link](phase3b-plan.md#stage-11) | 303 TUs, 1,041,196 of 2,285,332 text bytes (45.5599%) |
+| [Stage 11.12 mixed link](phase3b-plan.md#stage-11) | 304 TUs, 1,042,908 of 2,285,332 text bytes (45.6349%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 11 closed 44 sources and linked 40 of them. The 22 eligible sources
+in the second pass could add at most 21,584 bytes to the 11.9 ledger.
+The jump at 0x2841A8 in `ab_jigen_a.cc` resolves to 0x2D9998, one of twelve
+entries named `abRotTransPers`. Without that source's 10,808 bytes, the
+second pass could reach at most 1,688,208 mapped bytes (73.8717%).
+The verified total is 7,124 bytes short of 74%.
 
 ### Checker history
 

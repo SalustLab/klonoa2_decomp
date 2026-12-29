@@ -54,7 +54,15 @@ def test_message_fields_require_the_same_compiled_table_and_indexed_loads():
 
     # Keep both field patterns intact. Neither dead instructions nor a
     # different row register can witness reads of the original table.
-    assert inserted(5, 0x14400003, 0) == {addr+12}  # bnez, fall through
+    call = (0x0c040020, 0)
+    assert inserted(5, *call, 0x14400004, 0) == {addr+12}  # test a call result
+    assert inserted(5, 0x8f830000, 0x24020019, 0x14620004, 0) == {addr+12}
+    assert inserted(8, *call, 0x0040182d, 0x24020010, 0x10620002, 0) == {addr+12}
+    assert not inserted(5, 0x14400003, 0)  # v0 is the nonzero table address
+    assert not inserted(5, *call, 0x24020001, 0x14400004, 0)  # clobbered return
+    assert not inserted(5, 0x24030001, 0x24020002, 0x14620004, 0)  # unequal literals
+    assert not inserted(5, 0x0040182d, 0x24020010, 0x14620004, 0)  # copy of table
+    assert not inserted(5, call[0], 0x8f830000, 0x24020019, 0x14620004, 0)  # call clobbers v1
     for gap in (5, 8):
         assert not inserted(gap, 0x03e00008, 0)  # jr ra
         assert not inserted(gap, 0x08040000, 0)  # j
@@ -62,11 +70,11 @@ def test_message_fields_require_the_same_compiled_table_and_indexed_loads():
         assert not inserted(gap, 0x10630004, 0)  # beq v1, v1
         assert not inserted(gap, 0x0000000d)  # break
         assert not inserted(gap, 0x24100000)  # clear s0
-    assert not inserted(5, 0x1440ffff, 0)  # backward branch
-    assert not inserted(5, 0x14400020, 0)  # leaves the caller
+    assert not inserted(5, *call, 0x1440ffff, 0)  # backward branch
+    assert not inserted(5, *call, 0x14400020, 0)  # leaves the caller
     assert not inserted(5, 0x0c040000, 0)  # self-call
     assert not inserted(5, 0x0c040021, 0)  # interior call
-    assert not inserted(5, 0x14400003)  # page in a delay slot
+    assert not inserted(5, *call, 0x14400003)  # page in a delay slot
     assert not inserted(8, 0x14400003)  # branch in a delay slot
     for bad in (rels[:1], rels[1:], rels + ((addr+12, 2, "f", BASE),)):
         assert not hits(replace(unit, relocations=bad))
@@ -138,3 +146,37 @@ def test_format_suffix_needs_a_retained_caller_and_sprintf_wrapper():
     assert not hits(units=[unit])
     for slot in (BASE+16, BASE+68):
         assert not hits(units=[replace(unit, start=slot, data=())])
+
+
+def test_small_data_string_pointer_requires_an_exact_full_word():
+    from dataclasses import replace
+
+    from kl2lib import batch, binary, compare
+    from test_batch import A, BASE, DATA
+    from test_batch_scalars import section
+    from test_ownership import words
+
+    addr, pool = DATA.addr, DATA.addr+64
+    small = batch.Piece(".sdata", addr, 4, A.obj, ".sdata")
+    strings = batch.Piece(".rodata", pool, 8, A.obj, ".rodata")
+    label = compare.ObjSymbol(".rodata", ".rodata", 0, 0, "section", True)
+    ref = compare.Reloc(0, 2, label)
+
+    def sites(uses, addend=4, stored=pool+4):
+        parts = {".text": compare.ObjSection(".text", bytes(8), 8, []),
+                 ".sdata": compare.ObjSection(".sdata", words(addend), 4, uses),
+                 ".rodata": compare.ObjSection(".rodata", b"one\0two\0", 8, [])}
+        obj = compare.ObjectFile(parts, [label])
+        retail = binary.Retail([section(".text", BASE, bytes(8)), section(".sdata", addr, words(stored)),
+                                section(".rodata", pool, b"one\0two\0")], [])
+        return batch.sites(obj, [], BASE, retail, [], (small, strings))
+
+    assert sites([ref]) == ((addr, 2, ".rodata", pool+4),)
+    assert batch.ALLOCATED[".rel.sdata"] == ("SHT_REL", 0, "apply REL")
+    for bad in ([], [ref, ref], [replace(ref, type=4)], [replace(ref, offset=1)]):
+        with pytest.raises(ValueError):
+            sites(bad)
+    with pytest.raises(ValueError, match="wrong relocation"):
+        sites([ref], stored=pool)
+    with pytest.raises(ValueError, match="leaves owned"):
+        sites([ref], addend=8, stored=pool+8)
