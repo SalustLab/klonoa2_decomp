@@ -4,14 +4,14 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 5
-PRIOR = "stage11/w4/a/manifest.json"
-CORE = "5df1a3cea02d4eb34f3b4e7a795ccba2f54539e9eadbcc4451798e6b03eea4b8"
-CHECK = "fdc9c3ecbe272ad32db9f84f6e696d1cfe47730a2de5d4f8e1539a9665d7f25b"
-INDEX = "574e90222b08140848295662fd3223f35b2075655848060fa788ba25b4e55459"
-COMMON = "62aa31cf51fea0f6f20db9039de48f523004e1049cbf6b36959368bb055094bc"
+WAVE = 6
+PRIOR = "stage11/w5/a/manifest.json"
+CORE = "fe5d7b8abb64d9cbbdd290daa988d438ed5c4b319660e19d5c6c04c0dc44a370"
+CHECK = "1d64caedb12fc2cdbcd846f2ef90bd788b1c10d800ff096e369b3cb72cfc5bd2"
+INDEX = "85eb0473b0c8dffeedb92303a846a45f3147f679a3ac8782549a0caa06eb0832"
+COMMON = "a8d2f3d6c25b43c95b061fe4189a8182c21c9716c6fce7e57ff7eabc2adfe137"
 ADDITIONS = {
-    "src/abe/ab_shibuki_a.cc",
+    "src/abe/ab_fire_b.cc", "src/abe/ab_rain_a.cc", "src/abe/ab_smoke.cc", "src/okanoyo/okzbios.c",
 }
 
 

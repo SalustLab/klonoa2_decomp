@@ -2874,6 +2874,25 @@ passed without skips and BFD reproduced 67/67 files.
 Private run `w5`, manifest SHA-256
 `fe5d7b8abb64d9cbbdd290daa988d438ed5c4b319660e19d5c6c04c0dc44a370`.
 
+### 11.6 — 4 additions
+
+Fire B, Rain A and Smoke A each supply their own particle functions.
+The Zako distance, collision and pose routines complete `okzbios`.
+The Smoke A conversion uses a separate VU0 header to preserve the
+previous object hashes.
+
+`ab_fire_b`, `ab_rain_a`, `ab_smoke`, `okzbios` added 162 functions and
+50,376 text bytes. Both runs reproduced retail with 286 TUs, 953,968 of
+2,285,332 text bytes (41.7431%).
+
+The audit counted 32,410 input relocations, 572 compiler markers, 28,283
+symbols and `sh_info` 24,236. All 4 omissions failed without an ELF. The 4
+one-byte trials passed. The checker verified 6,473 ledger entries, 1,011
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w6`, manifest SHA-256
+`2e03c42e1b9407d82406b48cc492c100d4294cda6dc202242a64901542029616`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
