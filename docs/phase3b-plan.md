@@ -3456,3 +3456,27 @@ The checker verified 7,108 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w16`, snapshot `snap16`, manifest SHA-256
 `4265aac1fc58a59335bb48e11380c51f35650c8db638b10997cce29c8e2a2985`.
+
+### 12.17 — 0 additions and 0 replacements
+
+The SDK declarations passed a separate comparison with unchanged
+function results. The ray projection at 0x1AFB70 uses vftoi4.xyz
+followed by vftoi0.zw. The state and matrix loads at 0x214520,
+0x214558 and 0x214570 use vf7 through vf31. The four-matrix load
+reuses the envelope helper. The checker still rejected the eleven
+older flagged functions in those files at record time.
+
+The clip mask at 0x101858 moved into the return delay slot. The
+random seed at 0x1B4DD8 used v0 in place of a2. The particle draw
+at 0x2F1880 kept two constants in saved FP registers, with 196
+different words in the last three checks. Removing the existing
+fixed register from __cos reversed the two exports at 0x20ABF0
+and 0x20ABF4. These trials stayed private. BFD reproduced all
+67 files and both experimental images matched retail.
+
+The independent audit counted 349 providers and 1,144,056 text bytes (50.0608%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,112 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w17`, snapshot `snap17`, manifest SHA-256
+`111944ef748b9aeba7efa699d4f37e114ec9aa034e1dd8d1e7ce0a0ca62ca643`.

@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.16)
+### Now (Stage 12.17)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
 | Compared functions | 7,242 |
-| EXACT | 7,136, including 28 flagged for inline assembly |
+| EXACT | 7,136, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,108 of 7,108 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,108 of 8,725 (81.47%) |
-| Mapped bytes | 1,771,768 of 2,285,324 (77.53%) |
+| Verified ledger | 7,112 of 7,112 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,112 of 8,725 (81.51%) |
+| Mapped bytes | 1,772,000 of 2,285,324 (77.54%) |
 | [Stage 12 mixed link](phase3b-plan.md#stage-12) | 349 TUs, 1,144,056 of 2,285,332 text bytes (50.0608%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.17 moved four exact VU0 functions into the verified
+ledger. Existing assembly flags fell by four. There were no new
+flags, link diagnostics or changes to Gold providers.
 
 Stage 12.16 matched 12 more functions in eight Abe units. The
 verified ledger now covers 1,771,768 mapped bytes. There were no

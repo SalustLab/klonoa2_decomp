@@ -4,18 +4,16 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 16
-PRIOR = "stage12/w15/a/manifest.json"
-CORE = "c77dc758595d122d25e61647eea6a7b66efb1b8d354cc383c30b210b68c73b24"
-CHECK = "e00cef24c71a6d0135329695b0a4a845e62b3022a91f9b8b5197838e7d030dd6"
-INDEX = "61cd2ff95c22839eee50053d7430d24858031721552ab1d5f9b08821abcb0c66"
-COMMON = "024295f05207d40b020f9cd0f7f2497ede07ff5f65d40231669606cf37739916"
+WAVE = 17
+PRIOR = "stage12/w16/a/manifest.json"
+CORE = "4265aac1fc58a59335bb48e11380c51f35650c8db638b10997cce29c8e2a2985"
+CHECK = "952ee528ecbda3379d750b3d20d865da5ada40ac6264097f9ddb4747e457c5e6"
+INDEX = "d7145f2496e33b4bb7795cacdb60e00f9cc26e6df7f93ab2e12cda64a1ddf0d0"
+COMMON = "a2f66beba093c9f8e24d33343a12119128fdfcf61193afc1a69b9ef53b4f507d"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
 CHANGED = set()
 ADDITIONS = {
-    "src/abe/ab_bosshit_a.cc", "src/abe/ab_buppy_b.cc", "src/abe/ab_buppystone_a.cc",
-    "src/abe/ab_houshi_a.cc", "src/abe/ab_itemptcl_a.cc", "src/abe/ab_kaze_a.cc",
-    "src/abe/ab_ougu_a.cc", "src/abe/ab_pool_a.cc",
+    "src/nakano/raycrs.c", "src/take/sfxcalc.c",
 }
 
 
