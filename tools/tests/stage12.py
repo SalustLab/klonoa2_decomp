@@ -4,17 +4,18 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 15
-PRIOR = "stage12/w14/a/manifest.json"
-CORE = "120fc942f60820e63dcc68b08ba627c5ea58cb9865c182e5e00dd6e8656cbf81"
-CHECK = "418732ff6691782297504145633be2989cd0a6a2331b1342cb18e843f74d4106"
-INDEX = "28dc1ea3acc1b9fe6c655e26ee5c2fd716d981c2fbf740ac42eef4f8c2b15f8e"
-COMMON = "40b7b88f305e1cde1442d24d5e9c113fb8d4574c9ba839fb99163f0933f81758"
+WAVE = 16
+PRIOR = "stage12/w15/a/manifest.json"
+CORE = "c77dc758595d122d25e61647eea6a7b66efb1b8d354cc383c30b210b68c73b24"
+CHECK = "e00cef24c71a6d0135329695b0a4a845e62b3022a91f9b8b5197838e7d030dd6"
+INDEX = "61cd2ff95c22839eee50053d7430d24858031721552ab1d5f9b08821abcb0c66"
+COMMON = "024295f05207d40b020f9cd0f7f2497ede07ff5f65d40231669606cf37739916"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
 CHANGED = set()
 ADDITIONS = {
-    "src/abe/ab_elvil_a.cc", "src/abe/ab_shibuki_c.cc", "src/nakano/camera.c", "src/take/t_func.c",
-    "src/take/t_menu.c", "src/take/view.c",
+    "src/abe/ab_bosshit_a.cc", "src/abe/ab_buppy_b.cc", "src/abe/ab_buppystone_a.cc",
+    "src/abe/ab_houshi_a.cc", "src/abe/ab_itemptcl_a.cc", "src/abe/ab_kaze_a.cc",
+    "src/abe/ab_ougu_a.cc", "src/abe/ab_pool_a.cc",
 }
 
 

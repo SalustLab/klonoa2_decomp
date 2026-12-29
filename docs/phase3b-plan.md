@@ -3438,3 +3438,21 @@ The checker verified 7,096 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w15`, snapshot `snap15`, manifest SHA-256
 `c77dc758595d122d25e61647eea6a7b66efb1b8d354cc383c30b210b68c73b24`.
+
+### 12.16 — 0 additions and 0 replacements
+
+The shared declaration passed its own full comparison before use.
+The loops at 0x242418 and 0x248820 reset the count at +0x28,
+traverse the list from +0x18 and pass the command at +0x30.
+The stride of each first step and both calls to Next agree with
+the existing draw types. Three Houshi callbacks, the Ougu pool
+helpers and seven more callbacks matched. Gold A and B matched
+retail. No admissions or replacements needed controls. BFD
+reproduced all 67 outputs.
+
+The independent audit counted 349 providers and 1,144,056 text bytes (50.0608%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,108 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w16`, snapshot `snap16`, manifest SHA-256
+`4265aac1fc58a59335bb48e11380c51f35650c8db638b10997cce29c8e2a2985`.
