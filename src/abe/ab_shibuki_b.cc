@@ -1,3 +1,4 @@
+#include "sdk/ee_qword.h"
 #include "abe/ab_shibuki_a.h"
 #include "abe/ab_heap.h"
 
@@ -124,11 +125,34 @@ struct ShibukiList {
 
 extern "C" CObjShibukiB *func_002B9480(ShibukiPool *, CObjShibukiB *);
 
+extern "C" CObjShibukiB *func_002B9510(ParticlePool<CObjShibukiB> *, CObjShibukiB *);
+
 class CObjShibukiBManager {
 public:
     ShibukiList list;
     ShibukiList::iterator current;
     s32 count;
+
+    typedef ShibukiPool::Cursor Cursor;
+    friend Cursor operator-(const Cursor &it, s32 n) { return it.ptr - n; }
+
+    CObjShibukiB *Next(CObjShibukiB *top) {
+        CObjShibukiB *p = NULL;
+        while (current != list.end()) {
+            p = func_002B9510((ParticlePool<CObjShibukiB> *)&current->work, top);
+            if (p)
+                break;
+            current++;
+            top = Cursor(current->work.data) - 1;
+        }
+        return p;
+    }
+
+    CObjShibukiB *Begin() {
+        count = 0;
+        current = list.begin();
+        return Next(Cursor(current->work.data) - 1);
+    }
 
     static CObjShibukiBManager *m_instance;
     static void Initialize();
@@ -289,4 +313,29 @@ extern "C" void func_002B9578(void *node) {
 
 extern "C" void func_002B9580(void *data) {
     freemem(data);
+}
+
+struct ShibukiBPacket {
+    u8 unk[0x30];
+    sceVu0FVECTOR pos;
+    u8 data[0xB0];
+};
+
+struct ShibukiWork;
+extern "C" void func_002B8920(CObjShibukiB *, ShibukiBPacket *);
+extern "C" void func_002B6A20(ShibukiWork *, void *);
+
+extern "C" void func_002B8F48(CObjShibukiBManager *manager, OBJWORK *objw) {
+    ShibukiBPacket packet;
+    for (CObjShibukiB *p = manager->Begin(); p; p = manager->Next(p)) {
+        func_002B8920(p, &packet);
+    }
+}
+
+extern "C" void func_002B9060(CObjShibukiBManager *manager, OBJWORK *objw) {
+    ShibukiBPacket packet;
+    for (CObjShibukiB *p = manager->Begin(); p; p = manager->Next(p)) {
+        ee_copy_qword(packet.pos, p->data + 0x50);
+        func_002B6A20((ShibukiWork *)p, &packet);
+    }
 }

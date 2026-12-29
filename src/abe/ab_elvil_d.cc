@@ -1,3 +1,5 @@
+#include "abe/ab_particle_reserve.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_packet.h"
 #include "abe/ab_worklist.h"
 #include "abe/ab_objwork.h"
@@ -311,4 +313,26 @@ extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_0025CC90(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
     sceVu0OuterProduct(dst, a, b);
+}
+
+typedef ParticleReserve<CParticleElvilD, ParticleStorage<CParticleElvilD>, func_0025BC08> ElvilDEmission;
+typedef ParticleUpdate<ElvilDDraw, CParticleElvilD::CCommand> ElvilDUpdate;
+
+extern "C" void func_0025B178(CParticleElvilD *, CParticleElvilD::CCommand *);
+
+extern "C" void func_0025B900(CObjElvilD *work, OBJWORK *objw) {
+    work->m_cmd.m_len += 3.5f;
+    if (abRand() % 256 < work->m_create) {
+        CParticleElvilD *p = ((ElvilDEmission *)work)->Reserve();
+        if (p) {
+            p->Init(&work->m_cmd);
+            if (--work->m_life < 0 && objw) {
+                objw->bun0 = 2;
+            }
+        }
+    }
+    ElvilDUpdate *update = (ElvilDUpdate *)work;
+    for (CParticleElvilD *p = update->Begin(); p; p = update->Next(p)) {
+        func_0025B178(p, &update->cmd);
+    }
 }

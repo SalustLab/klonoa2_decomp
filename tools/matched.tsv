@@ -4942,6 +4942,7 @@ address	symbol	source	size
 0x0024A708	func_0024A708	src/abe/ab_buppystone_a.cc	44
 0x0024A738	func_0024A738	src/abe/ab_buppystone_a.cc	1144
 0x0024ABB0	func_0024ABB0	src/abe/ab_buppystone_a.cc	764
+0x0024AEB0	func_0024AEB0	src/abe/ab_buppystone_a.cc	264
 0x0024AFB8	func_0024AFB8	src/abe/ab_buppystone_a.cc	28
 0x0024B110	func_0024B110	src/abe/ab_buppystone_a.cc	160
 0x0024B1B0	func_0024B1B0	src/abe/ab_buppystone_a.cc	140
@@ -5139,6 +5140,7 @@ address	symbol	source	size
 0x0025AD68	func_0025AD68	src/abe/ab_elvil_d.cc	788
 0x0025B080	Init__15CParticleElvilDPQ215CParticleElvilD8CCommand	src/abe/ab_elvil_d.cc	244
 0x0025B6A8	func_0025B6A8	src/abe/ab_elvil_d.cc	596
+0x0025B900	func_0025B900	src/abe/ab_elvil_d.cc	488
 0x0025BAE8	func_0025BAE8	src/abe/ab_elvil_d.cc	52
 0x0025BB20	func_0025BB20	src/abe/ab_elvil_d.cc	228
 0x0025BC08	func_0025BC08	src/abe/ab_elvil_d.cc	140
@@ -5378,6 +5380,7 @@ address	symbol	source	size
 0x00272EF8	Initialize__11CObjHanabiA	src/abe/ab_hanabi_a.cc	312
 0x00273030	func_00273030	src/abe/ab_hanabi_a.cc	624
 0x002732A0	Se__11CObjHanabiAPf	src/abe/ab_hanabi_a.cc	136
+0x00273920	func_00273920	src/abe/ab_hanabi_a.cc	332
 0x00273A70	func_00273A70	src/abe/ab_hanabi_a.cc	564
 0x00273CA8	func_00273CA8	src/abe/ab_hanabi_a.cc	164
 0x00273D50	func_00273D50	src/abe/ab_hanabi_a.cc	140
@@ -6205,6 +6208,8 @@ address	symbol	source	size
 0x002B8E40	Create__19CObjShibukiBManagerPffffii	src/abe/ab_shibuki_b.cc	236
 0x002B8F30	func_002B8F30	src/abe/ab_shibuki_b.cc	12
 0x002B8F40	func_002B8F40	src/abe/ab_shibuki_b.cc	8
+0x002B8F48	func_002B8F48	src/abe/ab_shibuki_b.cc	276
+0x002B9060	func_002B9060	src/abe/ab_shibuki_b.cc	296
 0x002B9188	abSetShibukiB	src/abe/ab_shibuki_b.cc	88
 0x002B91E0	abSetShibukiB2	src/abe/ab_shibuki_b.cc	160
 0x002B9280	func_002B9280	src/abe/ab_shibuki_b.cc	80

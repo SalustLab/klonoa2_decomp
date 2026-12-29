@@ -1,3 +1,4 @@
+#include "abe/ab_particle_update.h"
 #include "abe/ab_worklist.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
@@ -411,4 +412,17 @@ extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
 
 extern "C" void func_00274E80(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
     abRotTransPers(dst, matrix, src);
+}
+
+typedef ParticleUpdate<HanabiADraw, HanabiCommand> HanabiAUpdate;
+
+extern "C" void func_00273920(CObjHanabiA *work, OBJWORK *objw) {
+    HanabiAUpdate *update = (HanabiAUpdate *)work;
+    s32 active = 0;
+    for (CParticleHanabiB *p = update->Begin(); p; p = update->Next(p)) {
+        active += func_00272B68(p, &update->cmd);
+    }
+    if (!active && objw) {
+        objw->bun0 = 2;
+    }
 }

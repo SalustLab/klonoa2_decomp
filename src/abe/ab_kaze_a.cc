@@ -1,3 +1,4 @@
+#include "abe/ab_particle_reserve.h"
 #include "abe/ab_packet.h"
 #include "abe/ab_particle_update.h"
 #include "abe/ab_objwork.h"
@@ -263,37 +264,15 @@ extern "C" s32 func_00285B18(KazeWork *, OBJWORK *);
 extern "C" void func_00285910(KazeWork *, OBJWORK *);
 
 struct KazeEmission {
-    typedef ParticleStorage<CParticleKazeA> Slots;
-    WorkList list;
-    WorkList::iterator current;
+    ParticleReserve<CParticleKazeA, ParticleStorage<CParticleKazeA>, func_00285830> storage;
     s32 count;
     CParticleKazeA::CCommand cmd __attribute__((aligned(16)));
-
-    CParticleKazeA *Reserve() {
-        current = list.begin();
-        Slots::Cursor start = ((Slots *)(WorkList::Node *)current)->data;
-        CParticleKazeA *top = start;
-        CParticleKazeA *p = NULL;
-        bool available = current != list.end();
-        if (available) {
-            do {
-                p = func_00285830((Slots *)(WorkList::Node *)current, top);
-                if (p)
-                    break;
-                current++;
-                if (current == list.end())
-                    break;
-                top = ((Slots *)(WorkList::Node *)current)->data;
-            } while (current != list.end());
-        }
-        return p;
-    }
 };
 
 extern "C" void func_00285508(KazeWork *work, OBJWORK *objw) {
     KazeEmission *emit = (KazeEmission *)work;
     if (abRand() % 256 < 128) {
-        CParticleKazeA *p = emit->Reserve();
+        CParticleKazeA *p = emit->storage.Reserve();
         if (p) {
             emit->cmd.m_offset = 0.0f;
             func_00284848(p, &emit->cmd);

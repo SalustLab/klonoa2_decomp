@@ -1,3 +1,5 @@
+#include "abe/ab_particle_reserve.h"
+#include "abe/ab_random.h"
 #include "abe/ab_particle_update.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
@@ -355,4 +357,23 @@ extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
 
 extern "C" void func_0024C350(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
     abRotTransPers(dst, matrix, src);
+}
+
+typedef ParticleReserve<CParticleBuppyStoneA, ParticleStorage<CParticleBuppyStoneA>, func_0024B1B0> StoneEmission;
+
+extern "C" void func_0024A498(CParticleBuppyStoneA *, StoneCommand *);
+
+extern "C" void func_0024AEB0(CObjBuppyStoneA *work, OBJWORK *objw) {
+    s32 count = abRand() % 4;
+    for (s32 i = 0; i < count; i++) {
+        CParticleBuppyStoneA *p = ((StoneEmission *)work)->Reserve();
+        if (!p)
+            break;
+        func_0024A498(p, &work->m_cmd);
+    }
+    work->m_life -= count;
+    if (work->m_life < 0 && objw) {
+        objw->bun0 = 2;
+    }
+    func_0024B290(work, objw);
 }
