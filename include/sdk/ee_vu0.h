@@ -477,7 +477,7 @@ static inline float ee_length2_f13(const float *v, int i, int j) {
  * second copy of vf8 is exported in v0. Keep that dependency in
  * the operand list so the caller needs no fixed register. */
 static inline float ee_export_cosine(float scalar) {
-    __asm__ volatile("qmfc2 $2, $vf8\n" : "=f" (scalar) : "0" (scalar) : "$2");
+    __asm__ volatile("qmfc2 $2, $vf8\n" : : "f" (scalar) : "$2", "$6");
     return scalar;
 }
 
