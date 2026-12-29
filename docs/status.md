@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.10)
+### Now (Stage 12.11)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,136 |
-| EXACT | 7,029, including 28 flagged for inline assembly |
+| Compared functions | 7,157 |
+| EXACT | 7,050, including 28 flagged for inline assembly |
 | DIFFER / ERROR | 102 / 5 |
-| Verified ledger | 7,001 of 7,001 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,001 of 8,725 (80.24%) |
-| Mapped bytes | 1,758,488 of 2,285,324 (76.95%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 340 TUs, 1,098,608 of 2,285,332 text bytes (48.0721%) |
+| Verified ledger | 7,022 of 7,022 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,022 of 8,725 (80.48%) |
+| Mapped bytes | 1,761,680 of 2,285,324 (77.09%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 341 TUs, 1,105,600 of 2,285,332 text bytes (48.3781%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.11 added 21 verified functions and admitted all 15
+functions in ab_tool.cc. The linked range grew by 6,992 bytes.
+Six other Abe units gained exact functions but still contain gaps.
 
 Stage 12.10 reached 7,001 verified functions. The 51 extra starts
 raise the count of mapped functions to 8,725 without changing byte

@@ -3337,3 +3337,23 @@ The checker verified 7,001 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w10`, snapshot `snap10`, manifest SHA-256
 `dad3359b4902fa13369061d37402776fbd4ef390b9bdd9fd04a039bf32658656`.
+
+### 12.11 — 1 addition and 0 replacements
+
+Retail repeats the particle-storage reset and reservation loops.
+The slot increments and allocation sizes distinguish the layouts.
+ElvilD has the same vector construction as its ElvilC counterpart.
+The two KiryuA elements match the construction in the 0x40-byte
+PoolA monitor. The tool object passed its omission and one-byte
+source control. All 67 BFD outputs agreed with the post-split build.
+
+HamonA reached eight differing words in the creator at 0x270530.
+The halfword assignments, packet callback and scale stores still
+schedule differently. This draft remains private.
+
+The independent audit counted 341 providers and 1,105,600 text bytes (48.3781%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 7,022 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w11`, snapshot `snap11`, manifest SHA-256
+`56d62cb127fb63bb2718629a5bc195bd397c57d2e0c00ae59b43c730c2c220a9`.
