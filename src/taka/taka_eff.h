@@ -59,6 +59,11 @@ public:
         }
         return 0;
     }
+
+    void SetUid(s32 value);
+    void SetType(s32 value);
+    s32 GetType();
+    TakaEffectBase *GetWork();
 };
 
 typedef TakaEffectBase TakaEffect;
