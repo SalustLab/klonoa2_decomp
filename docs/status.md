@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.19)
+### Now (Stage 12.20)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,259 |
-| EXACT | 7,153, including 24 flagged for inline assembly |
+| Compared functions | 7,268 |
+| EXACT | 7,162, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,129 of 7,129 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,129 of 8,725 (81.71%) |
-| Mapped bytes | 1,772,616 of 2,285,324 (77.57%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 349 TUs, 1,144,140 of 2,285,332 text bytes (50.0645%) |
+| Verified ledger | 7,138 of 7,138 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,138 of 8,725 (81.81%) |
+| Mapped bytes | 1,772,688 of 2,285,324 (77.57%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 349 TUs, 1,144,200 of 2,285,332 text bytes (50.0671%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.20 extended five admitted Abe units by 60 text bytes
+including alignment. Four more matched jumps in three other
+units still have incompatible bases.
 
 Stage 12.19 removed the last fixed register declaration from
 game source. Seven Abe tail calls added 56 verified bytes and

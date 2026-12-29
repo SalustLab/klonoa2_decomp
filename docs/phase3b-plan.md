@@ -3518,3 +3518,19 @@ The checker verified 7,129 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w19`, snapshot `snap19`, manifest SHA-256
 `baed4f59900926fb660bf6ef9fe36e85ed91e000935d8207977522feb24d62c0`.
+
+### 12.20 — 0 additions and 5 replacements
+
+The eight rotation wrappers target 0x2D9998. BossHit A also
+calls sceVu0OuterProduct at 0x304B78. All nine have a single jump
+and an empty delay slot. The Shibuki A and C, Shougrd A, Sonic A
+and Tsumuji A ranges now include these calls. Aura C, BossHit A
+and BuppyStone A still need intervening functions or ordering
+work. BFD repeated all 67 files.
+
+The independent audit counted 349 providers and 1,144,200 text bytes (50.0671%).
+Both Gold runs matched retail. All 5 omissions and 5 source trials passed.
+The checker verified 7,138 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w20`, snapshot `snap20`, manifest SHA-256
+`cb72a1fcd13ebfb5efb8cd9f9385b4221dd2c2e5b4afb9ceee9c0196681ac0da`.
