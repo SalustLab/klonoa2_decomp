@@ -4,16 +4,19 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 17
-PRIOR = "stage12/w16/a/manifest.json"
-CORE = "4265aac1fc58a59335bb48e11380c51f35650c8db638b10997cce29c8e2a2985"
-CHECK = "952ee528ecbda3379d750b3d20d865da5ada40ac6264097f9ddb4747e457c5e6"
-INDEX = "d7145f2496e33b4bb7795cacdb60e00f9cc26e6df7f93ab2e12cda64a1ddf0d0"
-COMMON = "a2f66beba093c9f8e24d33343a12119128fdfcf61193afc1a69b9ef53b4f507d"
+WAVE = 18
+PRIOR = "stage12/w17/a/manifest.json"
+CORE = "111944ef748b9aeba7efa699d4f37e114ec9aa034e1dd8d1e7ce0a0ca62ca643"
+CHECK = "6db549a3ff0b6a20c194a20311f2ae828f60edbbf9cb414df7ea7a8cd779f5c6"
+INDEX = "8df5b40660b80be5c61be85f22d997df9213f57163103322f15ec66d00709eed"
+COMMON = "36d881243ef162b3659c3f00ef3729f97ecde26d407e469925c010857256582c"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
-CHANGED = set()
+CHANGED = {
+    "src/abe/ab_hahen_a.cc", "src/abe/ab_smoke.cc", "src/abe/ab_sparc_a.cc", "src/okanoyo/okzbios.c",
+}
 ADDITIONS = {
-    "src/nakano/raycrs.c", "src/take/sfxcalc.c",
+    "src/abe/ab_aura_c.cc", "src/abe/ab_init.cc", "src/abe/ab_itemptcl_a.cc", "src/abe/ab_shizuku_a.cc",
+    "src/abe/ab_switch_a.cc", "src/taka/taka_eff.cc",
 }
 
 

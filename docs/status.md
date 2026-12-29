@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.17)
+### Now (Stage 12.18)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,242 |
-| EXACT | 7,136, including 24 flagged for inline assembly |
+| Compared functions | 7,252 |
+| EXACT | 7,146, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,112 of 7,112 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,112 of 8,725 (81.51%) |
-| Mapped bytes | 1,772,000 of 2,285,324 (77.54%) |
+| Verified ledger | 7,122 of 7,122 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,122 of 8,725 (81.63%) |
+| Mapped bytes | 1,772,560 of 2,285,324 (77.56%) |
 | [Stage 12 mixed link](phase3b-plan.md#stage-12) | 349 TUs, 1,144,056 of 2,285,332 text bytes (50.0608%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.18 added four TakaEffectBase accessors and six Abe
+helpers. Four previously admitted providers passed fresh byte,
+omission and mutation checks after the header changes.
 
 Stage 12.17 moved four exact VU0 functions into the verified
 ledger. Existing assembly flags fell by four. There were no new

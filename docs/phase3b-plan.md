@@ -3480,3 +3480,20 @@ The checker verified 7,112 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w17`, snapshot `snap17`, manifest SHA-256
 `111944ef748b9aeba7efa699d4f37e114ec9aa034e1dd8d1e7ce0a0ca62ca643`.
+
+### 12.18 — 0 additions and 4 replacements
+
+The accessors at 0x2DE2C0, 0x2DE2C8, 0x2DE2D8 and 0x2DE2E0
+confirm the UID, type and work fields. The header comparison
+preserved all existing results. In the private smoke B trial the
+0.1 argument forced a call with a saved return address instead
+of a tail jump at 0x2C87E8. The first cosine helper restored
+export order but produced a redundant scalar transfer. Both
+trials stayed out of the ledger.
+
+The independent audit counted 349 providers and 1,144,056 text bytes (50.0608%).
+Both Gold runs matched retail. All 4 omissions and 4 source trials passed.
+The checker verified 7,122 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w18`, snapshot `snap18`, manifest SHA-256
+`dd2c6c6d2810b208641236e0c7ebb76e20934c7db4f3ad6a9ec09d1f9376d2c9`.
