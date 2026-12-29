@@ -9,19 +9,25 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.3)
+### Now (Stage 12.4)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,013 |
-| EXACT | 6,901, including 29 flagged for inline assembly |
+| Compared functions | 7,025 |
+| EXACT | 6,913, including 29 flagged for inline assembly |
 | DIFFER / ERROR | 107 / 5 |
-| Verified ledger | 6,872 of 6,872 in 466 TUs (345 C, 121 C++) |
-| Functions | 6,872 of 8,637 (79.56%) |
-| Mapped bytes | 1,749,168 of 2,285,324 (76.54%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 332 TUs, 1,066,076 of 2,285,332 text bytes (46.6486%) |
+| Verified ledger | 6,884 of 6,884 in 466 TUs (345 C, 121 C++) |
+| Functions | 6,884 of 8,674 (79.36%) |
+| Mapped bytes | 1,749,440 of 2,285,324 (76.55%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 333 TUs, 1,073,096 of 2,285,332 text bytes (46.9558%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.4 restored a single base at 0x294C88 for all 15 functions in
+`ab_object.cc`. Fire B gained two tails. The map split 37 unrecorded
+spans without changing the byte denominator. The only pre-existing
+result affected was the shorter DIFFER span at 0x102D28 (298 to 122
+words). The source there is still a placeholder.
 
 Stage 12.3 matched eight projection tails (64 bytes). Bubble A and
 Flaer linked again. The 10,808 bytes forecast for Jigen included the

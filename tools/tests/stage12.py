@@ -4,18 +4,19 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 3
-PRIOR = "stage12/w2/a/manifest.json"
-CORE = "83ddea4e23b2e2295cf2b2e50739626bfd2030dec39e813a596795e519bd4c13"
-CHECK = "9c6b25233d6f28496cf87278fd9a4ef740cdef1f0bda4732e6a4d9efd0cb6adf"
-INDEX = "4963a8ca6caff8b0900cadeb8b6ed4f7961cd051bb0ec07aabfb85f734924b0e"
-COMMON = "94c2e876060dba8b254a7cc6c293ba45ee6e7a9bb4134450b41cc29cac8916ad"
+WAVE = 4
+PRIOR = "stage12/w3/a/manifest.json"
+CORE = "f731eaa509e503e394ea626158595eea4ce1a0fe6188e8216d3512e2c5dd4e9b"
+CHECK = "f5486e78dd9f2c556375527f98e6fedff64d475f8c1a324e28047c7dd6fef6db"
+INDEX = "20ffd7851ebeadd94c642520548eb07c95802bcd1aecb3626e4fcc7f1d1e7673"
+COMMON = "c151e995da9167bab81b98f489faa9a1f25855a72f28296aae58e91d8d393f67"
+PHASE = "a89dd494edd01401680ff803977f758014eb111634babdc1438ca1ecb96e81b0"
 CHANGED = {
-    "src/abe/ab_bubble_a.cc", "src/abe/ab_flaer.cc",
+    "src/abe/ab_fire_b.cc",
 }
 ADDITIONS = {
-    "src/abe/ab_buppy_b.cc", "src/abe/ab_effect.cc", "src/abe/ab_elvil_a.cc", "src/abe/ab_jigen_a.cc",
-    "src/abe/ab_pteff.cc", "src/abe/ab_tool.cc",
+    "src/abe/ab_jetimo_a.cc", "src/abe/ab_kazedama_b.cc", "src/abe/ab_laser_a.cc",
+    "src/abe/ab_object.cc", "src/abe/ab_pool_a.cc", "src/abe/ab_taki_a.cc", "src/abe/ab_util.cc",
 }
 
 
@@ -28,4 +29,4 @@ def inputs(report, wave):
 if __name__ == "__main__":
     stage9a.main(__doc__, stage="12", select=inputs, qualify=stage10a.qualify, waves=(WAVE,),
                  checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=True, structured=True,
-                 assisted=True)
+                 assisted=True, phase_pin=PHASE)

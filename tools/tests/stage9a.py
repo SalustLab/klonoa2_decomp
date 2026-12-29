@@ -78,7 +78,8 @@ def receipt(path, entries):
 
 
 def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
-        checker=CHECK, intermediates=INDEX, common_pin=COMMON, allow_unused=False, structured=False, assisted=False):
+        checker=CHECK, intermediates=INDEX, common_pin=COMMON, phase_pin=PHASE,
+        allow_unused=False, structured=False, assisted=False):
     for p in (report, linker, out):
         require(gold.unredirected(p) and str(p).splitlines() == [str(p)], "invalid path")
     folder = "stage" + stage.lower()
@@ -95,7 +96,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     split, control, work = out / "split", out / "control", out / "mixed"
     saved = {out / "common.sha256": mixed.create(out / "common.sha256", common(first, common_pin))}
     saved.update(mixed.control_build(RETAIL, symbols, split, control))
-    phase = original(control / "text.o", PHASE)
+    phase = original(control / "text.o", phase_pin)
     image = rebuild.reference(RETAIL)
     layout = [s for s in rebuild.sections(image) if s.loaded]
     retail = binary.Retail.load(RETAIL, binary.load_symbols(symbols))
@@ -127,7 +128,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     else:
         graph = derive([provider(row) for row in rows])
     units, pieces, definitions, pointers, refs, edges = graph
-    record = dict(wave=wave, checker=checker, intermediates=intermediates, common=common_pin, phase=PHASE,
+    record = dict(wave=wave, checker=checker, intermediates=intermediates, common=common_pin, phase=phase_pin,
                   retail=hashlib.sha1(image).hexdigest(), gold=gold.READER,
                   units=[asdict(u) for u in units], pieces=[asdict(p) for p in pieces],
                   retained=[asdict(s) for s in definitions if s.obj == batch.RETAINED],

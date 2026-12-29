@@ -3176,3 +3176,32 @@ The checker verified 6,872 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w3`, snapshot `snap3`, manifest SHA-256
 `f731eaa509e503e394ea626158595eea4ce1a0fe6188e8216d3512e2c5dd4e9b`.
+
+### 12.4 — 1 additions and 1 replacements
+
+At 0x2967A4 the packet send returns and restores the stack. After a
+padding word, 0x2967B0 starts the same pointer setup as 0x249AB8.
+Separating those routines and recovering the 0x2967D0 projection tail
+closed Object. The other 36 splits likewise follow returns or tail
+jumps with their delay slots. No conditional branch crosses a split.
+The full map now has 8,674 functions.
+
+Pool clears, loads and stores the word at gp-0x20B4 (0x2A2368,
+0x2A2DF8 and 0x2A2E14). Jetimo loads gp-0x2128 at 0x2800D4 and
+0x2800F0. The Laser setup and both draws form 0x64F800 from 0x65
+and -0x800 at 0x28E7C8, 0x28EA6C and 0x29012C. The map records the
+address without assuming the full size of that object.
+
+The Phase 3A splitter gained exactly 37 labels. Relative to 12.3,
+only text.s, text.o and the unpackaged linked.elf changed. Two fresh
+BFD runs reproduced all 67 files and the original retail SHA-1.
+The Stage 12 driver pins the resulting control object from 12.4.
+Earlier drivers retain the prior hash. Both source trials changed
+one byte in the linked image.
+
+The independent audit counted 333 providers and 1,073,096 text bytes (46.9558%).
+Both Gold runs matched retail. All 2 omissions and 2 source trials passed.
+The checker verified 6,884 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w4`, snapshot `snap4`, manifest SHA-256
+`bd8128c5df500df2c7c653e6b5476a7e48eb8850ba29d7c7a9608ad4f6f44526`.
