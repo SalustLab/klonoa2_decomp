@@ -15,11 +15,11 @@ need, hit a blocker or give up on a function. Keep it short:
 |---|---|
 | Compiling TUs | 442 of 442 |
 | Compared functions | 6,746 |
-| EXACT | 6,606, including 30 flagged for inline assembly |
-| DIFFER / ERROR | 135 / 5 |
-| Verified ledger | 6,576 of 6,576 in 435 TUs (316 C, 119 C++) |
-| Functions | 6,576 of 8,637 (76.14%) |
-| Mapped bytes | 1,678,480 of 2,285,324 (73.45%) |
+| EXACT | 6,615, including 30 flagged for inline assembly |
+| DIFFER / ERROR | 126 / 5 |
+| Verified ledger | 6,585 of 6,585 in 436 TUs (317 C, 119 C++) |
+| Functions | 6,585 of 8,637 (76.24%) |
+| Mapped bytes | 1,680,568 of 2,285,324 (73.54%) |
 | [Stage 11.10 mixed link](phase3b-plan.md#stage-11) | 297 TUs, 1,029,316 of 2,285,332 text bytes (45.0401%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,15 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.11**. Six sources moved from nine DIFFER results to
+  complete matches. The Berny fire speed uses the double precision
+  expression from `DrawBerny`. Abe's test object uses single precision
+  and two callbacks. The profile menu converts the high byte from
+  packed decimal. The splash call needs the float arguments consumed
+  at 0x2B91E0. Harada's 90 scene pairs at 0x336BB0 follow the 90
+  eight-byte audio records at 0x3368E0. The loop at 0x113830 limits
+  the scene index. The audio lookups shift it by three bits.
 
 - **Stage 11.10**. Eight former DIFFER results are now EXACT.
   Nakano's two object dispatch arrays start at 0x375C00 and 0x375C58.
@@ -3831,6 +3840,7 @@ the function matches.
 - `RikriStone literals` | 0x002AFEF0, 0x002B01A8 | 0, 0 | rechecked with 0x002B0240 | depend on the 20-word miss in the renderer, including the output cursor reload | 2026-12-27
 - `RikriStone callbacks` | 0x002B1098, 0x002B1248, 0x002B1310, 0x002B13F0 | 10, 16, 14, 50 | reading alpha at scratchpad +0x5C improves the first | scale load still early, other distances from earlier probes | 2026-12-27
 - `abJigenDraw` | 0x00280EE8 | 2,172 | 25 full-body rounds, best 10,764 bytes in round 18 | frame and corner projections recovered, packet loops still differ | 2026-12-27
+- `func_002841A8` | 0x002841A8 | ERROR | the two instructions match with a tail call to `abRotTransPers` | the map names 12 possible destinations. Retail jumps to 0x2D9998 | 2026-12-28
 - `OkZWalkSetRot3` | 0x001E6FB0 | 6 | speed vector copies in case 28 | f0/f1 order and branch delay | 2026-12-27
 - `GetMichiRotXY2`, `GetMichiRotXY21` | 0x001E1F80, 0x001E20A8 | 51, 67 | XZ length via f12 | fptodp delay slot still differs, kept original 55/71 | 2026-12-27
 - `func_002B8920` | 0x002B8920 | 46 | varied cursor lifetime and postincrement, eight non-improving rounds | iterator temporaries extend the frame by 0x20 | 2026-12-27
@@ -3936,7 +3946,7 @@ the function matches.
 - `func_0025B178` | 0x0025B178 | 2 | 15 random vectors | compiler counts from 14 with bgez, retail from 15 with bnez | 2026-12-27
 - `func_0025B2F0` | 0x0025B2F0 | 50 | basis and rotation | first cross product swaps s0 and s1 | 2026-12-27
 - `SetSmokeE` | 0x00255500 | 3 | three unchanged results | scroll, life and alpha load order at +0x88, +0x90 and +0x9C | 2026-12-27
-- `SfxPacketMakeLight` | 0x00214B08 | 33 | separate strip count | saved counter moves through s1 before s4 | 2026-12-27
+- `SfxPacketMakeLight` | 0x00214B08 | 5 | test the input vertex, enter the first strip directly, use a separate strip count | saving the count through s1 before s4 shifts the loop test. Using the parameter instead swaps s1/s2 and s4/s5 in 22 words | 2026-12-28
 - `func_0026D5A8` | 0x0026D5A8 | ERROR | tail jump to 0x002D9998 | twelve abRotTransPers targets in the map | 2026-12-27
 - `func_002BBCE8` | 0x002BBCE8 | 44 | 1,404 instruction bytes | pool iterator temporaries enlarge the frame by 0x10 | 2026-12-27
 - `func_0028C570` | 0x0028C570 | 2 | Kiryu A | the Reserve branch skips a second test and fills the delay slot at +0x2A8 | 2026-12-28

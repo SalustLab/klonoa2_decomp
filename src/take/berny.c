@@ -25,7 +25,7 @@ OBJWORK* SetBernyFire(SFXOBJ *pObj) {
     objw->reg0 = (s32)pBe;
     pBe->pObj = pObj;
     pBe->Radius = 35.0f;
-    pBe->Speed = M_PIf / 40.0f;
+    pBe->Speed = M_PI / 40.0;
     pBe->Angle[0] = 0.0f;
 
     for (i = 0, cnt = 0; i < 5; i++) {

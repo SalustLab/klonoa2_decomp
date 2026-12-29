@@ -14,6 +14,8 @@ address	symbol	source	size
 0x001003E0	abMenuMain	src/abe/ab_menu.c	900
 0x00100768	DrawObjTest	src/abe/ab_objtest.c	1000
 0x00100B50	ObjInit	src/abe/ab_objtest.c	28
+0x00100B70	ObjMain	src/abe/ab_objtest.c	412
+0x00100D10	abObjTest	src/abe/ab_objtest.c	52
 0x00100D48	abSetObjTest	src/abe/ab_objtest.c	132
 0x00100DD0	FiretestInit	src/abe/firetest.c	504
 0x00100FC8	FiretestMain	src/abe/firetest.c	604
@@ -323,6 +325,8 @@ address	symbol	source	size
 0x00111830	hr_ptchk_45	src/harada/hr_pbgm.c	40
 0x00111858	hr_pt_setBGM	src/harada/hr_pbgm.c	40
 0x00111880	hr_pt_reqBGM	src/harada/hr_pbgm.c	44
+0x001118B0	hr_ptbgm_init	src/harada/hr_pbgm.c	100
+0x00111918	hr_ptbgm_end	src/harada/hr_pbgm.c	156
 0x001119B8	hr_pcam_pr2inte	src/harada/hr_pcam.c	236
 0x00111AA8	hr_pcam_pi2rot	src/harada/hr_pcam.c	200
 0x00111B70	hr_pcam_cinit	src/harada/hr_pcam.c	108
@@ -381,6 +385,8 @@ address	symbol	source	size
 0x00113688	hr_pflag_theatar	src/harada/hr_pflag.c	120
 0x00113700	hr_pflag_checkSV	src/harada/hr_pflag.c	128
 0x00113780	hr_pflag_check	src/harada/hr_pflag.c	120
+0x001137F8	hr_pflag_get_id	src/harada/hr_pflag.c	76
+0x00113848	hr_pflag_get_vs	src/harada/hr_pflag.c	52
 0x00113880	hr_pflag_onS	src/harada/hr_pflag.c	32
 0x001138A0	hr_ASFGcheck	src/harada/hr_pflag.c	160
 0x00113940	hr_pflag_AreaStart	src/harada/hr_pflag.c	2540
@@ -2977,6 +2983,7 @@ address	symbol	source	size
 0x001909F0	Hero_Dead_Sub	src/nakano/gmiss.c	180
 0x00190AA8	nkKloNoLife	src/nakano/gmiss.c	364
 0x00190C18	nkKloPhCode01	src/nakano/gmiss.c	332
+0x00190D68	nkKloPhCode03	src/nakano/gmiss.c	464
 0x00190F38	nkKloMissMain	src/nakano/gmiss.c	376
 0x001910B0	nkGameDisp	src/nakano/gscreen.c	8
 0x001910B8	SetGScreenLight	src/nakano/gscreen.c	2236
@@ -3518,6 +3525,7 @@ address	symbol	source	size
 0x001CFE80	func_001CFE80	src/okanoyo/okimot.c	3244
 0x001D0B30	func_001D0B30	src/okanoyo/okimot.c	392
 0x001D0CB8	func_001D0CB8	src/okanoyo/okimot.c	3492
+0x001D1A60	OkMainInit	src/okanoyo/okinit.c	424
 0x001D1C08	OkCheck_file	src/okanoyo/okio.c	108
 0x001D1C78	OkRead_file	src/okanoyo/okio.c	176
 0x001D1D28	OkWrite_file	src/okanoyo/okio.c	116
@@ -4089,6 +4097,7 @@ address	symbol	source	size
 0x002043A0	func_002043A0	src/okanoyo/zak_com.c	1308
 0x002048C0	OkZakoCommonValSave	src/okanoyo/zak_com.c	584
 0x00204B08	OkZakoCommonValMain	src/okanoyo/zak_com.c	172
+0x00204BB8	SetBernyFire	src/take/berny.c	324
 0x00204D00	BernyEnvInit	src/take/berny.c	612
 0x00204F68	DrawBerny	src/take/berny.c	1808
 0x00205678	SetBernyData	src/take/berny.c	16
