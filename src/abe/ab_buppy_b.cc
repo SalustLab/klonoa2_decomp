@@ -1,4 +1,4 @@
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 #include <ee_vu0.h>
@@ -398,4 +398,13 @@ extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_00249AE0(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
     sceVu0OuterProduct(dst, a, b);
+}
+
+typedef ParticleUpdate<BuppyBDraw, BuppyCommand> BuppyBUpdate;
+
+extern "C" void func_00248820(CObjBuppyB *work, OBJWORK *objw) {
+    BuppyBUpdate *update = (BuppyBUpdate *)work;
+    for (CParticleBuppyB *p = update->Begin(); p; p = update->Next(p)) {
+        func_002479D8(p, &update->cmd);
+    }
 }

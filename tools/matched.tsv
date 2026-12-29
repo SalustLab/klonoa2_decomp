@@ -4840,6 +4840,7 @@ address	symbol	source	size
 0x002423B0	func_002423B0	src/abe/ab_bosshit_a.cc	8
 0x002423B8	func_002423B8	src/abe/ab_bosshit_a.cc	8
 0x002423C0	func_002423C0	src/abe/ab_bosshit_a.cc	88
+0x00242418	func_00242418	src/abe/ab_bosshit_a.cc	328
 0x00242560	CopyToSPAD__t8CObjwork1Z17CParticleBosshitAPvPt8CObjwork1Z17CParticleBosshitA	src/abe/ab_bosshit_a.cc	232
 0x00242648	func_00242648	src/abe/ab_bosshit_a.cc	3548
 0x00243428	func_00243428	src/abe/ab_bosshit_a.cc	12
@@ -4911,6 +4912,7 @@ address	symbol	source	size
 0x002486A0	func_002486A0	src/abe/ab_buppy_b.cc	160
 0x00248740	func_00248740	src/abe/ab_buppy_b.cc	140
 0x002487D0	Next__t8CObjwork1Z15CParticleBuppyBP15CParticleBuppyB	src/abe/ab_buppy_b.cc	80
+0x00248820	func_00248820	src/abe/ab_buppy_b.cc	288
 0x00248940	CopyToSPAD__t8CObjwork1Z15CParticleBuppyBPvPt8CObjwork1Z15CParticleBuppyB	src/abe/ab_buppy_b.cc	232
 0x00248A28	func_00248A28	src/abe/ab_buppy_b.cc	3548
 0x00249808	func_00249808	src/abe/ab_buppy_b.cc	144
@@ -4934,6 +4936,7 @@ address	symbol	source	size
 0x0024B110	func_0024B110	src/abe/ab_buppystone_a.cc	160
 0x0024B1B0	func_0024B1B0	src/abe/ab_buppystone_a.cc	140
 0x0024B240	Next__t8CObjwork1Z20CParticleBuppyStoneAP20CParticleBuppyStoneA	src/abe/ab_buppystone_a.cc	80
+0x0024B290	func_0024B290	src/abe/ab_buppystone_a.cc	288
 0x0024B3B0	CopyToSPAD__t8CObjwork1Z20CParticleBuppyStoneAPvPt8CObjwork1Z20CParticleBuppyStoneA	src/abe/ab_buppystone_a.cc	232
 0x0024B498	func_0024B498	src/abe/ab_buppystone_a.cc	3548
 0x0024C278	func_0024C278	src/abe/ab_buppystone_a.cc	12
@@ -5396,6 +5399,7 @@ address	symbol	source	size
 0x00276A40	func_00276A40	src/abe/ab_houshi_a.cc	468
 0x00276F70	Initialize__11CObjHoushiA	src/abe/ab_houshi_a.cc	8
 0x00276F78	func_00276F78	src/abe/ab_houshi_a.cc	28
+0x002772E0	func_002772E0	src/abe/ab_houshi_a.cc	288
 0x00277400	func_00277400	src/abe/ab_houshi_a.cc	36
 0x00277428	func_00277428	src/abe/ab_houshi_a.cc	36
 0x00277450	func_00277450	src/abe/ab_houshi_a.cc	332
@@ -5403,6 +5407,7 @@ address	symbol	source	size
 0x002775A8	func_002775A8	src/abe/ab_houshi_a.cc	200
 0x00277670	func_00277670	src/abe/ab_houshi_a.cc	140
 0x00277700	Next__t8CObjwork1Z16CParticleHoushiAP16CParticleHoushiA	src/abe/ab_houshi_a.cc	80
+0x00277750	func_00277750	src/abe/ab_houshi_a.cc	288
 0x00277870	func_00277870	src/abe/ab_houshi_a.cc	8
 0x00277878	func_00277878	src/abe/ab_houshi_a.cc	212
 0x00277950	func_00277950	src/abe/ab_houshi_a.cc	8
@@ -5410,6 +5415,7 @@ address	symbol	source	size
 0x00277960	func_00277960	src/abe/ab_houshi_a.cc	88
 0x002779B8	func_002779B8	src/abe/ab_houshi_a.cc	8
 0x002779C0	func_002779C0	src/abe/ab_houshi_a.cc	88
+0x00277A18	func_00277A18	src/abe/ab_houshi_a.cc	328
 0x00277B60	CopyToSPAD__t8CObjwork1Z16CParticleHoushiAPvPt8CObjwork1Z16CParticleHoushiA	src/abe/ab_houshi_a.cc	232
 0x00277C48	func_00277C48	src/abe/ab_houshi_a.cc	3692
 0x00278AB8	func_00278AB8	src/abe/ab_houshi_a.cc	12
@@ -5437,6 +5443,7 @@ address	symbol	source	size
 0x0027BAF8	func_0027BAF8	src/abe/ab_itemptcl_a.cc	240
 0x0027BBE8	Initialize__13CObjItemptclA	src/abe/ab_itemptcl_a.cc	8
 0x0027BBF0	Init__13CObjItemptclAif	src/abe/ab_itemptcl_a.cc	516
+0x0027C038	func_0027C038	src/abe/ab_itemptcl_a.cc	288
 0x0027C158	func_0027C158	src/abe/ab_itemptcl_a.cc	28
 0x0027C178	func_0027C178	src/abe/ab_itemptcl_a.cc	240
 0x0027C268	Initialize__11CObjBubbleB	src/abe/ab_itemptcl_a.cc	8
@@ -5513,6 +5520,7 @@ address	symbol	source	size
 0x00285790	func_00285790	src/abe/ab_kaze_a.cc	160
 0x00285830	func_00285830	src/abe/ab_kaze_a.cc	140
 0x002858C0	Next__t8CObjwork1Z14CParticleKazeAP14CParticleKazeA	src/abe/ab_kaze_a.cc	80
+0x00285910	func_00285910	src/abe/ab_kaze_a.cc	288
 0x00285A30	CopyToSPAD__t8CObjwork1Z14CParticleKazeAPvPt8CObjwork1Z14CParticleKazeA	src/abe/ab_kaze_a.cc	232
 0x00285B18	func_00285B18	src/abe/ab_kaze_a.cc	3548
 0x002868F8	func_002868F8	src/abe/ab_kaze_a.cc	144
@@ -5933,12 +5941,15 @@ address	symbol	source	size
 0x002A0728	func_002A0728	src/abe/ab_ougu_a.cc	104
 0x002A0790	func_002A0790	src/abe/ab_ougu_a.cc	72
 0x002A0A98	abSetOuguA	src/abe/ab_ougu_a.cc	252
+0x002A0B98	func_002A0B98	src/abe/ab_ougu_a.cc	160
+0x002A0C38	func_002A0C38	src/abe/ab_ougu_a.cc	140
 0x002A0CC8	func_002A0CC8	src/abe/ab_ougu_a.cc	80
 0x002A0D18	func_002A0D18	src/abe/ab_ougu_a.cc	8
 0x002A0D20	func_002A0D20	src/abe/ab_ougu_a.cc	212
 0x002A0DF8	func_002A0DF8	src/abe/ab_ougu_a.cc	8
 0x002A0E00	func_002A0E00	src/abe/ab_ougu_a.cc	8
 0x002A0E08	func_002A0E08	src/abe/ab_ougu_a.cc	88
+0x002A0E60	func_002A0E60	src/abe/ab_ougu_a.cc	328
 0x002A0FA8	func_002A0FA8	src/abe/ab_ougu_a.cc	8
 0x002A0FB0	func_002A0FB0	src/abe/ab_ougu_a.cc	88
 0x002A1008	CopyToSPAD__t8CObjwork1Z14CParticleOuguAPvPt8CObjwork1Z14CParticleOuguA	src/abe/ab_ougu_a.cc	232
@@ -5978,6 +5989,7 @@ address	symbol	source	size
 0x002A55B8	func_002A55B8	src/abe/ab_pool_a.cc	140
 0x002A5648	Search__t8CObjwork1Z14CParticlePoolAP14CParticlePoolA	src/abe/ab_pool_a.cc	140
 0x002A56D8	func_002A56D8	src/abe/ab_pool_a.cc	80
+0x002A5728	func_002A5728	src/abe/ab_pool_a.cc	288
 0x002A5848	CopyToSPAD__t8CObjwork1Z14CParticlePoolAPvPt8CObjwork1Z14CParticlePoolA	src/abe/ab_pool_a.cc	252
 0x002A5948	func_002A5948	src/abe/ab_pool_a.cc	3548
 0x002A6728	func_002A6728	src/abe/ab_pool_a.cc	8

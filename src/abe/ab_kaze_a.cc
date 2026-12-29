@@ -1,5 +1,5 @@
 #include "abe/ab_packet.h"
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_random.h"
@@ -340,4 +340,13 @@ extern "C" void func_00286A60(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+typedef ParticleUpdate<KazeADraw, CParticleKazeA::CCommand> KazeAUpdate;
+
+extern "C" void func_00285910(KazeWork *work, OBJWORK *objw) {
+    KazeAUpdate *update = (KazeAUpdate *)work;
+    for (CParticleKazeA *p = update->Begin(); p; p = update->Next(p)) {
+        func_00284AB8(p, &update->cmd);
+    }
 }

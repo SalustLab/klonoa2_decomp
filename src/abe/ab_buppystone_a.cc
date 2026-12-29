@@ -1,4 +1,4 @@
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
@@ -340,4 +340,13 @@ extern "C" void func_0024C330(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+typedef ParticleUpdate<BuppyStoneADraw, StoneCommand> BuppyStoneAUpdate;
+
+extern "C" void func_0024B290(CObjBuppyStoneA *work, OBJWORK *objw) {
+    BuppyStoneAUpdate *update = (BuppyStoneAUpdate *)work;
+    for (CParticleBuppyStoneA *p = update->Begin(); p; p = update->Next(p)) {
+        func_0024A708(p, &update->cmd);
+    }
 }

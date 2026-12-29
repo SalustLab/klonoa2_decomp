@@ -4,7 +4,7 @@ extern "C" {
 #include "nakano/k_math.h"
 }
 
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 
@@ -372,4 +372,17 @@ extern "C" void func_002434E0(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+typedef ParticleUpdate<BosshitADraw, BosshitCommand> BosshitAUpdate;
+
+extern "C" void func_00242418(CObjBosshitA *work, OBJWORK *objw) {
+    BosshitAUpdate *update = (BosshitAUpdate *)work;
+    s32 count = 0;
+    for (CParticleBosshitA *p = update->Begin(); p; p = update->Next(p)) {
+        count += func_00240FF8(p, &update->cmd);
+    }
+    if (!count) {
+        func_002423C0(objw);
+    }
 }

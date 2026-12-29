@@ -1,4 +1,4 @@
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_random.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_houshi_a.h"
@@ -302,4 +302,31 @@ void func_00278B70(CGifPacket *pp, void *buf) {
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
 
+}
+
+typedef ParticleUpdate<HoushiADraw, HoushiCommand> HoushiAUpdate;
+
+extern "C" void func_002772E0(void *work) {
+    HoushiAUpdate *update = (HoushiAUpdate *)work;
+    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
+        func_00276640(p, &update->cmd);
+    }
+}
+
+extern "C" void func_00277750(CObjHoushiA *work, OBJWORK *objw) {
+    HoushiAUpdate *update = (HoushiAUpdate *)work;
+    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
+        func_00276A40(p, &update->cmd);
+    }
+}
+
+extern "C" void func_00277A18(CObjHoushiA *work, OBJWORK *objw) {
+    HoushiAUpdate *update = (HoushiAUpdate *)work;
+    s32 count = 0;
+    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
+        count += func_00276A40(p, &update->cmd);
+    }
+    if (!count) {
+        func_002779C0(objw);
+    }
 }
