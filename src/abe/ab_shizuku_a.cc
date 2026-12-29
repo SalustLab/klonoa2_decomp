@@ -1,3 +1,5 @@
+#include "abe/ab_sound.h"
+#include "abe/ab_packet.h"
 #include "abe/ab_worklist.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
@@ -382,6 +384,14 @@ extern "C" Particle70 *func_002BE528(ParticlePool<Particle70> *work, Particle70 
 extern "C" void func_002551C8(void *);
 extern "C" void func_002551D0(void *);
 
+extern "C" void func_002BE440(void *ptr) {
+    freemem(ptr);
+}
+
+extern "C" void func_002BE448(void *ptr) {
+    freemem(ptr);
+}
+
 extern "C" void func_002BE450(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
 }
@@ -436,4 +446,48 @@ extern "C" CParticleShizukuA *func_002BF530(ShizukuWork *pool, CParticleShizukuA
     // CObject stores the reservation flag in its first halfword.
     *(u16 *)addr = 1;
     return addr;
+}
+
+extern "C" void func_002BF6E0(void *ptr) {
+    freemem(ptr);
+}
+
+extern "C" void StopArea_Arrow(void *, f32 *pos) {
+    if (abRand() & 1) {
+        CSound::On(0x25802A08302LL, pos, 0);
+    } else {
+        CSound::On(0x25802A08303LL, pos, 0);
+    }
+}
+
+extern "C" void func_002BF750(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_002BF7F0(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void func_002BF810(s64 split, f32 *pos, s32 reserve) {
+    hSeKeyOn(split, pos, reserve);
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002BF818(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_002BF820(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }
