@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Front B and Front C over Stage 11)
+### Now (Stage 12.1)
 
 | Measure | Current |
 |---|---|
@@ -20,7 +20,7 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 6,854 of 6,854 in 466 TUs (345 C, 121 C++) |
 | Functions | 6,854 of 8,637 (79.36%) |
 | Mapped bytes | 1,748,336 of 2,285,324 (76.50%) |
-| [Stage 11.12 mixed link](phase3b-plan.md#stage-11) | 304 TUs, 1,042,908 of 2,285,332 text bytes (45.6349%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 328 TUs, 1,057,548 of 2,285,332 text bytes (46.2755%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
 Front B and B2 contributed 153 verified functions beyond Stage 11 and
@@ -44,7 +44,12 @@ single-base sources, 28 passed the individual provider checks. `h_sound.c`,
 blockers respectively. Front B also extended three earlier objects across
 unmatched spans in `ab_kazedama_c.cc`, `ab_object.cc` and `ab_util.cc`.
 Their functions verify individually but each object now implies two bases.
-The mixed link above records the Stage 11 checkpoint.
+The Stage 12.1 link leaves those three in
+retained assembly. The two Gold runs requalified 18 changed objects and
+admitted 27 new ones. The checker rejected the flagged wall check in
+`klohit2.c` and the link could not prove the HI/LO path at 0x22A954
+for `vtwavemain.c`. The checker snapshot reproduced all 6,854 matches
+and zero link diagnostics. All 45 omissions and source trials passed.
 
 Stage 11 closed 44 sources and linked 40 of them. The 22 eligible sources
 in the second pass could add at most 21,584 bytes to the 11.9 ledger.

@@ -3102,3 +3102,35 @@ Private `local/phase3b-research/README.md` indexes the environment and exact rer
 cover all TUs. `detail.py`, `extra.py` and `samples/` capture actual objects, callers
 and addends. `sweep.py` produces `bfd.tsv` and `modern.tsv`. `probes.sh`, `variants.sh`
 and `ascompare.sh` retain diagnostic maps and ELF reports in `bench/`. See `one-label.log` for the single-line control. None is a build dependency.
+
+## Stage 12
+
+Each checkpoint uses the [private driver](../tools/tests/stage12.py)
+at its own commit. It pins both the preceding manifest and the complete
+new checker inputs. An object whose digest changes must appear in the
+explicit change set, keep its path and qualify again. Only unchanged
+providers supply prior evidence for data imports. Reservations apply to
+both sets. The default rule for earlier checkpoints still rejects changes.
+
+### 12.1 — 27 additions and 18 replacements
+
+Replaying 11.12 with its original source and object snapshot reproduced
+the 304-provider manifest in both runs. The integrated checkout retains
+283 identical objects. Of the other 21, all except `ab_kazedama_c`,
+`ab_object` and `ab_util` qualified again, including `taka_mem` and
+`tk_moviesound`. The three exceptions each imply two text bases. Of 29
+rows marked PASS in the candidate list, `klohit2` lacks an unflagged ledger
+entry for `sbHeroKabeCheck` and `vtwavemain` lacks a unique HI/LO proof at
+0x22A954. The other 27 joined the link.
+
+Both Gold reader runs matched retail and each other. The independent ELF
+audit found 328 providers, 34,780 input relocations, 656 compiler markers
+and 1,057,548 linked text bytes (46.2755%). All 45 omissions failed without
+an ELF. Each private source intervention first reproduced the checker
+triple and then changed only the predicted word in both ELF and package.
+39 changed one byte, six changed multiple bytes within one word, including
+the empty functions. All maps were stable and both comparisons rejected
+each mutant. BFD reproduced 67/67 files and 1,014 tests passed without skips.
+
+Private run `stage12/w1`, snapshot `baseline`, manifest SHA-256
+`ec610567bf1f96a614a0f48c9817511c3f584845e0b69bca9463d0180b4c54f5`.
