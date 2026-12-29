@@ -417,7 +417,13 @@ extern "C" void func_0027C5E0(f32 *vf, f32 area, s32 count) {
     }
 }
 
-extern "C" void func_0027D8B0(WorkList::Node *node);
+extern "C" void func_0027D8B0(WorkList::Node *node) {
+    typedef ParticleStorage<CParticleItemptclA> Slots;
+    Slots *pool = (Slots *)node;
+    for (Slots::Cursor it(pool->data); it != pool->End(); it++) {
+        it->Delete();
+    }
+}
 
 extern "C" void func_0027C780() {
     WorkList *instance = (WorkList *)func_0027BAF8();

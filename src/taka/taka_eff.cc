@@ -718,6 +718,25 @@ TypeInfo *func_002DE208() {
     return &D_665638;
 }
 
+}
+
+void TakaEffectBase::SetUid(s32 value) {
+    uid = value;
+}
+
+void TakaEffectBase::SetType(s32 value) {
+    type = value;
+}
+
+s32 TakaEffectBase::GetType() {
+    return type;
+}
+
+TakaEffectBase *TakaEffectBase::GetWork() {
+    return this;
+}
+
+extern "C" {
 extern const char D_3F1D18[]; // "14TakaEffectBase"
 
 TypeInfo *func_002DE2E8() {

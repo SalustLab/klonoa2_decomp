@@ -96,6 +96,14 @@ extern "C" {
         return pool->Next(top);
     }
 
+    void func_0027ABB0(void *ptr) {
+        freemem(ptr);
+    }
+
+    void func_0027ABB8(void *ptr) {
+        freemem(ptr);
+    }
+
     void func_0027ABC0(WorkList *list) {
         ClearWork<func_002551C8, func_002551D0>(list);
     }

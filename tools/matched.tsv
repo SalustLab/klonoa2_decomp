@@ -4818,6 +4818,7 @@ address	symbol	source	size
 0x0023E718	func_0023E718	src/abe/ab_aura_c.cc	1512
 0x0023ED00	func_0023ED00	src/abe/ab_aura_c.cc	680
 0x0023EFA8	SetScale__9CObjAuraCf	src/abe/ab_aura_c.cc	28
+0x0023EFC8	func_0023EFC8	src/abe/ab_aura_c.cc	148
 0x0023F7F8	abDeleteAuraC__6AbFuncP7OBJWORK	src/abe/ab_aura_c.cc	16
 0x0023F808	abSetAuraCScale__6AbFuncP7OBJWORKf	src/abe/ab_aura_c.cc	8
 0x0023F810	func_0023F810	src/abe/ab_aura_c.cc	164
@@ -5437,6 +5438,8 @@ address	symbol	source	size
 0x002794D0	func_002794D0	src/abe/ab_init.cc	252
 0x002795D0	func_002795D0	src/abe/ab_init.cc	80
 0x00279620	func_00279620	src/abe/ab_init.cc	5520
+0x0027ABB0	func_0027ABB0	src/abe/ab_init.cc	8
+0x0027ABB8	func_0027ABB8	src/abe/ab_init.cc	8
 0x0027ABC0	func_0027ABC0	src/abe/ab_init.cc	212
 0x0027AC98	func_0027AC98	src/abe/ab_init.cc	160
 0x0027AD38	func_0027AD38	src/abe/ab_init.cc	140
@@ -5462,6 +5465,7 @@ address	symbol	source	size
 0x0027C908	Next__t8CObjwork1Z18CParticleItemptclAP18CParticleItemptclA	src/abe/ab_itemptcl_a.cc	80
 0x0027C958	CopyToSPAD__t8CObjwork1Z18CParticleItemptclAPvPt8CObjwork1Z18CParticleItemptclA	src/abe/ab_itemptcl_a.cc	232
 0x0027CA40	func_0027CA40	src/abe/ab_itemptcl_a.cc	3692
+0x0027D8B0	func_0027D8B0	src/abe/ab_itemptcl_a.cc	64
 0x0027D8F0	func_0027D8F0	src/abe/ab_itemptcl_a.cc	12
 0x0027D900	func_0027D900	src/abe/ab_itemptcl_a.cc	8
 0x0027D908	func_0027D908	src/abe/ab_itemptcl_a.cc	12
@@ -6223,6 +6227,7 @@ address	symbol	source	size
 0x002BE6B0	func_002BE6B0	src/abe/ab_shizuku_a.cc	3548
 0x002BF490	Reset__t8CObjwork1Z17CParticleShizukuAi	src/abe/ab_shizuku_a.cc	160
 0x002BF530	func_002BF530	src/abe/ab_shizuku_a.cc	140
+0x002BF5C0	func_002BF5C0	src/abe/ab_shizuku_a.cc	288
 0x002BF6E0	func_002BF6E0	src/abe/ab_shizuku_a.cc	8
 0x002BF6E8	DrEff__t14CObjectManager1Z12CObjShizukuAP7OBJWORK	src/abe/ab_shizuku_a.cc	12
 0x002BF6F8	StopArea_Arrow	src/abe/ab_shizuku_a.cc	84
@@ -6361,6 +6366,7 @@ address	symbol	source	size
 0x002CEEC0	func_002CEEC0	src/abe/ab_switch_a.cc	8
 0x002CEEC8	func_002CEEC8	src/abe/ab_switch_a.cc	156
 0x002CEF68	func_002CEF68	src/abe/ab_switch_a.cc	28
+0x002CEF88	func_002CEF88	src/abe/ab_switch_a.cc	8
 0x002CF2A8	Update__14CSwitchManager	src/abe/ab_switch_a.cc	580
 0x002CF4F0	func_002CF4F0	src/abe/ab_switch_a.cc	68
 0x002CF600	func_002CF600	src/abe/ab_switch_events.cc	16
@@ -6561,6 +6567,10 @@ address	symbol	source	size
 0x002DE168	func_002DE168	src/taka/taka_eff.cc	76
 0x002DE1B8	func_002DE1B8	src/taka/taka_eff.cc	76
 0x002DE208	func_002DE208	src/taka/taka_eff.cc	76
+0x002DE2C0	SetUid__14TakaEffectBasei	src/taka/taka_eff.cc	8
+0x002DE2C8	SetType__14TakaEffectBasei	src/taka/taka_eff.cc	8
+0x002DE2D8	GetType__14TakaEffectBase	src/taka/taka_eff.cc	8
+0x002DE2E0	GetWork__14TakaEffectBase	src/taka/taka_eff.cc	8
 0x002DE2E8	func_002DE2E8	src/taka/taka_eff.cc	60
 0x002DE328	Clear__12TakaMemBlock	src/taka/taka_mem.cc	24
 0x002DE340	__12TakaMemBlock	src/taka/taka_mem.cc	40

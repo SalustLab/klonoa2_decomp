@@ -1,6 +1,6 @@
 #include "abe/ab_sound.h"
 #include "abe/ab_packet.h"
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
@@ -446,6 +446,16 @@ extern "C" CParticleShizukuA *func_002BF530(ShizukuWork *pool, CParticleShizukuA
     // CObject stores the reservation flag in its first halfword.
     *(u16 *)addr = 1;
     return addr;
+}
+
+extern "C" s32 func_002BBCE8(CParticleShizukuA *, ShizukuCommand *);
+
+extern "C" void func_002BF5C0(CObjShizukuA *work, OBJWORK *objw) {
+    typedef ParticleUpdate<ShizukuADraw, ShizukuCommand> Update;
+    Update *update = (Update *)work;
+    for (CParticleShizukuA *p = update->Begin(); p; p = update->Next(p)) {
+        func_002BBCE8(p, &update->cmd);
+    }
 }
 
 extern "C" void func_002BF6E0(void *ptr) {
