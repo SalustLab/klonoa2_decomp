@@ -14,12 +14,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Measure | Current |
 |---|---|
 | Compiling TUs | 442 of 442 |
-| Compared functions | 6,681 |
-| EXACT | 6,533, including 30 flagged for inline assembly |
+| Compared functions | 6,690 |
+| EXACT | 6,542, including 30 flagged for inline assembly |
 | DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,503 of 6,503 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,503 of 8,637 (75.29%) |
-| Mapped bytes | 1,655,000 of 2,285,324 (72.42%) |
+| Verified ledger | 6,512 of 6,512 in 433 TUs (314 C, 119 C++) |
+| Functions | 6,512 of 8,637 (75.40%) |
+| Mapped bytes | 1,660,888 of 2,285,324 (72.68%) |
 | [Stage 11.7 mixed link](phase3b-plan.md#stage-11) | 288 TUs, 978,528 of 2,285,332 text bytes (42.8178%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,12 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.8**. EB Mono A selects one of six billboards. Each
+  follows the same vertex visibility test as Aura A. The call at
+  0x250DD0 releases the work through 0x252350. On even frames the
+  retail code still reads its position pointer at 0x250EE0.
+  The reconstruction preserves that possible use after free.
 
 - **Stage 11.7**. Bubble A constructs the matrix in the object and
   increments its active count after advancing the particle iterator.
@@ -3804,7 +3810,7 @@ the function matches.
 - `BuppyStone model initialisation` | 0x00249AE8 | 90 | 1,688 bytes | TEX0 reload and point store order | 2026-12-27
 - `BuppyStone list functions` | 0x0024AEB0, 0x0024B290 | 48, 34 | cursor and reservation loops | register lifetimes | 2026-12-27
 - `ObjMain (Gus)` | 0x00221D50 | 186 | two square root helpers and a local accumulator | split transfer matches the branch-likely but GAS inserts a nop at +0xA4 before it | 2026-12-28
-- `RikriStone setup` | 0x002AFAF0, 0x002B0240, 0x002B0920 | 214, 20, 86 | particle and packet loops | allocation and loop scheduling | 2026-12-27
+- `RikriStone setup` | 0x002AFAF0, 0x002B0240, 0x002B0920 | 55, 20, 48 | inline direction adjustment and nested bounds | offset order, output reload and reservation | 2026-12-28
 - `CLightningModel::MakePacket`, `MakePacketB` | 0x002A6C10, 0x002A7048 | 49, 647 | matrix, buffer flip and STQ loop | saved register allocation and live ranges | 2026-12-27
 - `CAccelPart::Execute` | 0x002E4E20 | 5 | vtable slot +0x0C | a2 and a3 position and acceleration pointers | 2026-12-27
 - `CLine::Draw` | 0x002ECA88 | 17 | inline matrix projection | matrix argument, alpha branch and return delay slot | 2026-12-27
@@ -3824,7 +3830,7 @@ the function matches.
 - `ab_shibuki_c` | 0x002B9588 / 0x002BA1C8 / 0x002BB508 / 0x002BB5B0 | 10/24/0/3 | model, spawn, pool resize and reserve | unlabelled jump to freemem at 0x002BB640 | 2026-12-28
 - `func_002DB760` | 0x002DB760 | 0 | vector conversion with ee_itof0 | inline assembly flag, omitted | 2026-12-27
 - `func_00273D50` | 0x00273D50 | 11 | pool reserve with postincrement | candidate pointer reloaded | 2026-12-27
-- `func_0027F7E8` | 0x0027F7E8 | 1071 | Jetimo draw identified by 0x280AD8 and CopyToSPAD | clipping and DMA loop | 2026-12-27
+- `func_0027F7E8` | 0x0027F7E8 | 823 | Jetimo uses a three-qword command and two 0x1C70-byte packets | work pointer in s7 instead of sp+0xC0, first projection four bytes early | 2026-12-28
 - `CObjwork<CParticleBosshitA>::Reset` | 0x00242150 | 15 | 0xB0 frame with default particle | end hoisted across Delete | 2026-12-27
 - `ab_hahen_a` | 0x0026EE48 | 9 | local seed | mask | 2026-12-27
 - `tk_ssmk` | 0x002F6A00 / 0x002F6FA8 | 91/90 | axis setup and motion | compare nops and loop pointer induction | 2026-12-27
@@ -3840,7 +3846,7 @@ the function matches.
 - `ab_reflection` | 0x002AF048 / 0x002AEE78 / 0x002AEF70 / 0x002AF3C0 | 2/60/52/364 | texid store and addiu at +0x2C | induction register and packet locals | 2026-12-27
 - `ab_shibuki_b` | 0x002B8E40 / 0x002B8F48 / 0x002B9060 / 0x002B9480 | 44/69/73/5 | cursor copies and temporary slots | both setters matched alone but require Create | 2026-12-27
 - `Energy Forge draw callbacks` | 0x0025E428 / 0x0025E438 | 0/0 | isolated matches | CObjTakiB::OnDrEff is undefined at link time | 2026-12-27
-- `ab_exp00` | 0x0025E448 / 0x0025E7A8 / 0x0025EB48 / 0x0025F728 / 0x0025F9D0 / 0x0025FC30 / 0x0025FD48 / 0x0025FE68 | 209/90/745/163/66/25/62/20 | two-texture packet and model loads | list and cursor scheduling | 2026-12-27
+- `ab_exp00` | 0x0025E448 / 0x0025E7A8 / 0x0025EB48 / 0x0025F728 / 0x0025F9D0 / 0x0025FC30 / 0x0025FD48 / 0x0025FE68 | 209/0/315/0/0/0/0/0 | layer UVs before stores | GIF constant at +0x3E8 and texture stride reload | 2026-12-28
 - `func_00268190` | 0x00268190 | 67 | particle spawn | precedes the placed Fire B text at 0x002683D0 | 2026-12-27
 - `ab_kiryu_a` | 0x0028B1A0 / 0x0028CB78 / 0x0028CC40 | 10/0/0 | texture lookup and pool methods | held with 0x0028C570 | 2026-12-28
 - `func_00247320` | 0x00247320 | 10 | Buppy B initialiser | TEX0 scheduling after getBuff and unresolved 0x3FBE80 | 2026-12-27
@@ -3849,7 +3855,6 @@ the function matches.
 - `ab_ougu_a` | 0x0029F730 / 0x002A0B98 / 0x002A0C38 / 0x002A0E60 | 10/25/20/76 | TEX0 addressing, pool loop and cursor stores | scheduling and register allocation | 2026-12-27
 - `mcard_deldir_kl2` | 0x00176590 | 15 | cached index and error returns | branch-likely placement at +0x90..D0 | 2026-12-27
 - `vtInitFire` | 0x0021D5B8 | 8 | alternate epilogue | nop placement | 2026-12-27
-- `ab_eb_mono_a` | 0x0024F960 / 0x00250120 / 0x002503C0 / 0x002505E0 / 0x00250730 / 0x002509E0 / 0x00250BB8 / 0x002511F0 / 0x002512B8 | 456/165/127/69/169/109/164/25/20 | draw scheduling, linked pool reset and cursor lifetimes | register pressure and store order | 2026-12-27
 - `Switch pool and manager` | 0x002CDA18 / 0x002CDB08 / 0x002CDC40 / 0x002CDCD0 / 0x002CEF90 | 17 / 72 / 20 / 62 / 148 | cursor and switch variants | pool temporaries and jump table differ | 2026-12-27
 - `func_001D8BF8` | 0x001D8BF8 | 32 | scoped blocks and explicit jumps | 0x230 frame places second HITTBL2 at +0x160 instead of +0x180 | 2026-12-27
 - `func_00265368`, `func_00265998` | 0x00265368, 0x00265998 | 166, 0 | explicit offset cursor and free handler | s3/s4 swap, mapped span includes a second return and sh zero at 0x265990 after the epilogue | 2026-12-28
@@ -3970,8 +3975,8 @@ the function matches.
 - `CObjEbWaveA::OnDrEff` | 0x0025CF30 | inspected | X rotation at 0x0025D328..0x0025D384 | missing VU sequence and CSonicModel packet routine | 2026-12-27
 - `func_002C8168`, `_abSetSmokeC2` | 0x002C8168, 0x002C82C0 | 0 | creator template | intervening 0.1f literal in 0x002C84F8 splits .lit4 at 0x003FA034/38 | 2026-12-27
 - `func_002C84F8` | 0x002C84F8 | 31 | fade local and argument order reached 33 | gs_alpha before callback at +0xB4 | 2026-12-27
-- `func_002C6C60`, `func_002C73A0`, `func_002C7D78` | 0x002C6C60, 0x002C73A0, 0x002C7D78 | inspected | shared spawn and RNG | two require CParticleSmokeB::Func at 0x002C5EC0 | 2026-12-27
-- `func_002C7760` | 0x002C7760 | inspected | 126 VU operations | rotations at 0x002C78B0 and 0x002C79A4 | 2026-12-27
+- `func_002C6C60`, `func_002C73A0`, `func_002C7D78` | 0x002C6C60, 0x002C73A0, 0x002C7D78 | 0 | delta after reservation in the timed paths | held with 0x002C84F8 | 2026-12-28
+- `func_002C7760` | 0x002C7760 | 0 | rotation and scratchpad paths agree | held with 0x002C84F8 | 2026-12-28
 - `CParticleItemptclA::Init` | 0x0027B680 | 4 | three zoom expression variants | f2 and f3 swapped for 0.75f and 0.25f, blocking the caller at 0x0027BDF8 | 2026-12-27
 - `func_002632C8` | 0x002632C8 | 3 | colour before speed | stores at +0xD4/DC/E4 reordered | 2026-12-27
 - `func_00263408` | 0x00263408 | 4 | Create and direction helper | 96 and 64 use a2/t0 at +0xAC | 2026-12-27
@@ -4010,8 +4015,8 @@ the function matches.
 - `CObjAuraC::OnMain`, `func_0023F278` | 0x0023F060, 0x0023F278 | 111, 39 | 480 vs 536 and 516 vs 520 bytes | .lit4 placement gap | 2026-12-26
 - `func_0023EFC8` | 0x0023EFC8 | 2 | Aura C traversal | iterator spills at +0x18 and +0x24 are reversed | 2026-12-27
 - `func_0023F810`, `func_0023F8B8` | 0x0023F810, 0x0023F8B8 | 32, 30 | Aura C allocation | iterator temporaries | 2026-12-26
-- `func_002C87E8` | 0x002C87E8 | 8 | Smoke B, 32 vs 16 bytes | passing 0.1f emits a call instead of the tail jump | 2026-12-26
-- `func_002C8AB0`, `func_00263798`, `func_002792B8` | 0x002C8AB0, 0x00263798, 0x002792B8 | 30, 32, 33 | Smoke B, Exp01 and init Search | iterator copies change the frame and loop stores | 2026-12-26
+- `func_002C87E8` | 0x002C87E8 | 0 | a missing return reproduces the tail jump while leaving the pointer in v0 | undefined in C++, held with 0x002C84F8 | 2026-12-28
+- `func_002C8AB0`, `func_00263798`, `func_002792B8` | 0x002C8AB0, 0x00263798, 0x002792B8 | 0, 32, 33 | Smoke B, Exp01 and init Search | Smoke B held with 0x002C84F8, other iterator copies change the frame and loop stores | 2026-12-28
 - `func_00298770` | 0x00298770 | 68 | list and particle iterators, three identical | 316 vs 328 bytes, first pointer in v0 instead of a1 | 2026-12-26
 - `TakaBarrier::ctor` | 0x002E2F88 | 0 | sprite constructors | only matches with three DIFFER bodies supplying 0x003FA210..21C | 2026-12-26
 - `func_002E3340` | 0x002E3340 | 132 | paired vertices and alpha types | projected vector and sine allocation | 2026-12-26
