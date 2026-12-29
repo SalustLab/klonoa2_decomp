@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.12)
+### Now (Stage 12.13)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,177 |
-| EXACT | 7,070, including 28 flagged for inline assembly |
+| Compared functions | 7,225 |
+| EXACT | 7,118, including 28 flagged for inline assembly |
 | DIFFER / ERROR | 102 / 5 |
-| Verified ledger | 7,042 of 7,042 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,042 of 8,725 (80.71%) |
-| Mapped bytes | 1,764,792 of 2,285,324 (77.22%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 341 TUs, 1,105,600 of 2,285,332 text bytes (48.3781%) |
+| Verified ledger | 7,090 of 7,090 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,090 of 8,725 (81.26%) |
+| Mapped bytes | 1,767,184 of 2,285,324 (77.33%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 343 TUs, 1,108,064 of 2,285,332 text bytes (48.4859%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.13 added 48 functions. The complete switch event code
+and the sample menu now link from their own objects. The three
+providers for file loading, dispatch and SparcA also grew.
 
 Stage 12.12 recorded 20 exact particle helpers in eight Abe units.
 The experimental link stayed at 341 providers. These units all

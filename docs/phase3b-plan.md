@@ -3373,3 +3373,24 @@ The checker verified 7,042 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w12`, snapshot `snap12`, manifest SHA-256
 `ced0d69b895a0f2e6f0cb1f084826af87252435efd8cfe845640cdef6116a040`.
+
+### 12.13 — 2 additions and 3 replacements
+
+The six words at 0x3BCF80 pair the same member-pointer prefix
+with the three recovered container handlers. The return at
+0x2CFB58 uses gp minus 0x1880, identifying 0x3FC7F0 without
+assuming the size of that object. Both labels passed an isolated
+comparison before use. Four leading float arguments to the Houshi
+effect reproduce all three event call schedules. The menu's
+function table was identified in the earlier C table batch.
+
+All five omissions and single-byte controls passed. The dispatch
+control changes the initial state in one handler. BFD reproduced
+all 67 files.
+
+The independent audit counted 343 providers and 1,108,064 text bytes (48.4859%).
+Both Gold runs matched retail. All 5 omissions and 5 source trials passed.
+The checker verified 7,090 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w13`, snapshot `snap13`, manifest SHA-256
+`72a08d60fe52de752e6d840cd5e0c7af5db4a399dcb0dd9d2fbaada561b2af3a`.
