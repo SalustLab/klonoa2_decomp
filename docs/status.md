@@ -14,12 +14,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Measure | Current |
 |---|---|
 | Compiling TUs | 442 of 442 |
-| Compared functions | 6,690 |
-| EXACT | 6,542, including 30 flagged for inline assembly |
+| Compared functions | 6,746 |
+| EXACT | 6,598, including 30 flagged for inline assembly |
 | DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,512 of 6,512 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,512 of 8,637 (75.40%) |
-| Mapped bytes | 1,660,888 of 2,285,324 (72.68%) |
+| Verified ledger | 6,568 of 6,568 in 433 TUs (314 C, 119 C++) |
+| Functions | 6,568 of 8,637 (76.04%) |
+| Mapped bytes | 1,677,432 of 2,285,324 (73.40%) |
 | [Stage 11.8 mixed link](phase3b-plan.md#stage-11) | 289 TUs, 991,572 of 2,285,332 text bytes (43.3885%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,15 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.9**. All 249 functions in `ab_objfunc.cc` now share
+  0x2967E0. The 56 additions cover the particle iterators and update
+  loops. Subtraction returns a fresh cursor. The two Jetimo loops keep
+  the command pointer at +0x30 and use its zoom at +0x24. As in retail,
+  the Taki A calls pass a second argument that the callee ignores.
+  The map now uses `func_002A2A78` for the retained Pool A method.
+  Both calls (0x29D958 and 0x29DAF8) name this exact address. The demo
+  identifies the method as `CParticlePoolA::Func(CCommand *)`.
 
 - **Stage 11.8**. EB Mono A selects one of six billboards. Each
   follows the same vertex visibility test as Aura A. The call at
@@ -3803,7 +3812,6 @@ the function matches.
 - `RikriStone literals` | 0x002AFEF0, 0x002B01A8 | 0, 0 | rechecked with 0x002B0240 | depend on the 20-word miss in the renderer, including the output cursor reload | 2026-12-27
 - `RikriStone callbacks` | 0x002B1098, 0x002B1248, 0x002B1310, 0x002B13F0 | 10, 16, 14, 50 | reading alpha at scratchpad +0x5C improves the first | scale load still early, other distances from earlier probes | 2026-12-27
 - `abJigenDraw` | 0x00280EE8 | 2,172 | 25 full-body rounds, best 10,764 bytes in round 18 | frame and corner projections recovered, packet loops still differ | 2026-12-27
-- `ab_objfunc.cc` | 0x00299198 | 22 across 45 copies | 25 rounds and a replay, direct volatile slot reads recover the list stores | mutating subtraction spills the adjusted pointer twice. Inlined variants at 0x0029BC88, 0x0029BF20, 0x0029E038, 0x0029E178 and 0x0029E3E0 differ by 52/81/42/38/44 words | 2026-12-27
 - `OkZWalkSetRot3` | 0x001E6FB0 | 6 | speed vector copies in case 28 | f0/f1 order and branch delay | 2026-12-27
 - `GetMichiRotXY2`, `GetMichiRotXY21` | 0x001E1F80, 0x001E20A8 | 51, 67 | XZ length via f12 | fptodp delay slot still differs, kept original 55/71 | 2026-12-27
 - `func_002B8920` | 0x002B8920 | 46 | varied cursor lifetime and postincrement, eight non-improving rounds | iterator temporaries extend the frame by 0x20 | 2026-12-27
@@ -3987,7 +3995,6 @@ the function matches.
 - `abSetPoolA` | 0x002A3848 | 0 in isolation | omitted wrapper | missing method at 0x002A3428 depends on Search and InitByPosiNormal | 2026-12-27
 - `CParticlePoolA::Func` | 0x002A2A78 | 47 | 1,120 bytes, random splash loop | two gp-0x20B4 references remain unmapped | 2026-12-27
 - `func_002A3750` | 0x002A3750 | 55 | xyz sum preserving w | 220 of 248 bytes, scratchpad addressing | 2026-12-27
-- `func_0029BC88`, `func_0029BF20` | 0x0029BC88, 0x0029BF20 | 46, 63 | first and next iterators | stack slots and postincrement, 344 of 344 and 364 of 376 bytes | 2026-12-27
 - `func_002EE190`, `func_002EF0A8` | 0x002EE190, 0x002EF0A8 | 565, span | GIF and RTTI review | full map disambiguates the call at +0x5C, but RTTI lacks 0x665818 and 0x3F24C8 and the span includes three other bodies | 2026-12-28
 - `OkfGetDis`, `oktest` | 0x001BE2F8, 0x001BE324 | 4, 10 | ee_sqrt, both flagged | 10.0f starts in the preceding return delay slot. The second map start is not eight-byte aligned. Trial reverted.
 - `CamCCD`, `CamAngFollow` | 0x001C1BB0, 0x001C2138 | 14, 20 scalar | VU0 gives 295, 174 | f0 vs f12 and nop after the fptodp call | 2026-12-27
@@ -3999,8 +4006,6 @@ the function matches.
 - `DrawSfxKlonoa`, `DrawSfxKlonoa_SS`, `DrawSfxKlonoa_BH` | 0x0019A000, 0x0019B648, 0x0019C398 | 1,203, 596, 1,083 with audited helpers | sign-extend sound ID 0x8DA00803 in the first, use d_wsm in the others | all three match only with the flagged helpers. Without noreorder a nop follows c.lt.s at +0x388, +0x24C, +0x1CC | 2026-12-27
 - `func_002A2ED8` | 0x002A2ED8 | 24 | volatile scratchpad destination | folded colour source offset | 2026-12-27
 - `func_002A35E0` | 0x002A35E0 | 42 | inline Pool A monitor loop | a2 copy becomes v0 | 2026-12-27
-- `func_00296818`, `func_002969A0` | 0x00296818, 0x002969A0 | 30 | reset with reserve flag clear | local lifetime and loop hoisting | 2026-12-26
-- `func_002968C0`, `func_00296A48` | 0x002968C0, 0x00296A48 | 33 | Search loops and post-increment | a1 vs reload at +0x24 | 2026-12-26
 - `SetSfxObject` | 0x00210CB8 | 22 | temporary and declaration variants | DataSize in s2 vs s0 with ActAdrs live | 2026-12-26
 - `TakaEffBarrier::ctor` | 0x002E02F0 | 0 | constructor and vtable | requires the unresolved TakaBarrier sprite constructor at 0x002E2F88 | 2026-12-26
 - `func_0027D8B0` | 0x0027D8B0 | 16 | Itemptcl A clear loop | retail reloads the end at +0x24 | 2026-12-26
@@ -4017,7 +4022,6 @@ the function matches.
 - `func_0023F810`, `func_0023F8B8` | 0x0023F810, 0x0023F8B8 | 32, 30 | Aura C allocation | iterator temporaries | 2026-12-26
 - `func_002C87E8` | 0x002C87E8 | 0 | a missing return reproduces the tail jump while leaving the pointer in v0 | undefined in C++, held with 0x002C84F8 | 2026-12-28
 - `func_002C8AB0`, `func_00263798`, `func_002792B8` | 0x002C8AB0, 0x00263798, 0x002792B8 | 0, 32, 33 | Smoke B, Exp01 and init Search | Smoke B held with 0x002C84F8, other iterator copies change the frame and loop stores | 2026-12-28
-- `func_00298770` | 0x00298770 | 68 | list and particle iterators, three identical | 316 vs 328 bytes, first pointer in v0 instead of a1 | 2026-12-26
 - `TakaBarrier::ctor` | 0x002E2F88 | 0 | sprite constructors | only matches with three DIFFER bodies supplying 0x003FA210..21C | 2026-12-26
 - `func_002E3340` | 0x002E3340 | 132 | paired vertices and alpha types | projected vector and sine allocation | 2026-12-26
 - `func_002DECB8` | 0x002DECB8 | 248 | scale, rand and age loops | first loop direction, frame 0x70 vs 0x80 | 2026-12-26
