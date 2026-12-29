@@ -147,10 +147,6 @@ static s32 htSetBoostRing(OBJWORK *boss, s32 flg, s32 max, s32 time, f32 offset,
 static s32 htSetAttackNut(OBJWORK *boss, s32 flg, s32 max, s32 time, f32 offset, s32 f_jmp);
 static s32 htSetAttackIce(OBJWORK *boss, f32 offset, s32 *exist);
 
-// Return-only draw callbacks in retail.
-extern void htDrawEffAttackNut(OBJWORK *objw);
-extern void htDrawAttackIce(OBJWORK *objw);
-
 // The two transforms in htVpoMatSet follow the target vector.
 typedef struct {
     sceVu0FVECTOR tar;
@@ -1199,6 +1195,12 @@ static void htBoss04GameEnd3(OBJWORK *objw) {
     objw->bun0++;
 }
 
+static void htBoss04GameEnd4(OBJWORK *objw) {
+}
+
+static void htBoss04Null(OBJWORK *objw) {
+}
+
 static void htBalloonReverse(OBJWORK *boss) {
     s32 num = 0;
     OBJWORK *objw;
@@ -1245,6 +1247,9 @@ void htBoss04(OBJWORK *objw) {
     BOSS04(objw)->weak_clut_st = htRotateRot(BOSS04(objw)->weak_clut_st, 0.078539804f);
     BOSS04(objw)->weak_clut = (sinf(BOSS04(objw)->weak_clut_st) + 1.0f) * 0.5f;
     htSetDamageParaNow(ht_g_boss, BOSS04(objw)->hit_damage);
+}
+
+static void htBoss04SubNormal(OBJWORK *objw) {
 }
 
 static void htBoss04SubAccel(OBJWORK *objw) {
@@ -1320,6 +1325,9 @@ static void htBoss04SubBrake2(OBJWORK *objw) {
         BOSS04(objw)->acc[2] = BOSS04(objw)->acc_z_def1;
         objw->bun1--;
     }
+}
+
+static void htBoss04SubNull(OBJWORK *objw) {
 }
 
 static void htBoss04Sub(OBJWORK *objw) {
@@ -1733,6 +1741,9 @@ static void htDrawEffBoostRing(OBJWORK *objw) {
     abSetShadow(objw->muki, (SFXOBJ *)objw->reg6);
 }
 
+static void htBoostRingNull(OBJWORK *objw) {
+}
+
 static void htBoostRingInit(OBJWORK *objw) {
     sceVu0FVECTOR scale, rpos;
     OBJWORK *bubble;
@@ -1855,6 +1866,12 @@ static void htDrawAttackNutVpo2(OBJWORK *objw) {
     hrDrawVpoi(m, NUTS(objw)->vpok1, 0);
     sceVu0MulMatrix(m2, GameGbl.wsm, NUTS(objw)->mat2);
     hrDrawVpoi(m2, NUTS(objw)->vpok2, 0);
+}
+
+static void htDrawEffAttackNut(OBJWORK *objw) {
+}
+
+static void htAttackNutNull(OBJWORK *objw) {
 }
 
 static void htVpoMatSet(OBJWORK *objw) {
@@ -2057,6 +2074,9 @@ static s32 htSetAttackIce(OBJWORK *boss, f32 offset, s32 *exist) {
     return (s32)objw;
 }
 
+static void htDrawAttackIce(OBJWORK *objw) {
+}
+
 static void htDrawEffAttackIce(OBJWORK *objw) {
     sceVu0IVECTOR color;
     OBJWORK *klonoa = GameGbl.klonoa;
@@ -2135,12 +2155,50 @@ static s32 htGrowIcicleHeight(htIcicleData *ice, htIcicleData *c_ice) {
     return count;
 }
 
+static void htAttackIceNull(OBJWORK *objw) {
+}
+
 static void htAttackIceInit(OBJWORK *objw) {
     objw->bun0++;
     objw->draw = htDrawAttackIce;
     objw->dreff = htDrawEffAttackIce;
     htSetIcicleHeight((htIcicleData *)objw->reg6);
     objw->reg1 = 0;
+}
+
+static void htAttackIceMain(OBJWORK *objw) {
+    s32 i;
+    // The unused rpos at sp+0x10 is inferred from the paired vectors in htAttackNutJump.
+    sceVu0FVECTOR pos, rpos;
+    htIcicleData *ice, *c_ice;
+    OBJWORK *klonoa = GameGbl.klonoa;
+    s32 count;
+
+    ice = objw->work;
+    c_ice = (htIcicleData *)objw->reg6;
+    objw->reg4 += objw->reg3;
+    if (objw->reg4 > 80 || objw->reg4 < 40)
+        objw->reg3 *= -1;
+    count = htGrowIcicleHeight(ice, c_ice);
+    if (objw->reg2 == 0 && count == 0) {
+        for (i = 0; i < 5; i++) {
+            if (ice->exist[i]) {
+                pos[0] = -500.0f + 1000.0f * (i + 1) / 6.0f;
+                pos[2] = objw->posi[2];
+                if (ice->exist[i] == 1)
+                    pos[1] = objw->posi[1] - objw->freg6 + 100.0f;
+                else
+                    pos[1] = objw->posi[1] - objw->freg6;
+                if (htHitCheckKlonoaMe(pos, objw->freg6)) {
+                    htKloKasokuDown(objw, (OBJWORK *)objw->reg7);
+                    htSoundSEKeyOn(0xC80C80CA0DF07L, objw->posi, 0, NULL);
+                    objw->reg2 = 1;
+                }
+            }
+        }
+    }
+    if (htCheckLen(objw))
+        objw->bun0 = 3;
 }
 
 static void htAttackIceEnd(OBJWORK *objw) {
@@ -2172,15 +2230,6 @@ static void htDeleteHtObject(void) {
         }
     }
 }
-
-extern void htAttackIceMain(OBJWORK *objw);
-extern void htBoss04GameEnd4(OBJWORK *objw);
-extern void htBoss04Null(OBJWORK *objw);
-extern void htBoss04SubNormal(OBJWORK *objw);
-extern void htBoss04SubNull(OBJWORK *objw);
-extern void htBoostRingNull(OBJWORK *objw);
-extern void htAttackNutNull(OBJWORK *objw);
-extern void htAttackIceNull(OBJWORK *objw);
 
 void (*ObjBoss04Tbl[])(OBJWORK *) = {
     htBoss04Null,

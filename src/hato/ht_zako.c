@@ -75,9 +75,6 @@ extern void abSetEnemyBreak(OBJWORK *objw);
 extern void abSetEnemyCatch(OBJWORK *objw);
 extern void *abSetLightningB(sceVu0FVECTOR *posi_tbl, s32 len, f32 width, f32 power);
 extern void abDeleteLightningB(void *lightning);
-extern void htHitCheckZBalloon(OBJWORK *objw);
-extern void htExpCheckZBalloon(OBJWORK *objw);
-extern void htCheckKlonoaMochiFuku(OBJWORK *objw);
 extern void (*ObjZakoBalloonTbl[])(OBJWORK *);
 extern void (*ObjZakoBalSubTbl[])(OBJWORK *);
 
@@ -123,6 +120,18 @@ s32 htZakoBalloonBitDead(OBJWORK *objw) {
         return 1;
     }
     return 0;
+}
+
+static void htHitCheckZBalloon(OBJWORK *objw) {
+}
+
+static void htExpCheckZBalloon(OBJWORK *objw) {
+}
+
+static void htDelCheckZBalloon(OBJWORK *objw) {
+}
+
+static void htCheckKlonoaMochiFuku(OBJWORK *objw) {
 }
 
 s32 htSetBitBalloonAttack(OBJWORK *objw) {
@@ -416,6 +425,9 @@ static void htZBalloonBitDel(OBJWORK *objw) {
     }
     EraseSfxObject(ZBAL(objw)->sfx);
     htDeleteObjwork(objw);
+}
+
+static void htZBalloonNull(OBJWORK *objw) {
 }
 
 void htZakoBalloon(OBJWORK *objw) {
@@ -1063,6 +1075,9 @@ static void htZBalSubBitReturn(OBJWORK *objw) {
     }
 }
 
+static void htZBalSubBitReturnEnd(OBJWORK *objw) {
+}
+
 static void htZBalSubPipeBeHadInit(OBJWORK *objw);
 static void htZBalSubPipeBeHad(OBJWORK *objw);
 static void htZBalSubPipeBeShootInit(OBJWORK *objw);
@@ -1300,6 +1315,9 @@ static void htZBalSubPipeBeJump2(OBJWORK *objw) {
     }
 }
 
+static void htZBalSubNull(OBJWORK *objw) {
+}
+
 void htZakoBalSub(OBJWORK *objw) {
     ObjZakoBalSubTbl[objw->bun1](objw);
 }
@@ -1330,11 +1348,6 @@ void htDeleteKlonoaMochiBit(void) {
         }
     }
 }
-
-// Retail retains these return-only handlers.
-extern void htZBalloonNull(OBJWORK *objw);
-extern void htZBalSubNull(OBJWORK *objw);
-extern void htZBalSubBitReturnEnd(OBJWORK *objw);
 
 // The zero word between the two tables may be alignment padding.
 void (*ObjZakoBalloonTbl[])(OBJWORK *) = {

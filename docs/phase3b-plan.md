@@ -2743,6 +2743,297 @@ real omission tests and 47 one-byte trials passed. The ledger gained
 entries and reported no regressions or link conflicts. All 1,008 tests
 passed without skips, CI passed and BFD reproduced 67/67 files.
 
+## Stage 11
+
+Each private checkpoint uses the [Stage 11 driver](../tools/tests/stage11.py)
+at its own commit. The driver pins the previous manifest, checker report,
+complete intermediate index and common inputs. Each previous provider
+must keep its path and hash. Only additions can be excluded.
+
+Both runs make one clean Gold reader link with empty GAS and Gold logs.
+The five products match across runs and the package matches retail SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. The independent standard-library
+reader and `readelf -WhlSsrn` check one RWE PT_LOAD, ten allocated sections,
+NOBITS for both BSS sections, 256-byte BSS alignment, end 0x665A44, symbol
+partition, compiler markers and zero output relocations. Each omission
+drops just one object. Each source intervention changes one byte in
+the object, raw ELF and package, preserves the map and fails both retail
+comparisons. Phase 3A still uses BFD.
+
+From the qualified checkout set `z=$PWD/local/phase3b-research/stage11`
+and `export SNAP=snap1final` for the first checkpoint. Use the matching
+snapshot for later waves. Run `bash "$z/link.sh" TAG` in a fresh directory
+name, then `bash "$z/launch.sh" /usr/bin/python3 -IB "$z/audit.py" TAG`.
+The private run directories preserve the paired hashes, audit reports,
+omission diagnostics, source interventions and validation logs.
+
+### 11.1 — 8 additions
+
+Three words in the earlier file selector object at 0x361308, 0x36131C
+and 0x361330 equal 0x130000 inside `ht_b7bit`. In `kzTD_Job_Fil_Message`
+the relocated base at 0x17D914 and the multiply by ten index the
+320-byte table. Two signed byte loads supply page and plate. The
+branch at 0x17D97C selects one of two signed halfwords. The
+[message field check](../tools/kl2lib/message_fields.py) recognises
+only the aligned pair of bytes and first halfword of that record,
+with no data relocation and both base relocations in the same object.
+The link also needs the global definition of `htBMyuDelete` for the
+call at 0x128F18.
+
+`ht_b2sub`, `ht_b7bit`, `ht_bmyu`, `ht_boss03`, `ht_boss08`, `ht_jora`,
+`ht_tat`, `ht_zako` added 444 functions and 75,416 text bytes. Both runs
+reproduced retail with 272 TUs, 798,376 of 2,285,332 text bytes (34.9348%).
+
+The audit counted 28,935 input relocations, 544 compiler markers, 30,076
+symbols and `sh_info` 26,363. All 8 omissions failed without an ELF. The 8
+one-byte trials passed. The checker verified 6,359 ledger entries, 1,010
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w1final`, manifest SHA-256
+`2731dfb2d025589511b04cbd792a797adc13f3674ea7217fff6fb48c9e9e3eef`.
+
+### 11.2 — 4 additions
+
+All 178 functions of `ht_boss02.c` agree and the object has one
+placement. The retained word at 0x3621CC looks like an interior
+reference to 0x140094. Seven candidates fall in form and ground
+records. The eighth, at 0x3FB730, could encode a pair of shorts
+(148, 20), but no retail access proved that interpretation. The
+link keeps this TU in the original slices.
+
+`ab_file`, `ht_boss00`, `ht_boss04`, `ht_boss07` added 340 functions and
+66,336 text bytes. Both runs reproduced retail with 276 TUs, 864,712 of
+2,285,332 text bytes (37.8375%).
+
+`ht_boss02` stayed out. The first failed check reported `stored interior
+reference at 0x3621cc to 0x140094`.
+
+The audit counted 30,702 input relocations, 552 compiler markers, 29,446
+symbols and `sh_info` 25,660. All 4 omissions failed without an ELF. The 4
+one-byte trials passed. The checker verified 6,409 ledger entries, 1,010
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w2`, manifest SHA-256
+`4323f628a0ea4d9c3b5936bd50a91552e200dd820f2e387558a744a2445d381c`.
+
+### 11.3 — 4 additions
+
+This is the first mixed link with the two acceleration RTTI accessors.
+The four data symbols refer to retained storage. Their definitions follow
+the field stores in the retail runtime. Both Abe managers use explicit
+specialisations to keep the particle pool operations between the update
+and draw functions. The BG71 jump table covers seven keys with six
+destinations.
+
+`ab_elvil_c`, `ab_tsumuji_a`, `ht_bg71`, `tk_accel` added 70 functions and
+21,912 text bytes. Both runs reproduced retail with 280 TUs, 886,624 of
+2,285,332 text bytes (38.7963%).
+
+The audit counted 31,093 input relocations, 560 compiler markers, 29,263
+symbols and `sh_info` 25,400. All 4 omissions failed without an ELF. The 4
+one-byte trials passed. The checker verified 6,423 ledger entries, 1,010
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w3`, manifest SHA-256
+`2e7f9a7fe6d1ffc6ce67c4839949c509ce0f520b6b1580c1cd7497b16f7e98d9`.
+
+### 11.4 — 1 addition
+
+The retail dispatch at 0x1CAA80 reads twelve callbacks from 0x376198.
+With the sine loop in place, all four recovered callbacks use the same
+literal pool as the rest of the object. The 48 bytes of dispatch data
+and the 76 bytes of .lit4 now come from the compiler.
+
+`okggum00` added 14 functions and 5,340 text bytes. Both runs reproduced
+retail with 281 TUs, 891,964 of 2,285,332 text bytes (39.0300%).
+
+The audit counted 31,241 input relocations, 562 compiler markers, 29,188
+symbols and `sh_info` 25,315. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,428 ledger entries, 1,010 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w4`, manifest SHA-256
+`5df1a3cea02d4eb34f3b4e7a795ccba2f54539e9eadbcc4451798e6b03eea4b8`.
+
+### 11.5 — 1 addition
+
+Shibuki A has two definitions with the same readable label. Each raw
+signature occurs once in the ledger and the single text base fixes its
+address before the label is checked. The provider accepts that evidence
+only for placed C++ functions. Imports still need a unique mapping.
+Tests cover both overloads, the wrong address, an alias and an import.
+
+`ab_shibuki_a` added 39 functions and 11,628 text bytes. Both runs reproduced
+retail with 282 TUs, 903,592 of 2,285,332 text bytes (39.5388%).
+
+The audit counted 31,387 input relocations, 564 compiler markers, 29,042
+symbols and `sh_info` 25,128. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,439 ledger entries, 1,011 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w5`, manifest SHA-256
+`fe5d7b8abb64d9cbbdd290daa988d438ed5c4b319660e19d5c6c04c0dc44a370`.
+
+### 11.6 — 4 additions
+
+Fire B, Rain A and Smoke A each supply their own particle functions.
+The Zako distance, collision and pose routines complete `okzbios`.
+The Smoke A conversion uses a separate VU0 header to preserve the
+previous object hashes.
+
+`ab_fire_b`, `ab_rain_a`, `ab_smoke`, `okzbios` added 162 functions and
+50,376 text bytes. Both runs reproduced retail with 286 TUs, 953,968 of
+2,285,332 text bytes (41.7431%).
+
+The audit counted 32,410 input relocations, 572 compiler markers, 28,283
+symbols and `sh_info` 24,236. All 4 omissions failed without an ELF. The 4
+one-byte trials passed. The checker verified 6,473 ledger entries, 1,011
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w6`, manifest SHA-256
+`2e03c42e1b9407d82406b48cc492c100d4294cda6dc202242a64901542029616`.
+
+### 11.7 — 2 additions
+
+Bubble A and Aura A each provide their own work-list code. Aura A
+places 32 bytes of literals at 0x3F96A0 and its four-byte manager
+pointer at 0x3FBE60.
+
+`ab_aura_a`, `ab_bubble_a` added 79 functions and 24,560 text bytes. Both
+runs reproduced retail with 288 TUs, 978,528 of 2,285,332 text bytes
+(42.8178%).
+
+The audit counted 32,717 input relocations, 576 compiler markers, 27,982
+symbols and `sh_info` 23,856. Both omissions failed without an ELF. Both
+one-byte trials passed. The checker verified 6,503 ledger entries, 1,011
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w7`, manifest SHA-256
+`170ab53542028c690ffdcfb4188cb00740b0221c34877da11cb5019bdf8c41fb`.
+
+### 11.8 — 1 addition
+
+The packed message proof now follows the instruction path from the
+function entry. An early return, a jump over the loads, a clobbered
+row register or a transfer in a delay slot invalidates the witness.
+Replaying the first seven manifests still identifies all 16 aligned
+fields in the retail array. The compiler tests also check that the
+same VU0 operations from the absolute value and conversion headers
+are flagged when moved into the game source.
+
+`ab_eb_mono_a` added 30 functions and 13,044 text bytes. Both runs reproduced
+retail with 289 TUs, 991,572 of 2,285,332 text bytes (43.3885%).
+
+The audit counted 32,896 input relocations, 578 compiler markers, 27,858
+symbols and `sh_info` 23,699. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,512 ledger entries, 1,012 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w8`, manifest SHA-256
+`a84361ef83003ae545136a6ed81ce6a38366325d12a6fcd6a32e5b5bc794eba2`.
+
+### 11.9 — 1 addition
+
+The word at 0x3F4B30 ends a format literal. Its bytes spell `8x)`
+followed by NUL, which reads as 0x297838 inside a compiled function.
+The retained caller materialises the literal address 0x3F4AF8 around
+a call to a wrapper. The wrapper passes it and the original value
+to `sprintf`. The proof requires these instructions, a bounded printable
+string with one conversion and no owned or mapped data overlapping it.
+The retained Pool A method uses its address name. No C++ import rule
+changed.
+
+`ab_objfunc` added 249 functions and 35,796 text bytes. Both runs reproduced
+retail with 290 TUs, 1,027,368 of 2,285,332 text bytes (44.9549%).
+
+The audit counted 33,410 input relocations, 580 compiler markers, 27,280
+symbols and `sh_info` 22,758. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,568 ledger entries, 1,013 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w9`, manifest SHA-256
+`385c8012d742266d702f97dd20820f5656a5e6c4e7c3a8338516598c73276c0c`.
+
+### 11.10 — 7 additions
+
+The Stage 8 census had 49 incompletely recorded sources. Of these,
+22 have one to three clean DIFFER results after the reservation, COMMON,
+assembly and error checks. This checkpoint covered the first eight.
+
+In `nkInitTatto` the upper half at 0x226EEC addresses `actModel` at
+0x64F700. Tracking the register across the call at 0x226F44 and the
+copy to s0 also suggests 0x650054 at 0x226F54, inside the MFIFO buffer.
+The retained scan cannot prove this is the returned pointer. The MFIFO
+unit is exact but its BSS is still retained.
+
+`hr_anmdt`, `h_movie`, `mfunc`, `nkfunc`, `objfunc`, `objnfunc`, `readfile`
+added 17 functions and 1,948 text bytes. Both runs reproduced retail with 297
+TUs, 1,029,316 of 2,285,332 text bytes (45.0401%).
+
+`ab_mfifo` stayed out. The first failed check reported `ambiguous HI/LO path
+at 0x226eec`.
+
+The audit counted 33,533 input relocations, 594 compiler markers, 27,275
+symbols and `sh_info` 22,721. All 7 omissions failed without an ELF. The 7
+one-byte trials passed. The checker verified 6,576 ledger entries, 1,013
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w10`, manifest SHA-256
+`e31e973e5b604ad1a7d8b0293083410ce5aa9e9c078b9f8aed6d5b34d5be9363`.
+
+### 11.11 — 6 additions
+
+The two Harada lookups agree on 90 scene IDs. The audio table fills the
+720 bytes before the scene pairs, including the trailing zero records.
+The isolated audio unit cannot identify its unreferenced small data.
+The full core includes `hGameMain`, whose load at 0x1680C8 identifies
+the four-byte `hrpt_sbgm` object at 0x3FA704.
+
+`ab_objtest`, `hr_pbgm`, `hr_pflag`, `gmiss`, `okinit`, `berny` added 41
+functions and 11,880 text bytes. Both runs reproduced retail with 303 TUs,
+1,041,196 of 2,285,332 text bytes (45.5599%).
+
+The audit counted 33,970 input relocations, 606 compiler markers, 27,093
+symbols and `sh_info` 22,513. All 6 omissions failed without an ELF. The 6
+one-byte trials passed. The checker verified 6,585 ledger entries, 1,013
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w11`, manifest SHA-256
+`66bf60f782e8093e36644ce9a866bc080429b2c1a71f3f1c53c4fe67de1c2963`.
+
+### 11.12 — 1 addition
+
+The menu stores two string pointers in small data. Its two `.rel.sdata`
+entries use the same aligned, unique R_MIPS_32 checks as the other
+pointer sections. The resulting words at 0x3FA734 and 0x3FA738 must
+resolve to the strings at 0x3EB030 and 0x3EB040. The message table
+proof now follows a conditional branch only when it tests a call
+result or a global load. A branch on a known table address can skip
+the loads. The stricter proof retained all 16 fields in each earlier
+Stage 11 manifest.
+
+Two fully matched sources lack link proofs. In `game`, the first two
+small BSS timers at 0x3FC460 and 0x3FC464 have no references. The
+reference to the following buffer cannot establish either timer.
+In `hr_obcon2`, the command word at 0x335C88 equals 0x2D0000, inside
+`AbSys::Update`. The 0x307 handler passes the command to
+`hr_strt_check`, which compares its unsigned distance at offset 8.
+The link would need to prove the path from the scene table through
+the object state to that comparison. The control runner rejected the
+initial trial list containing this excluded object. The final list
+covers only the admitted menu.
+
+`hrmenu` added 2 functions and 1,712 text bytes. Both runs reproduced retail
+with 304 TUs, 1,042,908 of 2,285,332 text bytes (45.6349%).
+
+The audit counted 34,109 input relocations, 608 compiler markers, 27,063
+symbols and `sh_info` 22,483. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,593 ledger entries, 1,013 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w12`, manifest SHA-256
+`5e86de2428501e3b4f8d2b460728093635aff0b94c5d32b937d03e08a8b10d7b`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

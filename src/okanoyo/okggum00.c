@@ -124,8 +124,33 @@ void Gum00MoveSub(OBJWORK *objw, GIMM_GUM00 *zakom) {
     }
 }
 
-extern void func_001CA028(OBJWORK *objw, GIMM_GUM00 *zakom);
-extern void func_001CA0F0(OBJWORK *objw, GIMM_GUM00 *zakom);
+// Gum00BreakeSub
+void func_001CA028(OBJWORK *objw, GIMM_GUM00 *zakom) {
+    ITEM_WORK3 *buff = objw->work;
+    s32 accnt = zakom->dcnt;
+    f32 spd = cosf(M_PI_2f * objw->reg4 / accnt) * buff->comspd;
+
+    buff->compos = OkFrtMove2(objw, buff, buff->compos, spd, zakom->mcn0 * 4096.0f,
+                              zakom->mcn1 * 4096.0f, zakom->ypos0, zakom->ypos1);
+    if (objw->reg4 == accnt) {
+        objw->bun0 = 8;
+        objw->reg4 = -1;
+    }
+}
+
+// Gum00AcceleSub
+void func_001CA0F0(OBJWORK *objw, GIMM_GUM00 *zakom) {
+    s32 accnt = zakom->dcnt;
+    ITEM_WORK3 *buff = objw->work;
+    f32 spd = sinf(M_PI_2f * objw->reg4 / accnt) * buff->comspd;
+
+    buff->compos = OkFrtMove2(objw, buff, buff->compos, spd, zakom->mcn0 * 4096.0f,
+                              zakom->mcn1 * 4096.0f, zakom->ypos0, zakom->ypos1);
+    if (objw->reg4 == accnt) {
+        objw->bun0 = 9;
+        objw->reg4 = -1;
+    }
+}
 
 // Gum00StopSub
 void func_001CA1B8(OBJWORK *objw, GIMM_GUM00 *zakom) {
@@ -173,8 +198,73 @@ static void func_001CA238(OBJWORK *objw, GIMM_GUM00 *zakom) {
     }
 }
 
-extern void Gum00_RouteFly_Sub(OBJWORK *objw, GIMM_GUM00 *zakom);
-extern void Gum00_RouteCircle_Sub(OBJWORK *objw, GIMM_GUM00 *zakom);
+static void Gum00_RouteFly_Sub(OBJWORK *objw, GIMM_GUM00 *zakom) {
+    f32 work;
+    s32 mcn;
+    s32 count;
+    ITEM_WORK3 *buff = objw->work;
+
+    if (buff->res2 >> 2) {
+        count = (zakom->time << 2) - objw->reg5;
+    } else {
+        count = objw->reg5;
+    }
+    work = sinf(M_PIf * (count - zakom->time * 2) / (zakom->time * 2));
+    mcn = buff->movmcn * work;
+    SetMichinori(&objw->rtw, objw->reg7);
+    MichiMove(&objw->rtw, mcn);
+    buff->mcn = mcn;
+    MichiPosiXZ(&objw->rtw, objw->posi);
+    objw->freg3 = objw->freg1 + objw->freg5 * work;
+    if (++objw->reg5 >= zakom->time << 2) {
+        objw->reg5 = 0;
+    }
+    if ((objw->reg5 == zakom->time || objw->reg5 == zakom->time * 3) && zakom->wait > 0) {
+        objw->bun0--;
+        buff->timer1 = 0;
+    }
+}
+
+void Gum00_RouteCircle_Sub(OBJWORK *objw, GIMM_GUM00 *zakom) {
+    f32 work;
+    s32 mcn;
+    s32 count;
+    ITEM_WORK3 *buff = objw->work;
+
+    if (buff->res2 >> 2) {
+        count = (zakom->time << 2) - objw->reg5;
+    } else {
+        count = objw->reg5;
+    }
+    work = sinf(M_PIf * (count - zakom->time * 2) / (zakom->time * 2));
+    mcn = buff->movmcn * work;
+    SetMichinori(&objw->rtw, objw->reg7);
+    MichiMove(&objw->rtw, mcn);
+    buff->mcn = mcn;
+    MichiPosiXZ(&objw->rtw, objw->posi);
+    work = cosf(M_PIf * (count - zakom->time * 2) / (zakom->time * 2));
+    objw->freg3 = objw->freg1 + objw->freg4 * work;
+    if (++objw->reg5 >= zakom->time << 2) {
+        objw->reg5 = 0;
+    }
+    if ((objw->reg5 == zakom->time || objw->reg5 == zakom->time * 3) && zakom->wait > 0) {
+        objw->bun0--;
+        buff->timer1 = 0;
+    }
+}
+
+// The demo names this approxSin. Retail evaluates the sine samples
+// without assigning a return value. The error calculation is inferred.
+s32 func_001CA590(f32 val, f32 mult, s32 max) {
+    f32 test;
+    s32 i;
+
+    for (i = 0; i < max; i++) {
+        test = sinf(M_PIf * (2 * i) / max) * mult - val;
+        if (test < 0.0f)
+            test = -test;
+    }
+}
 
 s32 OkKloRouteSign(HERO_WORK *klow) {
     s32 spd = 0;

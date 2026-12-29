@@ -1,13 +1,13 @@
 """Structural evidence for non-pointer words in the pinned NTSC-U image.
 
-Only a full local light array with same-object REL consumers has a
+Only light arrays and packed messages with same-object REL consumers have a
 compiled-data proof. No witness applies to a reference into text padding.
 """
 import re
 import struct
 from itertools import pairwise
 
-from . import binary, compare, rebuild
+from . import binary, compare, format_fields, message_fields, rebuild
 from .compare import R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16
 from .ownership import instruction, require
 
@@ -546,6 +546,8 @@ def evidence(image, retail, units):
         "route distance": route_distances(retail),
         "DMA image": dma_images(retail, fields),
         "light colours": light_colours(retail, units),
+        "window message fields": message_fields.sites(retail, units),
+        "hex format suffix": format_fields.sites(retail, units),
         "ambient colour": ambient_colours(retail),
     }
     result = {}

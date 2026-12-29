@@ -470,6 +470,12 @@ static void htB2_CamControl(OBJWORK *objw) {
     }
 }
 
+void htB2_BombSet(sceVu0FVECTOR pos) {
+}
+
+static void htB2_Bomb(OBJWORK *objw) {
+}
+
 static void htDrawHoming(OBJWORK *objw) {
     sceVu0FMATRIX m;
 
@@ -659,6 +665,34 @@ void htDeleteHoming(void) {
     }
 }
 
+static void htB2_Smoke(OBJWORK *objw) {
+}
+
+static void htConPaticleDraw(OBJWORK *objw) {
+}
+
+void htB2_ConSet(OBJWORK *boss, s32 timer, s32 tex) {
+}
+
+void htB2_ConSet2(OBJWORK *boss, s32 timer, s32 tex) {
+}
+
+// Retail returns without setting a result.
+static s32 htSearchCon(OBJWORK *objw) {
+}
+
+static void htConPaticleSet(OBJWORK *objw) {
+}
+
+static void htConPaticleMain(OBJWORK *objw) {
+}
+
+static void htDeleteConObj(OBJWORK *objw) {
+}
+
+static void htB2_Con(OBJWORK *objw) {
+}
+
 void htB2_CircleAttackSet(sceVu0FVECTOR pos, f32 start_len, f32 width, f32 spd, s32 timer, s32 tex, s32 div) {
     OBJWORK *objw = htGetObjworkMem(0x100);
 
@@ -756,11 +790,6 @@ OBJWORK *htB2_EffWaveAttackSet(OBJWORK *boss, OBJWORK *teff, s32 spd, s32 se_flg
 static void htB2_EffWaveAttack(OBJWORK *objw) {
     htB2_EffSub(objw);
 }
-
-// These three handlers return immediately in retail.
-extern void htB2_Bomb(OBJWORK *objw);
-extern void htB2_Smoke(OBJWORK *objw);
-extern void htB2_Con(OBJWORK *objw);
 
 static void (*ObjB2_EffTbl[])(OBJWORK *) = {
     htB2_EffWaveAttack,

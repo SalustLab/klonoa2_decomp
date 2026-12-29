@@ -281,12 +281,46 @@ extern "C" void func_00266620(ParticleStorage<FileParticle> *pool, s32 n) {
     pool->Reset(n);
 }
 
+extern "C" FileParticle *func_002666C8(ParticleStorage<FileParticle> *pool, FileParticle *top) {
+    ParticleStorage<FileParticle>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    FileParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 extern "C" FileParticle *func_00266758(ParticlePool<FileParticle> *pool, FileParticle *top) {
     return pool->Next(top);
 }
 
 extern "C" void func_002667A8(ParticleStorage<FileParticle> *pool, s32 n) {
     pool->Reset(n);
+}
+
+extern "C" FileParticle *func_00266850(ParticleStorage<FileParticle> *pool, FileParticle *top) {
+    ParticleStorage<FileParticle>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    FileParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" void func_002668E0(ParticlePool<FileParticle> *pool, void *addr, ParticlePool<FileParticle> *dst) {
@@ -299,6 +333,14 @@ extern "C" FileParticle *func_002669E0(ParticlePool<FileParticle> *pool, FilePar
 
 extern "C" s32 func_00266A30(CObjHamonB *work, OBJWORK *objw) {
     return RippleDraw::Render(work, objw);
+}
+
+extern "C" void func_00267FC0(void *data) {
+    freemem(data);
+}
+
+extern "C" void func_00267FC8(void *node) {
+    freemem(node);
 }
 
 extern "C" void func_002551C8(void *);

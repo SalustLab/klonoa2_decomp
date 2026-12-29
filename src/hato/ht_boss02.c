@@ -32,7 +32,6 @@ extern void func_00290100(sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0IVECTOR co
 extern void hrRestartBossSave(OBJWORK *objw, s32 damage);
 extern void htB2_ArmorButtobiSet(OBJWORK *objw, s32 tex);
 extern OBJWORK *htB2_EffWaveAttackSet(OBJWORK *boss, OBJWORK *teff, s32 spd, s32 se_flg);
-extern void htBoss02CalcColDown(OBJWORK *objw);
 extern s32 htCalcInterPoint2RouteByY(f32 v0, f32 gravity, f32 y, f32 target);
 extern void htCalcRotTarget2(sceVu0FVECTOR pos, sceVu0FVECTOR target, sceVu0FVECTOR rot);
 extern void htCallAbEffectSmokeCirc(OBJWORK *objw, sceVu0FVECTOR pos, s32 num, f32 yspd, f32 scale,
@@ -92,6 +91,9 @@ static void htDrawBoss02(OBJWORK *objw) {
 
 static void htDrawBoss02Dummy(OBJWORK *objw) {
     htDrawModel2(objw, BOSS02(objw)->sfx_boss, objw->posi, objw->rot, 1.0f, 4);
+}
+
+static void htDrawEff02Check(OBJWORK *objw) {
 }
 
 static void htDrawEffBoss02Shadow(OBJWORK *objw) {
@@ -201,6 +203,20 @@ static void htBoss02CalcColPosSet(OBJWORK *objw) {
         BOSS02(objw)->attar[i][1] = colors[k][1];
         BOSS02(objw)->attar[i][2] = colors[k][2];
         BOSS02(objw)->attar[i][3] = colors[k][3];
+    }
+}
+
+static void htBoss02CalcColDown(OBJWORK *objw) {
+    s32 i;
+    // The port keeps the bone counter. The unused vector is inferred from both adjacent routines.
+    sceVu0FVECTOR pos;
+    s32 bone = 18;
+
+    for (i = 0; i < 10; i++, bone += 2) {
+        BOSS02(objw)->attar[i][0] = 0;
+        BOSS02(objw)->attar[i][1] = 0;
+        BOSS02(objw)->attar[i][2] = 0;
+        BOSS02(objw)->attar[i][3] = 0;
     }
 }
 
@@ -1404,6 +1420,9 @@ static void htBoss02Clown(OBJWORK *objw) {
     htHitCheckKlonoa(objw, 30.0f, 15.0f, 0.0f);
 }
 
+static void htBoss02ClownWait(OBJWORK *objw) {
+}
+
 static void htBoss02ShuffleInit(OBJWORK *objw) {
     sceVu0FVECTOR pos;
     s32 i, sign;
@@ -2287,6 +2306,12 @@ static void htBoss02ExplosionEndInit(OBJWORK *objw) {
     objw->bun0++;
 }
 
+static void htBoss02ExplosionEnd(OBJWORK *objw) {
+}
+
+static void htBoss02Null(OBJWORK *objw) {
+}
+
 void htCamControl2(OBJWORK *objw) {
     OBJWORK *klo;
     s32 cam;
@@ -2324,6 +2349,9 @@ void htBoss02(OBJWORK *objw) {
     htJigenControlCmn(BOSS02(objw)->fl_jigen, 4);
     htSetDamageParaNow(ht_g_boss, BOSS02(objw)->hit_damage);
     objw->rtw.mcn = GetMichinori(&objw->rtw);
+}
+
+static void htBoss02SubNull(OBJWORK *objw) {
 }
 
 static void htBoss02ControlSpd(OBJWORK *objw) {
@@ -2980,6 +3008,9 @@ static void htBoss02SubRolling3(OBJWORK *objw) {
     }
 }
 
+static void htBoss02SubRolling4(OBJWORK *objw) {
+}
+
 static void htBoss02SubClown2BossSet(OBJWORK *objw) {
     sceVu0FVECTOR pos;
 
@@ -3121,6 +3152,9 @@ static void htBoss02BunsinMain(OBJWORK *objw) {
     htHitCheckKlonoa(objw, 30.0f, 15.0f, 0.0f);
 }
 
+static void htBoss02BunsinHit(OBJWORK *objw) {
+}
+
 static void htBoss02BunsinBurstInit(OBJWORK *objw) {
     f32 dd, tt;
     sceVu0FVECTOR vec, len;
@@ -3191,14 +3225,6 @@ void htBoss02Bunsin(OBJWORK *objw) {
     ObjBoss02BunsinTbl[objw->bun0](objw);
     objw->rtw.mcn = GetMichinori(&objw->rtw);
 }
-
-// Return-only callbacks referenced by the retail dispatch tables.
-extern void htBoss02BunsinHit(OBJWORK *objw);
-extern void htBoss02ClownWait(OBJWORK *objw);
-extern void htBoss02ExplosionEnd(OBJWORK *objw);
-extern void htBoss02Null(OBJWORK *objw);
-extern void htBoss02SubNull(OBJWORK *objw);
-extern void htBoss02SubRolling4(OBJWORK *objw);
 
 void (*ObjBoss02Tbl[])(OBJWORK *) = {
     htBoss02Null,

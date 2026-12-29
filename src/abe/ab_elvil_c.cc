@@ -68,9 +68,6 @@ void CParticleElvilC::Init(CCommand *cmd) {
     m_param.m_width[2] = m_param.m_width[1] = abFRand() * 28.0f + 7.0f;
 }
 
-template CParticleElvilC *CObjwork<CParticleElvilC>::Next(CParticleElvilC *);
-template void CObjwork<CParticleElvilC>::CopyToSPAD(void *, CObjwork<CParticleElvilC> *);
-
 inline s32 CParticleElvilC::Update(CCommand *cmd) {
     if (--m_life <= 0) {
         Delete();
@@ -120,18 +117,7 @@ extern "C" s32 func_00259580(CParticleElvilC *particle, CParticleElvilC::CComman
 
 extern "C" void func_00258BC8(void *);
 
-struct ElvilCWork {
-    struct Cursor {
-        CParticleElvilC *ptr;
-        Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CParticleElvilC *p) { ptr = p; return *this; }
-    };
-    Cursor data;
-    Cursor end;
-    s32 capacity;
-    u8 unk0C[4];
-
+struct ElvilCWork : ParticleStorage<CParticleElvilC> {
     ElvilCWork() {
         data = end = NULL;
         capacity = 0;
@@ -144,6 +130,10 @@ struct ElvilCWork {
         capacity = 0;
     }
 };
+
+static inline ElvilCWork::Cursor operator-(const ElvilCWork::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
 
 extern "C" void func_00259B18(ElvilCWork *, s32);
 
@@ -159,6 +149,13 @@ struct ElvilCList {
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
         iterator operator--(int) {
             iterator old = *this;
             ptr = ptr->prev;
@@ -226,10 +223,16 @@ struct ElvilCList {
     }
 };
 
+template <>
+CParticleElvilC *CObjwork<CParticleElvilC>::Next(CParticleElvilC *top);
+
+extern "C" CParticleElvilC *func_00259C00(ElvilCWork *, CParticleElvilC *);
+
 struct CObjElvilC {
     ElvilCList m_list;
     ElvilCList::iterator m_cursor;
-    u8 unk28[8];
+    s32 m_count;
+    u8 unk2C[4];
     CParticleElvilC::CCommand m_cmd;
     struct {
         u8 unk[0x20];
@@ -240,6 +243,47 @@ struct CObjElvilC {
     sceVu0IVECTOR m_color0;
     sceVu0IVECTOR m_color1;
     s16 m_create;
+
+    CParticleElvilC *Reserve() {
+        m_cursor = m_list.begin();
+        ElvilCWork::Cursor start = m_cursor->work.data;
+        CParticleElvilC *top = start;
+        CParticleElvilC *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_00259C00(&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
+    CParticleElvilC *Next(CParticleElvilC *top) {
+        CParticleElvilC *p = NULL;
+        while (m_cursor != m_list.end()) {
+            p = ((CObjwork<CParticleElvilC> *)&m_cursor->work)->Next(top);
+            if (p) {
+                break;
+            }
+            m_cursor++;
+            top = ElvilCWork::Cursor(m_cursor->work.data) - 1;
+        }
+        return p;
+    }
+
+    CParticleElvilC *Begin() {
+        m_count = 0;
+        m_cursor = m_list.begin();
+        return Next(ElvilCWork::Cursor(m_cursor->work.data) - 1);
+    }
 };
 
 extern "C" void func_002595C0(CObjElvilC *work, sceVu0FMATRIX *start, sceVu0FMATRIX *end,
@@ -255,12 +299,81 @@ extern "C" void func_002595C0(CObjElvilC *work, sceVu0FMATRIX *start, sceVu0FMAT
     work->m_clip.Disable();
 }
 
+extern "C" void abSetItemptclA2(f32 *, f32, s32, f32 *);
+
+extern "C" void func_002597F8(CObjElvilC *w, OBJWORK *objw) {
+    for (s32 i = 0; i < 1; i++) {
+        f32 min = -2.0f;
+        CFVector speed(min + abFRand() * 4.0f,
+                       min + abFRand() * 4.0f,
+                       min + abFRand() * 4.0f, 0);
+        abSetItemptclA2((*w->m_cmd.m_start)[3], 0.0f, 8, &speed.x);
+    }
+    if (((u8)abRand()) < w->m_create) {
+        CParticleElvilC *p = w->Reserve();
+        if (p) {
+            p->Init(&w->m_cmd);
+        }
+    }
+    for (CParticleElvilC *p = w->Begin(); p; p = w->Next(p)) {
+        func_00259390(p, &w->m_cmd);
+    }
+}
+
 extern "C" s32 func_00259DE0(CObjElvilC *, OBJWORK *);
 
 extern "C" void func_00259AE0(void *ptr, OBJWORK *objw) {
     CObjElvilC *work = (CObjElvilC *)ptr;
     ee_copy_matrix(work->m_cmd.m_vsm, GameGbl.vsm);
     func_00259DE0(work, objw);
+}
+
+// The retail Reset constructs 2 and 17 vectors in a 0x170-byte slot.
+// This view of CParticleElvilC gives the two CParam arrays constructors.
+struct ElvilCSlot : CObject {
+    struct Point {
+        sceVu0FVECTOR v;
+        Point() {}
+    };
+    struct Param {
+        Point posi[2];
+        Point puru[17];
+        f32 width[3], rotx, scale;
+        s8 begin, end;
+    } param;
+    s16 life;
+    f32 dscale;
+};
+
+extern "C" void func_00259B18(ElvilCWork *work, s32 n) {
+    ((ParticleStorage<ElvilCSlot> *)work)->Reset(n);
+}
+
+extern "C" CParticleElvilC *func_00259C00(ElvilCWork *pool, CParticleElvilC *top) {
+    ParticleStorage<CParticleElvilC>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleElvilC *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+template <>
+CParticleElvilC *CObjwork<CParticleElvilC>::Next(CParticleElvilC *top) {
+    return ((ParticlePool<CParticleElvilC> *)this)->Next(top);
+}
+
+template <>
+void CObjwork<CParticleElvilC>::CopyToSPAD(void *addr, CObjwork<CParticleElvilC> *dst) {
+    ((ParticlePool<CParticleElvilC> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleElvilC> *)dst);
 }
 
 #include "abe/ab_particle_draw.h"
@@ -287,6 +400,10 @@ struct ElvilCDraw {
 extern "C" s32 func_00259DE0(CObjElvilC *work, OBJWORK *objw) {
     ParticleDraw<ElvilCDraw, 18, 19, 0x700003D0, 0x700003F0, 0x1370, 0x450> draw;
     return draw.Draw(work, objw);
+}
+
+extern "C" void func_0025ABC0(void *data) {
+    freemem(data);
 }
 
 extern "C" void func_0025ABC8(CGifPacket *pack) {

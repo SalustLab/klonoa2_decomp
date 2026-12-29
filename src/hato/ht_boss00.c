@@ -1022,6 +1022,12 @@ static void htBoss00ExplosionEnd(OBJWORK *objw) {
     objw->bun0++;
 }
 
+static void htBoss00ExplosionEnd2(OBJWORK *objw) {
+}
+
+static void htBoss00Null(OBJWORK *objw) {
+}
+
 static void htCamControl0(OBJWORK *objw) {
     OBJWORK *klonoa;
     s32 cam_set;
@@ -1074,6 +1080,9 @@ static void htBoss00SubFly00(OBJWORK *objw) {
         }
     }
     htBoss00SubSub(objw);
+}
+
+static void htBoss00SubFly01(OBJWORK *objw) {
 }
 
 static void htBoss00SubFly10(OBJWORK *objw) {
@@ -1145,6 +1154,9 @@ static void htBoss00SubAttack05(OBJWORK *objw) {
     BOSS00(objw)->n_mot = 2;
     SetActIp(BOSS00(objw)->sfx_boss, BOSS00(objw)->n_mot);
     BOSS00(objw)->mode_sub_sub = 0;
+}
+
+static void htBoss00SubAttack06(OBJWORK *objw) {
 }
 
 static void htBoss00SubWarai00(OBJWORK *objw) {
@@ -1269,6 +1281,9 @@ static void htBoss00SubHitRet02(OBJWORK *objw) {
     objw->bun0 = 6;
 }
 
+static void htBoss00SubHitRet03(OBJWORK *objw) {
+}
+
 static void htBoss00SubPupAnger00(OBJWORK *objw) {
     BOSS00(objw)->n_mot = 13;
     SetActIp(BOSS00(objw)->sfx_boss, BOSS00(objw)->n_mot);
@@ -1290,6 +1305,12 @@ static void htBoss00SubPupAnger02(OBJWORK *objw) {
         SetActIp(BOSS00(objw)->sfx_boss, BOSS00(objw)->n_mot);
         objw->bun1 = 0;
     }
+}
+
+static void htBoss00SubPupAnger03(OBJWORK *objw) {
+}
+
+static void htBoss00SubNull(OBJWORK *objw) {
 }
 
 static void htBoss00Sub(OBJWORK *objw) {
@@ -1591,6 +1612,9 @@ static void htBoss00HandAnger(OBJWORK *objw) {
     }
 }
 
+static void htBoss00HandAngerEnd(OBJWORK *objw) {
+}
+
 static void htBoss00HandNailSet(OBJWORK *objw, s32 opt) {
     objw->bun0 = 10;
     HAND00(objw)->time_anger = opt;
@@ -1599,6 +1623,9 @@ static void htBoss00HandNailSet(OBJWORK *objw, s32 opt) {
 static void htBoss00HandNailInit(OBJWORK *objw) {
     SetActIp(HAND00(objw)->sfx_hand, 2);
     objw->bun0++;
+}
+
+static void htBoss00HandNail(OBJWORK *objw) {
 }
 
 static void htBoss00HandPosSetSet(OBJWORK *objw, s32 opt) {
@@ -1651,6 +1678,9 @@ static void htBoss00HandPosSet(OBJWORK *objw) {
     }
 }
 
+static void htBoss00HandPosSetEnd(OBJWORK *objw) {
+}
+
 static void htBoss00HandHuttobiSet(OBJWORK *objw, s32 opt) {
     objw->bun0 = 15;
     HAND00(objw)->time_huttobi = opt;
@@ -1679,6 +1709,9 @@ static void htBoss00HandHuttobi(OBJWORK *objw) {
     if (--HAND00(objw)->time_huttobi == -1) {
         objw->bun0++;
     }
+}
+
+static void htBoss00HandHuttobiWait(OBJWORK *objw) {
 }
 
 static void htBoss00HandHuttobiReturnSet(OBJWORK *objw, s32 opt) {
@@ -1753,6 +1786,9 @@ static void htBoss00HandDel(OBJWORK *objw) {
     htDeleteObjwork(objw);
 }
 
+static void htBoss00HandNull(OBJWORK *objw) {
+}
+
 void htBoss00Hand(OBJWORK *objw) {
     if (BOSS00(HAND00(objw)->boss)->f_clut_anm == 1) {
         HAND00(objw)->weak_clut_st = htRotateRot(HAND00(objw)->weak_clut_st, 0.0785398f);
@@ -1761,20 +1797,6 @@ void htBoss00Hand(OBJWORK *objw) {
     sceVu0CopyVector(HAND00(objw)->last_pos, objw->posi);
     ObjBoss00HandTbl[objw->bun0](objw);
 }
-
-// Retail dispatch entries whose handlers only return.
-extern void htBoss00Null(OBJWORK *objw);
-extern void htBoss00ExplosionEnd2(OBJWORK *objw);
-extern void htBoss00SubNull(OBJWORK *objw);
-extern void htBoss00SubFly01(OBJWORK *objw);
-extern void htBoss00SubHitRet03(OBJWORK *objw);
-extern void htBoss00SubPupAnger03(OBJWORK *objw);
-extern void htBoss00SubAttack06(OBJWORK *objw);
-extern void htBoss00HandNull(OBJWORK *objw);
-extern void htBoss00HandAngerEnd(OBJWORK *objw);
-extern void htBoss00HandNail(OBJWORK *objw);
-extern void htBoss00HandPosSetEnd(OBJWORK *objw);
-extern void htBoss00HandHuttobiWait(OBJWORK *objw);
 
 void (*ObjBoss00Tbl[])(OBJWORK *) = {
     htBoss00Null,

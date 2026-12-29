@@ -319,6 +319,9 @@ static void htB7BitReflect(OBJWORK *objw) {
     }
 }
 
+static void htB7BitNull(OBJWORK *objw) {
+}
+
 static void htCalcAttackRot(OBJWORK *objw) {
     sceVu0FMATRIX m;
     sceVu0FVECTOR v;
@@ -787,6 +790,9 @@ static void htB7BitSubAttack5(OBJWORK *objw) {
     htCalcAttackRot(objw);
 }
 
+static void htB7BitSubNull(OBJWORK *objw) {
+}
+
 static void htB7BitSub(OBJWORK *objw) {
     ObjB7BitSubTbl[objw->bun1](objw);
 }
@@ -920,6 +926,9 @@ s32 htB7BitSetAttack(OBJWORK *objw, s32 n, s32 opt) {
             break;
     }
     return 1;
+}
+
+void htB7BitSetDel(OBJWORK *objw) {
 }
 
 void htB7BitSetDel2(OBJWORK *objw) {
@@ -1115,6 +1124,9 @@ static void htB7BitPaEnd(OBJWORK *objw) {
     htDeleteObjwork(objw);
 }
 
+static void htB7BitPaNull(OBJWORK *objw) {
+}
+
 void htB7BitPa(OBJWORK *objw) {
     ObjB7BitPaTbl[objw->bun0](objw);
 }
@@ -1144,6 +1156,9 @@ OBJWORK *htB7Bit2Set(OBJWORK *pa, sceVu0FVECTOR pos, s32 opt, f32 spd) {
 
 static void func_00132510(OBJWORK *objw) {
     htDrawModel2(objw, BIT2(objw)->sfx_bit, objw->posi, objw->rot, 1.0f, 4);
+}
+
+static void htDrawEffB7Bit2(OBJWORK *objw) {
 }
 
 static void htDrawVpoBit(OBJWORK *objw) {
@@ -1196,15 +1211,12 @@ static void htB7Bit2End2(OBJWORK *objw) {
     htDeleteObjwork(objw);
 }
 
+static void htB7Bit2Null(OBJWORK *objw) {
+}
+
 void htB7Bit2(OBJWORK *objw) {
     ObjB7Bit2Tbl[objw->bun0](objw);
 }
-
-// The four null handlers return immediately in retail.
-extern void htB7BitNull(OBJWORK *objw);
-extern void htB7BitSubNull(OBJWORK *objw);
-extern void htB7BitPaNull(OBJWORK *objw);
-extern void htB7Bit2Null(OBJWORK *objw);
 
 static void (*ObjB7BitTbl[])(OBJWORK *) = {
     htB7BitNull,

@@ -30,9 +30,8 @@ extern void (*htBoss71BGTbl[])(OBJWORK *);
 extern void (*htBG71ObjTbl[])(OBJWORK *);
 extern void abDrawFlaer(sceVu0FVECTOR pos, f32 scale, sceVu0IVECTOR c0, sceVu0IVECTOR c1, f32 priority);
 
-extern void htDrawVpoObj(OBJWORK *objw);
-extern OBJWORK *func_0012EE10(sceVu0FVECTOR pos);
-extern OBJWORK *htSetBG71ObjBG(sceVu0FVECTOR pos, s32 kind);
+static OBJWORK *func_0012EE10(sceVu0FVECTOR pos);
+static OBJWORK *htSetBG71ObjBG(sceVu0FVECTOR pos, s32 kind);
 
 void htDrawEffBoss71BG(OBJWORK *objw) {
     sceVu0IVECTOR c0;
@@ -105,6 +104,83 @@ void htBG71Scroll(OBJWORK *objw) {
     }
 }
 
+static OBJWORK *func_0012EE10(sceVu0FVECTOR pos) {
+    OBJWORK *objw = htGetObjworkMem(0x100);
+
+    // Both BG71 allocation failures branch straight to the epilogue. The callers ignore the result.
+    if (objw == NULL)
+        return;
+    objw->stat0 = 7;
+    objw->stat1 = 0x1F;
+    objw->bun0 = 1;
+    BG(objw)->vpo = hrget_vpoinfo(0);
+    BG(objw)->speed = 10.0f;
+    BG(objw)->end_z = -1000.0f;
+    objw->reg7 = 1;
+    objw->posi[0] = pos[0];
+    objw->posi[1] = pos[1];
+    objw->posi[2] = pos[2];
+    return objw;
+}
+
+static OBJWORK *htSetBG71ObjBG(sceVu0FVECTOR pos, s32 kind) {
+    OBJWORK *objw = htGetObjworkMem(0x100);
+
+    if (objw == NULL)
+        return;
+    objw->stat0 = 7;
+    objw->stat1 = 0x1F;
+    objw->bun0 = 3;
+    sceVu0CopyVector(objw->posi, pos);
+    BG(objw)->distance = 0.0f;
+    switch (kind) {
+        case 0:
+            BG(objw)->vpo = hrget_vpoinfo(6);
+            BG(objw)->kind = kind;
+            BG(objw)->speed = 2.0f;
+            BG(objw)->end_z = -200.0f;
+            SETVEC(BG(objw)->scale, 1.0f, 1.0f, 1.0f, 1.0f);
+            break;
+        case 1:
+            BG(objw)->vpo = hrget_vpoinfo(7);
+            BG(objw)->kind = kind;
+            BG(objw)->speed = 5.0f;
+            BG(objw)->end_z = -200.0f;
+            SETVEC(BG(objw)->scale, 1.5f, 1.5f, 1.5f, 1.5f);
+            break;
+        case 2:
+        case 6:
+            BG(objw)->vpo = hrget_vpoinfo(5);
+            BG(objw)->kind = kind;
+            BG(objw)->speed = 6.0f;
+            BG(objw)->end_z = -2000.0f;
+            BG(objw)->spawned = 0;
+            SETVEC(BG(objw)->scale, 3.0f, 3.0f, 3.0f, 3.0f);
+            break;
+        case 3:
+            BG(objw)->vpo = hrget_vpoinfo(6);
+            BG(objw)->kind = kind;
+            BG(objw)->speed = 3.0f;
+            BG(objw)->end_z = -200.0f;
+            SETVEC(BG(objw)->scale, 1.0f, 1.0f, 1.0f, 1.0f);
+            break;
+        case 4:
+            BG(objw)->vpo = hrget_vpoinfo(7);
+            BG(objw)->kind = kind;
+            BG(objw)->end_z = -200.0f;
+            SETVEC(BG(objw)->scale, 1.5f, 1.5f, 1.5f, 1.5f);
+            break;
+        case 5:
+            BG(objw)->vpo = hrget_vpoinfo(5);
+            BG(objw)->kind = kind;
+            BG(objw)->speed = 3.0f;
+            BG(objw)->end_z = -2000.0f;
+            SETVEC(BG(objw)->scale, 3.0f, 3.0f, 3.0f, 3.0f);
+            break;
+    }
+    return objw;
+}
+
 OBJWORK *htSetBG27ObjBG(sceVu0FVECTOR pos) {
     OBJWORK *objw = htGetObjworkMem(0x100);
 
@@ -119,6 +195,14 @@ OBJWORK *htSetBG27ObjBG(sceVu0FVECTOR pos) {
     objw->posi[1] = pos[1];
     objw->posi[2] = pos[2];
     return objw;
+}
+
+static void htDrawVpoObj(OBJWORK *objw) {
+    // htDrawVpoBit uses the two lighting matrices at sp+0x40 and sp+0x80. Their types here are inferred.
+    sceVu0FMATRIX m, nlm, lcm;
+
+    sceVu0MulMatrix(m, GameGbl.wsm, BG(objw)->matrix);
+    hrDrawVpoi(m, BG(objw)->vpo, 0);
 }
 
 void htBG71ObjInit(OBJWORK *objw) {

@@ -1,17 +1,26 @@
 #include "objfunc.h"
 #include "game.h"
+#include "objnfunc.h"
+#include "harada/hr_obcon.h"
 
-void (*ObjJTbl[10])(OBJWORK *objw) = {
+extern void ObjOTest(OBJWORK *objw);
+extern void ObjOFunc(OBJWORK *objw);
+extern void abObjFunc(OBJWORK *objw);
+extern void htObjFunc(OBJWORK *objw);
+extern void kzObjFunc(OBJWORK *objw);
+extern void func_002198D8(OBJWORK *objw);
+
+void (*nakanoObjJTbl[10])(OBJWORK *objw) = {
     NULL,
-    NULL, // ObjNFunc
-    NULL, // ObjOTest
-    NULL, // ObjOFunc
+    ObjNFunc,
+    ObjOTest,
+    ObjOFunc,
     NULL,
-    NULL, // hr_work_obcon
-    NULL, // abObjFunc
-    NULL, // htObjFunc
-    NULL, // kzObjFunc
-    NULL  // ? (func_002198d8)
+    hr_work_obcon,
+    abObjFunc,
+    htObjFunc,
+    kzObjFunc,
+    func_002198D8,
 };
 
 void InitObjWork(OBJWORK *objw) {
@@ -105,7 +114,7 @@ s32 ObjFunc(OBJWORK *objwork) {
     for (i = 0; obj_id[i] >= 0 && i < 128; i++) {
         objw = &objwork[obj_id[i]];
         if (objw->stat0 != 0)
-            ObjJTbl[objw->stat0](objw);
+            nakanoObjJTbl[objw->stat0](objw);
     }
 
     return i;

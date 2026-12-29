@@ -6,6 +6,8 @@
 #include "take/object.h"
 #include "okanoyo/init.h"
 
+void abSetShibukiB2(f32 *, f32, f32, f32, s32, s32);
+
 static void nkSetReStartParam() {
     GameGbl.Re_st_rtn = OkReStartKloRouteNo();
     GameGbl.Re_st_mcn = OkReStartKloMichinori();;

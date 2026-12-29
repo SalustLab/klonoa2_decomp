@@ -163,10 +163,21 @@ def test_existing_c_functions_match(retail):
         name: (compare.EXACT, address) for name, address in AB_ACCESS.items()}
 
 
-def test_existing_cpp_functions_match(retail):
+def test_existing_cpp_functions_match(tree, retail):
     results = check(REPO, "src/okanoyo/randmt.cc", retail)
     assert statuses(results) == {name: (compare.EXACT, address) for name, address in RANDMT.items()}
     assert not any(r.inline_asm for r in results.values())
+
+    # Particle operations also match only with their original SDK provenance.
+    for source, header, symbol, address in (
+        ("src/abe/ab_shibuki_a.cc", "ee_abs.h", "func_002B6F70", 0x002B6F70),
+        ("src/abe/ab_smoke.cc", "ee_ftoi0.h", "func_002C33D8", 0x002C33D8),
+    ):
+        original = check(tree, source, retail)[symbol]
+        assert (original.status, original.address, original.inline_asm) == (compare.EXACT, address, False)
+        # The identical helper in a game TU no longer has SDK provenance.
+        edit(tree, source, f"#include <{header}>", (tree / "include/sdk" / header).read_text())
+        assert check(tree, source, retail)[symbol].inline_asm
 
 
 def test_reading_the_neighbouring_field_is_caught(tree, retail):

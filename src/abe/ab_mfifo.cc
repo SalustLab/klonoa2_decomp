@@ -62,20 +62,22 @@ s32 abMfifoSync(s32 mode) {
     }
 }
 
+// 0x00294C44 saves D2_TADR at gp - 0x1984.
+static u32 D_3FC6EC;
+static u32 madr;
+static u32 remain;
+
 void abMfifoSend(void *sadr, u32 qwc) {
-    static u32 tadr;
-    static u32 madr;
-    static u32 remain;
-    static s32 debug = 0;
+    static s32 debug = -1;
 
     debug = 0;
     DPUT_D8_SADR((u32)sadr & 0x3FF0);
     DPUT_D8_QWC(qwc);
     qwc <<= 4;
     do {
-        tadr = DGET_D2_TADR();
+        D_3FC6EC = DGET_D2_TADR();
         madr = DGET_D8_MADR();
-        remain = tadr != madr ? (tadr - madr & 0x7FF0) : 0x8000;
+        remain = D_3FC6EC != madr ? (D_3FC6EC - madr & 0x7FF0) : 0x8000;
     } while (remain <= qwc);
     AB_DPUT_D8_CHCR(DGET_D8_CHCR() | 0x100);
 }

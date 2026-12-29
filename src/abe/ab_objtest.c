@@ -108,7 +108,7 @@ static void ObjMain(OBJWORK *objw) {
 
     objw->rot[0] += M_PIf / 100.0f;
     objw->rot[1] += M_TWOPIf / 100.0f;
-    objw->rot[2] += 3 * M_PIf / 10.0f;
+    objw->rot[2] += M_PIf / 30.0f;
 
     if (objw->rot[0] < -M_PIf)
         objw->rot[0] += M_TWOPIf;
@@ -126,7 +126,7 @@ static void ObjMain(OBJWORK *objw) {
         objw->rot[2] -= M_TWOPIf;
 }
 
-static void (*ObjFuncTbl[2])(OBJWORK *objw) = {
+static void (*ObjFuncTbl[])(OBJWORK *objw) = {
     ObjInit,
     ObjMain
 };

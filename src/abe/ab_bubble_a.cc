@@ -1,4 +1,5 @@
 #include "abe/ab_worklist.h"
+#include "abe/ab_particle_draw.h"
 #include "abe/ab_random.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
@@ -7,6 +8,7 @@
 
 extern "C" {
 #include "nakano/k_math.h"
+#include "nakano/objfunc.h"
 }
 
 extern "C" sceVu0FMATRIX camrev;
@@ -45,40 +47,45 @@ struct CBubbleACommand {
     f32 m_height;
 };
 
-struct CObjBubbleA;
-extern "C" void func_00247238(void *);
+struct CBubbleAParticleWork {
+    u8 m_data[0xB0];
+};
 
-struct BubbleWork {
-    struct Cursor {
-        CObjBubbleA *ptr;
-        Cursor() {}
-        Cursor(CObjBubbleA *p) : ptr(p) {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CObjBubbleA *p) { ptr = p; return *this; }
-    };
-    Cursor data;
-    Cursor end;
-    s32 capacity;
-    u8 unk0C[4];
+struct CObjBubbleA : CBubbleAParticleWork, CObject {
+    u8 unkB2[0xE];
+    s16 m_mode;
+    s16 m_timer;
+    s16 m_delay;
+    u8 unkC6[0xA];
+    sceVu0FMATRIX m_matrix;
+} __attribute__((aligned(16)));
 
-    BubbleWork() {
+template <class T, void (*release)(void *)>
+struct BubblePool : ParticleStorage<T> {
+    BubblePool() {
         data = end = NULL;
         capacity = 0;
     }
     void Free() {
         if (data.ptr) {
-            func_00247238(data.ptr);
+            release(data.ptr);
         }
         data = end = NULL;
         capacity = 0;
     }
 };
 
-extern "C" void func_00246150(BubbleWork *, s32);
+extern "C" void func_00247250(void *);
+extern "C" void func_00247238(void *);
+typedef BubblePool<CParticleBubbleA, func_00247250> ParticleSlots;
+typedef BubblePool<CObjBubbleA, func_00247238> ObjectSlots;
+extern "C" void func_00245E98(ParticleSlots *, s32);
+extern "C" void func_00246150(ObjectSlots *, s32);
 
-struct Bubbles {
+template <class Pool, void (*reset)(Pool *, s32)>
+struct BubbleList {
     struct Node {
-        BubbleWork work;
+        Pool work;
         Node *prev;
         Node *next;
     };
@@ -88,6 +95,13 @@ struct Bubbles {
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
         iterator operator--(int) {
             iterator old = *this;
             ptr = ptr->prev;
@@ -117,7 +131,7 @@ struct Bubbles {
         capacity = 0;
     }
 
-    void insert(iterator position, const BubbleWork &x) {
+    void insert(iterator position, const Pool &x) {
         iterator it = (Node *)getmem(sizeof(Node));
         it->work = x;
         Node *prev = position;
@@ -128,7 +142,7 @@ struct Bubbles {
         capacity++;
     }
 
-    void push_back(const BubbleWork &x) {
+    void push_back(const Pool &x) {
         if (begin()) {
             insert(end() - 1, x);
         } else {
@@ -146,37 +160,174 @@ struct Bubbles {
         init();
         for (; size > 0; size -= block) {
             {
-                BubbleWork x;
+                Pool x;
                 push_back(x);
                 x.Free();
             }
-            func_00246150(&(end() - 1)->work, size < block ? size : block);
+            reset(&(end() - 1)->work, size < block ? size : block);
         }
     }
 };
 
-struct CBubbleAParticleWork {
-    u8 m_data[0xB0];
+template <>
+CObjBubbleA *CObjwork<CObjBubbleA>::Next(CObjBubbleA *top);
+
+extern "C" CObjBubbleA *func_00246208(ObjectSlots *, CObjBubbleA *);
+
+static inline ObjectSlots::Cursor operator-(const ObjectSlots::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
+
+template <class T>
+struct CObjectManager {
+    static void DrEff(OBJWORK *objw);
 };
 
-struct CObjBubbleA : CBubbleAParticleWork, CObject {
-    u8 unkB2[0xE];
-    s16 m_mode;
-    u8 unkC2[0x4E];
-} __attribute__((aligned(16)));
+class CObjBubbleAManager;
+template <>
+void CObjectManager<CObjBubbleAManager>::DrEff(OBJWORK *objw);
 
 class CObjBubbleAManager {
-    Bubbles m_list;
-    Bubbles::iterator m_it;
-    s32 m_count;
+    BubbleList<ObjectSlots, func_00246150> list;
+    BubbleList<ObjectSlots, func_00246150>::iterator current;
+    s32 active;
     static CObjBubbleAManager *m_instance;
 
 public:
+    static CObjBubbleAManager *Instance();
     static void Initialize();
     void Init();
+    void OnDrEff(OBJWORK *);
+
+    CObjBubbleA *Reserve() {
+        current = list.begin();
+        ObjectSlots::Cursor start = current->work.data;
+        CObjBubbleA *top = start;
+        CObjBubbleA *p = NULL;
+        bool available = current != list.end();
+        if (available) {
+            do {
+                p = func_00246208(&current->work, top);
+                if (p) {
+                    break;
+                }
+                current++;
+                if (current == list.end()) {
+                    break;
+                }
+                top = current->work.data;
+            } while (current != list.end());
+        }
+        return p;
+    }
+
+    CObjBubbleA *Next(CObjBubbleA *top) {
+        CObjBubbleA *p = NULL;
+        while (current != list.end()) {
+            p = ((CObjwork<CObjBubbleA> *)&current->work)->Next(top);
+            if (p) {
+                break;
+            }
+            current++;
+            top = ObjectSlots::Cursor(current->work.data) - 1;
+        }
+        return p;
+    }
+
+    CObjBubbleA *Begin() {
+        active = 0;
+        current = list.begin();
+        return Next(ObjectSlots::Cursor(current->work.data) - 1);
+    }
+
+    static bool Create(OBJWORK *&objw, CObjBubbleAManager *&work) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjBubbleAManager *)getmem(sizeof(CObjBubbleAManager));
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = 50;
+        objw->bun0 = 0;
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 CObjBubbleAManager *CObjBubbleAManager::m_instance;
+
+extern "C" CParticleBubbleA *func_00245F38(ParticleSlots *, CParticleBubbleA *);
+template <>
+CParticleBubbleA *CObjwork<CParticleBubbleA>::Next(CParticleBubbleA *top);
+
+static inline ParticleSlots::Cursor operator-(const ParticleSlots::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
+
+struct BubbleData {
+    BubbleList<ParticleSlots, func_00245E98> m_list;
+    BubbleList<ParticleSlots, func_00245E98>::iterator m_cursor;
+    s32 m_count;
+    u8 unk2C[4];
+    CBubbleACommand m_cmd;
+    struct {
+        sceVu0FVECTOR min, max;
+        s16 enabled, type;
+        sceVu0FVECTOR *matrix;
+        u8 unk28[0x18];
+        void SetMatrix(sceVu0FMATRIX mat) {
+            matrix = mat;
+            type = 2;
+        }
+        void Enable() {
+            enabled = 1;
+        }
+    } m_clip;
+
+    CParticleBubbleA *Reserve() {
+        m_cursor = m_list.begin();
+        ParticleSlots::Cursor start = m_cursor->work.data;
+        CParticleBubbleA *top = start;
+        CParticleBubbleA *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_00245F38(&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
+    CParticleBubbleA *Next(CParticleBubbleA *top) {
+        CParticleBubbleA *p = NULL;
+        while (m_cursor != m_list.end()) {
+            p = ((CObjwork<CParticleBubbleA> *)&m_cursor->work)->Next(top);
+            if (p) {
+                break;
+            }
+            m_cursor++;
+            top = ParticleSlots::Cursor(m_cursor->work.data) - 1;
+        }
+        return p;
+    }
+
+    CParticleBubbleA *Begin() {
+        m_count = 0;
+        m_cursor = m_list.begin();
+        return Next(ParticleSlots::Cursor(m_cursor->work.data) - 1);
+    }
+};
 
 extern "C" void func_00244828(CGifPacket *pp, CBubbleAModel *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x44);
@@ -187,6 +338,21 @@ extern "C" void func_00244828(CGifPacket *pp, CBubbleAModel *model) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
+
+extern "C" void func_00244B28(CParticleBubbleA *p, CBubbleACommand *cmd) {
+    f32 angle = abFRand() * M_TWOPIf + -M_PIf;
+    f32 distance = abFRand() * 0.05f * cmd->m_radius;
+    f32 x = _sin(angle) * distance;
+    f32 z = _cos(angle) * distance;
+    ((f32 *)SPR_MEM)[0] = x;
+    ((f32 *)SPR_MEM)[1] = 0;
+    ((f32 *)SPR_MEM)[2] = z;
+    ((f32 *)SPR_MEM)[3] = 0;
+    ee_add_xyzw(p->m_posi, (f32 *)SPR_MEM, cmd->m_pos);
+    p->m_zoom = (abFRand() * 0.5f + 0.5f) * cmd->m_zoom;
+    p->m_rot = abFRand() * M_TWOPIf + -M_PIf;
+    p->m_speed = cmd->m_speed * p->m_zoom;
 }
 
 extern "C" bool func_00244D28(CParticleBubbleA *particle, CBubbleACommand *command) {
@@ -228,12 +394,101 @@ extern "C" bool func_00244D58(CParticleBubbleA *p, CBubbleACommand *cmd, CBubble
     return true;
 }
 
-void CObjBubbleAManager::Init() {
-    m_list.Reset(50, 25);
+extern "C" void func_00245078(CObjBubbleA *obj, f32 *pos, f32 radius, f32 height, f32 speed, s32 delay) {
+    BubbleData *work = (BubbleData *)obj;
+    ee_copy_qword(work->m_cmd.m_center, pos);
+    work->m_cmd.m_speed = speed;
+    work->m_cmd.m_radius = radius;
+    work->m_cmd.m_zoom = radius * 0.1f;
+    work->m_cmd.m_height = ((CFVector *)pos)->y - height;
+    obj->m_delay = delay;
+    obj->m_mode = 0;
+    obj->m_timer = 0;
+    work->m_list.Reset(96, 32);
+    ee_unit_matrix(obj->m_matrix);
+    ee_translate_matrix(obj->m_matrix, obj->m_matrix, pos);
+    SETVEC(work->m_clip.min, -radius * 0.5f, -height, -radius * 0.5f, 1.0f);
+    SETVEC(work->m_clip.max, radius * 0.5f, 0.0f, radius * 0.5f, 1.0f);
+    work->m_clip.SetMatrix(obj->m_matrix);
+    work->m_clip.Enable();
+}
+
+extern "C" void func_00245380(CObjBubbleA *obj) {
+    BubbleData *work = (BubbleData *)obj;
+    f32 angle = abFRand() * M_TWOPIf + -M_PIf;
+    f32 distance = abFRand() * 0.5f * work->m_cmd.m_radius;
+    f32 x = _sin(angle) * distance;
+    f32 z = _cos(angle) * distance;
+    SETVEC(((f32 *)SPR_MEM), x, 0.0f, z, 0.0f);
+    ee_add_xyzw(work->m_cmd.m_pos, (f32 *)SPR_MEM, work->m_cmd.m_center);
+    u16 count = abRand() % 10;
+    for (s32 i = 0; i < count; i++) {
+        CParticleBubbleA *p = work->Reserve();
+        if (!p) {
+            break;
+        }
+        func_00244B28(p, &work->m_cmd);
+    }
+}
+
+struct BubbleContext {
+    u8 unk00[0x30];
+    sceVu0FVECTOR posi;
+    u8 unk40[0xB0];
+};
+
+extern "C" void func_00245578(CObjBubbleA *obj, BubbleContext *ctx) {
+    BubbleData *list = (BubbleData *)obj;
+    s32 active = 0;
+    switch (obj->m_mode) {
+    case 0:
+        if (--obj->m_timer < 0) {
+            obj->m_timer = abRand() % obj->m_delay;
+            func_00245380(obj);
+        }
+        for (CParticleBubbleA *p = list->Begin(); p; p = list->Next(p)) {
+            func_00244D28(p, &list->m_cmd);
+        }
+        break;
+    case 1:
+        for (CParticleBubbleA *p = list->Begin(); p; p = list->Next(p), active++) {
+            func_00244D28(p, &list->m_cmd);
+        }
+        if (!active) {
+            obj->Delete();
+        }
+        break;
+    }
+}
+
+CObjBubbleAManager *CObjBubbleAManager::Instance() {
+    if (m_instance) {
+        return m_instance;
+    }
+    OBJWORK *objw;
+    if (!Create(objw, m_instance)) {
+        return NULL;
+    }
+    objw->dreff = CObjectManager<CObjBubbleAManager>::DrEff;
+    objw->drmiref = CObjectManager<CObjBubbleAManager>::DrEff;
+    m_instance->Init();
+    return m_instance;
 }
 
 void CObjBubbleAManager::Initialize() {
     m_instance = NULL;
+}
+
+void CObjBubbleAManager::Init() {
+    list.Reset(50, 25);
+}
+
+extern "C" CObjBubbleA *func_00245AA8(CObjBubbleAManager *manager, f32 *pos, f32 area, f32 height, f32 speed, s32 delay) {
+    CObjBubbleA *p = manager->Reserve();
+    if (p) {
+        func_00245078(p, pos, area, height, speed, delay);
+    }
+    return p;
 }
 
 extern "C" void func_00245B90(CObjBubbleAManager *manager, OBJWORK *objw) {
@@ -243,16 +498,141 @@ extern "C" void func_00245B90(CObjBubbleAManager *manager, OBJWORK *objw) {
 extern "C" void func_00245BA0(CObjBubbleAManager *manager, OBJWORK *objw) {
 }
 
-template CParticleBubbleA *CObjwork<CParticleBubbleA>::Next(CParticleBubbleA *);
-template void CObjwork<CParticleBubbleA>::CopyToSPAD(void *, CObjwork<CParticleBubbleA> *);
+extern "C" s32 func_002463D0(CObjBubbleA *, OBJWORK *);
+
+extern "C" void func_00245BA8(CObjBubbleAManager *manager, OBJWORK *objw) {
+    BubbleContext context;
+    for (CObjBubbleA *p = manager->Begin(); p; p = manager->Next(p)) {
+        func_00245578(p, &context);
+    }
+}
+
+void CObjBubbleAManager::OnDrEff(OBJWORK *objw) {
+    BubbleContext context;
+    for (CObjBubbleA *p = Begin(); p; p = Next(p)) {
+        ee_copy_qword(context.posi, ((BubbleData *)p)->m_cmd.m_pos);
+        func_002463D0(p, (OBJWORK *)&context);
+    }
+}
+
+extern "C" CObjBubbleA *func_00245DE8(f32 *posi, f32 area, f32 height, f32 speed, s32 id) {
+    CObjBubbleAManager *manager = CObjBubbleAManager::Instance();
+    if (!manager) {
+        return NULL;
+    }
+    return func_00245AA8(manager, posi, area, height, speed, id);
+}
+
+extern "C" void func_00245E68(CObjBubbleA *child) {
+    if (CObjBubbleAManager::Instance()) {
+        child->m_mode = 1;
+    }
+}
+
+extern "C" void func_00245E98(ParticleSlots *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleBubbleA *func_00245F38(ParticleSlots *pool, CParticleBubbleA *top) {
+    ParticleStorage<CParticleBubbleA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleBubbleA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+template <>
+CParticleBubbleA *CObjwork<CParticleBubbleA>::Next(CParticleBubbleA *top) {
+    return ((ParticlePool<CParticleBubbleA> *)this)->Next(top);
+}
 
 extern "C" void func_00246018(void *node) {
     freemem(node);
 }
 
-template CObjBubbleA *CObjwork<CObjBubbleA>::Next(CObjBubbleA *);
+extern "C" {
+void func_0031DA88(void *);
 
-#include "abe/ab_particle_draw.h"
+void func_00246020(WorkList *list, s32 flags) {
+    FreeNodes<func_00246018>(list);
+    ClearPool<func_00247250>(&list->root);
+    if (flags & 1) {
+        func_0031DA88(list);
+    }
+}
+
+void func_002460E8(WorkList *list, s32 flags) {
+    func_00246020(list, flags);
+}
+
+void func_002460F0(WorkList *list, s32 flags) {
+    func_002460E8(list, flags);
+}
+}
+
+typedef BubbleList<ParticleSlots, func_00245E98> BubbleParticleList;
+
+// The freestanding EE headers do not supply placement new.
+inline void *operator new(size_t, void *storage) {
+    return storage;
+}
+
+extern "C" CObjBubbleA *func_002460F8(CObjBubbleA *obj) {
+    BubbleParticleList *list = (BubbleParticleList *)obj;
+    list->root.work.data = list->root.work.end = NULL;
+    list->root.work.capacity = 0;
+    list->init();
+    new (obj->m_matrix) ParticleMatrix;
+    return obj;
+}
+
+extern "C" void func_00246150(ObjectSlots *pool, s32 n) {
+    CObjBubbleA initial;
+    func_002460F8(&initial);
+    pool->Allocate(n, initial);
+    pool->end = pool->data.ptr + n;
+    pool->free = pool->data;
+    for (ObjectSlots::Cursor p(pool->data); p != pool->End(); p++) {
+        p->Delete();
+    }
+    func_002460F0((WorkList *)&initial, 2);
+}
+
+extern "C" CObjBubbleA *func_00246208(ObjectSlots *pool, CObjBubbleA *top) {
+    ParticleStorage<CObjBubbleA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CObjBubbleA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // The CObject base follows the 0xB0-byte particle work.
+    *(u16 *)((u8 *)addr + 0xB0) = 1;
+    return addr;
+}
+
+template <>
+CObjBubbleA *CObjwork<CObjBubbleA>::Next(CObjBubbleA *top) {
+    return ((ParticlePool<CObjBubbleA> *)this)->Next(top);
+}
+
+template <>
+void CObjwork<CParticleBubbleA>::CopyToSPAD(void *addr, CObjwork<CParticleBubbleA> *dst) {
+    ((ParticlePool<CParticleBubbleA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleBubbleA> *)dst);
+}
 
 extern "C" {
 extern CBubbleAModel *D_3FBE7C;
@@ -286,6 +666,15 @@ extern "C" void func_00247238(void *node) {
     freemem(node);
 }
 
+template <>
+void CObjectManager<CObjBubbleAManager>::DrEff(OBJWORK *objw) {
+    ((CObjBubbleAManager *)objw->work)->OnDrEff(objw);
+}
+
+extern "C" void func_00247250(void *node) {
+    freemem(node);
+}
+
 extern "C" void func_00247258(CGifPacket *pp) {
     pp->m_buf->quad = 0;
     pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
@@ -300,45 +689,4 @@ extern "C" void func_002472F8(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
-}
-
-extern "C" {
-void func_00247250(void *node) {
-    freemem(node);
-}
-
-void func_00244B28(CParticleBubbleA *p, CBubbleACommand *cmd) {
-    f32 angle = abFRand() * M_TWOPIf + -M_PIf;
-    f32 distance = abFRand() * 0.05f * cmd->m_radius;
-    f32 x = _sin(angle) * distance;
-    f32 z = _cos(angle) * distance;
-    ((f32 *)SPR_MEM)[0] = x;
-    ((f32 *)SPR_MEM)[1] = 0;
-    ((f32 *)SPR_MEM)[2] = z;
-    ((f32 *)SPR_MEM)[3] = 0;
-    ee_add_xyzw(p->m_posi, (f32 *)SPR_MEM, cmd->m_pos);
-    p->m_zoom = (abFRand() * 0.5f + 0.5f) * cmd->m_zoom;
-    p->m_rot = abFRand() * M_TWOPIf + -M_PIf;
-    p->m_speed = cmd->m_speed * p->m_zoom;
-}
-}
-
-extern "C" {
-void func_0031DA88(void *);
-
-void func_00246020(WorkList *list, s32 flags) {
-    FreeNodes<func_00246018>(list);
-    ClearPool<func_00247250>(&list->root);
-    if (flags & 1) {
-        func_0031DA88(list);
-    }
-}
-
-void func_002460E8(WorkList *list, s32 flags) {
-    func_00246020(list, flags);
-}
-
-void func_002460F0(WorkList *list, s32 flags) {
-    func_002460E8(list, flags);
-}
 }

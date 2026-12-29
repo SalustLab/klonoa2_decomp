@@ -38,7 +38,7 @@ static s32 GameMain();
 static s32 nkGamePauseFlag = 0;
 static s32 nkLoadTimer = 0;
 static s32 nkLoadStat = 0;
-static s32 nkLoadBun;
+static s32 nkLoadBun = 0;
 s32 (*GameFuncTbl[3])() = {
     GameInit,
     GameLoad,
@@ -53,7 +53,7 @@ qword *nkDstAdr = NULL;
 static u32 *nkLoadBuff;
 
 void nkGoPlayDemo() {
-    GameGbl.kpd[0].cnt = 1;
+    GameGbl.playdemo_flag = 1;
     hrpt_deb = 0;
 }
 

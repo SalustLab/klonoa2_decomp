@@ -577,6 +577,12 @@ static void htBoss08ExplosionEndInit(OBJWORK *objw) {
     objw->bun0++;
 }
 
+static void htBoss08ExplosionEnd(OBJWORK *objw) {
+}
+
+static void htBoss08Null(OBJWORK *objw) {
+}
+
 void htBoss08(OBJWORK *objw) {
     GameGbl.klonoa->posi[2] = 100.0f;
     GetObjMatrixTrans(BOSS08(objw)->sfx_shell, 14, BOSS08(objw)->hand_pos);
@@ -784,6 +790,9 @@ static void htBoss08SubHitEnd(OBJWORK *objw) {
     objw->bun0 = 4;
 }
 
+static void htBoss08SubNull(OBJWORK *objw) {
+}
+
 static void htBoss08Sub(OBJWORK *objw) {
     ObjBoss08SubTbl[objw->bun1](objw);
 }
@@ -837,6 +846,9 @@ static void htBoss08SubSubSetNemoEnd(OBJWORK *objw) {
     BOSS08(objw)->mode_subsub = 0;
 }
 
+static void htBoss08SubSubNull(OBJWORK *objw) {
+}
+
 static void htBoss08SubSub(OBJWORK *objw) {
     if (objw->bun0 >= 3) {
         ObjBoss08SubSubTbl[BOSS08(objw)->mode_subsub](objw);
@@ -848,11 +860,6 @@ static void htBoss08SubSub(OBJWORK *objw) {
         }
     }
 }
-
-extern void htBoss08ExplosionEnd(OBJWORK *objw);
-extern void htBoss08Null(OBJWORK *objw);
-extern void htBoss08SubNull(OBJWORK *objw);
-extern void htBoss08SubSubNull(OBJWORK *objw);
 
 void (*ObjBoss08Tbl[])(OBJWORK *) = {
     htBoss08Null,

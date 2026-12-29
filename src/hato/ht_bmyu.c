@@ -66,6 +66,9 @@ OBJWORK *htSetBoardMyuPa(OBJWORK *boss) {
     return objw;
 }
 
+static void htBMyuPaNull(OBJWORK *objw) {
+}
+
 static void htBMyuPaInit(OBJWORK *objw) {
     OBJWORK *boss;
     sceVu0FVECTOR tpos;
@@ -190,6 +193,12 @@ static void htDrawBMyu(OBJWORK *objw) {
     abSetShadow(objw->posi, BMYU(objw)->sfx_bmyu);
 }
 
+static void htDrawEffBMyu(OBJWORK *objw) {
+}
+
+static void htBMyuNull(OBJWORK *objw) {
+}
+
 static void htBMyuInit(OBJWORK *objw) {
     objw->draw = htDrawBMyu;
     BMYU(objw)->n_mot = 2;
@@ -214,7 +223,7 @@ static void htBMyuMain(OBJWORK *objw) {
     }
 }
 
-static void htBMyuDelete(OBJWORK *objw) {
+void htBMyuDelete(OBJWORK *objw) {
     htSoundSEKeyOFF(&BMYU(objw)->se_board);
     abSetEnemyBreak(objw);
     EraseSfxObject(BMYU(objw)->sfx_bmyu);
@@ -235,6 +244,9 @@ void htBMyu(OBJWORK *objw) {
         objw->bun0 = 3;
 
     ObjBMyuTbl[objw->bun0](objw);
+}
+
+static void htBMyuSubNull(OBJWORK *objw) {
 }
 
 static void htBMyuSubJumpInit(OBJWORK *objw) {
@@ -443,11 +455,6 @@ static void htBMyuSubEscapeJump(OBJWORK *objw) {
 void htBMyuSub(OBJWORK *objw) {
     ObjBMyuSubTbl[objw->bun1](objw);
 }
-
-// The three null handlers return immediately in retail.
-extern void htBMyuPaNull(OBJWORK *objw);
-extern void htBMyuNull(OBJWORK *objw);
-extern void htBMyuSubNull(OBJWORK *objw);
 
 static void (*ObjBMyuPaTbl[])(OBJWORK *) = {
     htBMyuPaNull,

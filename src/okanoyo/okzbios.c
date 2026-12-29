@@ -8,6 +8,8 @@
 #include "take/berny.h"
 #include "take/hotaru.h"
 #include "take/object.h"
+#include <ee_vu0.h>
+#include <eekernel.h>
 
 typedef struct {
     s32 root1;
@@ -69,7 +71,8 @@ extern void OkDrawGeneralMirT(OBJWORK *objw);
 extern s32 OkOutFlagClean(s32 index);
 extern s32 OkSeLoopClr(s32 *sebuf, s32 bufc);
 extern void abDetachPoolA_Sfxobj(SFXOBJ *sfxobj, s32 num);
-extern f32 OkGetDistanceXZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1);
+extern s32 OkgetKeyFlag(s32 id);
+extern s32 OkgetSwitchFlag2(s32 id);
 extern s32 OkGetKlorno(void);
 extern s32 OkGetKlomcn(void);
 extern s32 OkjumpTrg;
@@ -466,6 +469,27 @@ f32 OkGetDistanceY(sceVu0FVECTOR p0, sceVu0FVECTOR p1) {
     return (s32)fabs(p0[1] - p1[1]);
 }
 
+f32 OkGetDistanceXZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1) {
+    sceVu0FVECTOR v, sq;
+
+    v[0] = p0[0] - p1[0];
+    v[2] = p0[2] - p1[2];
+    v[1] = 0.0f;
+    ee_square(sq, v);
+    return ee_sqrt_a2(sq[0] + sq[2]);
+}
+
+f32 OkGetDistanceXYZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1) {
+    sceVu0FVECTOR v;
+
+    v[0] = p0[0] - p1[0];
+    v[1] = p0[1] - p1[1];
+    v[2] = p0[2] - p1[2];
+    FlushCache(0);
+    ee_square(v, v);
+    return ee_sqrt_a2(v[0] + v[1] + v[2]);
+}
+
 s32 OkDistCheckY(sceVu0FVECTOR p0, sceVu0FVECTOR p1, s64 dis) {
     s32 ret = (s64)OkGetDistanceY(p0, p1);
 
@@ -725,6 +749,22 @@ s32 OkZakoKLHitCheckGeneral(sceVu0FVECTOR pos, HITTBL2 *zhit) {
         return 1;
     }
     return 0;
+}
+
+s32 OkZakoKLHitCheckKB(sceVu0FVECTOR pos, HITTBL2 *zhit) {
+    HERO_WORK *herow = GameGbl.klonoa->work;
+    s32 ret = OkZakoKLHitCheckGeneral(pos, zhit);
+
+    if (ret) {
+        s32 flag;
+        if (herow->gimm_flag & 8)
+            return 0x1000;
+        flag = herow->gimm_flag & 4;
+        if (flag)
+            return 0x1000;
+        ret = flag;
+    }
+    return ret;
 }
 
 s32 OkZakoKLHitCheck4(OBJWORK *objw, HITTBL2 *zhit) {
@@ -1377,6 +1417,203 @@ s32 OkZakoPoseCheckMini(s8 start, s8 nbake, OBJWORK *objw) {
     return -1;
 }
 
+s16 OkZakoPoseCheck(s32 start, s32 nbake, OBJWORK *objw, ZAKO_COMMON *zakow) {
+    s32 i;
+    s32 mcn;
+    s16 flag2 = -1;
+    s16 rootno;
+    s32 brflag = 0;
+    OBJWORK *hero = GameGbl.klonoa;
+    BAKE_PARA *bake;
+    sceVu0FVECTOR pos;
+    RT_WRK rtw;
+    RT_WRK rtw2;
+
+    start = (s8)start;
+    nbake = (s8)nbake;
+    if (start < 0)
+        return -1;
+    bake = &tekidata.bake[start];
+    rootno = OkGetKlorno();
+    for (i = start; i < start + nbake; i++, bake++) {
+        if (bake->ba_def == 0 || bake->ba_def == 2) {
+            if (rootno < 0) {
+                if (bake->ba_gimmno < 0)
+                    continue;
+            } else if (bake->ba_gimmno >= 0) {
+                continue;
+            }
+        }
+        switch (bake->ba_def) {
+            case 0:
+                if (bake->ba_herootno == rootno && abs(OkGetKlomcn() - (bake->ba_heroot << 12)) <= 0x18000) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+            case 1:
+                if (zakow->flag2 < 0) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+            case 2:
+                if (rootno >= 0 && bake->ba_herootno == rootno && abs(hero->rtw.mcn - (bake->ba_heroot << 12)) <= 0x18000)
+                    zakow->flag2 = flag2 = i;
+                break;
+            case 3:
+                if (zakow->flag3 & 1) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                    zakow->flag3 = 0;
+                }
+                break;
+            case 4: {
+                if (objw->stat1 != 0x80B) {
+                    rootno = OkGetMichiNo(&objw->rtw);
+                    mcn = GetMichinori(&objw->rtw);
+                } else {
+                    rootno = objw->reg6;
+                    mcn = GetMichinori(&((ZAKO_ROUTE_WORK *)zakow)->rtw);
+                }
+                if (rootno != -1 && bake->ba_herootno == rootno && abs(mcn - (bake->ba_heroot << 12)) <= 0x18000) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+            }
+            case 5:
+                if (OkgetSwitchFlag2(bake->ba_herootno)) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+            case 6:
+                if (OkgetKeyFlag(bake->ba_herootno)) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+            case 7:
+                if (bake->ba_herootno == OkGetKlorno() && bake->ba_heroot * 4096 < OkGetKlomcn() &&
+                    OkGetKlomcn() < bake->ba_myroot * 4096) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+            case 8:
+                SETVECTOR(pos, bake->pad1, bake->pad2, bake->pad3, 1.0f);
+                if (OkKloDistCheckY(pos, bake->ba_heroot) != -1 && OkKloDistCheckXZ(pos, bake->ba_herootno) != -1) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+            case 9: {
+                if (objw->stat1 != 0x80B)
+                    mcn = GetMichinori(&objw->rtw);
+                else
+                    mcn = GetMichinori(&((ZAKO_ROUTE_WORK *)zakow)->rtw);
+                if (abs(OkGetKlomcn() - mcn) <= (bake->ba_heroot << 12)) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+            }
+            case 10: {
+                s32 kmcn = OkGetKlomcn();
+                s32 mcn = GetMichinori(&objw->rtw);
+                s32 len = bake->ba_herootno;
+                s32 best = 0x7FFFFFFF;
+                s32 offset;
+                s32 d;
+                s32 dist;
+
+                rtw = hero->rtw;
+
+                if (MichiBunki1(&rtw, hero->posi, GetMichiAdrs(8)) != -1) {
+                    kmcn = GetMichinori(&rtw);
+                    rtw = objw->rtw;
+                    MichiBunki1(&rtw, objw->posi, GetMichiAdrs(8));
+                    mcn = GetMichinori(&rtw);
+                    d = mcn - kmcn;
+                    dist = abs(d);
+                    if (dist < best) {
+                        best = dist;
+                        offset = d;
+                    }
+                    d = mcn + len - kmcn;
+                    dist = abs(d);
+                    if (dist < best) {
+                        best = dist;
+                        offset = d;
+                    }
+                    d = mcn - (kmcn + len);
+                    dist = abs(d);
+                    if (dist < best) {
+                        best = dist;
+                        offset = d;
+                    }
+                    if (best < (bake->ba_heroot << 12) && offset > 0) {
+                        zakow->flag2 = flag2 = i;
+                        brflag = 1;
+                    }
+                }
+                break;
+            }
+            case 11: {
+                s32 kmcn = OkGetKlomcn();
+                s32 mcn = GetMichinori(&objw->rtw);
+                s32 len = -bake->ba_herootno;
+                s32 best = 0x80000000;
+                s32 offset;
+                s32 d;
+                s32 dist;
+
+                rtw2 = hero->rtw;
+
+                if (MichiBunki1(&rtw2, hero->posi, GetMichiAdrs(8)) != -1) {
+                    kmcn = GetMichinori(&rtw2);
+                    rtw2 = objw->rtw;
+                    MichiBunki1(&rtw2, objw->posi, GetMichiAdrs(8));
+                    mcn = GetMichinori(&rtw2);
+                    d = mcn - kmcn;
+                    dist = abs(d);
+                    if (dist > best) {
+                        best = dist;
+                        offset = d;
+                    }
+                    d = mcn + len - kmcn;
+                    dist = abs(d);
+                    if (dist > best) {
+                        best = dist;
+                        offset = d;
+                    }
+                    d = mcn - (kmcn + len);
+                    dist = abs(d);
+                    if (dist > best) {
+                        best = dist;
+                        offset = d;
+                    }
+                    if (best < (bake->ba_heroot << 12) && offset < 0) {
+                        zakow->flag2 = flag2 = i;
+                        brflag = 1;
+                    }
+                }
+                break;
+            }
+            case 12:
+                if (!OkgetSwitchFlag2(bake->ba_herootno)) {
+                    zakow->flag2 = flag2 = i;
+                    brflag = 1;
+                }
+                break;
+        }
+        if (brflag)
+            break;
+    }
+    return flag2;
+}
+
 void OkPoseZako(OBJWORK *objw, s16 bakeid) {
     BAKE_PARA *bake;
 
@@ -1457,6 +1694,31 @@ void OkPoseZako1(OBJWORK *objw, s16 bakeid) {
                 break;
         }
     }
+}
+
+s32 OkLoopDiechk(s8 start, s8 nbake, OBJWORK *objw, ZAKO_COMMON *zakow) {
+    s32 flag = 1;
+
+    if (start != -1) {
+        s16 bakeid = OkZakoPoseCheck(start, nbake, objw, zakow);
+        if (bakeid != -1) {
+            BAKE_PARA *bake = &tekidata.bake[bakeid];
+            if (!bake->ba_stat)
+                flag = -1;
+        }
+    }
+    if (OkKloDistCheckY(objw->posi, zakow->ydis) == -1 || OkKloDistCheckXZ(objw->posi, zakow->xzdis) == -1)
+        flag = -1;
+    if (flag == 1)
+        return 1;
+    freemem(objw->work);
+    if (objw->prim != NULL)
+        freemem(objw->prim);
+    if (objw->htblid & 0xFFFF0000)
+        objw->stat0 = 0;
+    if (OkOutFlagClean(objw->htblid))
+        objw->stat0 = 0;
+    return -1;
 }
 
 s64 OkZakoWalk(OBJWORK *objw, WALK_COMMON *walkpa) {
