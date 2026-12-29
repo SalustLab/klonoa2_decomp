@@ -4,14 +4,15 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 9
-PRIOR = "stage11/w8/a/manifest.json"
-CORE = "a84361ef83003ae545136a6ed81ce6a38366325d12a6fcd6a32e5b5bc794eba2"
-CHECK = "af2fd6db335d84af3c7d758eb1a648b439405ae874adc798369258a686113ec1"
-INDEX = "c00cb3ad7faa85b893aae2c99bd748d9a86d4b532e1a07821dc19d234c3f3c13"
-COMMON = "2c783a63af59db318179ff4df2167f627291828fd70e810ec5427f9af59f53d6"
+WAVE = 10
+PRIOR = "stage11/w9/a/manifest.json"
+CORE = "385c8012d742266d702f97dd20820f5656a5e6c4e7c3a8338516598c73276c0c"
+CHECK = "b702cb9bcf51e6eacc6036a43f53a322c49883ffda0b841faadc7e81db1f45ee"
+INDEX = "77a4492ae6534aaad7aa3e4fbea7ad739dc2252be8b40349c0c5bbef5cc81dca"
+COMMON = "af74c4be9bde93398ea75882e5f47de8aed1f135ab05fb2ca27255fd1eaebe78"
 ADDITIONS = {
-    "src/abe/ab_objfunc.cc",
+    "src/abe/ab_mfifo.cc", "src/harada/hr_anmdt.c", "src/hoshino/h_movie.cc", "src/nakano/mfunc.c",
+    "src/nakano/nkfunc.c", "src/nakano/objfunc.c", "src/nakano/objnfunc.c", "src/nakano/readfile.c",
 }
 
 

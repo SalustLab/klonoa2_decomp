@@ -2954,6 +2954,33 @@ passed without skips and BFD reproduced 67/67 files.
 Private run `w9`, manifest SHA-256
 `385c8012d742266d702f97dd20820f5656a5e6c4e7c3a8338516598c73276c0c`.
 
+### 11.10 — 7 additions
+
+The Stage 8 census had 49 incompletely recorded sources. Of these,
+22 have one to three clean DIFFER results after the reservation, COMMON,
+assembly and error checks. This checkpoint covered the first eight.
+
+In `nkInitTatto` the upper half at 0x226EEC addresses `actModel` at
+0x64F700. Tracking the register across the call at 0x226F44 and the
+copy to s0 also suggests 0x650054 at 0x226F54, inside the MFIFO buffer.
+The retained scan cannot prove this is the returned pointer. The MFIFO
+unit is exact but its BSS is still retained.
+
+`hr_anmdt`, `h_movie`, `mfunc`, `nkfunc`, `objfunc`, `objnfunc`, `readfile`
+added 17 functions and 1,948 text bytes. Both runs reproduced retail with 297
+TUs, 1,029,316 of 2,285,332 text bytes (45.0401%).
+
+`ab_mfifo` stayed out. The first failed check reported `ambiguous HI/LO path
+at 0x226eec`.
+
+The audit counted 33,533 input relocations, 594 compiler markers, 27,275
+symbols and `sh_info` 22,721. All 7 omissions failed without an ELF. The 7
+one-byte trials passed. The checker verified 6,576 ledger entries, 1,013
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w10`, manifest SHA-256
+`e31e973e5b604ad1a7d8b0293083410ce5aa9e9c078b9f8aed6d5b34d5be9363`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
