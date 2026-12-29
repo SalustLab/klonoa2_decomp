@@ -3394,3 +3394,26 @@ The checker verified 7,090 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w13`, snapshot `snap13`, manifest SHA-256
 `72a08d60fe52de752e6d840cd5e0c7af5db4a399dcb0dd9d2fbaada561b2af3a`.
+
+### 12.14 — 0 additions and 1 replacement
+
+The hit lookup selects a column using the XZ grid and then a Y
+cell. The adjacent diagnostic at 0x102F10 still differs in address
+calculation. The Houshi definition and all four calls agree with
+five leading floats before the count and colour. The ShibukiC
+emitter computes the three random offsets before writing scratchpad
+memory. The cursor copy preserves the sequence of stack stores.
+
+The two Hato functions reproduce the target rotation and Myu
+deletion loop. The gate update and empty constructor match in
+ab_effect.cc. The closest screen flush draft differs by 15 words.
+Two BossMan functions matched instructions but their literal and
+read-only bases conflict with the rest of the unit. Both drafts
+remain private. BFD reproduced 67 of 67 files.
+
+The independent audit counted 343 providers and 1,108,064 text bytes (48.4859%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 7,096 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w14`, snapshot `snap14`, manifest SHA-256
+`120fc942f60820e63dcc68b08ba627c5ea58cb9865c182e5e00dd6e8656cbf81`.

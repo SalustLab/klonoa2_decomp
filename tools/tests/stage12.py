@@ -4,19 +4,19 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 13
-PRIOR = "stage12/w12/a/manifest.json"
-CORE = "ced0d69b895a0f2e6f0cb1f084826af87252435efd8cfe845640cdef6116a040"
-CHECK = "8ebd0a60c3aa5aff588cf8c5e497c80c327932039938267e8899a67a77997b2f"
-INDEX = "e0de2cc57ac26aa548f061b15de938a6559ff426cf993effbb6d1b6c5cebf2d5"
-COMMON = "69d7845c0a404eba5dce09ca99c3202f77d1b4555d1749f9da306fabf293890b"
+WAVE = 14
+PRIOR = "stage12/w13/a/manifest.json"
+CORE = "72a08d60fe52de752e6d840cd5e0c7af5db4a399dcb0dd9d2fbaada561b2af3a"
+CHECK = "e50fefa3f9ad61bbe060ab7e0575528c58bc119c1edf5ebdb5c126a3e521b1c2"
+INDEX = "ef7b0f5b650496ae334be0e3b987eb0c99eee84df463f975779cd2ffb5ce3edc"
+COMMON = "e59156dc282b26641545f69f7005056f92c4df3585b500b587a8ff43843a6e53"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
 CHANGED = {
-    "src/abe/ab_file.cc", "src/abe/ab_objfunc.cc", "src/abe/ab_sparc_a.cc",
+    "src/abe/ab_switch_events.cc",
 }
 ADDITIONS = {
-    "src/abe/ab_kazedama.cc", "src/abe/ab_kazedama_c.cc", "src/abe/ab_shadow.cc",
-    "src/abe/ab_shizuku_a.cc", "src/abe/ab_switch_events.cc", "src/kazuya/sample.c",
+    "src/abe/ab_effect.cc", "src/abe/ab_houshi_a.cc", "src/abe/ab_shibuki_c.cc", "src/harada/hr_main.c",
+    "src/hato/ht_bcommon.c",
 }
 
 

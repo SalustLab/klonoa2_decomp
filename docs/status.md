@@ -9,19 +9,24 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.13)
+### Now (Stage 12.14)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,225 |
-| EXACT | 7,118, including 28 flagged for inline assembly |
-| DIFFER / ERROR | 102 / 5 |
-| Verified ledger | 7,090 of 7,090 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,090 of 8,725 (81.26%) |
-| Mapped bytes | 1,767,184 of 2,285,324 (77.33%) |
+| Compared functions | 7,230 |
+| EXACT | 7,124, including 28 flagged for inline assembly |
+| DIFFER / ERROR | 101 / 5 |
+| Verified ledger | 7,096 of 7,096 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,096 of 8,725 (81.33%) |
+| Mapped bytes | 1,768,464 of 2,285,324 (77.38%) |
 | [Stage 12 mixed link](phase3b-plan.md#stage-12) | 343 TUs, 1,108,064 of 2,285,332 text bytes (48.4859%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.14 added six matches including the 488-byte debug hit
+lookup and the last ShibukiC particle emitter. ShibukiC still
+needs its functions in retail order. The switch event provider
+passed its omission and source control after the signature change.
 
 Stage 12.13 added 48 functions. The complete switch event code
 and the sample menu now link from their own objects. The three
