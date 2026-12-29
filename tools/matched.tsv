@@ -5108,6 +5108,10 @@ address	symbol	source	size
 0x0025BCE8	CopyToSPAD__t8CObjwork1Z15CParticleElvilDPvPt8CObjwork1Z15CParticleElvilD	src/abe/ab_elvil_d.cc	252
 0x0025BDE8	func_0025BDE8	src/abe/ab_elvil_d.cc	3540
 0x0025CBC0	func_0025CBC0	src/abe/ab_elvil_d.cc	8
+0x0025CBC8	func_0025CBC8	src/abe/ab_elvil_d.cc	156
+0x0025CC68	func_0025CC68	src/abe/ab_elvil_d.cc	28
+0x0025CC88	func_0025CC88	src/abe/ab_elvil_d.cc	8
+0x0025CC90	func_0025CC90	src/abe/ab_elvil_d.cc	8
 0x0025CC98	Initialize__11CObjEbWaveA	src/abe/ab_enemywave_a.cc	488
 0x0025CE80	Init__11CObjEbWaveAPA3_fT1fPifi	src/abe/ab_enemywave_a.cc	96
 0x0025CEE0	OnMain__11CObjEbWaveAP7OBJWORK	src/abe/ab_enemywave_a.cc	76
@@ -5163,6 +5167,9 @@ address	symbol	source	size
 0x00263988	func_00263988	src/abe/ab_exp01.cc	12
 0x00263998	func_00263998	src/abe/ab_exp01.cc	8
 0x002639A0	func_002639A0	src/abe/ab_exp01.cc	8
+0x002639A8	func_002639A8	src/abe/ab_exp01.cc	156
+0x00263A48	func_00263A48	src/abe/ab_exp01.cc	28
+0x00263A68	func_00263A68	src/abe/ab_exp01.cc	8
 0x00263A70	ObjInit__9AbExpcntAP7OBJWORK	src/abe/ab_expcnt_a.cc	8
 0x00263CC0	ObjDelete__9AbExpcntAP7OBJWORK	src/abe/ab_expcnt_a.cc	8
 0x00263CC8	abObjExpcntA	src/abe/ab_expcnt_a.cc	52
@@ -5302,6 +5309,10 @@ address	symbol	source	size
 0x00270650	abInitHamonA	src/abe/ab_hamon_a.cc	204
 0x00270720	func_00270720	src/abe/ab_hamon_a.cc	8
 0x00270728	func_00270728	src/abe/ab_hamon_a.cc	8
+0x00270730	func_00270730	src/abe/ab_hamon_a.cc	156
+0x002707D0	func_002707D0	src/abe/ab_hamon_a.cc	28
+0x002707F0	func_002707F0	src/abe/ab_hamon_a.cc	8
+0x002707F8	func_002707F8	src/abe/ab_hamon_a.cc	8
 0x00270800	abSetHamonB	src/abe/ab_hamon_b.cc	488
 0x002709E8	func_002709E8	src/abe/ab_hamon_b.cc	164
 0x00270A90	func_00270A90	src/abe/ab_hamon_b.cc	140
@@ -5312,6 +5323,9 @@ address	symbol	source	size
 0x00272418	func_00272418	src/abe/ab_hamon_b.cc	8
 0x00272420	OnDrEff__10CObjHamonBP7OBJWORK	src/abe/ab_hamon_b.cc	12
 0x00272430	func_00272430	src/abe/ab_hamon_b.cc	156
+0x002724D0	func_002724D0	src/abe/ab_hamon_b.cc	28
+0x002724F0	func_002724F0	src/abe/ab_hamon_b.cc	8
+0x002724F8	func_002724F8	src/abe/ab_hamon_b.cc	8
 0x00272500	func_00272500	src/abe/ab_hamon_b.cc	32
 0x00272720	func_00272720	src/abe/ab_hanabi_a.cc	788
 0x00272B68	func_00272B68	src/abe/ab_hanabi_a.cc	112
@@ -5344,6 +5358,11 @@ address	symbol	source	size
 0x00276000	func_00276000	src/abe/ab_hanabitama_a.cc	8
 0x00276008	func_00276008	src/abe/ab_hanabitama_a.cc	20
 0x00276030	func_00276030	src/abe/ab_hanabitama_a.cc	8
+0x00276038	func_00276038	src/abe/ab_hanabitama_a.cc	156
+0x002760D8	func_002760D8	src/abe/ab_hanabitama_a.cc	28
+0x002760F8	func_002760F8	src/abe/ab_hanabitama_a.cc	8
+0x00276100	func_00276100	src/abe/ab_hanabitama_a.cc	8
+0x00276108	func_00276108	src/abe/ab_hanabitama_a.cc	8
 0x00276328	func_00276328	src/abe/ab_houshi_a.cc	788
 0x00276640	func_00276640	src/abe/ab_houshi_a.cc	288
 0x00276760	func_00276760	src/abe/ab_houshi_a.cc	376
@@ -5528,6 +5547,11 @@ address	symbol	source	size
 0x0028CDB0	CopyToSPAD__t8CObjwork1Z15CParticleKiryuAPvPt8CObjwork1Z15CParticleKiryuA	src/abe/ab_kiryu_a.cc	232
 0x0028CE98	func_0028CE98	src/abe/ab_kiryu_a.cc	3548
 0x0028DC78	func_0028DC78	src/abe/ab_kiryu_a.cc	12
+0x0028DC88	func_0028DC88	src/abe/ab_kiryu_a.cc	8
+0x0028DC90	func_0028DC90	src/abe/ab_kiryu_a.cc	156
+0x0028DD30	func_0028DD30	src/abe/ab_kiryu_a.cc	28
+0x0028DD50	func_0028DD50	src/abe/ab_kiryu_a.cc	8
+0x0028DD58	func_0028DD58	src/abe/ab_kiryu_a.cc	8
 0x0028DD60	func_0028DD60	src/abe/ab_laser1208.cc	124
 0x0028DDE0	func_0028DDE0	src/abe/ab_laser1208.cc	44
 0x0028DE10	func_0028DE10	src/abe/ab_laser1208.cc	148
@@ -5544,6 +5568,9 @@ address	symbol	source	size
 0x00291468	func_00291468	src/abe/ab_laser_a.cc	8
 0x00291470	abLensFlaer	src/abe/ab_lensflaer.cc	2020
 0x00291C58	abInitLensFlaer	src/abe/ab_lensflaer.cc	228
+0x00291D40	func_00291D40	src/abe/ab_lensflaer.cc	156
+0x00291DE0	func_00291DE0	src/abe/ab_lensflaer.cc	28
+0x00291E00	func_00291E00	src/abe/ab_lensflaer.cc	8
 0x00291E08	Initialize__19CParticleLightningAi	src/abe/ab_lightning_a.cc	224
 0x00291EE8	func_00291EE8	src/abe/ab_lightning_a.cc	788
 0x00292AB0	Se__19CParticleLightningAf	src/abe/ab_lightning_a.cc	136
@@ -6021,6 +6048,9 @@ address	symbol	source	size
 0x002B3340	func_002B3340	src/abe/ab_shabon_a.cc	1060
 0x002B3768	func_002B3768	src/abe/ab_shabon_a.cc	12
 0x002B3778	func_002B3778	src/abe/ab_shabon_a.cc	8
+0x002B3780	func_002B3780	src/abe/ab_shabon_a.cc	156
+0x002B3820	func_002B3820	src/abe/ab_shabon_a.cc	28
+0x002B3840	func_002B3840	src/abe/ab_shabon_a.cc	8
 0x002B3848	abInitializeShadow	src/abe/ab_shadow.cc	360
 0x002B39B0	abClearShadowMatrixTable	src/abe/ab_shadow.cc	44
 0x002B41F0	func_002B41F0	src/abe/ab_shadow.cc	372
