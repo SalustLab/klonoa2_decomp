@@ -31,6 +31,28 @@ extern "C" void func_00247578(CGifPacket *pp, CBuppyBModel *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+struct BuppyBWork;
+
+extern "C" void func_002486A0(BuppyBWork *pool, s32 n) {
+    ((ParticleStorage<CParticleBuppyB> *)pool)->Reset(n);
+}
+
+extern "C" CParticleBuppyB *func_00248740(ParticleStorage<CParticleBuppyB> *pool, CParticleBuppyB *top) {
+    ParticleStorage<CParticleBuppyB>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleBuppyB *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleBuppyB *CObjwork<CParticleBuppyB>::Next(CParticleBuppyB *);
 template void CObjwork<CParticleBuppyB>::CopyToSPAD(void *, CObjwork<CParticleBuppyB> *);
 

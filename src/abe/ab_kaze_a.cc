@@ -185,6 +185,26 @@ extern "C" bool func_00284AB8(CParticleKazeA *p, CParticleKazeA::CCommand *cmd) 
     return true;
 }
 
+extern "C" void func_00285790(ParticleStorage<CParticleKazeA> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleKazeA *func_00285830(ParticleStorage<CParticleKazeA> *pool, CParticleKazeA *top) {
+    ParticleStorage<CParticleKazeA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleKazeA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleKazeA *CObjwork<CParticleKazeA>::Next(CParticleKazeA *);
 template void CObjwork<CParticleKazeA>::CopyToSPAD(void *, CObjwork<CParticleKazeA> *);
 

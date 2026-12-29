@@ -115,6 +115,37 @@ extern "C" bool func_00276A40(CParticleHoushiA *p, HoushiCommand *cmd) {
     return true;
 }
 
+// Like 0x25FC30, this reset constructs two vector elements
+// in a 0x40-byte particle before allocating the pool.
+struct HoushiSlot : CObject {
+    f32 depth, time, dt;
+    sceVu0FVECTOR speed;
+    struct Point {
+        sceVu0FVECTOR v;
+        Point() {}
+    } positions[2];
+};
+
+extern "C" void func_002775A8(ParticleStorage<CParticleHoushiA> *pool, s32 n) {
+    ((ParticleStorage<HoushiSlot> *)pool)->Reset(n);
+}
+
+extern "C" CParticleHoushiA *func_00277670(ParticleStorage<CParticleHoushiA> *pool, CParticleHoushiA *top) {
+    ParticleStorage<CParticleHoushiA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleHoushiA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleHoushiA *CObjwork<CParticleHoushiA>::Next(CParticleHoushiA *);
 template void CObjwork<CParticleHoushiA>::CopyToSPAD(void *, CObjwork<CParticleHoushiA> *);
 

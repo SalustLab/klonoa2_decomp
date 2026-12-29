@@ -326,6 +326,26 @@ void abSetAuraCScale(OBJWORK *objw, f32 scale) {
 }
 }
 
+extern "C" void func_0023F810(AuraCWork *pool, s32 n) {
+    ((ParticleStorage<CParticleAuraC> *)pool)->Reset(n);
+}
+
+extern "C" CParticleAuraC *func_0023F8B8(ParticleStorage<CParticleAuraC> *pool, CParticleAuraC *top) {
+    ParticleStorage<CParticleAuraC>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleAuraC *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 extern "C" CParticleAuraC *func_0023F948(ParticlePool<CParticleAuraC> *pool, CParticleAuraC *top) {
     return pool->Next(top);
 }

@@ -324,6 +324,26 @@ extern "C" void func_00273A70(f32 *pos) {
     work->Se(pos);
 }
 
+extern "C" void func_00273CA8(HanabiWork *pool, s32 n) {
+    ((ParticleStorage<CParticleHanabiB> *)pool)->Reset(n);
+}
+
+extern "C" CParticleHanabiB *func_00273D50(ParticleStorage<CParticleHanabiB> *pool, CParticleHanabiB *top) {
+    ParticleStorage<CParticleHanabiB>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleHanabiB *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleHanabiB *CObjwork<CParticleHanabiB>::Next(CParticleHanabiB *);
 template void CObjwork<CParticleHanabiB>::CopyToSPAD(void *, CObjwork<CParticleHanabiB> *);
 

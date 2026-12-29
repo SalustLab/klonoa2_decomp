@@ -4813,6 +4813,8 @@ address	symbol	source	size
 0x0023EFA8	SetScale__9CObjAuraCf	src/abe/ab_aura_c.cc	28
 0x0023F7F8	abDeleteAuraC__6AbFuncP7OBJWORK	src/abe/ab_aura_c.cc	16
 0x0023F808	abSetAuraCScale__6AbFuncP7OBJWORKf	src/abe/ab_aura_c.cc	8
+0x0023F810	func_0023F810	src/abe/ab_aura_c.cc	164
+0x0023F8B8	func_0023F8B8	src/abe/ab_aura_c.cc	140
 0x0023F948	func_0023F948	src/abe/ab_aura_c.cc	80
 0x0023F998	abEraseObjwork__H1Z7OBJWORK_PX01_v	src/abe/ab_aura_c.cc	8
 0x0023F9A0	func_0023F9A0	src/abe/ab_aura_c.cc	252
@@ -4827,6 +4829,8 @@ address	symbol	source	size
 0x002415A8	func_002415A8	src/abe/ab_bosshit_a.cc	648
 0x00241DD8	func_00241DD8	src/abe/ab_bosshit_a.cc	56
 0x00241E10	func_00241E10	src/abe/ab_bosshit_a.cc	120
+0x00242150	func_00242150	src/abe/ab_bosshit_a.cc	160
+0x002421F0	func_002421F0	src/abe/ab_bosshit_a.cc	140
 0x00242280	Next__t8CObjwork1Z17CParticleBosshitAP17CParticleBosshitA	src/abe/ab_bosshit_a.cc	80
 0x002422D0	func_002422D0	src/abe/ab_bosshit_a.cc	8
 0x002422D8	func_002422D8	src/abe/ab_bosshit_a.cc	212
@@ -4901,6 +4905,8 @@ address	symbol	source	size
 0x00248640	func_00248640	src/abe/ab_buppy_b.cc	56
 0x00248678	func_00248678	src/abe/ab_buppy_b.cc	28
 0x00248698	func_00248698	src/abe/ab_buppy_b.cc	8
+0x002486A0	func_002486A0	src/abe/ab_buppy_b.cc	160
+0x00248740	func_00248740	src/abe/ab_buppy_b.cc	140
 0x002487D0	Next__t8CObjwork1Z15CParticleBuppyBP15CParticleBuppyB	src/abe/ab_buppy_b.cc	80
 0x00248940	CopyToSPAD__t8CObjwork1Z15CParticleBuppyBPvPt8CObjwork1Z15CParticleBuppyB	src/abe/ab_buppy_b.cc	232
 0x00248A28	func_00248A28	src/abe/ab_buppy_b.cc	3548
@@ -4922,6 +4928,8 @@ address	symbol	source	size
 0x0024A738	func_0024A738	src/abe/ab_buppystone_a.cc	1144
 0x0024ABB0	func_0024ABB0	src/abe/ab_buppystone_a.cc	764
 0x0024AFB8	func_0024AFB8	src/abe/ab_buppystone_a.cc	28
+0x0024B110	func_0024B110	src/abe/ab_buppystone_a.cc	160
+0x0024B1B0	func_0024B1B0	src/abe/ab_buppystone_a.cc	140
 0x0024B240	Next__t8CObjwork1Z20CParticleBuppyStoneAP20CParticleBuppyStoneA	src/abe/ab_buppystone_a.cc	80
 0x0024B3B0	CopyToSPAD__t8CObjwork1Z20CParticleBuppyStoneAPvPt8CObjwork1Z20CParticleBuppyStoneA	src/abe/ab_buppystone_a.cc	232
 0x0024B498	func_0024B498	src/abe/ab_buppystone_a.cc	3548
@@ -5342,6 +5350,8 @@ address	symbol	source	size
 0x00273030	func_00273030	src/abe/ab_hanabi_a.cc	624
 0x002732A0	Se__11CObjHanabiAPf	src/abe/ab_hanabi_a.cc	136
 0x00273A70	func_00273A70	src/abe/ab_hanabi_a.cc	564
+0x00273CA8	func_00273CA8	src/abe/ab_hanabi_a.cc	164
+0x00273D50	func_00273D50	src/abe/ab_hanabi_a.cc	140
 0x00273DE0	Next__t8CObjwork1Z16CParticleHanabiBP16CParticleHanabiB	src/abe/ab_hanabi_a.cc	80
 0x00273E30	CopyToSPAD__t8CObjwork1Z16CParticleHanabiBPvPt8CObjwork1Z16CParticleHanabiB	src/abe/ab_hanabi_a.cc	252
 0x00273F30	func_00273F30	src/abe/ab_hanabi_a.cc	3692
@@ -5381,6 +5391,8 @@ address	symbol	source	size
 0x00277428	func_00277428	src/abe/ab_houshi_a.cc	36
 0x00277450	func_00277450	src/abe/ab_houshi_a.cc	332
 0x002775A0	func_002775A0	src/abe/ab_houshi_a.cc	8
+0x002775A8	func_002775A8	src/abe/ab_houshi_a.cc	200
+0x00277670	func_00277670	src/abe/ab_houshi_a.cc	140
 0x00277700	Next__t8CObjwork1Z16CParticleHoushiAP16CParticleHoushiA	src/abe/ab_houshi_a.cc	80
 0x00277870	func_00277870	src/abe/ab_houshi_a.cc	8
 0x00277878	func_00277878	src/abe/ab_houshi_a.cc	212
@@ -5398,11 +5410,17 @@ address	symbol	source	size
 0x00278B98	abGimInit	src/abe/ab_init.cc	216
 0x00278C70	abStageInitA	src/abe/ab_init.cc	8
 0x00278C78	abStageInitB	src/abe/ab_init.cc	8
+0x00279210	func_00279210	src/abe/ab_init.cc	164
+0x002792B8	func_002792B8	src/abe/ab_init.cc	140
 0x00279348	func_00279348	src/abe/ab_init.cc	80
+0x00279398	func_00279398	src/abe/ab_init.cc	164
+0x00279440	func_00279440	src/abe/ab_init.cc	140
 0x002794D0	func_002794D0	src/abe/ab_init.cc	252
 0x002795D0	func_002795D0	src/abe/ab_init.cc	80
 0x00279620	func_00279620	src/abe/ab_init.cc	5520
 0x0027ABC0	func_0027ABC0	src/abe/ab_init.cc	212
+0x0027AC98	func_0027AC98	src/abe/ab_init.cc	160
+0x0027AD38	func_0027AD38	src/abe/ab_init.cc	140
 0x0027AE10	Instance__11CTexManager	src/abe/ab_tex.cc	12
 0x0027B3F0	MakeDrawEnv__18CParticleItemptclAP10CGifPacketP16CBillBoardSprite	src/abe/ab_itemptcl_a.cc	652
 0x0027B740	Func__18CParticleItemptclAP11ItemCommand	src/abe/ab_itemptcl_a.cc	104
@@ -5483,6 +5501,8 @@ address	symbol	source	size
 0x00284B48	func_00284B48	src/abe/ab_kaze_a.cc	1248
 0x002855D8	func_002855D8	src/abe/ab_kaze_a.cc	52
 0x00285750	func_00285750	src/abe/ab_kaze_a.cc	60
+0x00285790	func_00285790	src/abe/ab_kaze_a.cc	160
+0x00285830	func_00285830	src/abe/ab_kaze_a.cc	140
 0x002858C0	Next__t8CObjwork1Z14CParticleKazeAP14CParticleKazeA	src/abe/ab_kaze_a.cc	80
 0x00285A30	CopyToSPAD__t8CObjwork1Z14CParticleKazeAPvPt8CObjwork1Z14CParticleKazeA	src/abe/ab_kaze_a.cc	232
 0x00285B18	func_00285B18	src/abe/ab_kaze_a.cc	3548

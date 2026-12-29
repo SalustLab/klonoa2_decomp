@@ -259,6 +259,26 @@ extern "C" void func_0024ABB0(CObjBuppyStoneA *work, f32 *pos, f32 size, sceVu0I
     work->m_clip.Enable();
 }
 
+extern "C" void func_0024B110(StoneWork *pool, s32 n) {
+    ((ParticleStorage<CParticleBuppyStoneA> *)pool)->Reset(n);
+}
+
+extern "C" CParticleBuppyStoneA *func_0024B1B0(ParticleStorage<CParticleBuppyStoneA> *pool, CParticleBuppyStoneA *top) {
+    ParticleStorage<CParticleBuppyStoneA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleBuppyStoneA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleBuppyStoneA *CObjwork<CParticleBuppyStoneA>::Next(CParticleBuppyStoneA *);
 template void CObjwork<CParticleBuppyStoneA>::CopyToSPAD(void *, CObjwork<CParticleBuppyStoneA> *);
 

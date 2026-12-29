@@ -271,6 +271,26 @@ extern "C" void func_00241E10(CObjBosshitA *work, OBJWORK *objw) {
     }
 }
 
+extern "C" void func_00242150(BosshitWork *pool, s32 n) {
+    ((ParticleStorage<CParticleBosshitA> *)pool)->Reset(n);
+}
+
+extern "C" CParticleBosshitA *func_002421F0(ParticleStorage<CParticleBosshitA> *pool, CParticleBosshitA *top) {
+    ParticleStorage<CParticleBosshitA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleBosshitA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleBosshitA *CObjwork<CParticleBosshitA>::Next(CParticleBosshitA *);
 
 extern "C" void func_002422D0(void *node) {

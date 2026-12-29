@@ -44,8 +44,48 @@ extern "C" {
 
     typedef ParticleSlot<0x30> InitSlot;
 
+    void func_00279210(ParticleStorage<InitSlot> *pool, s32 n) {
+        pool->Reset(n);
+    }
+
+    InitSlot *func_002792B8(ParticleStorage<InitSlot> *pool, InitSlot *top) {
+        ParticleStorage<InitSlot>::Cursor p;
+        p = top;
+        for (; p != pool->free && p->IsReserved(); p++) {
+        }
+        InitSlot *addr = p;
+        if (!(p != pool->free)) {
+            if (!(pool->free != pool->End())) {
+                return NULL;
+            }
+            pool->Extend();
+        }
+        *(u16 *)addr = 1;
+        return addr;
+    }
+
     InitSlot *func_00279348(ParticlePool<InitSlot> *pool, InitSlot *top) {
         return pool->Next(top);
+    }
+
+    void func_00279398(ParticleStorage<InitSlot> *pool, s32 n) {
+        pool->Reset(n);
+    }
+
+    InitSlot *func_00279440(ParticleStorage<InitSlot> *pool, InitSlot *top) {
+        ParticleStorage<InitSlot>::Cursor p;
+        p = top;
+        for (; p != pool->free && p->IsReserved(); p++) {
+        }
+        InitSlot *addr = p;
+        if (!(p != pool->free)) {
+            if (!(pool->free != pool->End())) {
+                return NULL;
+            }
+            pool->Extend();
+        }
+        *(u16 *)addr = 1;
+        return addr;
     }
 
     void func_002794D0(ParticlePool<InitSlot> *pool, void *addr, ParticlePool<InitSlot> *dst) {
@@ -65,4 +105,24 @@ extern "C" {
 
 extern "C" s32 func_00279620(CObjHamonB *work, OBJWORK *objw) {
     return RippleDraw::Render(work, objw);
+}
+
+extern "C" void func_0027AC98(ParticleStorage<ParticleSlot<0x40> > *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" ParticleSlot<0x40> *func_0027AD38(ParticleStorage<ParticleSlot<0x40> > *pool, ParticleSlot<0x40> *top) {
+    ParticleStorage<ParticleSlot<0x40> >::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    ParticleSlot<0x40> *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
