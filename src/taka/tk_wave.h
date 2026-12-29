@@ -87,6 +87,10 @@ struct CWave : CTkEffect {
     virtual void SetParam(s32 mode);
     virtual void OnHeight(s32 i, s32 j, f32 phase);
     s32 AddWave(f32 x, f32 y, f32 radius);
+    // Draw at 0x2FB798 passes two pairs of rows (16-byte elements)
+    // and the row index. CreateWavePacket reads XYZ and UV at 0x2FAAB4..0x2FAB3C.
+    void CreateWavePacket(sceVu0IVECTOR *xyz0, sceVu0IVECTOR *xyz1,
+                          sceVu0FVECTOR *uv0, sceVu0FVECTOR *uv1, s32 row);
     void CalcAllWaveHeight();
     void CalcNorm(WaveVector *normal, s32 i, s32 j);
     f32 GetGridHeight(s32 i, s32 j);
