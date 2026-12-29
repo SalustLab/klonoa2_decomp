@@ -1,6 +1,7 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_packet.h"
+#include "abe/ab_particle_draw.h"
 #include "sdk/ee_qword.h"
 #include <ee_vu0.h>
 
@@ -47,168 +48,16 @@ void func_0026BE38(OBJWORK *);
 void func_0026BEA0(void *);
 s32 func_00269200(ParticlePool<FireParticle> *, OBJWORK *);
 OBJWORK *func_00268EA0(f32 *, f32 *, f32, f32, s32 *);
-void func_00268530(void *, f32, f32);
-
-OBJWORK *func_00268E40(f32 *pos) {
-    sceVu0FVECTOR direction;
-    sceVu0IVECTOR color;
-    direction[0] = 0;
-    direction[1] = -1.0f;
-    direction[2] = 0;
-    direction[3] = 0;
-    color[0] = 255;
-    color[1] = 96;
-    color[2] = 64;
-    return func_00268EA0(pos, direction, 100.0f, 20.0f, color);
-}
-
 void func_0026BE90(OBJWORK *);
-void func_002685F8(CObjFireB *, OBJWORK *, f32 *, f32 *, f32, f32, s32 *, s32);
-
-OBJWORK *func_00268EA0(f32 *pos, f32 *direction, f32 size, f32 speed, s32 *color) {
-    OBJWORK *objw;
-    CObjFireB *work;
-    if (CObjFireB::Create(objw, work, pos)) {
-        objw->dreff = func_0026BE90;
-        objw->drmiref = func_0026BE90;
-        func_002685F8(work, objw, pos, direction, size, speed, color, 1);
-    }
-    // Retail reaches this store even if SearchOBJWORK fails (0x00268F48).
-    objw->bun0 = 1;
-    return objw;
-}
-
-void func_00268FB8(OBJWORK *objw) {
-    if (objw) {
-        objw->bun0 = 2;
-    }
-}
-
-void func_00268FD0(OBJWORK *objw, f32 value) {
-    func_00268530(objw->work, value, objw->freg2);
-}
-
-
-void abObjFireB(OBJWORK *objw) {
-    func_0026BE38(objw);
-}
-
-void func_002690B0(ParticlePool<FireParticle> *pool, void *addr, ParticlePool<FireParticle> *dst) {
-    pool->CopyToSPAD(addr, dst);
-}
-
-FireParticle *func_002691B0(ParticlePool<FireParticle> *pool, FireParticle *top) {
-    return pool->Next(top);
-}
-}
-
-#include "abe/ab_particle_draw.h"
-
-extern "C" {
-extern void *D_3FBEB8;
-void func_0025E7A0(CGifPacket *, void *);
-bool func_0025EB48(void *, void *, void *, CGifPacket *);
-}
-
-struct FireBDraw {
-    typedef FireParticle Particle;
-    typedef void ModelType;
-    struct Pool : ParticlePool<Particle> {
-        Pool();
-        Pool *CopyToSPAD(void *addr, Pool *dst) {
-            func_002690B0(this, addr, dst);
-            return dst;
-        }
-    };
-
-    static void *Model() { return D_3FBEB8; }
-    static Particle *Next(Pool *p, Particle *top) {
-        return func_002691B0(p, top);
-    }
-    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
-        ModelType *model = (ModelType *)addr;
-        func_0025E7A0(pp, model);
-        return model;
-    }
-    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
-        return func_0025EB48(p, cmd, model, pp);
-    }
-};
-
-extern "C" s32 func_00269200(ParticlePool<FireParticle> *work, OBJWORK *objw) {
-    ParticleDraw<FireBDraw, 5, 9, 0x70000260, 0x70000280, 0x1910, 0x230> draw;
-    return draw.Draw(work, objw);
-}
-
-extern "C" {
-void func_0026A2C8(void *node) {
-    freemem(node);
-}
-
-void func_0026A2D0(WorkList *list) {
-    ClearWork<func_0026BEA0, func_0026A2C8>(list);
-}
-
-void func_0026A3A8(OBJWORK *objw) {
-    objw->stat0 = 0;
-}
-
-FireSlot *func_0026A4E8(ParticlePool<FireSlot> *pool, FireSlot *top) {
-    return pool->Next(top);
-}
-
-void func_0026A670(ParticlePool<FireSlot> *pool, void *addr, ParticlePool<FireSlot> *dst) {
-    pool->CopyToSPAD(addr, dst);
-}
-
-FireSlot *func_0026A770(ParticlePool<FireSlot> *pool, FireSlot *top) {
-    return pool->Next(top);
-}
-
-void func_0026BD60(WorkList *list) {
-    ClearWork<func_002551C8, func_002551D0>(list);
-}
-
-void func_0026BE38(OBJWORK *objw) {
-    CObjFireB *obj = (CObjFireB *)objw->work;
-    (obj->*D_3BC780[objw->bun0])(objw);
-}
-
-void func_0026BE80(void *ptr) {
-    freemem(ptr);
-}
-
-void func_0026BE88(void *ptr) {
-    freemem(ptr);
-}
-
-void func_0026BE90(OBJWORK *objw) {
-    func_00269200((ParticlePool<FireParticle> *)objw->work + 1, objw);
-}
-
-void func_0026BEA0(void *ptr) {
-    freemem(ptr);
-}
-
-void func_0026BEA8(CGifPacket *pp) {
-    pp->m_buf->quad = 0;
-    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
-    if (pp->m_end - pp->m_buf > 2) {
-        FlushCache(0);
-        DmaChGIF->chcr.TTE = 1;
-        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
-    }
-}
-
-void func_0026BF48(CGifPacket *pp, void *buf) {
-    pp->m_buf = (CGifPacket::CData *)buf;
-    pp->m_end = pp->m_buf + 2;
-    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
-}
+void func_0026BE80(void *);
+void func_0026BE88(void *);
+void func_0026A2D0(WorkList *);
+FireParticle *func_002691B0(ParticlePool<FireParticle> *, FireParticle *);
 }
 
 struct FireLayer {
     f32 u, v, du, dv;
+    FireLayer() {}
 };
 
 struct FireBParticle : CObject {
@@ -367,7 +216,13 @@ extern "C" void func_00243508(f32 *, f32 *, f32 *);
 
 extern "C" {
 void func_00268190(FireBParticle *, FireBCommand *);
-FireBParticle *func_0026A118(FireBList::Node *, FireBParticle *);
+FireBParticle *func_0026A118(ParticleStorage<FireBParticle> *, FireBParticle *);
+}
+
+typedef ParticleStorage<FireBParticle> FireSlots;
+
+static inline FireSlots::Cursor operator-(const FireSlots::Cursor &it, s32 n) {
+    return it.ptr - n;
 }
 
 struct FireBPool {
@@ -375,12 +230,32 @@ struct FireBPool {
     FireBList::iterator current;
     s32 count;
 
+    FireBParticle *Next(FireBParticle *top) {
+        FireBParticle *p = NULL;
+        while (current != list.end()) {
+            p = (FireBParticle *)func_002691B0((ParticlePool<FireParticle> *)current.ptr,
+                                               (FireParticle *)top);
+            if (p) {
+                break;
+            }
+            current++;
+            top = FireSlots::Cursor(((FireSlots *)current.ptr)->data) - 1;
+        }
+        return p;
+    }
+
+    FireBParticle *Begin() {
+        count = 0;
+        current = list.begin();
+        return Next(FireSlots::Cursor(((FireSlots *)&current->work)->data) - 1);
+    }
+
     FireBParticle *Reserve(FireBParticle *top) {
         FireBParticle *p = NULL;
         bool active = current != list.end();
         if (active) {
             do {
-                p = func_0026A118(current, top);
+                p = func_0026A118((FireSlots *)&current->work, top);
                 if (p) break;
                 current++;
                 if (current.ptr == list.end().ptr) break;
@@ -499,6 +374,29 @@ void func_002685F8(CObjFireB *work, OBJWORK *objw, f32 *pos, f32 *direction,
     w->cmd.bounds.Enable();
 }
 
+void func_00269FE0(FireBPool *, OBJWORK *);
+
+void func_00268A30(CObjFireB *work, OBJWORK *objw) {
+    // Retail only fills the RGB components of entries 0 and 2.
+    sceVu0IVECTOR color[7];
+    color[0][0] = 255;
+    color[0][1] = 96;
+    color[0][2] = 64;
+    color[2][0] = 32;
+    color[2][1] = 128;
+    color[2][2] = 255;
+    s32 i = 0;
+    while (!((objw->reg0 >> i) & 1)) {
+        i++;
+    }
+    f32 length = objw->freg0;
+    f32 *direction = objw->muki;
+    f32 size = objw->freg1;
+    func_002685F8(work, objw, objw->posi, direction, length, size, color[i], 0);
+    objw->drmiref = objw->dreff = func_0026BE90;
+    func_00269FE0(&((FireBState *)work)->pool, objw);
+}
+
 void func_00268B20(FireBState *w, OBJWORK *objw) {
     objw->freg3 = w->cmd.size;
     f32 &length = objw->freg2;
@@ -518,10 +416,263 @@ void func_00268B20(FireBState *w, OBJWORK *objw) {
     w->cmd.bounds.max[3] = 1.0f;
     func_0026A1A8(&w->pool, objw);
 }
+
+static inline s32 UpdateFireParticles(FireBPool *pool) {
+    s32 active = 0;
+    for (FireBParticle *p = pool->Begin(); p; p = pool->Next(p)) {
+        active += func_002683D0(p, (FireBCommand *)((u8 *)pool + 0x30));
+    }
+    return active;
+}
+
+void func_00268CB0(FireBState *w, OBJWORK *objw) {
+    if (!UpdateFireParticles(&w->pool)) {
+        func_0026A2D0((WorkList *)&w->pool.list);
+        func_0026BE88(w);
+        abEraseObjwork(objw);
+        func_0026BE80(objw->prim);
+    }
+}
+
+OBJWORK *func_00268E40(f32 *pos) {
+    sceVu0FVECTOR direction;
+    sceVu0IVECTOR color;
+    direction[0] = 0;
+    direction[1] = -1.0f;
+    direction[2] = 0;
+    direction[3] = 0;
+    color[0] = 255;
+    color[1] = 96;
+    color[2] = 64;
+    return func_00268EA0(pos, direction, 100.0f, 20.0f, color);
+}
+
+OBJWORK *func_00268EA0(f32 *pos, f32 *direction, f32 size, f32 speed, s32 *color) {
+    OBJWORK *objw;
+    CObjFireB *work;
+    if (CObjFireB::Create(objw, work, pos)) {
+        objw->dreff = func_0026BE90;
+        objw->drmiref = func_0026BE90;
+        func_002685F8(work, objw, pos, direction, size, speed, color, 1);
+    }
+    // Retail reaches this store even if SearchOBJWORK fails (0x00268F48).
+    objw->bun0 = 1;
+    return objw;
+}
+
+void func_00268FB8(OBJWORK *objw) {
+    if (objw) {
+        objw->bun0 = 2;
+    }
+}
+
+void func_00268FD0(OBJWORK *objw, f32 value) {
+    func_00268530(objw->work, value, objw->freg2);
+}
+
+void abObjFireB(OBJWORK *objw) {
+    func_0026BE38(objw);
+}
+
+void func_00268FE8(FireBWork *work, s32 n) {
+    // The default particle constructs both texture layers before allocation.
+    ((FireSlots *)work)->Reset(n);
+}
+
+void func_002690B0(ParticlePool<FireParticle> *pool, void *addr, ParticlePool<FireParticle> *dst) {
+    pool->CopyToSPAD(addr, dst);
+}
+
+FireParticle *func_002691B0(ParticlePool<FireParticle> *pool, FireParticle *top) {
+    return pool->Next(top);
+}
+
+extern void *D_3FBEB8;
+void func_0025E7A0(CGifPacket *, void *);
+bool func_0025EB48(void *, void *, void *, CGifPacket *);
+}
+
+struct FireBDraw {
+    typedef FireParticle Particle;
+    typedef void ModelType;
+    struct Pool : ParticlePool<Particle> {
+        Pool();
+        Pool *CopyToSPAD(void *addr, Pool *dst) {
+            func_002690B0(this, addr, dst);
+            return dst;
+        }
+    };
+
+    static void *Model() { return D_3FBEB8; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return func_002691B0(p, top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0025E7A0(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0025EB48(p, cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_00269200(ParticlePool<FireParticle> *work, OBJWORK *objw) {
+    ParticleDraw<FireBDraw, 5, 9, 0x70000260, 0x70000280, 0x1910, 0x230> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" {
+void func_00269FE0(FireBPool *pool, OBJWORK *objw) {
+    for (FireBParticle *p = pool->Begin(); p; p = pool->Next(p)) {
+        func_002683D0(p, (FireBCommand *)((u8 *)pool + 0x30));
+    }
+    objw->bun0 = 1;
+}
+
+FireBParticle *func_0026A118(FireSlots *pool, FireBParticle *top) {
+    FireSlots::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    FireBParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // The first halfword is CObject's reservation flag.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+void func_0026A1A8(FireBPool *pool, OBJWORK *objw) {
+    for (FireBParticle *p = pool->Begin(); p; p = pool->Next(p)) {
+        func_002683D0(p, (FireBCommand *)((u8 *)pool + 0x30));
+    }
+}
+
+void func_0026A2C8(void *node) {
+    freemem(node);
+}
+
+void func_0026A2D0(WorkList *list) {
+    ClearWork<func_0026BEA0, func_0026A2C8>(list);
+}
+
+void func_0026A3A8(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+void func_0026A3B0(ParticleStorage<FireSlot> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+FireSlot *func_0026A458(ParticleStorage<FireSlot> *pool, FireSlot *top) {
+    ParticleStorage<FireSlot>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    FireSlot *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // The first halfword is CObject's reservation flag.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+FireSlot *func_0026A4E8(ParticlePool<FireSlot> *pool, FireSlot *top) {
+    return pool->Next(top);
+}
+
+void func_0026A538(ParticleStorage<FireSlot> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+FireSlot *func_0026A5E0(ParticleStorage<FireSlot> *pool, FireSlot *top) {
+    ParticleStorage<FireSlot>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    FireSlot *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // The first halfword is CObject's reservation flag.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+void func_0026A670(ParticlePool<FireSlot> *pool, void *addr, ParticlePool<FireSlot> *dst) {
+    pool->CopyToSPAD(addr, dst);
+}
+
+FireSlot *func_0026A770(ParticlePool<FireSlot> *pool, FireSlot *top) {
+    return pool->Next(top);
+}
 }
 
 #include "abe/ab_ripple_draw.h"
 
 extern "C" s32 func_0026A7C0(CObjHamonB *work, OBJWORK *objw) {
     return RippleDraw::Render(work, objw);
+}
+
+extern "C" {
+void func_0026BD50(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0026BD58(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0026BD60(WorkList *list) {
+    ClearWork<func_002551C8, func_002551D0>(list);
+}
+
+void func_0026BE38(OBJWORK *objw) {
+    CObjFireB *obj = (CObjFireB *)objw->work;
+    (obj->*D_3BC780[objw->bun0])(objw);
+}
+
+void func_0026BE80(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0026BE88(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0026BE90(OBJWORK *objw) {
+    func_00269200((ParticlePool<FireParticle> *)objw->work + 1, objw);
+}
+
+void func_0026BEA0(void *ptr) {
+    freemem(ptr);
+}
+
+void func_0026BEA8(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+void func_0026BF48(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
 }

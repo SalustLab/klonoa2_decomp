@@ -4,7 +4,14 @@
 #include "abe/ab_mfifo.h"
 #include "abe/ab_ripple_draw.h"
 
+#include "abe/ab_random.h"
 #include <ee_vu0.h>
+#include <ee_ftoi0.h>
+#include <ee_qword.h>
+
+extern "C" {
+#include "nakano/objfunc.h"
+}
 
 class CParticle;
 
@@ -28,6 +35,8 @@ template<class T> struct allocator {
 };
 }
 
+template <> void ntl::allocator<CParticle>::deallocate(CParticle *);
+
 struct CWorkSmokeA {
     struct Cursor {
         SmokeParticle *ptr;
@@ -39,7 +48,16 @@ struct CWorkSmokeA {
     Cursor end;
     s32 capacity;
     Cursor available;
-    u8 unk10[0x60];
+    s16 life;
+    s16 life_range;
+    s16 rate;
+    s16 enabled;
+    f32 radius;
+    sceVu0IVECTOR color;
+    sceVu0FVECTOR speed;
+    sceVu0FVECTOR speed_range;
+    sceVu0FVECTOR accel;
+    sceVu0FVECTOR accel_range;
 
     void Free() {
         if (data.ptr) {
@@ -50,14 +68,71 @@ struct CWorkSmokeA {
     }
 };
 
+template <> void Heap::Delete<CWorkSmokeA>(CWorkSmokeA *);
+
+template <> class CObjwork<CParticle> : public ParticleStorage<SmokeParticle> {
+public:
+    void Reset(s32 n);
+};
+
 extern "C" {
+SmokeParticle *func_002C5828(ParticleStorage<SmokeParticle> *, SmokeParticle *);
+void func_002C0DD8(OBJWORK *);
 void func_002C5708(CWorkSmokeA *);
 void func_002C58B8(OBJWORK *);
 
 void func_002C33D0(OBJWORK *) {
 }
 
-void func_002C33D8(OBJWORK *);
+static inline SmokeParticle *ReserveSmoke(CWorkSmokeA *work) {
+    CWorkSmokeA::Cursor start = work->data;
+    return func_002C5828((ParticleStorage<SmokeParticle> *)work, start.ptr);
+}
+
+void func_002C33D8(OBJWORK *objw) {
+    CWorkSmokeA *work = (CWorkSmokeA *)objw->work;
+    if (work->enabled) {
+        sceVu0FVECTOR delta;
+        sceVu0IVECTOR offset;
+        ee_sub_xyzw(delta, GameGbl.cam.posi, objw->posi);
+        ee_ftoi0(offset, delta);
+        s32 x = offset[0];
+        s32 y = offset[1];
+        s32 z = offset[2];
+        s32 distance = x < 0 ? -x : x;
+        distance += y < 0 ? -y : y;
+        distance += z < 0 ? -z : z;
+        s32 rate;
+        if (distance < 1000) {
+            rate = work->rate;
+        } else {
+            rate = work->rate - work->rate * (distance - 1000) / 8000;
+        }
+        if (abRand() % 256 < rate) {
+            SmokeParticle *p = ReserveSmoke(work);
+            if (p) {
+                sceVu0FVECTOR v, random;
+                f32 x = random[0] = abFRand() * 2.0f + (-1.0f);
+                random[1] = abFRand();
+                random[2] = abFRand() * 2.0f + (-1.0f);
+                ee_copy_qword(p->pos, objw->posi);
+                p->pos[0] += x * work->radius;
+                p->pos[2] += random[2] * work->radius;
+                ee_mul_xyzw(v, work->speed_range, random);
+                ee_add_xyzw(p->speed, work->speed, v);
+                ee_mul_xyzw(v, work->accel_range, random);
+                ee_add_xyzw(p->accel, work->accel, v);
+                p->life = work->life + abRand() % work->life_range;
+                p->rot = abFRand() * M_TWOPIf + (-M_PIf);
+                p->drot = abFRand() * 0.01f + (-0.005f);
+                p->scale = (abFRand() * (1.0f - 0.6f) + 0.6f) * 180.0f;
+                p->dscale = abFRand() * (0.25f - 0.05f) + 0.05f;
+                p->alpha = 0;
+            }
+        }
+        func_002C5708(work);
+    }
+}
 
 void func_002C37A0(OBJWORK *objw) {
     CWorkSmokeA *work = (CWorkSmokeA *)objw->work;
@@ -72,78 +147,66 @@ void abObjSmokeA(OBJWORK *objw) {
     table[objw->bun0](objw);
 }
 
-typedef ParticleSlot<0x30> SmokeSlot;
-
-SmokeSlot *func_002C3D68(ParticlePool<SmokeSlot> *pool, SmokeSlot *top) {
-    return pool->Next(top);
+static inline void InitSmoke(CWorkSmokeA *work, sceVu0IVECTOR color, sceVu0FVECTOR speed, sceVu0FVECTOR speed_range,
+                             sceVu0FVECTOR accel, sceVu0FVECTOR accel_range,
+                             s16 life, s16 life_range, s16 rate, f32 radius) {
+    ee_copy_qword(work->color, color);
+    ee_copy_qword(work->speed, speed);
+    ee_copy_qword(work->speed_range, speed_range);
+    ee_copy_qword(work->accel, accel);
+    ee_copy_qword(work->accel_range, accel_range);
+    work->life = life;
+    work->life_range = life_range;
+    work->radius = radius;
+    work->rate = rate;
 }
 
-void func_002C3EF0(ParticlePool<SmokeSlot> *pool, void *addr, ParticlePool<SmokeSlot> *dst) {
-    pool->CopyToSPAD(addr, dst);
-}
-
-SmokeSlot *func_002C3FF0(ParticlePool<SmokeSlot> *pool, SmokeSlot *top) {
-    return pool->Next(top);
-}
-
-s32 func_002C4040(CObjHamonB *work, OBJWORK *objw) {
-    return RippleDraw::Render(work, objw);
-}
-
-void func_002551C8(void *);
-void func_002551D0(void *);
-
-void func_002C55E0(WorkList *list) {
-    ClearWork<func_002551C8, func_002551D0>(list);
-}
-
-SmokeParticle *func_002C56B8(ParticlePool<SmokeParticle> *pool, SmokeParticle *top) {
-    return pool->Next(top);
-}
-
-void func_002C5708(CWorkSmokeA *work) {
-    CWorkSmokeA::Cursor prev;
-    CWorkSmokeA::Cursor start = work->data;
-    prev.ptr = start.ptr - 1;
-    SmokeParticle *p = func_002C56B8((ParticlePool<SmokeParticle> *)work, prev.ptr);
-    while (p) {
-        ee_add_xyzw(p->pos, p->pos, p->speed);
-        ee_add_xyzw(p->speed, p->speed, p->accel);
-        if (--p->life < 0) {
-            p->Delete();
-        }
-        p->rot += p->drot;
-        p->scale += p->dscale;
-        if (p->rot > M_PIf) {
-            p->rot -= M_TWOPIf;
-        } else if (p->rot < -M_PIf) {
-            p->rot += M_TWOPIf;
-        }
-        if (p->alpha < 128) {
-            p->alpha += 4;
-        }
-        p = func_002C56B8((ParticlePool<SmokeParticle> *)work, p);
+OBJWORK *abSetSmokeA(sceVu0FVECTOR pos) {
+    OBJWORK *objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+    if (!objw) {
+        return NULL;
     }
+    CWorkSmokeA *work = (CWorkSmokeA *)getmem(sizeof(CWorkSmokeA));
+    objw->stat0 = 6;
+    objw->stat1 = 4;
+    objw->bun0 = 1;
+    objw->work = work;
+    ee_copy_qword(objw->posi, pos);
+    objw->spd[0] = 0.0f;
+    objw->spd[1] = 0.0f;
+    objw->rot[0] = 0.0f;
+    objw->rot[1] = 0.0f;
+    objw->rot[2] = 0.0f;
+    sceVu0IVECTOR color;
+    sceVu0FVECTOR speed, speed_range, accel, accel_range;
+    color[0] = 128;
+    color[1] = 128;
+    color[2] = 128;
+    color[3] = 1;
+    speed[0] = 0.4f;
+    speed[1] = -1.2f;
+    speed[2] = 0.0f;
+    speed[3] = 0.0f;
+    speed_range[0] = 0.1f;
+    speed_range[1] = -0.3f;
+    speed_range[2] = 0.2f;
+    speed_range[3] = 0.0f;
+    accel[0] = 0.0002f;
+    accel[1] = 0.001f;
+    accel[2] = 0.0002f;
+    accel[3] = 0.0f;
+    accel_range[0] = 0.0003f;
+    accel_range[1] = 0.0f;
+    accel_range[2] = 0.0f;
+    accel_range[3] = 0.0f;
+    InitSmoke(work, color, speed, speed_range, accel, accel_range, 320, 128, 16, 20.0f);
+    ((CObjwork<CParticle> *)work)->Reset(30);
+    objw->draw = NULL;
+    objw->drmir = NULL;
+    objw->dreff = func_002C0DD8;
+    return objw;
 }
 
-void func_002C58B8(OBJWORK *objw) {
-    objw->stat0 = 0;
-}
-}
-
-template<class T> void ntl::allocator<T>::deallocate(T *p) {
-    freemem(p);
-}
-
-struct CGifPacketMfifo : CGifPacket {
-    void SendFromSPAD();
-};
-
-void CGifPacketMfifo::SendFromSPAD() {
-    m_buf->quad = 0;
-    m_buf->word[0] = (m_end - m_buf - 2) | 0x10000000;
-    FlushCache(0);
-    abMfifoSend(m_buf, m_end - m_buf - 1);
 }
 
 struct SmokeAModel {
@@ -231,6 +294,138 @@ extern "C" void abInitSmokeA() {
     model->point[3][3] = 1.0f;
 }
 
+extern "C" {
+typedef ParticleSlot<0x30> SmokeSlot;
+
+void func_002C3C30(ParticleStorage<SmokeSlot> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+SmokeSlot *func_002C3CD8(ParticleStorage<SmokeSlot> *pool, SmokeSlot *top) {
+    ParticleStorage<SmokeSlot>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    SmokeSlot *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+SmokeSlot *func_002C3D68(ParticlePool<SmokeSlot> *pool, SmokeSlot *top) {
+    return pool->Next(top);
+}
+
+void func_002C3DB8(ParticleStorage<SmokeSlot> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+SmokeSlot *func_002C3E60(ParticleStorage<SmokeSlot> *pool, SmokeSlot *top) {
+    ParticleStorage<SmokeSlot>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    SmokeSlot *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+void func_002C3EF0(ParticlePool<SmokeSlot> *pool, void *addr, ParticlePool<SmokeSlot> *dst) {
+    pool->CopyToSPAD(addr, dst);
+}
+
+SmokeSlot *func_002C3FF0(ParticlePool<SmokeSlot> *pool, SmokeSlot *top) {
+    return pool->Next(top);
+}
+
+s32 func_002C4040(CObjHamonB *work, OBJWORK *objw) {
+    return RippleDraw::Render(work, objw);
+}
+
+void func_002C55D0(void *p) {
+    freemem(p);
+}
+
+void func_002C55D8(void *p) {
+    freemem(p);
+}
+
+void func_002551C8(void *);
+void func_002551D0(void *);
+
+void func_002C55E0(WorkList *list) {
+    ClearWork<func_002551C8, func_002551D0>(list);
+}
+
+SmokeParticle *func_002C56B8(ParticlePool<SmokeParticle> *pool, SmokeParticle *top) {
+    return pool->Next(top);
+}
+
+void func_002C5708(CWorkSmokeA *work) {
+    CWorkSmokeA::Cursor prev;
+    CWorkSmokeA::Cursor start = work->data;
+    prev.ptr = start.ptr - 1;
+    SmokeParticle *p = func_002C56B8((ParticlePool<SmokeParticle> *)work, prev.ptr);
+    while (p) {
+        ee_add_xyzw(p->pos, p->pos, p->speed);
+        ee_add_xyzw(p->speed, p->speed, p->accel);
+        if (--p->life < 0) {
+            p->Delete();
+        }
+        p->rot += p->drot;
+        p->scale += p->dscale;
+        if (p->rot > M_PIf) {
+            p->rot -= M_TWOPIf;
+        } else if (p->rot < -M_PIf) {
+            p->rot += M_TWOPIf;
+        }
+        if (p->alpha < 128) {
+            p->alpha += 4;
+        }
+        p = func_002C56B8((ParticlePool<SmokeParticle> *)work, p);
+    }
+}
+
+SmokeParticle *func_002C5828(ParticleStorage<SmokeParticle> *pool, SmokeParticle *top) {
+    ParticleStorage<SmokeParticle>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    SmokeParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+void func_002C58B8(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+}
+
+void CObjwork<CParticle>::Reset(s32 n) {
+    ParticleStorage<SmokeParticle>::Reset(n);
+}
+
 struct SmokeAVector {
     f32 x, y, z, w;
 
@@ -252,4 +447,23 @@ extern "C" void abObjSmokeA__ctor() {
     D_65C2B0.Set(550.0f, 0.0f, 230.0f, 0.0f);
     D_65C2A0.Set(-10.0f, -400.0f, -56.0f, 0.0f);
     D_65C290.Set(275.0f, 0.0f, 115.0f, 0.0f);
+}
+
+template <> void Heap::Delete<CWorkSmokeA>(CWorkSmokeA *work) {
+    freemem(work);
+}
+
+template <> void ntl::allocator<CParticle>::deallocate(CParticle *p) {
+    freemem(p);
+}
+
+struct CGifPacketMfifo : CGifPacket {
+    void SendFromSPAD();
+};
+
+void CGifPacketMfifo::SendFromSPAD() {
+    m_buf->quad = 0;
+    m_buf->word[0] = (m_end - m_buf - 2) | 0x10000000;
+    FlushCache(0);
+    abMfifoSend(m_buf, m_end - m_buf - 1);
 }
