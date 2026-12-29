@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.11)
+### Now (Stage 12.12)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,157 |
-| EXACT | 7,050, including 28 flagged for inline assembly |
+| Compared functions | 7,177 |
+| EXACT | 7,070, including 28 flagged for inline assembly |
 | DIFFER / ERROR | 102 / 5 |
-| Verified ledger | 7,022 of 7,022 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,022 of 8,725 (80.48%) |
-| Mapped bytes | 1,761,680 of 2,285,324 (77.09%) |
+| Verified ledger | 7,042 of 7,042 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,042 of 8,725 (80.71%) |
+| Mapped bytes | 1,764,792 of 2,285,324 (77.22%) |
 | [Stage 12 mixed link](phase3b-plan.md#stage-12) | 341 TUs, 1,105,600 of 2,285,332 text bytes (48.3781%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.12 recorded 20 exact particle helpers in eight Abe units.
+The experimental link stayed at 341 providers. These units all
+have gaps between the functions already recovered.
 
 Stage 12.11 added 21 verified functions and admitted all 15
 functions in ab_tool.cc. The linked range grew by 6,992 bytes.

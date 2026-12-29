@@ -3357,3 +3357,19 @@ The checker verified 7,022 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w11`, snapshot `snap11`, manifest SHA-256
 `56d62cb127fb63bb2718629a5bc195bd397c57d2e0c00ae59b43c730c2c220a9`.
+
+### 12.12 — 0 additions and 0 replacements
+
+The retail copies use different increments for AuraC, BosshitA,
+BuppyB, BuppyStoneA, HanabiB, HoushiA and KazeA. The Init unit
+has two 0x30-byte variants and one 0x40-byte variant. Each matched
+from source, including construction of the two Houshi elements.
+No provider changed, so there were no new omissions or source
+mutations. Both Gold images matched and BFD reproduced all 67 files.
+
+The independent audit counted 341 providers and 1,105,600 text bytes (48.3781%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,042 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w12`, snapshot `snap12`, manifest SHA-256
+`ced0d69b895a0f2e6f0cb1f084826af87252435efd8cfe845640cdef6116a040`.
