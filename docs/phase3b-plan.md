@@ -3572,3 +3572,29 @@ The checker verified 7,156 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w22`, snapshot `snap22`, manifest SHA-256
 `4703588be32d7909cb0ed6fb91d58f0474997da9acc7297a114fc4f649670bd8`.
+
+### 12.23 — 1 addition and 0 replacements
+
+The command at 0x335C80 has a 32-bit relocation from the
+counted scene descriptor. Its +8 distance equals a code address.
+The compiler objects now have to prove the scene pair, factory
+case, object setter and callback dispatch before the route proof
+can classify this word in compiled data. At 0x3FA518 the two
+signed flag IDs occupy one word. The GP-relative reference, array
+extent, call count, signed load and two-byte stride prove their
+use. A private run with only the first proof stopped at this pair.
+The two synthetic tests also reject missing relocations, altered
+reads, counts, bounds and conflicting pointer fields.
+
+The Bachi loop exits after the fourth copy. The plate waits when
+its delay is zero and line allocation returns a second GetLine
+result. Hamon stopped at six different words on three repeats.
+The barrier alpha and Elmes setup still conflict with the
+surrounding literal placements. Those drafts stayed private.
+
+The independent audit counted 350 providers and 1,147,300 text bytes (50.2028%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 7,159 functions and 1,016 tests passed without skips.
+
+Private run `stage12/w23`, snapshot `snap23`, manifest SHA-256
+`6facf9fa72a0ca5e753ab9e092708ee66974abe1f151e7983504b03dad32bed4`.

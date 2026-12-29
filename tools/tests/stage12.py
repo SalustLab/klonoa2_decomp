@@ -4,17 +4,17 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 22
-PRIOR = "stage12/w21/a/manifest.json"
-CORE = "9805d61792a62680dbc5c0b1f9b4f853f1a02afbfe0edfab006b4254cb699e30"
-CHECK = "85b3deddf9a0b5e5223333ce6b53518c3b7e0a35b6caaddcd3c65c582882b4a1"
-INDEX = "8be76b95d4b47c42e62cd6b14ee0bdf76fd2e9f36114a12f4b3b4714c23c7a42"
-COMMON = "979a037237d4be35abc9f9377b0b825197382d3598093e3473e3582ec28936a4"
+WAVE = 23
+PRIOR = "stage12/w22/a/manifest.json"
+CORE = "4703588be32d7909cb0ed6fb91d58f0474997da9acc7297a114fc4f649670bd8"
+CHECK = "23447d528cd2e58e4ea8fd7bdad288d86e6cd4dd40740f571d181c83e8e3279c"
+INDEX = "f113808fc4cce49e0a1abd44ed48ff97e5265071cb3ea404024169c6835dafdb"
+COMMON = "55faa9b99b2bdf63a2414019ad1305e47196b187a3bc46449e51fc22c5d8806d"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
 CHANGED = set()
 ADDITIONS = {
-    "src/abe/ab_ougu_a.cc", "src/abe/ab_rikristone.cc", "src/abe/ab_shibuki_b.cc",
-    "src/abe/ab_smoke_b.cc", "src/abe/ab_taki_b.cc",
+    "src/harada/hr_obcon2.c", "src/taka/taka_eff.cc", "src/taka/tk_line.cc",
+    "src/taka/tk_startplate.cc",
 }
 
 

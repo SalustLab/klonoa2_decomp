@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.22)
+### Now (Stage 12.23)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,286 |
-| EXACT | 7,180, including 24 flagged for inline assembly |
+| Compared functions | 7,289 |
+| EXACT | 7,183, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,156 of 7,156 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,156 of 8,725 (82.02%) |
-| Mapped bytes | 1,773,632 of 2,285,324 (77.61%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 349 TUs, 1,144,200 of 2,285,332 text bytes (50.0671%) |
+| Verified ledger | 7,159 of 7,159 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,159 of 8,725 (82.05%) |
+| Mapped bytes | 1,774,376 of 2,285,324 (77.64%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 350 TUs, 1,147,300 of 2,285,332 text bytes (50.2028%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.23 admitted hr_obcon2.c and its 3,100 text bytes.
+Three Taka routines added 744 mapped bytes. BFD reproduced
+all 67 files and 1,016 tests passed without skips.
 
 Stage 12.22 matched four Shibuki B routines and five tail calls.
 Two Reflection tails would have displaced the existing provider,
