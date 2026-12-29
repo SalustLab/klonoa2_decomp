@@ -145,8 +145,48 @@ void abEff2End() {
 typedef ParticleSlot<0x30> EffectSlot;
 typedef ParticlePool<EffectSlot> EffectPool;
 
+extern "C" void func_00253828(ParticleStorage<EffectSlot> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" EffectSlot *func_002538D0(ParticleStorage<EffectSlot> *pool, EffectSlot *top) {
+    ParticleStorage<EffectSlot>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    EffectSlot *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 extern "C" EffectSlot *func_00253960(EffectPool *pool, EffectSlot *top) {
     return pool->Next(top);
+}
+
+extern "C" void func_002539B0(ParticleStorage<EffectSlot> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" EffectSlot *func_00253A58(ParticleStorage<EffectSlot> *pool, EffectSlot *top) {
+    ParticleStorage<EffectSlot>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    EffectSlot *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" void func_00253AE8(EffectPool *pool, void *addr, EffectPool *dst) {
@@ -173,6 +213,26 @@ extern "C" void func_002551D0(void *node) {
 
 extern "C" void func_002551D8(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
+}
+
+extern "C" void func_002552B0(ParticleStorage<ParticleSlot<0x40> > *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" ParticleSlot<0x40> *func_00255350(ParticleStorage<ParticleSlot<0x40> > *pool, ParticleSlot<0x40> *top) {
+    ParticleStorage<ParticleSlot<0x40> >::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    ParticleSlot<0x40> *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" void func_002553E8(CGifPacket *pp) {

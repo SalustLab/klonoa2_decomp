@@ -15,6 +15,26 @@ ToolSlot30 *func_002D4518(ParticlePool<ToolSlot30> *pool, ToolSlot30 *top) {
     return pool->Next(top);
 }
 
+void func_002D4568(ParticleStorage<ToolSlot30> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+ToolSlot30 *func_002D4610(ParticleStorage<ToolSlot30> *pool, ToolSlot30 *top) {
+    ParticleStorage<ToolSlot30>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    ToolSlot30 *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 void func_002D46A0(ParticlePool<ToolSlot30> *pool, void *addr, ParticlePool<ToolSlot30> *dst) {
     pool->CopyToSPAD(addr, dst);
 }
@@ -43,6 +63,26 @@ void func_002D5D90(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
 }
 
+}
+
+extern "C" void func_002D5E68(ParticleStorage<ParticleSlot<0x40> > *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" ParticleSlot<0x40> *func_002D5F08(ParticleStorage<ParticleSlot<0x40> > *pool, ParticleSlot<0x40> *top) {
+    ParticleStorage<ParticleSlot<0x40> >::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    ParticleSlot<0x40> *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" void func_002D5F98(CGifPacket *pack) {

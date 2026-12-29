@@ -220,6 +220,43 @@ extern "C" {
 bool func_0025B2F0(CParticleElvilD *, CParticleElvilD::CCommand *, CLightningModel *, CGifPacket *);
 }
 
+// The retail Reset constructs 2 and 17 vectors in a 0x170-byte slot.
+// This view of CParticleElvilD gives the two CParam arrays constructors.
+struct ElvilDSlot : CObject {
+    struct Point {
+        sceVu0FVECTOR v;
+        Point() {}
+    };
+    struct Param {
+        Point posi[2];
+        Point puru[17];
+        f32 width[3], rotx, scale;
+        s8 begin, end;
+    } param;
+    s16 life;
+    f32 dscale;
+};
+
+extern "C" void func_0025BB20(ElvilDWork *pool, s32 n) {
+    ((ParticleStorage<ElvilDSlot> *)pool)->Reset(n);
+}
+
+extern "C" CParticleElvilD *func_0025BC08(ParticleStorage<CParticleElvilD> *pool, CParticleElvilD *top) {
+    ParticleStorage<CParticleElvilD>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleElvilD *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 struct ElvilDDraw {
     typedef CParticleElvilD Particle;
     typedef CLightningModel ModelType;

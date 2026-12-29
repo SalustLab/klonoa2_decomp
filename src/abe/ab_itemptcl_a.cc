@@ -426,6 +426,26 @@ extern "C" void func_0027C780() {
     }
 }
 
+extern "C" void func_0027C7D8(ItemWork *pool, s32 n) {
+    ((ParticleStorage<CParticleItemptclA> *)pool)->Reset(n);
+}
+
+extern "C" CParticleItemptclA *func_0027C878(ParticleStorage<CParticleItemptclA> *pool, CParticleItemptclA *top) {
+    ParticleStorage<CParticleItemptclA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleItemptclA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleItemptclA *CObjwork<CParticleItemptclA>::Next(CParticleItemptclA *);
 template void CObjwork<CParticleItemptclA>::CopyToSPAD(void *, CObjwork<CParticleItemptclA> *);
 

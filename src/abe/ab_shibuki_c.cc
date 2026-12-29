@@ -298,6 +298,30 @@ extern "C" s32 func_002BA698(CObjShibukiC *work, OBJWORK *objw) {
     return draw.Draw(work, objw);
 }
 
+extern "C" void func_002BB508(ShibukiPool *pool, s32 n) {
+    ((ParticleStorage<CParticleShibukiC> *)pool)->Reset(n);
+}
+
+extern "C" CParticleShibukiC *func_002BB5B0(ParticleStorage<CParticleShibukiC> *pool, CParticleShibukiC *top) {
+    ParticleStorage<CParticleShibukiC>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleShibukiC *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+extern "C" void func_002BB640(void *ptr) {
+    freemem(ptr);
+}
+
 extern "C" void func_002BB648(OBJWORK *objw) {
     func_002BA698((CObjShibukiC *)objw->work, objw);
 }

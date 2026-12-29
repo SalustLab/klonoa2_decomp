@@ -179,6 +179,35 @@ extern "C" void abDeleteKiryuA() {
     CObjKiryuA::Delete();
 }
 
+// The 0x40-byte slot reset at 0x28CB78 constructs a pair of vectors.
+struct KiryuSlot : CObject {
+    struct Point {
+        sceVu0FVECTOR v;
+        Point() {}
+    } positions[2];
+    sceVu0FVECTOR previous;
+};
+
+extern "C" void func_0028CB78(ParticleStorage<CParticleKiryuA> *pool, s32 n) {
+    ((ParticleStorage<KiryuSlot> *)pool)->Reset(n);
+}
+
+extern "C" CParticleKiryuA *func_0028CC40(ParticleStorage<CParticleKiryuA> *pool, CParticleKiryuA *top) {
+    ParticleStorage<CParticleKiryuA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleKiryuA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleKiryuA *CObjwork<CParticleKiryuA>::Next(CParticleKiryuA *);
 template void CObjwork<CParticleKiryuA>::CopyToSPAD(void *, CObjwork<CParticleKiryuA> *);
 

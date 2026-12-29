@@ -123,12 +123,12 @@ extern "C" KazedamaParticle *func_00289458(ParticlePool<KazedamaParticle> *, Kaz
 extern "C" void func_002895D8(void *);
 extern "C" void func_00243508(f32 *, f32 *, f32 *);
 
-extern "C" KazedamaParticle *func_00289548(ParticlePool<KazedamaParticle> *, KazedamaParticle *);
+extern "C" KazedamaParticle *func_00289548(ParticleStorage<KazedamaParticle> *, KazedamaParticle *);
 
 struct KazedamaPool : ParticlePool<KazedamaParticle> {
     KazedamaPool();
     KazedamaParticle *Begin() { return func_00289458(this, iterator(begin) + (-1)); }
-    KazedamaParticle *Alloc() { return func_00289548(this, iterator(begin)); }
+    KazedamaParticle *Alloc() { return func_00289548((ParticleStorage<KazedamaParticle> *)this, iterator(begin)); }
 };
 
 static void ObjInit(OBJWORK *objw) {}
@@ -243,6 +243,26 @@ extern "C" void abInitKazedamaB(s8 *buffer) {
 
 extern "C" KazedamaParticle *func_00289458(ParticlePool<KazedamaParticle> *pool, KazedamaParticle *top) {
     return pool->Next(top);
+}
+
+extern "C" void func_002894A8(KazedamaPool *pool, s32 n) {
+    ((ParticleStorage<KazedamaParticle> *)pool)->Reset(n);
+}
+
+extern "C" KazedamaParticle *func_00289548(ParticleStorage<KazedamaParticle> *pool, KazedamaParticle *top) {
+    ParticleStorage<KazedamaParticle>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    KazedamaParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" void func_002895D8(void *data) {
