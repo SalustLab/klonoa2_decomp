@@ -3160,3 +3160,19 @@ The checker verified 6,864 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w2`, snapshot `snap2`, manifest SHA-256
 `83ddea4e23b2e2295cf2b2e50739626bfd2030dec39e813a596795e519bd4c13`.
+
+### 12.3 — 0 additions and 2 replacements
+
+Each tail jumps to 0x2D9998 with a nop delay slot. The callee loads
+the matrix through a1 and the source through a2 and stores the result
+through a0. Bubble A and Flaer gained their final jumps. The other six
+objects still have gaps or an unmatched body. Moving the outer product
+in Tool after packet setup restores its order but leaves earlier gaps.
+Both interventions changed one byte. BFD reproduced 67/67 files.
+
+The independent audit counted 332 providers and 1,066,076 text bytes (46.6486%).
+Both Gold runs matched retail. All 2 omissions and 2 source trials passed.
+The checker verified 6,872 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w3`, snapshot `snap3`, manifest SHA-256
+`f731eaa509e503e394ea626158595eea4ce1a0fe6188e8216d3512e2c5dd4e9b`.

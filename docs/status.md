@@ -9,19 +9,24 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.2)
+### Now (Stage 12.3)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,005 |
-| EXACT | 6,893, including 29 flagged for inline assembly |
+| Compared functions | 7,013 |
+| EXACT | 6,901, including 29 flagged for inline assembly |
 | DIFFER / ERROR | 107 / 5 |
-| Verified ledger | 6,864 of 6,864 in 466 TUs (345 C, 121 C++) |
-| Functions | 6,864 of 8,637 (79.47%) |
-| Mapped bytes | 1,749,104 of 2,285,324 (76.54%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 332 TUs, 1,066,052 of 2,285,332 text bytes (46.6476%) |
+| Verified ledger | 6,872 of 6,872 in 466 TUs (345 C, 121 C++) |
+| Functions | 6,872 of 8,637 (79.56%) |
+| Mapped bytes | 1,749,168 of 2,285,324 (76.54%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 332 TUs, 1,066,076 of 2,285,332 text bytes (46.6486%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.3 matched eight projection tails (64 bytes). Bubble A and
+Flaer linked again. The 10,808 bytes forecast for Jigen included the
+10,800-byte draw routine at 0x280EE8. Its placeholder still differs by
+2,700 words. Only the 8-byte jump at 0x2841A8 now matches.
 
 Stage 12.2 added ten unflagged RTTI initialisers. MoveGim, Flash,
 Screen and Blur now link. Bezier and TkEffect kept their places.

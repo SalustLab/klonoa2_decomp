@@ -4,18 +4,18 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 2
-PRIOR = "stage12/w1/a/manifest.json"
-CORE = "ec610567bf1f96a614a0f48c9817511c3f584845e0b69bca9463d0180b4c54f5"
-CHECK = "9ef2bb3347f72805b46ce806fbd381c9fc749d1091e98af8689371643df91fce"
-INDEX = "ebc86c2de628aa787a7b731e7940f337528c9ddfeef60378a98a274518018626"
-COMMON = "0f0c7ce994418878a0773f5b873fa368eebec1a3e753f829295a07893261685d"
+WAVE = 3
+PRIOR = "stage12/w2/a/manifest.json"
+CORE = "83ddea4e23b2e2295cf2b2e50739626bfd2030dec39e813a596795e519bd4c13"
+CHECK = "9c6b25233d6f28496cf87278fd9a4ef740cdef1f0bda4732e6a4d9efd0cb6adf"
+INDEX = "4963a8ca6caff8b0900cadeb8b6ed4f7961cd051bb0ec07aabfb85f734924b0e"
+COMMON = "94c2e876060dba8b254a7cc6c293ba45ee6e7a9bb4134450b41cc29cac8916ad"
 CHANGED = {
-    "src/taka/tk_bezier.cc", "src/taka/tk_tkeffect.cc",
+    "src/abe/ab_bubble_a.cc", "src/abe/ab_flaer.cc",
 }
 ADDITIONS = {
-    "src/taka/tk_blur.cc", "src/taka/tk_flash.cc", "src/taka/tk_movegim.cc", "src/taka/tk_partman.cc",
-    "src/taka/tk_pp1306.cc", "src/taka/tk_screen.cc",
+    "src/abe/ab_buppy_b.cc", "src/abe/ab_effect.cc", "src/abe/ab_elvil_a.cc", "src/abe/ab_jigen_a.cc",
+    "src/abe/ab_pteff.cc", "src/abe/ab_tool.cc",
 }
 
 
