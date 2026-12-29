@@ -3260,3 +3260,32 @@ The checker verified 6,957 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w7`, snapshot `snap7`, manifest SHA-256
 `351d6e600865866e3cf539850cd4ea8d2f13c6e2fdfedb406c3c1c7d2010aef9`.
+
+### 12.8 — 2 additions and 3 replacements
+
+The isolated table check matched the entire 12.7 result set. The
+twenty hr_init_obcon loads at 0x10E710 through 0x10EB94 select the
+arrays in hr_obcon2.c. Each count, command pointer, scene and flag
+agreed with retail. The first entry at 0x335B08 is hr_psw_0100.
+The earlier sizes omitted the count word. The front C recovery
+supplied the scene data and external declarations in hr_obcon.c.
+
+The rows at 0x350A20 and 0x3760C8 select the menu or sample pairs
+at 0x3547B0, 0x3553F0 and 0x395020. The slot at 0x375BB8 actually
+points at attack data, as mfunc.c already records. No htFuncTbl
+alias was added. The 16 halfword writes in 0x22C028 identify the
+32-byte palette at 0x3BC2A0. At 0x22AA74 the end address 0x3EA3D0
+and 0x3E9C00 determine the particle transfer size. Three vtInitFire
+attempts still lacked the nop at +0x1F4 before the second epilogue.
+The affected branch and shifted words remain private in r8b/d/f.
+
+All five linked changes passed individual omission and source trials.
+The two dispatch controls changed two bytes each, the particle control
+four, and the remaining two controls one each.
+
+The independent audit counted 338 providers and 1,086,080 text bytes (47.5239%).
+Both Gold runs matched retail. All 5 omissions and 5 source trials passed.
+The checker verified 6,965 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w8`, snapshot `snap8`, manifest SHA-256
+`411a4087ae85f706a87fe9e9cdadd38e4d1a0d2ebc6c3346e73ed9bfd5ed596f`.

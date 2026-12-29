@@ -4,21 +4,18 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 7
-PRIOR = "stage12/w6/a/manifest.json"
-CORE = "1b12949577d6a5d67a8f0403d8189ff47e1bc1c6c871f35a1618d474fcfe4f88"
-CHECK = "1a5229a14c3f52038b1f1f6ad8a2d99a971a965383b19565d8566eeb2621c9a4"
-INDEX = "3dc6ba058ce1d4faecd604863937c1016cf3d30520e1a36311b18cf990e9ee6f"
-COMMON = "fee9af407bd7fb9435f31cb09270b007738c7c5856d3cf7ff7a27a40eb0318ec"
+WAVE = 8
+PRIOR = "stage12/w7/a/manifest.json"
+CORE = "351d6e600865866e3cf539850cd4ea8d2f13c6e2fdfedb406c3c1c7d2010aef9"
+CHECK = "2ae313ff50ca59f0720f0f7c994e9bca7a847d0faeac2867bd658281094a65c7"
+INDEX = "eaf6f3d62da4b2b9ab0aee40330f6f3c6e9c6c3940793596d3b9dd1281d5ecc0"
+COMMON = "4a259c8b45eeb8f8d5108ce2a4027e619bb01e850c0e2ea70cbfb9ea5ebe50bb"
 PHASE = "a89dd494edd01401680ff803977f758014eb111634babdc1438ca1ecb96e81b0"
-CHANGED = set()
+CHANGED = {
+    "src/kazuya/func.c", "src/okanoyo/okfunc.c", "src/vtusr/ao/aoParticle.c",
+}
 ADDITIONS = {
-    "src/abe/ab_expcnt_a.cc", "src/abe/ab_hanabicnt_a.cc", "src/abe/ab_lensflaer.cc",
-    "src/abe/ab_mfifo.cc", "src/harada/hr_mapv.c", "src/harada/hr_obcon2.c", "src/hato/ht_boss02.c",
-    "src/kazuya/mcard_kl2.c", "src/nakano/gimmick/gim_test2.c", "src/nakano/gimmick/tatto.c",
-    "src/okanoyo/okzwk02.c", "src/taka/taka_spr.cc", "src/taka/tk_radio.cc", "src/taka/tk_wave.cc",
-    "src/taka/tk_wpole.cc", "src/taka/tk_wsmk.cc", "src/take/object.c", "src/vtusr/ao/vu1dump.c",
-    "src/vtusr/kit/kitwavemain.c",
+    "src/abe/ab_hanabicnt_a.cc", "src/harada/hr_obcon.c",
 }
 
 

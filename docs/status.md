@@ -9,19 +9,24 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.7)
+### Now (Stage 12.8)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,098 |
-| EXACT | 6,986, including 29 flagged for inline assembly |
-| DIFFER / ERROR | 107 / 5 |
-| Verified ledger | 6,957 of 6,957 in 466 TUs (345 C, 121 C++) |
-| Functions | 6,957 of 8,674 (80.21%) |
-| Mapped bytes | 1,753,632 of 2,285,324 (76.73%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 336 TUs, 1,079,864 of 2,285,332 text bytes (47.2520%) |
+| Compared functions | 7,102 |
+| EXACT | 6,994, including 29 flagged for inline assembly |
+| DIFFER / ERROR | 103 / 5 |
+| Verified ledger | 6,965 of 6,965 in 466 TUs (345 C, 121 C++) |
+| Functions | 6,965 of 8,674 (80.30%) |
+| Mapped bytes | 1,756,736 of 2,285,324 (76.87%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 338 TUs, 1,086,080 of 2,285,332 text bytes (47.5239%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.8 resolved all four outstanding results in hr_obcon.c
+and admitted it with ab_hanabicnt_a.cc. Both menu dispatchers and
+aoWaveInit expanded existing providers. The checker has no new
+diagnostics. BFD again reproduced all 67 files.
 
 Stage 12.7 crossed 80% of mapped functions. Radio, LensFlaer and
 Mcard joined the link. The other six edited units still have internal
