@@ -19,7 +19,7 @@ EFXSE ef0100[1] = {
 };
 
 EFXSE ef0101[1] = {
-    {5, 0.4f, 0, 0, 1, 0.05f, 0.0f, 0, 0}
+    {5, 0.6f, 0, 0, 1, 0.05f, 0.0f, 0, 0}
 };
 
 EFXSE ef0102[1] = {
@@ -775,6 +775,16 @@ void hSndFadeInAll(s32 frame) {
     sD->fadeFlag = 3;
     sD->fadeCnt = 0.0f;
     sD->fadeMax = (f32)frame;
+}
+
+void hSndFadeInSE(s32 frame) {
+    sD->fadeFlag = 4;
+    sD->fadeCnt = 0.0f;
+    sD->fadeMax = (f32)frame;
+}
+
+void hSndMute() {
+    sD->Mute = 1;
 }
 
 void hSndSetMVol(f32 vol) {

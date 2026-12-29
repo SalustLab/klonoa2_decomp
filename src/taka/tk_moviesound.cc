@@ -243,3 +243,12 @@ s32 func_002FDDF8(MovieSound *sound) {
 }
 
 }
+
+// The two constructor arguments at 0x002FDEB0 are one MovieQueue apart.
+static MovieQueue movieQueue = {};
+MovieSound D_3D94D8 = {};
+
+extern "C" void func_002FDEB0() {
+    func_002FD860(&movieQueue);
+    func_002FD9E8(&D_3D94D8);
+}

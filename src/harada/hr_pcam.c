@@ -313,7 +313,7 @@ void hr_pcam_gyakusan(sceVu0FVECTOR *pi, PCAMSC *pcc, PCAMSM *pcm) {
     }
 
     if (pcm->flag & 2) {
-        sceVu0CopyVector(v, pcm->hm[3]);
+        sceVu0CopyVectorXYZ(v, pcm->hm[3]);
     } else {
         sceVu0CopyVector(v, pcm->hv);
     }
@@ -435,7 +435,7 @@ static void hr_pcam_comm_tmvp(PCAMSC *pcc, f32 x, f32 y, f32 z, s32 time, u8 c0,
     pcc->moku[0] = x;
     pcc->moku[1] = y;
     pcc->moku[2] = z;
-    sceVu0AddVector(pcc->spd, pcc->moku, pcc->p);
+    sceVu0SubVector(pcc->spd, pcc->moku, pcc->p);
     pcc->spd[3] = 0.0f;
     comm_p128b_ft(pcc, time);
     comm_jigen_spd(pcc->spd, pcc->acc, time, c0, c1);

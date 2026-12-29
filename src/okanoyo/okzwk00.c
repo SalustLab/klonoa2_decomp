@@ -3,12 +3,32 @@
 #include "nakano/raycrs.h"
 #include "nakano/route.h"
 #include "take/object.h"
+#include "hoshino/h_gamesnd.h"
 
 typedef struct {
     ZAKO_BORN zgene;
     WALK_COMMON walkpara;
 } ZAKO_WALK00;
 
+extern struct {
+    u8 unk[8];
+    ZAKO_WALK00 *zako_walk00;
+} tekidata;
+
+extern OBJWORK *OkGetGimOBJWORK(s32 gmn);
+extern s32 OkRoute2World2(OBJWORK *gmp, RT_WRK *rtw, sceVu0FVECTOR pos, s32 rno, s32 mcn, s32 type);
+extern void OkSetZakoNomJumpSpd(s16 jumphigh, s16 jumptime, f32 *jumpspd, f32 *juryoku);
+extern void OkModelSetT(OBJWORK *objw, s32 p_id, void *Draw, void *Draw2);
+extern void OkModelSet2T(OBJWORK *objw, s32 p_id, void *Draw, void *Draw2);
+extern void OkDrawGeneralsT(OBJWORK *objw);
+extern s32 OkOnikInovol(OBJWORK *objw, s32 timer);
+extern s32 OkRouteMove2(OBJWORK *gmp, RT_WRK *rtw, sceVu0FVECTOR pos, s32 rno, s32 mcn, s32 spd, s32 type);
+extern s32 OkZHitJob(OBJWORK *objw, ZAKO_COMMON *zakow, void *zakom);
+extern f32 OkAngDef(f32 ang0, f32 ang1);
+extern void OkZWalkSetRot21(OBJWORK *objw);
+extern void OkZSe(OBJWORK *objw, s32 tekipic);
+extern void OkZMot(OBJWORK *objw, s32 tekipic);
+extern void abSetBuppyA(sceVu0FVECTOR posi);
 extern s32 OkGetKlorno(void);
 extern s32 OkGetKlomcn(void);
 extern HITTBL2 *OkZakoDefHITTBL2(s16 tekipic);
@@ -476,4 +496,196 @@ void DrawOinkTestZ(OBJWORK *objw) {
     } else {
         abDrawFlaer(pos, 20.0f, c0, c1, -30.0f);
     }
+}
+
+static void (*Z_Walk00_Move_Sub[])(OBJWORK *, ZAKO_COMMON *) = {
+    NULL, OkWalkWalkSub, OkWalkJumpSub, OkWalkTurnSub, OkWalkFlyTrunSub,
+    OkWalkStopSub, OkWalkStandbySub, OkWalkRefSub, NULL, NULL, NULL, NULL,
+    OkWalkJumpSub, OkWalkBalloonSub, OkWalkBalloon1Sub, OkWalkLandSub, OkparalyzSub
+};
+
+void Z_Walk00(OBJWORK *objw) {
+    OBJWORK *klo = GameGbl.klonoa;
+    ZAKO_COMMON *zakow = objw->work;
+    ZAKO_WALK00 *zakom;
+    s32 turn;
+    sceVu0FVECTOR norm;
+    sceVu0FVECTOR pos;
+    sceVu0FMATRIX mtx;
+
+    if (objw->bun0 == 0) {
+        zakow->movetbl = &tekidata.zako_walk00[objw->option];
+        zakom = zakow->movetbl;
+        if (objw->reg6 != -1 && objw->reg6 & 0x2000) {
+            zakow->gmp = OkGetGimOBJWORK(objw->reg6);
+            objw->posi[1] = zakow->gmp->posi[1];
+        }
+        zakow->michinori = OkRoute2World2(zakow->gmp, &objw->rtw, objw->posi, objw->reg6, objw->reg7, 1);
+        OkSetZakoNomJumpSpd(zakom->walkpara.jumphigh, zakom->walkpara.jumptime, &zakow->jumpspd, &zakow->juryoku);
+        if (zakow->juryoku < 0.0f) {
+            zakow->gspd = -1.0f;
+        } else {
+            zakow->gspd = 1.0f;
+        }
+        objw->bun0 = 6;
+        zakow->wspd = 0;
+        zakow->flag &= ~0xBF;
+        zakow->look = zakom->zgene.look;
+        zakow->flag2 = -1;
+        zakow->timer = 0;
+        zakow->furimuki = 0;
+        objw->reg4 = 0;
+        objw->reg1 = 0;
+        objw->reg0 = 0;
+        zakow->bomtimer = 0;
+        zakow->test0 = 0;
+        switch (zakow->tekipic) {
+            default:
+                OkModelSetT(objw, zakow->tekipic, OkDrawGeneralT, OkDrawGeneralMirT);
+                break;
+            case 12:
+            case 13:
+            case 22:
+            case 30:
+                OkModelSet2T(objw, zakow->tekipic, OkDrawGeneralsT, OkDrawGeneralMirT);
+                break;
+            case 29:
+            case 47:
+                OkModelSetT(objw, zakow->tekipic, OkDrawGeneralT, OkDrawGeneralMirT);
+                objw->prty = 16;
+                break;
+        }
+        if (zakow->tekipic == 22 || zakow->tekipic == 30) {
+            zakow->flag &= ~0x20;
+        }
+        ZMOTSET(zakow, 240);
+    }
+    zakom = zakow->movetbl;
+    zakow->gimspd = 0;
+    if (objw->bun0 == 63) {
+        return;
+    }
+    if (objw->bun0 == 62) {
+        OkOnikInovol(objw, objw->reg0);
+        objw->reg0++;
+        return;
+    }
+    Z_Walk00_Move_Sub[objw->bun0](objw, zakow);
+    if (zakow->tekipic == 38 && OkGetDistanceXYZ(objw->posi, klo->posi) < 150.0f && objw->dreff != DrawOinkTestZ) {
+        objw->dreff = DrawOinkTestZ;
+        zakow->bomtimer = 300;
+    }
+    GetMichiVec(&objw->rtw, objw->muki);
+    if (zakow->wspd < 0 && objw->bun0 != 6) {
+        objw->muki[0] = -objw->muki[0];
+        objw->muki[1] = -objw->muki[1];
+        objw->muki[2] = -objw->muki[2];
+    }
+    if (!(objw->reg6 & 0x2000)) {
+        if (objw->bun0 == 2 || objw->bun0 == 1) {
+            turn = 0;
+
+            if (zakow->wspd < 0 && zakom->walkpara.target0 != -1 && (zakow->michinori >> 12) < zakom->walkpara.target0) {
+                turn = 1;
+            } else if (zakow->wspd > 0 && zakom->walkpara.target1 != -1 && (zakow->michinori >> 12) > zakom->walkpara.target1) {
+                turn = 1;
+            }
+            if (turn != 0) {
+                objw->bun0 = 3;
+                ZMOTSET(zakow, 3);
+                objw->reg0 = 0;
+                zakow->timer = -1;
+            }
+            Walk00_Aruki_And_MapHit(objw, zakow);
+            objw->freg7 = objw->posi[1];
+        }
+    } else {
+        GIMM_COMMON *gim = zakow->gmp->work;
+        s32 mcn;
+        s32 spd;
+
+        // The port also uses the same route distance for both types of platform.
+        if (gim->gmp == NULL) {
+            mcn = zakow->michinori;
+        } else {
+            mcn = zakow->michinori;
+        }
+
+        if (objw->bun0 == 2 || objw->bun0 == 1) {
+            turn = 0;
+
+            if (zakow->wspd < 0 && zakom->walkpara.target0 != -1 && (mcn >> 12) < zakom->walkpara.target0) {
+                turn = 1;
+            } else if (zakow->wspd > 0 && zakom->walkpara.target1 != -1 && (mcn >> 12) > zakom->walkpara.target1) {
+                turn = 1;
+            }
+            if (turn != 0) {
+                objw->bun0 = 3;
+                ZMOTSET(zakow, 3);
+                objw->reg0 = 0;
+                zakow->timer = -1;
+            }
+        }
+        spd = (objw->bun0 == 2 || objw->bun0 == 1) ? zakow->wspd : 0;
+        OkRouteMove2(zakow->gmp, &objw->rtw, objw->posi, objw->reg6, zakow->michinori, spd, 0);
+        objw->posi[0] += zakow->gmp->spd[0];
+        objw->posi[1] += zakow->gmp->spd[1];
+        objw->posi[2] += zakow->gmp->spd[2];
+        if (gim->gmp == NULL) {
+            zakow->michinori += zakow->gmp->reg3 + spd;
+        } else {
+            zakow->michinori += spd;
+        }
+        objw->freg7 = objw->posi[1];
+    }
+    if (objw->bun0 == 7) {
+        Walk00_Aruki_And_MapHit(objw, zakow);
+    }
+    if (OkZHitJob(objw, zakow, zakom) == -1) {
+        return;
+    }
+    if (objw->bun0 == 1 && zakow->tekipic == 12) {
+        if ((zakow->test0 & 0xFF) >= 10) {
+            f32 y = -3.0f;
+            SETVECTOR(norm, 0.0f, y, 0.0f, 1.0f);
+            COPYVECTOR(pos, objw->posi);
+            abSetBoardEffectA(pos, norm, 1);
+            zakow->test0 = (zakow->test0 & 0x4000) ^ 0x4000;
+        } else {
+            zakow->test0++;
+        }
+    }
+    objw->posi[1] += objw->spd[1];
+    if (objw->bun0 != 13 && objw->bun0 != 14 && objw->bun0 != 3) {
+        if (objw->bun0 == 1) {
+            f32 div = 16.0f;
+            if (objw->rtw.rtp != NULL) {
+                GetMichiRotXY(objw->muki, mtx[0]);
+            }
+            if ((objw->reg6 & 0x2000) && GameGbl.vision == 0x605) {
+                mtx[0][1] += zakow->gmp->rot[1] + M_PIf;
+                NORMRAD(mtx[0][1]);
+            }
+            objw->rot[1] += OkAngDef(objw->rot[1], mtx[0][1]) / div;
+            NORMRAD(objw->rot[1]);
+            if (zakow->juryoku < 0.0f) {
+                objw->rot[2] = M_PIf;
+            }
+        } else {
+            OkZWalkSetRot21(objw);
+        }
+    }
+    OkZSe(objw, zakow->tekipic);
+    OkZMot(objw, zakow->tekipic);
+    if (objw->dreff == DrawOinkTestZ) {
+        if (zakow->bomtimer == 0) {
+            objw->bun0 = 62;
+            objw->reg0 = 0;
+            abSetBuppyA(objw->posi);
+            hSeKeyOn(0xC806402A0A802, objw->posi, 0);
+        }
+        zakow->bomtimer--;
+        objw->stat = zakow->bomtimer;
+    }
+    zakow->timer++;
 }

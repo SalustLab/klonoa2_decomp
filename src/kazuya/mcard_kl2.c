@@ -44,7 +44,7 @@ s32 mcard_check_kl2(MCARD_STAT *pmc) {
     return ret;
 }
 
-extern s32 mcard_read_kl2_s_mode;
+static s32 mcard_read_kl2_s_mode = 0;
 
 s32 mcard_read_kl2(MCARD_STAT *pmc, void *data) {
     extern char D_517830[1024];
@@ -74,8 +74,8 @@ s32 mcard_read_kl2(MCARD_STAT *pmc, void *data) {
     return 0;
 }
 
-extern s32 mcard_write_kl2_s_mode;
-extern s32 D_3FADEC;
+static s32 mcard_write_kl2_s_mode = 0;
+static s32 D_3FADEC = 0;
 extern char D_517C30[1024];
 extern char D_350AD0[0x1CA0];
 
@@ -136,7 +136,7 @@ s32 mcard_write_kl2(MCARD_STAT *pmc, void *data, s32 size) {
 }
 
 s32 mcard_format_kl2(MCARD_STAT *pmc) {
-    extern s32 D_3FADF0;
+    static s32 D_3FADF0 = 0;
     s32 ret;
     switch (D_3FADF0) {
         case 0:
@@ -164,10 +164,9 @@ s32 mcard_format_kl2(MCARD_STAT *pmc) {
     return 0;
 }
 
-extern s32 D_3FADF4;
+static s32 D_3FADF4 = 0;
 extern s32 D_3FC390;
 extern char D_518030[];
-extern char D_3FADF8[];
 extern struct {
     char names[4][256];
     void *data[4];
@@ -208,7 +207,7 @@ s32 mcard_create_kl2(MCARD_STAT *pmc) {
             break;
         case 4:
             strcpy(D_518030, pmc->path);
-            strcat(D_518030, D_3FADF8);
+            strcat(D_518030, "/");
             strcat(D_518030, D_350320.names[D_3FC390]);
             D_3FADF4 = 5;
         case 5:
@@ -224,6 +223,43 @@ s32 mcard_create_kl2(MCARD_STAT *pmc) {
                 return ret;
             }
             break;
+    }
+    return 0;
+}
+
+extern s32 mcard_delete(MCARD_STAT *pmc, char *fname);
+
+s32 mcard_deldir_kl2(MCARD_STAT *pmc) {
+    static char files[6][20] = {
+        "/icon.sys", "/icon1.ico", "/icon2.ico", "/icon3.ico", "/BISLPS-00000xxx", ""
+    };
+    static s32 mode = 0;
+    static s32 idx = 0;
+    char path[1024];
+    s32 ret;
+
+    switch (mode) {
+        case 0:
+            sprintf(files[4], "%s", pmc->path);
+            idx = 0;
+            mode = 1;
+        case 1:
+            sprintf(path, "%s%s", pmc->path, files[idx]);
+            ret = mcard_delete(pmc, path);
+            if (ret) {
+                if (idx == 5) {
+                    if (ret == -6)
+                        ret = -2;
+                    mode = 0;
+                } else if (ret == 1 || ret == -7) {
+                    idx++;
+                    ret = 0;
+                } else {
+                    mode = 0;
+                    ret = -2;
+                }
+                return ret;
+            }
     }
     return 0;
 }

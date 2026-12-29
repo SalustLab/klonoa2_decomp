@@ -16,13 +16,89 @@ extern "C" {
 #include "nakano/objfunc.h"
 }
 
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    struct TEX0 {
+        unsigned long : 26;
+        unsigned long TW : 4;
+        unsigned long TH : 4;
+        unsigned long : 30;
+    };
+    TEX0 *tex = (TEX0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
 struct CBillBoard {
     // The vertex array starts one quadword after the model base.
     sceVu0FVECTOR m_data[5];
-    sceVu0IVECTOR m_uv[4];
+    sceVu0FVECTOR m_uv[4];
     u64 m_tex0;
     u64 m_clamp;
     s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_uv[0][0] = x;
+            m_uv[0][1] = y;
+            m_uv[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + 0.0f;
+            m_uv[1][0] = x;
+            m_uv[1][1] = y;
+            m_uv[1][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + h;
+            m_uv[2][0] = x;
+            m_uv[2][1] = y;
+            m_uv[2][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_uv[3][0] = x;
+            m_uv[3][1] = y;
+            m_uv[3][2] = 1.0f;
+        }
+        m_data[1][0] = -0.5f;
+        m_data[1][1] = -0.5f;
+        m_data[1][2] = 0;
+        m_data[1][3] = 1;
+        m_data[2][0] = 0.5f;
+        m_data[2][1] = -0.5f;
+        m_data[2][2] = 0;
+        m_data[2][3] = 1;
+        m_data[3][0] = -0.5f;
+        m_data[3][1] = 0.5f;
+        m_data[3][2] = 0;
+        m_data[3][3] = 1;
+        m_data[4][0] = 0.5f;
+        m_data[4][1] = 0.5f;
+        m_data[4][2] = 0;
+        m_data[4][3] = 1;
+    }
 
     void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
         sceVu0FMATRIX rot;
@@ -40,6 +116,7 @@ struct CBillBoard {
 } __attribute__((aligned(16)));
 
 struct CParticleAuraA : CObject {
+    static void Initialize();
     f32 m_zoom;
     f32 m_zoom_spd;
     f32 m_rot;
@@ -58,6 +135,18 @@ struct CParticleAuraA : CObject {
         f32 m_rot_speed;
     };
 };
+
+struct AuraModel {
+    CBillBoard particles;
+    CBillBoard billboard;
+};
+extern "C" AuraModel *D_003FBE64;
+
+void CParticleAuraA::Initialize() {
+    D_003FBE64 = (AuraModel *)getBuff(1, sizeof(AuraModel), NULL, NULL);
+    D_003FBE64->billboard.Init(40);
+    D_003FBE64->particles.Init(39);
+}
 
 extern "C" void func_0023A860(CGifPacket *pp, CBillBoard *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x48);
@@ -417,11 +506,6 @@ extern "C" void func_0023B6B0(CObjAuraA *work, OBJWORK *objw) {
     }
 }
 
-struct AuraModel {
-    u8 unk00[0xB0];
-    CBillBoard billboard;
-};
-extern "C" AuraModel *D_003FBE64;
 extern "C" s32 func_0023CBE0(CObjAuraA *, OBJWORK *);
 
 extern "C" void func_0023B898(CObjAuraA *work, OBJWORK *objw) {

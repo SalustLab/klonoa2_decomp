@@ -3,6 +3,10 @@
 #include "okanoyo/okzbios.h"
 #include "nakano/route.h"
 #include "nakano/main.h"
+#include "nakano/objfunc.h"
+#include "okanoyo/okio.h"
+#include <stdlib.h>
+#include <stdio.h>
 
 extern OBJWORK *OkGetKloPtr(void);
 extern HITTBL2 okkldmhitR;
@@ -10,10 +14,175 @@ extern s32 OkjumpTrg;
 extern s32 klmcn;
 extern void OkHandyCamMan(void);
 extern void OkCamDispTest(void);
-extern void ZAKO_Out(void);
 
 sceVu0FVECTOR klspd = {};
 sceVu0FVECTOR klposb = {};
+
+typedef struct {
+    u16 heroot;
+    u16 stat;
+    s32 myroot;
+    s16 dis;
+    s16 ydis;
+    s16 option;
+    s16 index;
+    sceVu0FVECTOR posi;
+    s16 tekipic;
+    s16 myrootno;
+    s16 stage;
+    s16 res0;
+    s16 res1;
+    s16 rev;
+    s16 mode;
+    s16 reflag;
+} ZAKO_SHUTUGEN;
+
+typedef struct {
+    u8 zgene[0x10];
+    f32 fire_w0;
+    f32 fire_w1;
+    f32 ang_x;
+    f32 ang_y;
+    s32 wait;
+    s32 time;
+    s32 stop;
+    s32 pad;
+} EFCT_FIRE00;
+
+extern struct {
+    u8 unk0[0x58];
+    ZAKO_SHUTUGEN *zakoshutugen;
+    u8 unk5c[0x58];
+    EFCT_FIRE00 *efct_fire00;
+} tekidata;
+
+extern s32 OkGetKlorno(void);
+extern s32 OkGetKlomcn(void);
+extern s32 OkOutFlagChk(s32 index);
+extern void OkOutFlagSet(s32 index);
+extern s32 OkGetOutPos(ZAKO_SHUTUGEN *ztbl, sceVu0FVECTOR pos);
+extern s32 OkGetOutPos2(ZAKO_SHUTUGEN *ztbl);
+extern s32 OkKloDistCheckY(sceVu0FVECTOR pos, s64 dis);
+extern s32 OkKloDistCheckXZ(sceVu0FVECTOR pos, s64 dis);
+extern void GetOkFire10PoseStat(OBJWORK *objw);
+extern void GetOkFire10Data(OBJWORK *objw);
+extern OBJWORK *OkGetGimOBJWORK(s32 gmn);
+
+void ZAKO_Out(void) {
+    ZAKO_SHUTUGEN *ztbl;
+    ZAKO_COMMON *zakow;
+    s16 *zid;
+    s32 rno;
+    s32 mcn;
+    OBJWORK *objw;
+    sceVu0FVECTOR outpos;
+    u16 ydis;
+    u16 xzdis;
+    s32 i;
+
+    rno = OkGetKlorno();
+    mcn = OkGetKlomcn() >> 12;
+    zid = *(shutu + rno);
+    for (i = 0; i < 2; i++) {
+        if (zid == NULL) {
+            continue;
+        }
+        while (*zid != -1) {
+            ztbl = &tekidata.zakoshutugen[*zid++];
+            if (OkOutFlagChk(ztbl->index) == -1) {
+                continue;
+            }
+            if (abs(ztbl->heroot - mcn) > 24 && i == 0) {
+                continue;
+            }
+            if (OkGetOutPos(ztbl, outpos) == -2 || OkGetOutPos2(ztbl) == -2) {
+                continue;
+            }
+            if (ztbl->dis == -1) {
+                xzdis = 4096;
+            } else {
+                xzdis = ztbl->dis;
+            }
+            if (ztbl->ydis == -1) {
+                ydis = 4096;
+            } else {
+                ydis = ztbl->ydis;
+            }
+            if (OkKloDistCheckY(outpos, ydis) == -1 || OkKloDistCheckXZ(outpos, xzdis) == -1) {
+                continue;
+            }
+            objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+            if (objw == NULL) {
+                continue;
+            }
+            InitObjWork(objw);
+            objw->stat0 = 3;
+            objw->stat1 = ztbl->stat;
+            objw->work = getmem(0xC0);
+            if (ztbl->myrootno != -1) {
+                objw->reg6 = ztbl->myrootno;
+                objw->reg7 = ztbl->myroot << 12;
+            } else {
+                objw->reg6 = -1;
+                objw->posi[0] = ztbl->posi[0];
+                objw->posi[2] = ztbl->posi[2];
+            }
+            objw->posi[1] = ztbl->posi[1];
+            objw->posi[3] = 1.0f;
+            zakow = objw->work;
+            objw->option = ztbl->option;
+            objw->htblid = ztbl->index;
+            zakow->xzdis = xzdis;
+            zakow->ydis = ydis;
+            switch (ztbl->stat) {
+                case 0x4000: {
+                    EFCT_FIRE00 *fire = &tekidata.efct_fire00[objw->option];
+                    SETVECTOR(objw->muki, 0.0f, 1.0f, 0.0f, 1.0f);
+                    objw->freg0 = fire->fire_w0;
+                    objw->freg1 = fire->fire_w1;
+                    objw->reg0 = 1;
+                    break;
+                }
+                case 0x4001:
+                    objw->stat0 = 6;
+                    objw->stat1 = 24;
+                    objw->bun0 = 0;
+                    GetOkFire10PoseStat(objw);
+                    GetOkFire10Data(objw);
+                    break;
+                default:
+                    objw->prim = getmem(0x100);
+                    ((ZSUB_WORK *)objw->prim)->zltw.flag = 0;
+                    zakow->seno[0] = 0;
+                    zakow->seno[1] = 0;
+                    zakow->seno[2] = 0;
+                    zakow->seno[3] = 0;
+                    zakow->motno = 0;
+                    zakow->flag2 = -1;
+                    zakow->flag3 = 0;
+                    zakow->tekipic = ztbl->tekipic;
+                    zakow->res0 = ztbl->res0;
+                    zakow->res1 = ztbl->res1;
+                    zakow->xzdis = xzdis;
+                    zakow->ydis = ydis;
+                    zakow->mp0 = NULL;
+                    zakow->flag = 0;
+                    if (ztbl->myrootno != -1 && (ztbl->myrootno & 0x2000)) {
+                        zakow->gmp = OkGetGimOBJWORK(ztbl->myrootno);
+                        if ((s32)zakow->gmp == -2) {
+                            printf("gim Error! %x\n", ztbl->myrootno);
+                        }
+                    } else {
+                        zakow->gmp = NULL;
+                    }
+                    break;
+            }
+            OkOutFlagSet(ztbl->index);
+        }
+        zid = *(shutu + 64);
+    }
+}
+
 void OkZakoJobInit(void) {
 }
 

@@ -1,7 +1,10 @@
+#include "okanoyo/randmt.h"
 #include "tk_effect.h"
 
 extern f32 sinTable[4096];
 SEffectParam EffectParamObj = {};
+
+inline void *operator new(unsigned int, void *address) { return address; }
 
 extern "C" {
 
@@ -106,6 +109,22 @@ void TkRemovePpEffect(s32 id) {
     if (effect != 39) {
         TkRemoveEffect(effect);
     }
+}
+
+extern class randMT commRandObj;
+
+typedef class randMT CommonRandom;
+
+void srandMT(u32 seed) {
+    commRandObj.srand(seed);
+}
+
+u32 randMT() {
+    return commRandObj.rand();
+}
+
+void func_002FCE58() {
+    new (&commRandObj) CommonRandom;
 }
 
 void func_002FCE80(CEffectMan *man, s32 id) {

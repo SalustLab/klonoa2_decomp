@@ -33,7 +33,12 @@ struct ParticlePoint {
 
 // The dispatcher at 0x002F1880 selects a draw routine using the particle mode at +4.
 struct ParticleDraw {
-    u8 unk00[0x20];
+    u16 age;
+    s8 active;
+    u8 phase;
+    u8 mode;
+    u8 flags;
+    u8 unk06[0x1A];
     SpriteColor colors[2];
 };
 
@@ -77,6 +82,195 @@ extern "C" void func_002EFF00(ParticleDraw *part, GifPacket *packet, const Parti
         if (p0.w < D_3FC110 + 32.0f) {
             sprite->color.a = (s32)(part->colors[1].a * ((p0.w - (f32)D_3FC110) / 32.0f));
         }
+    }
+}
+
+extern "C" {
+GifAD *func_002E6420(GifPacket *packet);
+GifAD *func_002E6CF0(GifPacket *packet);
+GifAD *func_002EBC20(GifPacket *packet, u16 prim, s32 vertices);
+}
+
+struct ParticleQuad {
+    SpriteColor color;
+    SpriteXYZ vertices[2];
+};
+
+static inline s32 ParticleAlpha(f32 alpha) {
+    if (alpha < 0.0f) return 0;
+    return (s32)alpha;
+}
+
+extern "C" void func_002F0478(ParticleDraw *part, GifPacket *packet, const ParticlePoint &p0, const ParticlePoint &p1, s32 mode) {
+    s32 width, height;
+    TEXINFO *info;
+    {
+        s32 id = CTexManager::m_instance.Index(21);
+        info = &texinfo[id];
+        width = texdeb[id].pw;
+        height = texdeb[id].ph;
+        u64 tex0 = (info->tex0 | (1UL << 34)) & ~(3UL << 35);
+        func_002E3888(packet);
+        func_002E6550(packet)->data = tex0;
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 2, 0, 1, 128);
+        func_002E6CF0(packet)->data = 0;
+        SpriteQuad *sprite = (SpriteQuad *)func_002E3CB0(packet, 0x40, 1);
+        sprite->color.Set(0, 0, 0, part->colors[0].a);
+        sprite->vertices[0].xyz = p0.XYZ();
+        sprite->vertices[1].xyz = p1.XYZ();
+        sprite->vertices[0].uv.Set((info->px << 4) + 8, (info->py << 4) + 8);
+        sprite->vertices[1].uv.Set(((info->px + width - 1) << 4) + 8, ((info->py + height - 1) << 4) + 8);
+        s32 w;
+        if (p0.w < p1.w) w = p0.w;
+        else w = p1.w;
+        if (D_3FC110 && w < D_3FC110 + 32.0f) {
+            f32 alpha = part->colors[0].a * ((w - (f32)D_3FC110) / 32.0f);
+            sprite->color.a = ParticleAlpha(alpha);
+        }
+    }
+    s32 id = CTexManager::m_instance.Index(19);
+    info = &texinfo[id];
+    width = texdeb[id].pw;
+    height = texdeb[id].ph;
+    u64 tex0 = info->tex0;
+    tex0 &= ~(3UL << 35);
+    tex0 |= 1UL << 34;
+    if (!part->flags) {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 3, 0, 0, 1, 1);
+    } else {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 3, 0, 0, 1, 2);
+    }
+    func_002E6CF0(packet)->data = (0xF | ((u16)(width - 1) << 4)) | ((u64)(u16)info->px << 14) |
+        ((u64)(u16)(height - 1) << 24) | ((u64)(u16)info->py << 34);
+    func_002E3888(packet);
+    func_002E6550(packet)->data = tex0;
+    if (mode == 1) {
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 1, 1, 1, 0);
+    } else {
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 2, 1, 1, 0);
+    }
+    SpriteQuad *sprite = (SpriteQuad *)func_002E3CB0(packet, 0x40, 2);
+    sprite->vertices[0].xyz = p0.XYZ();
+    sprite->vertices[1].xyz = p1.XYZ();
+    s32 u = ((part->age + part->phase) * 2) & ((width << 4) - 1);
+    sprite->vertices[0].uv.Set(8 + u, 8);
+    sprite->vertices[1].uv.Set(((width - 1) << 4) + 8 + u, ((height - 1) << 4) + 8);
+    sprite->color = part->colors[0];
+    sprite++;
+    sprite->vertices[0].xyz = p0.XYZ();
+    sprite->vertices[1].xyz = p1.XYZ();
+    s32 v = ((part->age + part->phase) * 3) & ((height << 4) - 1);
+    sprite->vertices[0].uv.Set(8, 8 + v);
+    sprite->vertices[1].uv.Set(((width - 1) << 4) + 8, ((height - 1) << 4) + 8 + v);
+    sprite->color = part->colors[0];
+    if (!part->flags) {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    } else {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 2);
+    }
+}
+
+extern "C" void func_002F0C18(ParticleDraw *part, GifPacket *packet, const ParticlePoint &p0, const ParticlePoint &p1) {
+    s32 id = CTexManager::m_instance.Index(21);
+    TEXINFO *info = &texinfo[id];
+    s32 width = texdeb[id].pw;
+    s32 height = texdeb[id].ph;
+    u64 tex0 = (info->tex0 | (1UL << 34)) & ~(3UL << 35);
+    func_002E3888(packet);
+    func_002E6550(packet)->data = tex0;
+    ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 2, 0, 1, 128);
+    func_002E6CF0(packet)->data = 0;
+    SpriteQuad *sprite = (SpriteQuad *)func_002E3CB0(packet, 0x40, 1);
+    sprite->color.Set(0, 0, 0, part->colors[0].a);
+    sprite->vertices[0].xyz = p0.XYZ();
+    sprite->vertices[1].xyz = p1.XYZ();
+    sprite->vertices[0].uv.Set((info->px << 4) + 8, (info->py << 4) + 8);
+    sprite->vertices[1].uv.Set(((info->px + width - 1) << 4) + 8, ((info->py + height - 1) << 4) + 8);
+    s32 w;
+    if (p0.w < p1.w) w = p0.w;
+    else w = p1.w;
+    if (D_3FC110 && w < D_3FC110 + 32.0f) {
+        f32 alpha = part->colors[0].a * ((w - (f32)D_3FC110) / 32.0f);
+        sprite->color.a = ParticleAlpha(alpha);
+    }
+    ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 1, 1, 1, 0);
+    ParticleQuad *quad = (ParticleQuad *)func_002EBC20(packet, 0x40, 1);
+    quad->color = part->colors[0];
+    quad->vertices[0] = p0.XYZ();
+    quad->vertices[1] = p1.XYZ();
+    if (!part->flags) {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    } else {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 2);
+    }
+}
+
+extern "C" void func_002F10E0(ParticleDraw *part, GifPacket *packet, const ParticlePoint &p0, const ParticlePoint &p1) {
+    s32 width, height;
+    TEXINFO *info;
+    {
+        s32 id = CTexManager::m_instance.Index(21);
+        info = &texinfo[id];
+        width = texdeb[id].pw;
+        height = texdeb[id].ph;
+        u64 tex0 = (info->tex0 | (1UL << 34)) & ~(3UL << 35);
+        func_002E3888(packet);
+        func_002E6550(packet)->data = tex0;
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 2, 0, 1, 128);
+        func_002E6CF0(packet)->data = 0;
+        SpriteQuad *sprite = (SpriteQuad *)func_002E3CB0(packet, 0x40, 1);
+        sprite->color.Set(0, 0, 0, part->colors[0].a);
+        sprite->vertices[0].xyz = p0.XYZ();
+        sprite->vertices[1].xyz = p1.XYZ();
+        sprite->vertices[0].uv.Set((info->px << 4) + 8, (info->py << 4) + 8);
+        sprite->vertices[1].uv.Set(((info->px + width - 1) << 4) + 8, ((info->py + height - 1) << 4) + 8);
+        s32 w;
+        if (p0.w < p1.w) w = p0.w;
+        else w = p1.w;
+        if (D_3FC110 && w < D_3FC110 + 32.0f) {
+            f32 alpha = part->colors[0].a * ((w - (f32)D_3FC110) / 32.0f);
+            sprite->color.a = ParticleAlpha(alpha);
+        }
+    }
+    s32 id = CTexManager::m_instance.Index(19);
+    info = &texinfo[id];
+    width = texdeb[id].pw;
+    height = texdeb[id].ph;
+    u64 tex0 = info->tex0;
+    tex0 &= ~(3UL << 35);
+    tex0 |= 1UL << 34;
+    if (!part->flags) {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 3, 0, 0, 1, 1);
+    } else {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 3, 0, 0, 1, 2);
+    }
+    func_002E6CF0(packet)->data = (0xF | ((u16)(width - 1) << 4)) | ((u64)(u16)info->px << 14) |
+        ((u64)(u16)(height - 1) << 24) | ((u64)(u16)info->py << 34);
+    func_002E3888(packet);
+    func_002E6550(packet)->data = tex0;
+    if (part->mode == 1) {
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 1, 1, 1, 0);
+    } else {
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 2, 1, 1, 0);
+    }
+    SpriteQuad *sprite = (SpriteQuad *)func_002E3CB0(packet, 0x40, 2);
+    sprite->vertices[0].xyz = p0.XYZ();
+    sprite->vertices[1].xyz = p1.XYZ();
+    s32 u = ((part->age + part->phase) * 5) & ((width << 4) - 1);
+    sprite->vertices[0].uv.Set(8 + u, 8);
+    sprite->vertices[1].uv.Set(((width - 1) << 4) + 8 + u, ((height - 1) << 4) + 8);
+    sprite->color = part->colors[0];
+    sprite++;
+    sprite->vertices[0].xyz = p0.XYZ();
+    sprite->vertices[1].xyz = p1.XYZ();
+    s32 v = ((part->age + part->phase) * 13) & ((height << 4) - 1);
+    sprite->vertices[0].uv.Set(8, 8 + v);
+    sprite->vertices[1].uv.Set(((width - 1) << 4) + 8, ((height - 1) << 4) + 8 + v);
+    sprite->color = part->colors[0];
+    if (!part->flags) {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    } else {
+        func_002E6420(packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 2);
     }
 }
 

@@ -1,5 +1,6 @@
 #include "nakano/klohit2.h"
 #include "nakano/vu0mac.h"
+#include <ee_vu0.h>
 #include "nakano/k_math.h"
 #include "nakano/raycrs.h"
 
@@ -31,8 +32,10 @@ void sbHeroKabeCheck(OBJWORK *objw, HERO_WORK *herow) {
     work = RayCrsJudgzNL(vec0, vec1);
     if (work > 0.0f && work < 32.0f) {
         if (!pPAD_LVL_RIGHT(herow)) {
-            f32 fspd = objw->spd[0] * objw->spd[0] + objw->spd[2] * objw->spd[2];
-            fspd = vu0_SquareRoot(fspd);
+            register f32 fspd __asm__("$f0") = objw->spd[0];
+            fspd *= fspd;
+            fspd += objw->spd[2] * objw->spd[2];
+            fspd = ee_sqrt_a2(fspd);
             objw->spd[0] = -siny * fspd;
             objw->spd[2] = cosy * fspd;
         }
@@ -51,8 +54,10 @@ void sbHeroKabeCheck(OBJWORK *objw, HERO_WORK *herow) {
     work = RayCrsJudgzNL(vec0, vec1);
     if (work > 0.0f && work < 32.0f) {
         if (!pPAD_LVL_LEFT(herow)) {
-            f32 fspd = objw->spd[0] * objw->spd[0] + objw->spd[2] * objw->spd[2];
-            fspd = vu0_SquareRoot(fspd);
+            register f32 fspd __asm__("$f0") = objw->spd[0];
+            fspd *= fspd;
+            fspd += objw->spd[2] * objw->spd[2];
+            fspd = ee_sqrt_a2(fspd);
             objw->spd[0] = -siny * fspd;
             objw->spd[2] = cosy * fspd;
         }

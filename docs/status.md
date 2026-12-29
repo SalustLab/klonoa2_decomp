@@ -9,26 +9,43 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 11)
+### Now (Front B and Front C over Stage 11)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 442 of 442 |
-| Compared functions | 6,746 |
-| EXACT | 6,623, including 30 flagged for inline assembly |
-| DIFFER / ERROR | 118 / 5 |
-| Verified ledger | 6,593 of 6,593 in 437 TUs (318 C, 119 C++) |
-| Functions | 6,593 of 8,637 (76.33%) |
-| Mapped bytes | 1,684,016 of 2,285,324 (73.69%) |
+| Compiling TUs | 471 of 471 |
+| Compared functions | 6,996 |
+| EXACT | 6,884, including 28 flagged for inline assembly |
+| DIFFER / ERROR | 107 / 5 |
+| Verified ledger | 6,856 of 6,856 in 466 TUs (345 C, 121 C++) |
+| Functions | 6,856 of 8,637 (79.38%) |
+| Mapped bytes | 1,749,672 of 2,285,324 (76.56%) |
 | [Stage 11.12 mixed link](phase3b-plan.md#stage-11) | 304 TUs, 1,042,908 of 2,285,332 text bytes (45.6349%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Front B and B2 contributed 153 verified functions beyond Stage 11 and
+Front C contributed 110. After removing 100 duplicates, `verify` confirmed
+263 additions (+65,656 mapped bytes). Against the Stage 11.12 merge,
+`compare` found 250 new functions, 11 DIFFER results that became EXACT
+and two EXACT results that no longer use flagged assembly. All 263 are
+unflagged. The full check reported no link diagnostics after the Hato and
+Kazuya dispatch tables received distinct local names.
+
+All 44 Stage 11 closures retain a single text base. The Aura A, Bubble A
+and EB Mono A objects now start at their particle initialisers. Of 32 newly
+single-base sources, 29 passed the individual provider checks. `h_sound.c`,
+`sample.c` and `td_job.c` still have COMMON, data placement and SCOMMON
+blockers respectively. Front B also extended three earlier objects across
+unmatched spans in `ab_kazedama_c.cc`, `ab_object.cc` and `ab_util.cc`.
+Their functions verify individually but each object now implies two bases.
+The mixed link above records the Stage 11 checkpoint.
 
 Stage 11 closed 44 sources and linked 40 of them. The 22 eligible sources
 in the second pass could add at most 21,584 bytes to the 11.9 ledger.
 The jump at 0x2841A8 in `ab_jigen_a.cc` resolves to 0x2D9998, one of twelve
 entries named `abRotTransPers`. Without that source's 10,808 bytes, the
 second pass could reach at most 1,688,208 mapped bytes (73.8717%).
-The verified total is 7,124 bytes short of 74%.
+Stage 11 ended 7,124 bytes short of 74%.
 
 ### Checker history
 

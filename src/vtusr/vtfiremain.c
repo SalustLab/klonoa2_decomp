@@ -25,6 +25,10 @@ extern u128 *p1_packet;
 extern s32 func_0023A378(vtIDEC_MOVIE *, s32);
 extern u128 *func_00233660(u128 *, u128 *, u32);
 
+extern u128 *func_0022FE08(u128 *packet);
+extern void func_0022D618(void);
+extern void func_0022BF18(void);
+
 void vtExecFire(void) {
     u128 *packet = p1_packet;
 
@@ -60,4 +64,19 @@ void vtExecFire(void) {
         vtFireGlobal.sent = 1;
     }
     p1_packet = packet;
+}
+
+void func_0021D9C8(void) {
+    u128 *packet = p1_packet;
+
+    if (vtFireGlobal.fire_flag) {
+        p1_packet = func_0022FE08(packet);
+    }
+}
+
+void func_0021D9F8(void) {
+    if (vtFireGlobal.fire_flag) {
+        func_0022D618();
+        func_0022BF18();
+    }
 }

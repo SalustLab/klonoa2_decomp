@@ -2,6 +2,7 @@
 #include "okanoyo/okmain.h"
 #include "okanoyo/okbman.h"
 #include "okanoyo/okzdraw.h"
+#include "okanoyo/okzbios.h"
 #include "okanoyo/okio.h"
 #include "okanoyo/mchip00.h"
 #include "hoshino/h_gamesnd.h"
@@ -37,11 +38,17 @@ extern void OkInitBalloonHitDead2(OBJWORK *objw, ZAKO_COMMON *zakow, OBJWORK *bl
 extern void OkInitBalloon(OBJWORK *objw);
 // Like okzfl00.c, both retail calls pass an extra argument.
 extern void EraseHotaruLight();
-extern void OkRikriCancel(OBJWORK *objw, OBJWORK *bln);
 extern void abSetItemptclB(sceVu0FVECTOR pos, s32 type);
 extern s32 OkDisappearChk(OBJWORK *objw);
 extern void OkKillObj(OBJWORK *objw, void (*ini)(OBJWORK *));
 extern void gimInit2(OBJWORK *objw, void *ptr);
+
+void OkRikriCancel(OBJWORK *objw, OBJWORK *bln) {
+    if (((ZAKO_COMMON *)bln->work)->tekipic == 36) {
+        bln->hitram &= ~0x80;
+        bln->hitram |= 1;
+    }
+}
 
 s32 OkZHitJob(OBJWORK *objw, ZAKO_COMMON *zakow, void *zakom) {
     OBJWORK *kazd;
@@ -564,4 +571,15 @@ s32 OkZHitJob(OBJWORK *objw, ZAKO_COMMON *zakow, void *zakom) {
         return -1;
     }
     return 1;
+}
+
+s32 OkAbeEffBupHit(sceVu0FVECTOR pos, HITTBL2 *hit) {
+    OBJWORK *obj;
+    s32 next = 0;
+
+    while ((obj = OkGetOBJWORKD(6, 13, next, &next)) != NULL) {
+        if (OkGetDistanceXYZ(pos, obj->posi) < 100.0f)
+            return 1;
+    }
+    return 0;
 }

@@ -2,9 +2,44 @@
 #include "nakano/objfunc.h"
 #include "harada/hr_anmdt.h"
 #include "harada/hr_anmvp.h"
+#include <ee_vu0.h>
 
 extern s32 OkFurorCnt(void);
 extern OBJWORK *kuraobj;
+
+void nkKuLightObj(sceVu0FVECTOR light, sceVu0FVECTOR col, sceVu0FVECTOR posi, sceVu0FVECTOR amb) {
+    OBJWORK *objw = kuraobj;
+    sceVu0FVECTOR vf, vfw;
+    OBJWORK *klo = GameGbl.klonoa;
+    f32 dist;
+    register f32 far __asm__("$f1"); // 0x00223384..90 keeps the far distance in f1.
+    f32 power;
+
+    vf[0] = posi[0] - klo->posi[0];
+    vf[1] = posi[1] - (klo->posi[1] - 25.0f);
+    vf[2] = posi[2] - klo->posi[2];
+    ee_square(vfw, vf);
+    dist = vfw[0] + vfw[1] + vfw[2];
+    dist = ee_sqrt(dist);
+    far = objw->freg1;
+    power = (far - dist) / (far - objw->freg0);
+    if (power > 1.0f) {
+        power = 1.0f;
+    }
+    if (power < 0.0f) {
+        power = 0.0f;
+    }
+    sceVu0Normalize(light, vf);
+    col[0] = power * objw->rot[0] * 0.1f;
+    col[1] = power * objw->rot[1] * 0.1f;
+    col[2] = power * objw->rot[2] * 0.1f;
+    col[3] = 0.0f;
+    power = power * objw->rot[0] * 0.3f;
+    if (power < 0.0f) {
+        power = 0.0f;
+    }
+    amb[0] = amb[1] = amb[2] = power;
+}
 
 static void KuLightInit(OBJWORK *objw) {
     SETVEC(objw->rot, 0.5f, 0.5f, 0.5f, 0.0f);

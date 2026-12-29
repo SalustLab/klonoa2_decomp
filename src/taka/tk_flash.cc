@@ -1,5 +1,6 @@
 #include "tk_effects.h"
 #include "tk_gif.h"
+#include "taka_spr.h"
 #include <libdma.h>
 
 extern "C" {
@@ -36,6 +37,60 @@ s32 func_002EC4A0(CFlash *effect, s32 tick) {
         }
     }
     return 1;
+}
+
+GifAD *func_002E6420(GifPacket *packet);
+GifAD *func_002E64B8(GifPacket *packet);
+GifAD *func_002EBC20(GifPacket *packet, u16 prim, s32 vertices);
+void func_002E6938(CTkEffect *effect);
+void func_002E4488(GifPacket *packet, sceDmaChan *channel);
+
+struct FlashSprite {
+    SpriteColor color;
+    SpriteXYZ pos[2];
+};
+
+struct FlashPacket {
+    GifAD *base;
+    s32 size;
+    s32 pos;
+    u64 *dma;
+    u32 tagAddr;
+    u64 value;
+    s32 loops;
+};
+
+static inline void BeginPacket(FlashPacket *packet) {
+    packet->base = (GifAD *)0x70000000;
+    packet->size = 0;
+    packet->dma = (u64 *)packet->base;
+    packet->tagAddr = 0;
+    packet->loops = 0;
+    packet->pos = 1;
+}
+
+static inline void EndPacket(FlashPacket *packet, s32 flags) {
+    if (packet->tagAddr) {
+        u64 loops = packet->loops;
+        *(u64 *)packet->tagAddr = packet->value | (loops | flags);
+        packet->tagAddr = 0;
+    }
+    *packet->dma = (u32)(packet->size | 0x70000000);
+}
+
+void func_002EC5E8(CFlash *effect) {
+    sceGsSyncPath(0, 0);
+    BeginPacket((FlashPacket *)&effect->packet);
+    func_002E6420(&effect->packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    ((SpriteAlpha *)func_002E64B8(&effect->packet))->Set(0, 2, 0, 1, 0);
+    FlashSprite *sprite = (FlashSprite *)func_002EBC20(&effect->packet, 0x40, 1);
+    sprite->color = *(SpriteColor *)&effect->color;
+    sprite->pos[0].Set(0x6C00, 0x7900, 0);
+    sprite->pos[1].Set(0x9400, 0x8700, 0);
+    func_002E6938(effect);
+    EndPacket((FlashPacket *)&effect->packet, 0x8000);
+    func_002E4488(&effect->packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
 }
 
 GifAD *func_002EC758(GifPacket *packet) {

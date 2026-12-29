@@ -1,5 +1,7 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_random.h"
+#include "abe/ab_particle_draw.h"
 #include "abe/ab_packet.h"
 #include "sdk/ee_qword.h"
 
@@ -7,7 +9,10 @@ extern "C" {
 #include "nakano/objfunc.h"
 }
 
-struct ExpLayer { f32 u, v, du, dv; };
+struct ExpLayer {
+    f32 u, v, du, dv;
+    ExpLayer() {}
+};
 
 class CParticle : public CObject {
 public:
@@ -15,10 +20,16 @@ public:
     f32 scale, dscale;
     sceVu0FVECTOR pos;
     ExpLayer layers[2];
-} __attribute__((aligned(16)));
 
-template CParticle *CObjwork<CParticle>::Next(CParticle *);
-template void CObjwork<CParticle>::CopyToSPAD(void *, CObjwork<CParticle> *);
+    void InitLayer(s32 i) {
+        f32 z = abFRand();
+        f32 w = abFRand();
+        layers[i].u = 1.0f;
+        layers[i].v = 1.0f;
+        layers[i].dv = -0.04f + w * 0.08f;
+        layers[i].du = -0.04f + z * 0.08f;
+    }
+} __attribute__((aligned(16)));
 
 struct ExpCommand {
     u8 unk00[0x10];
@@ -30,6 +41,21 @@ struct ExpCommand {
 };
 extern "C" {
 void func_0025E7A0(CGifPacket *, void *) {
+}
+
+void func_0025E7A8(CParticle *p, ExpCommand *cmd) {
+    sceVu0FVECTOR offset;
+    offset[0] = abFRand() - 0.5f;
+    offset[1] = abFRand() - 0.5f;
+    offset[2] = abFRand() - 0.5f;
+    offset[3] = 0.0f;
+    ee_scale_xyzw(p->pos, offset, cmd->radius);
+    ee_add_xyzw(p->pos, p->pos, cmd->pos);
+    p->scale = 0.0f;
+    p->dscale = (abFRand() + 1.0f) * cmd->speed;
+    p->alpha = 127;
+    p->InitLayer(0);
+    p->InitLayer(1);
 }
 
 s32 func_0025EA20(CParticle *p, ExpCommand *cmd) {
@@ -59,8 +85,117 @@ s32 func_0025EA20(CParticle *p, ExpCommand *cmd) {
 
 }
 
+extern "C" void func_00260DC8(void *);
+
+struct Exp00Work : ParticleStorage<CParticle> {
+    Exp00Work() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_00260DC8(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_0025FC30(ParticleStorage<CParticle> *, s32);
+
+struct Exp00List {
+    struct Node {
+        Exp00Work work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        bool operator!=(const iterator &it) { return ptr != it.ptr; }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const Exp00Work &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const Exp00Work &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                Exp00Work x;
+                push_back(x);
+                x.Free();
+            }
+            func_0025FC30(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
 struct CObjExp00 {
-    u8 unk00[0xD0];
+    Exp00List list;
+    Exp00List::iterator current;
+    s32 count;
+    ExpCommand cmd;
+    ParticleBounds clip;
+    u8 unkB0[0x10];
+    s16 frame, interval, remaining, repeat, wait, delay;
 
     static bool Create(OBJWORK *&objw, CObjExp00 *&work, f32 *pos) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
@@ -86,7 +221,74 @@ struct CObjExp00 {
 extern "C" {
 s32 func_0025FFE0(CObjExp00 *, OBJWORK *);
 
-void func_0025F728(CObjExp00 *, f32 *, f32, f32, s32, s32, bool);
+void func_0025F728(CObjExp00 *work, f32 *pos, f32 radius, f32 speed, s32 count, s32 wait, bool enabled) {
+    work->cmd.color[0] = 255;
+    work->cmd.color[1] = 96;
+    work->cmd.color[2] = 64;
+    ee_copy_qword(work->cmd.pos, pos);
+    work->cmd.radius = radius;
+    work->cmd.speed = speed;
+    work->cmd.enabled = enabled;
+    work->frame = 0;
+    work->interval = 3;
+    work->repeat = work->remaining = count;
+    work->wait = 0;
+    work->delay = wait;
+    ParticleBounds *clip = &work->clip;
+    work->list.Reset(16, 8);
+    f32 extent = (radius + speed) * 0.5f;
+    work->clip.min[2] = work->clip.min[1] = work->clip.min[0] = -extent;
+    work->clip.min[3] = 1.0f;
+    work->clip.max[2] = work->clip.max[1] = work->clip.max[0] = extent;
+    work->clip.max[3] = 1.0f;
+    clip->count = 1;
+    clip->matrix = NULL;
+    clip->enabled = enabled;
+}
+
+void func_0025FD48(CObjExp00 *, OBJWORK *);
+CParticle *func_0025FE68(ParticleStorage<CParticle> *, CParticle *);
+
+static inline CParticle *SearchParticle(CObjExp00 *work, CParticle *top) {
+    CParticle *p = NULL;
+    bool hasPool = work->current != work->list.end();
+    if (hasPool) {
+        do {
+            p = func_0025FE68(&work->current->work, top);
+            if (p) break;
+            work->current++;
+            if (work->current.ptr == work->list.end().ptr) break;
+            top = work->current->work.data;
+        } while (work->current != work->list.end());
+    }
+    return p;
+}
+
+void func_0025F9D0(CObjExp00 *work, OBJWORK *objw) {
+    func_0025FD48(work, objw);
+    if (work->wait <= 0) {
+        if (work->frame-- <= 0) {
+            work->frame = work->interval;
+            work->current = work->list.begin();
+            ParticleStorage<CParticle>::Cursor top(work->current->work.data);
+            CParticle *p = SearchParticle(work, top);
+            if (p) {
+                func_0025E7A8(p, &work->cmd);
+                if (--work->remaining <= 0) {
+                    if (work->delay <= 0) {
+                        if (objw) objw->bun0 = 2;
+                    } else {
+                        work->wait = work->delay;
+                        work->remaining = work->repeat;
+                    }
+                }
+            }
+        }
+    } else {
+        work->wait--;
+    }
+}
+
 void func_00260DB8(OBJWORK *objw);
 void func_0025FB00(f32 *, f32, f32, s32, s32, s32);
 
@@ -112,7 +314,55 @@ void abSetBuppyA(f32 *pos) {
 }
 }
 
-#include "abe/ab_particle_draw.h"
+extern "C" void func_0025FC30(ParticleStorage<CParticle> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+template CParticle *CObjwork<CParticle>::Next(CParticle *);
+
+typedef ParticleStorage<CParticle>::Cursor CParticleCursor;
+
+static inline CParticle *NextParticle(CObjExp00 *work, CParticle *top) {
+    CParticle *p = NULL;
+    while (work->current != work->list.end()) {
+        p = ((CObjwork<CParticle> *)(Exp00List::Node *)work->current)->Next(top);
+        if (p) break;
+        work->current++;
+        top = CParticleCursor(CParticleCursor(((ParticleStorage<CParticle> *)work->current.ptr)->data).ptr - 1);
+    }
+    return p;
+}
+
+static inline CParticle *FirstParticle(CObjExp00 *work) {
+    work->count = 0;
+    work->current = work->list.begin();
+    return NextParticle(work, CParticleCursor(CParticleCursor(((ParticleStorage<CParticle> *)work->current.ptr)->data).ptr - 1));
+}
+
+extern "C" void func_0025FD48(CObjExp00 *work, OBJWORK *) {
+    for (CParticle *p = FirstParticle(work); p; p = NextParticle(work, p)) {
+        func_0025EA20(p, &work->cmd);
+    }
+}
+
+extern "C" CParticle *func_0025FE68(ParticleStorage<CParticle> *pool, CParticle *top) {
+    ParticleStorage<CParticle>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticle *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+template void CObjwork<CParticle>::CopyToSPAD(void *, CObjwork<CParticle> *);
 
 extern "C" {
 extern void *D_3FBEB8;

@@ -10,6 +10,9 @@
 #include "hoshino/h_gamesnd.h"
 #include "take/view.h"
 
+extern void abSetShadow2(sceVu0FVECTOR posi, sceVu0FVECTOR vy, SFXOBJ *sfxobj);
+extern void abDrawBoardFlaer(SFXOBJ *obj, s32 num, f32 low, f32 high, s32 period, sceVu0IVECTOR c0, sceVu0IVECTOR c1);
+
 SFXOBJ* nkGetKloPSFXOBJ() {
     klMODEL *klmodel;
 
@@ -43,7 +46,7 @@ void nkSetKlonoaShadow(OBJWORK *objw) {
         v1[2] = 0.0f;
     }
 
-    abSetShadow(v0, v1, pObj);
+    abSetShadow2(v0, v1, pObj);
 }
 
 void InitKloModel(OBJWORK *objw) {
@@ -140,27 +143,27 @@ void InitKloModel(OBJWORK *objw) {
 
 void nkBaseMove(SFXOBJ *pObj, sceVu0FVECTOR Rot, sceVu0FVECTOR Trans) {
     if (PAD_LVL_DOWN(GameGbl.kpd[0])) {
-        Rot[0] += 0.04908739;
-        if (Rot[0] > 3.141592653589793) {
-            Rot[0] -= 6.283185;
+        Rot[0] += M_PI / 64.0;
+        if (Rot[0] > M_PI) {
+            Rot[0] -= 2.0 * M_PI;
         }
     }
     if (PAD_LVL_UP(GameGbl.kpd[0])) {
-        Rot[0] -= 0.04908739;
-        if (Rot[0] < 3.141592653589793) {
-            Rot[0] += 6.283185;
+        Rot[0] -= M_PI / 64.0;
+        if (Rot[0] < -M_PI) {
+            Rot[0] += 2.0 * M_PI;
         }
     }
     if (PAD_LVL_RIGHT(GameGbl.kpd[0])) {
-        Rot[1] += 0.04908739;
-        if (Rot[1] > 3.141592653589793) {
-            Rot[1] -= 6.283185;
+        Rot[1] += M_PI / 16.0;
+        if (Rot[1] > M_PI) {
+            Rot[1] -= 2.0 * M_PI;
         }
     }
     if (PAD_LVL_LEFT(GameGbl.kpd[0])) {
-        Rot[1] -= 0.04908739;
-        if (Rot[1] < 3.141592653589793) {
-            Rot[1] += 6.283185;
+        Rot[1] -= M_PI / 16.0;
+        if (Rot[1] < -M_PI) {
+            Rot[1] += 2.0 * M_PI;
         }
     }
 
@@ -967,7 +970,7 @@ void nkCallBoardFlear(OBJWORK *objw) {
     SFXOBJ *pObj = klmodel->ksm.pObj;
 
     if (herow->kasokuLvL == 1) {
-        sceVu0IVECTOR v0 = { 32, 128, 0,   0 };
+        sceVu0IVECTOR v0 = { 32, 128, 128, 0 };
         sceVu0IVECTOR v1 = { 0,  128, 128, 0 };
         abDrawBoardFlaer(pObj, 1, 8.0f, 12.0f, 60, v0, v1);
     } else if (herow->kasokuLvL == 2) {

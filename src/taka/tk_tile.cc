@@ -1,6 +1,74 @@
+#include "tk_effects.h"
 #include "tk_gif.h"
+#include "taka_spr.h"
+#include <libdma.h>
 
 extern "C" {
+
+void func_002E4488(GifPacket *, sceDmaChan *);
+GifAD *func_002E6420(GifPacket *);
+GifAD *func_002E64B8(GifPacket *);
+void func_002E6938(CTkEffect *);
+GifAD *func_002EBC20(GifPacket *, u16, s32);
+
+struct TileRect {
+    SpriteColor color;
+    SpriteXYZ xyz0, xyz1;
+};
+
+struct TilePacket {
+    GifAD *base;
+    s32 size;
+    s32 pos;
+    u64 *dma;
+    u64 *tag;
+    u64 value;
+    s32 loops;
+};
+
+static inline void BeginPacket(TilePacket *packet) {
+    packet->base = (GifAD *)0x70000000;
+    packet->size = 0;
+    packet->dma = (u64 *)packet->base;
+    packet->loops = 0;
+    packet->pos = 1;
+    packet->tag = NULL;
+}
+
+static inline void EndPacket(TilePacket *packet, s32 flags) {
+    if (packet->tag) {
+        u64 loops = packet->loops;
+        *packet->tag = packet->value | (loops | flags);
+        packet->tag = NULL;
+    }
+    *packet->dma = (u32)(packet->size | 0x70000000);
+}
+
+void func_002F8480(CTile *effect) {
+    sceGsSyncPath(0, 0);
+    f32 amount = effect->age * effect->params->unk00[0];
+    s32 alpha = amount;
+    if (amount > 128.0f) {
+        alpha = 128;
+    }
+    BeginPacket((TilePacket *)&effect->packet);
+    if (!effect->timing->unk00[1]) {
+        ((SpriteAlpha *)func_002E64B8(&effect->packet))->Set(0, 2, 0, 1, 0);
+    } else {
+        ((SpriteAlpha *)func_002E64B8(&effect->packet))->Set(1, 2, 0, 1, 0);
+    }
+    if (!effect->timing->unk00[0]) {
+        func_002E6420(&effect->packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    }
+    TileRect *rect = (TileRect *)func_002EBC20(&effect->packet, 0x40, 1);
+    rect->color.Set(255, 255, 255, alpha);
+    rect->xyz0.Set(0x6C00, 0x7900, effect->timing->unk00[0]);
+    rect->xyz1.Set(0x9400, 0x8700, effect->timing->unk00[0]);
+    func_002E6938(effect);
+    EndPacket((TilePacket *)&effect->packet, 0x8000);
+    func_002E4488(&effect->packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+}
 
 GifAD *func_002F8690(GifPacket *packet) {
     return packet->Add(SCE_GS_ALPHA_1);

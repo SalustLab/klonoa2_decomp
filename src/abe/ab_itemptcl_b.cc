@@ -18,6 +18,28 @@ void func_0027F160(void *);
 s32 *abGetColor(s32 color);
 }
 
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    struct TEX0 {
+        unsigned long : 26;
+        unsigned long TW : 4;
+        unsigned long TH : 4;
+        unsigned long : 30;
+    };
+    TEX0 *tex = (TEX0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
 // CObjItemptclB::Initialize stores this 0x60-byte allocation at 0x0027DA28.
 struct ItemSprite {
     CGifPacket::CData *m_regs;
@@ -33,6 +55,38 @@ struct ItemSprite {
     sceVu0FVECTOR m_texel[2];
     u64 m_tex0;
     s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_texel[0][0] = x;
+            m_texel[0][1] = y;
+            m_texel[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_texel[1][0] = x;
+            m_texel[1][1] = y;
+            m_texel[1][2] = 1.0f;
+        }
+        m_point[0][0] = -0.5f;
+        m_point[0][1] = -0.5f;
+        m_point[0][2] = 0;
+        m_point[0][3] = 1;
+        m_point[1][0] = 0.5f;
+        m_point[1][1] = 0.5f;
+        m_point[1][2] = 0;
+        m_point[1][3] = 1;
+    }
 };
 
 class CObjItemptclB;
@@ -69,6 +123,7 @@ protected:
     void InitSub(f32 dzoom);
 
 public:
+    static void Initialize();
     void Init(s32 color);
     void Init(s32 color, f32 dzoom);
     void OnInit(OBJWORK *objw);
@@ -88,6 +143,11 @@ public:
 };
 
 ItemSprite *CObjItemptclB::modelData = NULL;
+
+void CObjItemptclB::Initialize() {
+    modelData = (ItemSprite *)getBuff(1, sizeof(ItemSprite), NULL, NULL);
+    modelData->Init(17);
+}
 
 void CObjItemptclB::InitSub(f32 dzoom) {
     m_rot = -M_PIf;

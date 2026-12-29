@@ -1,6 +1,38 @@
 #include "tk_effects.h"
+#include "sdk/ee_qword.h"
+#include "abe/ab_tex.h"
 
 extern "C" {
+#include "okanoyo/okmain.h"
+
+void func_002E6860(CTkEffect *effect, s32 id);
+
+// CMirror vtable at 0x003F24A0, Init slot at +0xC.
+void func_002EDFF0(CMirror *effect, s32 id) {
+    func_002E6860(effect, id);
+    effect->frame = 0;
+    ee_copy_qword_t6(&effect->pos[0], SmokeVector(EffectParamObj.mirrorPos[0]).vec);
+    ee_copy_qword_t6(&effect->pos[1], SmokeVector(EffectParamObj.mirrorPos[3]).vec);
+    ee_copy_qword_t6(&effect->pos[2], SmokeVector(EffectParamObj.mirrorPos[1]).vec);
+    ee_copy_qword_t6(&effect->pos[3], SmokeVector(EffectParamObj.mirrorPos[2]).vec);
+    effect->pos[3].w = effect->pos[2].w = effect->pos[1].w = effect->pos[0].w = 1.0f;
+
+    TEXINFO *info = &texinfo[CTexManager::m_instance.Index(512)];
+    effect->width = texdeb[CTexManager::m_instance.Index(512)].pw;
+    effect->height = texdeb[CTexManager::m_instance.Index(512)].ph;
+    effect->u = info->px;
+    effect->v = info->py;
+    struct TEX0 {
+        unsigned long : 34;
+        unsigned long tcc : 1;
+        unsigned long tfx : 2;
+    };
+    TEX0 *tex = (TEX0 *)&effect->tex;
+    *tex = *(TEX0 *)&info->tex0;
+    tex->tcc = 1;
+    tex->tfx = 0;
+    effect->active = 1;
+}
 
 s32 func_002EE138(CMirror *effect, s32 tick) {
     if (!tick) {

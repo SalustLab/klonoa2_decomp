@@ -213,3 +213,6 @@ void Z_Walk08(OBJWORK *objw) {
     zakow->timer++;
     zakow->gimspd = 0;
 }
+
+void testdraw(OBJWORK *objw) {
+}
