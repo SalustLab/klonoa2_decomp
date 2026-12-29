@@ -2,31 +2,35 @@
 #define KL2_EE_VU0_PROJECTION_H
 
 /* EE g++ attributes each statement to its closing line in STABS.
- * Keep each VU0 operation on its own source line for provenance. */
+ * Keep each VU0 statement on its own source line for provenance. */
 
 /* All three projections at 0x2D9998, 0x2D9A38 and 0x2D9AD0
  * prepare vf16 and vf17 and clear the clip flags. The second
  * sequence writes vf1.x, which the matrix product replaces. */
 static inline void ee_projection_limits(unsigned long upper, unsigned long lower) {
-    __asm__ volatile("qmtc2 %0, $vf16\n" : : "r" (upper));
-    __asm__ volatile("vmr32.xyzw $vf16, $vf16\n" : :);
-    __asm__ volatile("qmtc2 %0, $vf31\n" : : "r" (upper));
-    __asm__ volatile("vmove.x $vf16, $vf31\n" : :);
-    __asm__ volatile("vmr32.xyzw $vf16, $vf16\n" : :);
-    __asm__ volatile("qmtc2 %0, $vf31\n" : : "r" (upper));
-    __asm__ volatile("vmove.x $vf16, $vf31\n" : :);
-    __asm__ volatile("vmr32.xyzw $vf16, $vf16\n" : :);
-    __asm__ volatile("vmr32.xyzw $vf16, $vf16\n" : :);
-    __asm__ volatile("qmtc2 %0, $vf17\n" : : "r" (lower));
-    __asm__ volatile("vmr32.xyzw $vf17, $vf17\n" : :);
-    __asm__ volatile("qmtc2 %0, $vf31\n" : : "r" (lower));
-    __asm__ volatile("vmove.x $vf17, $vf31\n" : :);
-    __asm__ volatile("vmr32.xyzw $vf17, $vf17\n" : :);
-    __asm__ volatile("qmtc2 %0, $vf31\n" : : "r" (lower));
-    __asm__ volatile("vmove.x $vf1, $vf31\n" : :);
-    __asm__ volatile("vmr32.xyzw $vf17, $vf17\n" : :);
-    __asm__ volatile("vmr32.xyzw $vf17, $vf17\n" : :);
-    __asm__ volatile("ctc2 $0, $vi18\n" : :);
+#define EE_VU0_FILL_UPPER \
+    "qmtc2 %0, $vf16\n" \
+    "vmr32.xyzw $vf16, $vf16\n" \
+    "qmtc2 %0, $vf31\n" \
+    "vmove.x $vf16, $vf31\n" \
+    "vmr32.xyzw $vf16, $vf16\n" \
+    "qmtc2 %0, $vf31\n" \
+    "vmove.x $vf16, $vf31\n" \
+    "vmr32.xyzw $vf16, $vf16\n" \
+    "vmr32.xyzw $vf16, $vf16\n"
+#define EE_VU0_FILL_LOWER \
+    "qmtc2 %1, $vf17\n" \
+    "vmr32.xyzw $vf17, $vf17\n" \
+    "qmtc2 %1, $vf31\n" \
+    "vmove.x $vf17, $vf31\n" \
+    "vmr32.xyzw $vf17, $vf17\n" \
+    "qmtc2 %1, $vf31\n" \
+    "vmove.x $vf1, $vf31\n" \
+    "vmr32.xyzw $vf17, $vf17\n" \
+    "vmr32.xyzw $vf17, $vf17\n"
+    __asm__ volatile(EE_VU0_FILL_UPPER EE_VU0_FILL_LOWER "ctc2 $0, $vi18\n" : : "r" (upper), "r" (lower));
+#undef EE_VU0_FILL_LOWER
+#undef EE_VU0_FILL_UPPER
 }
 
 /* 0x2D99F4..0x2D9A20. Project xyz in vf1, keeping the original w. */
