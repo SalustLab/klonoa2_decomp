@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "sdk/ee_qword.h"
 #include "abe/ab_tex.h"
@@ -86,6 +87,32 @@ GifAD *func_002EEF30(GifPacket *packet, u16 prim, s32 vertices) {
 GifAD *func_002EEFF0(GifPacket *packet, u16 prim, s32 vertices) {
     func_002E3C18(packet)->data = prim | 0x4;
     return packet->Begin<16, 0x2400000000008000UL, 0x51>(vertices);
+}
+
+extern DerivedTypeInfo D_665818;
+
+TypeInfo *func_002EF0A8() {
+    if (!D_665818.name) {
+        func_002E74F8();
+        __rtti_si(&D_665818, "7CMirror", &D_3FC8D0);
+    }
+    return &D_665818;
+}
+
+void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+void func_002EF0F8(sceVu0FVECTOR dest, sceVu0FVECTOR src) {
+    sceVu0CopyVector(dest, src);
+}
+
+void func_002EF100(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+    ee_copy_matrix_gpr(dst, src);
+}
+
+void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+
+void func_002EF128(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+    func_002EDDD8(dst, src);
 }
 
 void func_002EF130(GifPacket *packet, sceDmaChan *channel) {

@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 extern "C" {
 #include <libvu0.h>
 }
@@ -107,6 +108,32 @@ s32 func_002F65C0(CSmokeMan *man) {
 
 CPart *func_002F65C8(CSmokeMan *man, s32 index) {
     return &man->parts[index];
+}
+
+extern DerivedTypeInfo D_6658B8;
+
+TypeInfo *func_002F65E0() {
+    if (!D_6658B8.name) {
+        func_002F2E00();
+        __rtti_si(&D_6658B8, "9CSmokeMan", &D_665838);
+    }
+    return &D_6658B8;
+}
+
+extern DerivedTypeInfo D_6658C8;
+
+TypeInfo *func_002F6630() {
+    if (!D_6658C8.name) {
+        func_002F2F60();
+        __rtti_si(&D_6658C8, "10CSmokePart", &D_3FC8E0);
+    }
+    return &D_6658C8;
+}
+
+void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+void func_002F6680(sceVu0FVECTOR dest, sceVu0FVECTOR src) {
+    sceVu0CopyVector(dest, src);
 }
 
 }

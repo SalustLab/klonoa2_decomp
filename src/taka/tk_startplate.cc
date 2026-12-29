@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 
 struct QuadColor {
@@ -206,6 +207,26 @@ GifAD *func_002F8280(GifPacket *packet) {
 
 GifAD *func_002F8318(GifPacket *packet) {
     return packet->Add(SCE_GS_ALPHA_1);
+}
+
+extern DerivedTypeInfo D_665928;
+TypeInfo *func_002FC338();
+extern DerivedTypeInfo D_6658E8;
+
+TypeInfo *func_002F83F8() {
+    if (!D_6658E8.name) {
+        func_002FC338();
+        __rtti_si(&D_6658E8, "11CStartPlate", &D_665928);
+    }
+    return &D_6658E8;
+}
+
+void func_002F8448(GifPacket *packet, sceDmaChan *channel) {
+    u32 addr = (u32)packet->base;
+    if (addr >= 0x70000000) {
+        addr = (addr & 0x0FFFFFFF) | 0x80000000;
+    }
+    sceDmaSend(channel, (void *)addr);
 }
 
 }

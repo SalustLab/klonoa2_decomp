@@ -1,3 +1,8 @@
+extern "C" {
+#include <libvu0.h>
+}
+
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
@@ -8,18 +13,6 @@ extern "C" s32 rand();
 CSsmkMan::CSsmkMan() {
     unk800 = 8;
     emitting = 0;
-}
-
-extern "C" s32 func_002F7198(CSsmkMan *man) {
-    return 64;
-}
-
-extern "C" CPart *func_002F71A0(CSsmkMan *man, s32 index) {
-    return &man->parts[index];
-}
-
-extern "C" void func_002F71B8(CSsmkMan *man) {
-    man->emitting = 0;
 }
 
 struct SsmkColor {
@@ -94,4 +87,52 @@ extern "C" void func_002F6D18(SsmkWork *man, const SsmkVec &origin) {
         ee_copy_qword_t6(((CSsmkPart *)part)->unk38 + 8, &velocity.x);
         *(SsmkColor *)(part->unk1C + 4) = man->color;
     }
+}
+
+extern "C" s32 func_002F7198(CSsmkMan *man) {
+    return 64;
+}
+
+extern "C" CPart *func_002F71A0(CSsmkMan *man, s32 index) {
+    return &man->parts[index];
+}
+
+extern "C" void func_002F71B8(CSsmkMan *man) {
+    man->emitting = 0;
+}
+
+extern "C" {
+
+extern DerivedTypeInfo D_6658D8;
+extern const char D_3F2948[]; // "8CSsmkMan"
+
+TypeInfo *func_002F71C0() {
+    if (!D_6658D8.name) {
+        func_002F2E00();
+        __rtti_si(&D_6658D8, D_3F2948, &D_665838);
+    }
+    return &D_6658D8;
+}
+
+extern DerivedTypeInfo D_665798;
+extern const char D_3F2958[]; // "9CSsmkPart"
+
+TypeInfo *func_002F7210() {
+    if (!D_665798.name) {
+        func_002F2F60();
+        __rtti_si(&D_665798, D_3F2958, &D_3FC8E0);
+    }
+    return &D_665798;
+}
+
+void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+void func_002F7260(sceVu0FVECTOR dest, sceVu0FVECTOR src) {
+    sceVu0CopyVector(dest, src);
+}
+
+void func_002F7268(sceVu0FMATRIX m) {
+    sceVu0UnitMatrix(m);
+}
+
 }
