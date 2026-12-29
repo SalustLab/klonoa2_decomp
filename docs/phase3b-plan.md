@@ -3497,3 +3497,24 @@ The checker verified 7,122 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w18`, snapshot `snap18`, manifest SHA-256
 `dd2c6c6d2810b208641236e0c7ebb76e20934c7db4f3ad6a9ec09d1f9376d2c9`.
+
+### 12.19 — 0 additions and 7 replacements
+
+The 104-byte __cos at 0x20AB98 still matches. A tied operand
+gave the right bytes but the compiler attributed the final VU0
+transfer to the caller. After a separate header comparison, the
+SDK helper consumes the FP value and releases the a2 temporary.
+STABS now attributes that transfer to the helper. No flag was
+added. The existing LinerInterPolateMatrixBuff flag still blocks
+that function at record time.
+
+The seven jumps at 0x23DD68, 0x252480, 0x25AC88, 0x26F890,
+0x27F228, 0x2ACBE0 and 0x2AEE70 target 0x2D9998 and have
+empty delay slots. All seven placements stayed single-base.
+
+The independent audit counted 349 providers and 1,144,140 text bytes (50.0645%).
+Both Gold runs matched retail. All 7 omissions and 7 source trials passed.
+The checker verified 7,129 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w19`, snapshot `snap19`, manifest SHA-256
+`baed4f59900926fb660bf6ef9fe36e85ed91e000935d8207977522feb24d62c0`.
