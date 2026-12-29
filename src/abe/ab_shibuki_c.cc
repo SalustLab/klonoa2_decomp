@@ -114,7 +114,8 @@ struct ShibukiPool {
     struct Cursor {
         CParticleShibukiC *ptr;
         Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        operator CParticleShibukiC *() { return ptr; }
+        Cursor(const Cursor &i) { *this = i; }
         Cursor operator=(CParticleShibukiC *p) { ptr = p; return *this; }
     };
     Cursor data;
@@ -149,6 +150,13 @@ struct ShibukiList {
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
         iterator operator--(int) {
             iterator old = *this;
             ptr = ptr->prev;
@@ -218,6 +226,8 @@ struct ShibukiList {
 
 }
 
+extern "C" CParticleShibukiC *func_002BB5B0(ParticleStorage<CParticleShibukiC> *, CParticleShibukiC *);
+
 class CObjShibukiC {
 public:
     ShibukiList m_list;
@@ -234,6 +244,28 @@ public:
     static CObjShibukiC *m_instance;
     static void Initialize();
     void Init();
+
+    CParticleShibukiC *Reserve() {
+        m_cursor = m_list.begin();
+        ShibukiPool::Cursor start = m_cursor->work.data;
+        CParticleShibukiC *top = start;
+        CParticleShibukiC *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_002BB5B0((ParticleStorage<CParticleShibukiC> *)&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
 
     f32 Random(f32 min, f32 max) {
         return min + (max - min) * abFRand();
@@ -354,7 +386,22 @@ extern "C" void func_002BB658(CGifPacket *pp) {
     }
 }
 
-extern "C" void func_002BA1C8(CObjShibukiC *work, f32 *pos, f32 area, f32 *speed);
+extern "C" void func_002BA1C8(CObjShibukiC *work, f32 *pos, f32 area, f32 *speed) {
+    f32 half = area * 0.5f;
+    f32 x = work->Random(-half, half);
+    f32 y = work->Random(-half, half);
+    f32 z = work->Random(-half, half);
+    ((f32 *)0x70000000)[0] = x;
+    ((f32 *)0x70000000)[1] = y;
+    ((f32 *)0x70000000)[2] = z;
+    ((f32 *)0x70000000)[3] = 0.0f;
+    ee_add_xyzw(work->m_cmd.m_pos, pos, (f32 *)0x70000000);
+    ee_copy_qword(work->m_cmd.m_speed, speed);
+    CParticleShibukiC *particle = work->Reserve();
+    if (particle) {
+        func_002B9AA8(particle, &work->m_cmd);
+    }
+}
 
 extern "C" void func_002BA380(f32 *pos, s32 count, f32 area, f32 scale) {
     CObjShibukiC *work = func_002B9EC8();

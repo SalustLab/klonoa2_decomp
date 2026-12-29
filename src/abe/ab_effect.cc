@@ -107,6 +107,42 @@ void abMirrorEnd() {
     sceDmaSync(DmaChGIF, 0, 0);
 }
 
+}
+
+struct abe_sys {
+    static kPadDATA *kpd0;
+    static kPadDATA *kpd1;
+};
+
+struct AbSys {
+    static void Update();
+};
+
+struct CGateManager {
+    WorkList::Node gates;
+    void Update();
+};
+
+class CSwitchManager {
+public:
+    static CSwitchManager m_instance;
+    void Update();
+};
+
+extern "C" {
+extern s32 game_count;
+extern CGateManager D_3BC7A0;
+
+void abEffectMain(kPadDATA *pad0, kPadDATA *pad1) {
+    AbSys::Update();
+    abe_sys::kpd0 = pad0;
+    abe_sys::kpd1 = pad1;
+    if (game_count >= 3) {
+        D_3BC7A0.Update();
+        CSwitchManager::m_instance.Update();
+    }
+}
+
 void abAlphaFill(int alpha) {
     CGifPacket pack;
     pack.Init((void *)0x70000000);
@@ -233,6 +269,9 @@ extern "C" ParticleSlot<0x40> *func_00255350(ParticleStorage<ParticleSlot<0x40> 
     }
     *(u16 *)addr = 1;
     return addr;
+}
+
+extern "C" void __unk_ctor0() {
 }
 
 extern "C" void func_002553E8(CGifPacket *pp) {

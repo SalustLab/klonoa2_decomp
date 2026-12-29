@@ -179,7 +179,41 @@ u32* hr_hpmk(f32 x, f32 y, f32 z, u32 *top) {
 }
 
 u32* hr_hpmk_deb(f32 x, f32 y, f32 z, u32 *top, HR_HPDEB *hpd) {
-    // TODO
+    HR_HPMK *hp;
+    u16 gx;
+    u16 gy;
+    u16 gz;
+    f32 f;
+
+    hp = (HR_HPMK *)top;
+
+    f = (x - hp->xs) / hp->gsize;
+    if (f < 0.0f || f > hp->gcntx) {
+        return NULL;
+    }
+    gx = f;
+
+    f = (y - hp->ys) / hp->gsizey;
+    if (f < 0.0f || f > hp->gcnty) {
+        return NULL;
+    }
+    gy = f;
+
+    f = (z - hp->zs) / hp->gsize;
+    if (f < 0.0f || f > hp->gcntz) {
+        return NULL;
+    }
+    gz = f;
+
+    if (hpd) {
+        u32 ***table = (u32 ***)hpd;
+        u32 **row = (table + gz * hp->gcntx)[gx];
+        if (!row) {
+            return NULL;
+        }
+        return row[gy];
+    }
+    return hr_hpmk_blk(gx, gy, gz, top);
 }
 
 void hr_stage_no(char *name, s32 fg) {

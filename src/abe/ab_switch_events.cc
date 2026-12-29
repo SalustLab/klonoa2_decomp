@@ -36,8 +36,8 @@ struct SoundTrigger {
 };
 
 extern "C" {
-void func_00277450(f32 x, f32 y, f32 z, f32 w, s32 count, sceVu0IVECTOR color,
-                   f32 x1, f32 y1, f32 z1, f32 w1, s32 tex);
+void func_00277450(f32 x, f32 y, f32 z, f32 w, f32 x1, s32 count, sceVu0IVECTOR color,
+                   f32 y1, f32 z1, f32 w1, s32 tex);
 void thunk_FUN_002ad2f0();
 void func_00293528();
 void func_002AD870();
@@ -81,7 +81,8 @@ void func_002CF6E0() {
 
 void func_002CF6E8() {
     CIVector color(128, 128, 128, 64);
-    func_00277450(-0.8f, 0.8f, 1.2f, 1.6f, 176, &color.x, 10.0f, 600.0f, 0.0f, 1000.0f, 16);
+    func_00277450(-0.8f, 0.8f, 1.2f, 1.6f, 10.0f, 176, &color.x,
+                   600.0f, 0.0f, 1000.0f, 16);
 }
 
 extern DerivedTypeInfo D_665608;
@@ -100,8 +101,8 @@ void func_002CF7A0() {
 
 void func_002CF7A8(SnowTrigger *trigger) {
     CIVector color(128, 128, 128, 64);
-    func_00277450(-0.8f, 0.8f, -0.6f, trigger->maxY, trigger->count, &color.x,
-                  10.0f, trigger->width, 0.0f, trigger->farZ, 62);
+    func_00277450(-0.8f, 0.8f, -0.6f, trigger->maxY, 10.0f, trigger->count, &color.x,
+                   trigger->width, 0.0f, trigger->farZ, 62);
 }
 
 extern DerivedTypeInfo D_6655C8;
@@ -120,7 +121,8 @@ void func_002CF860() {
 
 void func_002CF868() {
     CIVector color(114, 32, 128, 64);
-    func_00277450(-2.0f, 2.0f, -2.0f, 2.0f, 176, &color.x, 10.0f, 600.0f, 0.0f, 1000.0f, 16);
+    func_00277450(-2.0f, 2.0f, -2.0f, 2.0f, 10.0f, 176, &color.x,
+                   600.0f, 0.0f, 1000.0f, 16);
 }
 
 extern DerivedTypeInfo D_6655D8;
@@ -139,7 +141,8 @@ void func_002CF930() {
 
 void func_002CF938() {
     CIVector color(112, 128, 96, 64);
-    func_00277450(-0.8f, 0.8f, -0.8f, 0.8f, 176, &color.x, 10.0f, 600.0f, 0.0f, 1000.0f, 16);
+    func_00277450(-0.8f, 0.8f, -0.8f, 0.8f, 10.0f, 176, &color.x,
+                   600.0f, 0.0f, 1000.0f, 16);
 }
 
 extern DerivedTypeInfo D_6655B8;

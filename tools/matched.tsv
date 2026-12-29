@@ -58,6 +58,7 @@ address	symbol	source	size
 0x001028E0	func_001028E0	src/harada/hr_main.c	408
 0x00102A78	hr_hpmk_blk	src/harada/hr_main.c	260
 0x00102B80	hr_hpmk	src/harada/hr_main.c	420
+0x00102D28	hr_hpmk_deb	src/harada/hr_main.c	488
 0x001031D0	hr_stage_no	src/harada/hr_main.c	396
 0x00103360	hr_check_dmy	src/harada/hr_main.c	52
 0x00103398	func_00103398	src/harada/hr_main.c	368
@@ -943,6 +944,7 @@ address	symbol	source	size
 0x00126BC8	htCalcRotTargetYXZ	src/hato/ht_bcommon.c	224
 0x00126CA8	func_00126CA8	src/hato/ht_bcommon.c	316
 0x00126DE8	htCalcRotTargetBoss00	src/hato/ht_bcommon.c	300
+0x00126F18	func_00126F18	src/hato/ht_bcommon.c	168
 0x00126FC0	htCalcRotYKlonoaMuki	src/hato/ht_bcommon.c	148
 0x00127058	htCalcPnt2LineLen	src/hato/ht_bcommon.c	204
 0x00127128	htHitCheckPntLine	src/hato/ht_bcommon.c	448
@@ -975,6 +977,7 @@ address	symbol	source	size
 0x00128CD0	htHitCheckReflect2	src/hato/ht_bcommon.c	384
 0x00128E50	htDeleteZakoCmn	src/hato/ht_bcommon.c	92
 0x00128EB0	htDeleteOkZako	src/hato/ht_bcommon.c	84
+0x00128F08	func_00128F08	src/hato/ht_bcommon.c	64
 0x00128F48	htDeleteHtItem	src/hato/ht_bcommon.c	64
 0x00128F88	htDeleteGimmCmn	src/hato/ht_bcommon.c	88
 0x00128FE0	func_00128FE0	src/hato/ht_bcommon.c	68
@@ -4999,6 +5002,7 @@ address	symbol	source	size
 0x00252488	abEffectInit	src/abe/ab_effect.cc	36
 0x002524B0	abMirrorBegin	src/abe/ab_effect.cc	1436
 0x00252A50	abMirrorEnd	src/abe/ab_effect.cc	1428
+0x00252FE8	abEffectMain	src/abe/ab_effect.cc	108
 0x00253058	abAlphaFill	src/abe/ab_effect.cc	956
 0x00253418	abEff2Begin	src/abe/ab_effect.cc	580
 0x00253660	abEff2End	src/abe/ab_effect.cc	36
@@ -5015,6 +5019,7 @@ address	symbol	source	size
 0x002551D8	func_002551D8	src/abe/ab_effect.cc	212
 0x002552B0	func_002552B0	src/abe/ab_effect.cc	160
 0x00255350	func_00255350	src/abe/ab_effect.cc	140
+0x002553E0	__unk_ctor0	src/abe/ab_effect.cc	8
 0x002553E8	func_002553E8	src/abe/ab_effect.cc	156
 0x00255488	func_00255488	src/abe/ab_effect.cc	28
 0x002554A8	func_002554A8	src/abe/ab_effect.cc	8
@@ -6169,6 +6174,7 @@ address	symbol	source	size
 0x002B9EC8	func_002B9EC8	src/abe/ab_shibuki_c.cc	232
 0x002B9FB0	Initialize__12CObjShibukiC	src/abe/ab_shibuki_c.cc	8
 0x002B9FB8	Init__12CObjShibukiC	src/abe/ab_shibuki_c.cc	524
+0x002BA1C8	func_002BA1C8	src/abe/ab_shibuki_c.cc	436
 0x002BA380	func_002BA380	src/abe/ab_shibuki_c.cc	452
 0x002BA548	CopyToSPAD__t8CObjwork1Z17CParticleShibukiCPvPt8CObjwork1Z17CParticleShibukiC	src/abe/ab_shibuki_c.cc	252
 0x002BA648	func_002BA648	src/abe/ab_shibuki_c.cc	80

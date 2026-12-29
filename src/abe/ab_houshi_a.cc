@@ -189,8 +189,8 @@ void func_00277428(CObjHoushiA *work, OBJWORK *objw) {
     }
 }
 
-void func_00277450(s32 count, sceVu0IVECTOR color, f32 x, f32 y, f32 z, f32 w,
-                   f32 x1, f32 y1, f32 z1, f32 w1, s32 tex) {
+void func_00277450(f32 x, f32 y, f32 z, f32 w, f32 x1, s32 count, sceVu0IVECTOR color,
+                   f32 y1, f32 z1, f32 w1, s32 tex) {
     OBJWORK *objw;
     CObjHoushiA *work;
 
