@@ -2,12 +2,12 @@
 #include "menu.h"
 #include "game.h"
 
-static FUNCTBL MainFuncTbl[5] = {
+static FUNCTBL nkFuncs[5] = {
     {MenuFuncTbl, -1},
     {GameFuncTbl, -1},
-    {NULL, 0},
-    {NULL, 0},
-    {NULL, 0}
+    {NULL, -1},
+    {NULL, -1},
+    {NULL, -1}
 };
 
 s32 (*nkFuncTbl[])() = {
@@ -21,7 +21,7 @@ s32 nkInit() {
 }
 
 s32 nkMain() {
-    s32 (**subfunctbl)() = MainFuncTbl[SysGbl.fmode].func;
+    s32 (**subfunctbl)() = nkFuncs[SysGbl.fmode].func;
     if (subfunctbl != NULL) {
         subfunctbl[SysGbl.smode]();
     } else {

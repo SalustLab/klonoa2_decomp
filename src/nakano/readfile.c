@@ -18,7 +18,6 @@ s32 read_file(char *name, char *buff) {
     return size;
 }
 
-// TODO: not matching
 qword* read_file128(char *name, qword *buff) {
     s32 fd;
     s32 size;
@@ -33,5 +32,5 @@ qword* read_file128(char *name, qword *buff) {
     size = (size + 15) / 16 * 16;
     sceRead(fd, buff, size);
     sceClose(fd);
-    return (qword *)((u32)buff + size);
+    return buff + size / 16;
 }

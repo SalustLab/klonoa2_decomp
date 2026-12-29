@@ -15,11 +15,11 @@ need, hit a blocker or give up on a function. Keep it short:
 |---|---|
 | Compiling TUs | 442 of 442 |
 | Compared functions | 6,746 |
-| EXACT | 6,598, including 30 flagged for inline assembly |
-| DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,568 of 6,568 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,568 of 8,637 (76.04%) |
-| Mapped bytes | 1,677,432 of 2,285,324 (73.40%) |
+| EXACT | 6,606, including 30 flagged for inline assembly |
+| DIFFER / ERROR | 135 / 5 |
+| Verified ledger | 6,576 of 6,576 in 435 TUs (316 C, 119 C++) |
+| Functions | 6,576 of 8,637 (76.14%) |
+| Mapped bytes | 1,678,480 of 2,285,324 (73.45%) |
 | [Stage 11.9 mixed link](phase3b-plan.md#stage-11) | 290 TUs, 1,027,368 of 2,285,332 text bytes (44.9549%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,25 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.10**. Eight former DIFFER results are now EXACT.
+  Nakano's two object dispatch arrays start at 0x375C00 and 0x375C58.
+  Eight entries in the latter point to functions whose HI/LO pairs
+  address secondary tables. Those tables now have data names at
+  0x3BC330, 0x3BC338, 0x3BC350, 0x3BC3E0, 0x3BC3E8, 0x3BC4D8,
+  0x3BC590 and 0x3BC598. The old map sizes are unchanged. The shared
+  header still declares the unused ten-entry array as `ObjJTbl`.
+  The map assigns that name to Abe and `nakanoObjJTbl` to Nakano.
+  `kzMain` loads its five pairs from 0x350A20 at 0x174D38/3C.
+  `kzFuncTbl` at 0x350A48 contains the two callbacks. Slot 5 of
+  `NameFuncTbl` points to attack data in retail. Calling through
+  that slot would be unsafe. The three empty pairs in `nkFuncs`
+  still carry -1. `read_file128` advances in quadwords.
+  The VPM table at 0x331C40 stores the work callback first.
+  `abMfifoSend` saves D2_TADR at gp-0x1984 (0x294C44). The movie
+  state includes the last word at +0x20 read by `hMovSync` and
+  written by `hMovRun`. Only steps 0, 1 and 2 initialise the return
+  value in `hMovRunTest`, as in retail.
 
 - **Stage 11.9**. All 249 functions in `ab_objfunc.cc` now share
   0x2967E0. The 56 additions cover the particle iterators and update

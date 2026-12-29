@@ -32,6 +32,7 @@ address	symbol	source	size
 0x00101960	hr_hato_efcDel	src/harada/hr_abe.c	8
 0x00101968	hr_anm_v0100i	src/harada/hr_anmdt.c	220
 0x00101A48	hr_anm_v0100w	src/harada/hr_anmdt.c	8
+0x00101A50	hr_vision_anmVPM_set	src/harada/hr_anmdt.c	68
 0x00101A98	hr_change_anmVPM	src/harada/hr_anmdt.c	56
 0x00101AD0	hr_cross	src/harada/hr_anmvp.c	236
 0x00101BC0	hr_float2int	src/harada/hr_anmvp.c	12
@@ -3119,10 +3120,12 @@ address	symbol	source	size
 0x001A4E78	nkRotMatrix	src/nakano/menu.c	324
 0x001A4FC0	MenuInit	src/nakano/menu.c	236
 0x001A50B0	MenuMain	src/nakano/menu.c	8
+0x001A50B8	MainFunc	src/nakano/mfunc.c	108
 0x001A5128	nkDrawFbBar	src/nakano/nk2pcon.c	936
 0x001A54D0	NkDeb2PTblInit	src/nakano/nk2pcon.c	8
 0x001A54D8	NkDeb2PTbl	src/nakano/nk2pcon.c	520
 0x001A56E0	nkInit	src/nakano/nkfunc.c	28
+0x001A5700	nkMain	src/nakano/nkfunc.c	108
 0x001A5770	nkGfGetAll	src/nakano/nkgf.c	8
 0x001A5778	nkGfInit	src/nakano/nkgf.c	12
 0x001A5788	nkGfReStartInit	src/nakano/nkgf.c	12
@@ -3139,6 +3142,7 @@ address	symbol	source	size
 0x001A5A38	InitAllObjWork	src/nakano/objfunc.c	88
 0x001A5A90	SearchOBJWORK	src/nakano/objfunc.c	68
 0x001A5AD8	SortObjWork	src/nakano/objfunc.c	272
+0x001A5BE8	ObjFunc	src/nakano/objfunc.c	184
 0x001A5CA0	DrawKazdMir	src/nakano/objkazd.c	8
 0x001A5CA8	DrawKazd	src/nakano/objkazd.c	8
 0x001A5CB0	ObjInit	src/nakano/objkazd.c	96
@@ -3172,6 +3176,7 @@ address	symbol	source	size
 0x001AB3D0	nkKloKsslwt	src/nakano/objklo2.c	412
 0x001AB570	KloSlideBehind	src/nakano/objklo2.c	7356
 0x001AD230	_nkSbDrawTTriangle	src/nakano/objklo2.c	812
+0x001AD560	ObjNFunc	src/nakano/objnfunc.c	56
 0x001AD598	ObjDraw	src/nakano/ocamtst.c	240
 0x001AD688	ObjInit	src/nakano/ocamtst.c	32
 0x001AD6A8	ObjMain	src/nakano/ocamtst.c	152
@@ -3214,6 +3219,7 @@ address	symbol	source	size
 0x001B1C48	InitHitPolyIndex	src/nakano/raycrs.c	8
 0x001B1C50	SetVu0MemImage	src/nakano/raycrs.c	104
 0x001B1DD8	read_file	src/nakano/readfile.c	164
+0x001B1E80	read_file128	src/nakano/readfile.c	176
 0x001B1F30	InitMichi	src/nakano/route.c	144
 0x001B1FC0	GetMichiAdrs	src/nakano/route.c	24
 0x001B1FD8	SetRouteNo	src/nakano/route.c	48
@@ -5350,6 +5356,7 @@ address	symbol	source	size
 0x00294AE8	abMfifoBegin	src/abe/ab_mfifo.cc	100
 0x00294B50	abMfifoEnd	src/abe/ab_mfifo.cc	112
 0x00294BC0	abMfifoSync	src/abe/ab_mfifo.cc	68
+0x00294C08	abMfifoSend	src/abe/ab_mfifo.cc	128
 0x00295098	func_00295098	src/abe/ab_object.cc	5520
 0x002967E0	abObjFunc	src/abe/ab_objfunc.cc	56
 0x00296818	func_00296818	src/abe/ab_objfunc.cc	164
@@ -6022,6 +6029,7 @@ address	symbol	source	size
 0x002D9E70	InitXsi_Gra__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124
 0x002D9EF0	Load__11CXsiManageri	src/abe/ab_xsi.cc	360
 0x002DA268	hMovInit	src/hoshino/h_movie.cc	72
+0x002DA2B0	hMovRunTest	src/hoshino/h_movie.cc	204
 0x002DA380	Makeup__10CAnalogPadii	src/nakano/cpad.cc	556
 0x002DA5B0	AttachFrom__10CAnalogPadi	src/nakano/cpad.cc	64
 0x002DA5F0	Open__9CBasicPadPCv	src/nakano/cpad.cc	124
