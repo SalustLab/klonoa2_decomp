@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "gbl.h"
 #include "sdk/ee_qword.h"
@@ -120,6 +121,26 @@ s32 func_002EC3E8(CFlameMan *man) {
 
 CPart *func_002EC3F0(CFlameMan *man, s32 index) {
     return &man->parts[index];
+}
+
+extern DerivedTypeInfo D_6657D8;
+
+TypeInfo *func_002EC400() {
+    if (!D_6657D8.name) {
+        func_002F2E00();
+        __rtti_si(&D_6657D8, "9CFlameMan", &D_665838);
+    }
+    return &D_6657D8;
+}
+
+extern DerivedTypeInfo D_6657C8;
+
+TypeInfo *func_002EC450() {
+    if (!D_6657C8.name) {
+        func_002F2F60();
+        __rtti_si(&D_6657C8, "10CFlamePart", &D_3FC8E0);
+    }
+    return &D_6657C8;
 }
 
 }

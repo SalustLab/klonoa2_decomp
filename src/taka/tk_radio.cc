@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 extern "C" {
 #include <libvu0.h>
 }
@@ -31,18 +32,6 @@ s32 rand();
 void func_002F55B0(CRadioMan *man, s32 id) {
     func_002F1BD0(man, id);
     man->emitting = 1;
-}
-
-s32 func_002F5A68(CRadioMan *man) {
-    return 64;
-}
-
-CPart *func_002F5A70(CRadioMan *man, s32 index) {
-    return &man->parts[index];
-}
-
-void func_002F5A88(CRadioMan *man) {
-    man->emitting = 0;
 }
 
 }
@@ -162,4 +151,42 @@ extern "C" s32 func_002F5898(RadioState *man, s32 tick) {
         return 0;
     }
     return 1;
+}
+
+extern "C" {
+
+s32 func_002F5A68(CRadioMan *man) {
+    return 64;
+}
+
+CPart *func_002F5A70(CRadioMan *man, s32 index) {
+    return &man->parts[index];
+}
+
+void func_002F5A88(CRadioMan *man) {
+    man->emitting = 0;
+}
+
+extern DerivedTypeInfo D_665898;
+extern const char D_3F2800[]; // "9CRadioMan"
+
+TypeInfo *func_002F5A90() {
+    if (!D_665898.name) {
+        func_002F2E00();
+        __rtti_si(&D_665898, D_3F2800, &D_665838);
+    }
+    return &D_665898;
+}
+
+extern DerivedTypeInfo D_665888;
+extern const char D_3F2810[]; // "10CRadioPart"
+
+TypeInfo *func_002F5AE0() {
+    if (!D_665888.name) {
+        func_002F2F60();
+        __rtti_si(&D_665888, D_3F2810, &D_3FC8E0);
+    }
+    return &D_665888;
+}
+
 }
