@@ -6473,6 +6473,7 @@ address	symbol	source	size
 0x002E6080	func_002E6080	src/taka/tk_bezier.cc	88
 0x002E60D8	func_002E60D8	src/taka/tk_bezier.cc	8
 0x002E60E0	func_002E60E0	src/taka/tk_bezier.cc	16
+0x002E60F0	func_002E60F0	src/taka/tk_bezier.cc	80
 0x002E6140	func_002E6140	src/taka/tk_blur.cc	56
 0x002E6178	func_002E6178	src/taka/tk_blur.cc	680
 0x002E6420	func_002E6420	src/taka/tk_blur.cc	152
@@ -6481,6 +6482,7 @@ address	symbol	source	size
 0x002E65E8	func_002E65E8	src/taka/tk_blur.cc	152
 0x002E6680	func_002E6680	src/taka/tk_blur.cc	148
 0x002E6718	func_002E6718	src/taka/tk_blur.cc	192
+0x002E67D8	func_002E67D8	src/taka/tk_blur.cc	76
 0x002E6828	func_002E6828	src/taka/tk_blur.cc	52
 0x002E6860	func_002E6860	src/taka/tk_tkeffect.cc	84
 0x002E68B8	func_002E68B8	src/taka/tk_tkeffect.cc	64
@@ -6508,6 +6510,7 @@ address	symbol	source	size
 0x002E7120	func_002E7120	src/taka/tk_tkeffect.cc	8
 0x002E7128	func_002E7128	src/taka/tk_tkeffect.cc	664
 0x002E73C0	func_002E73C0	src/taka/tk_tkeffect.cc	308
+0x002E74F8	func_002E74F8	src/taka/tk_tkeffect.cc	60
 0x002E7538	Init__10CEffectManPUi	src/taka/tk_effectman.cc	164
 0x002E75E0	MainLoop__10CEffectMani	src/taka/tk_effectman.cc	844
 0x002E7930	AddEffect__10CEffectMani	src/taka/tk_effectman.cc	11976
@@ -6558,6 +6561,7 @@ address	symbol	source	size
 0x002EC888	func_002EC888	src/taka/tk_flash.cc	148
 0x002EC920	func_002EC920	src/taka/tk_flash.cc	188
 0x002EC9E0	func_002EC9E0	src/taka/tk_flash.cc	32
+0x002ECA00	func_002ECA00	src/taka/tk_flash.cc	76
 0x002ECA50	func_002ECA50	src/taka/tk_flash.cc	52
 0x002ECE88	func_002ECE88	src/taka/tk_line.cc	120
 0x002ECF00	func_002ECF00	src/taka/tk_line.cc	248
@@ -6614,6 +6618,7 @@ address	symbol	source	size
 0x002EFC88	func_002EFC88	src/taka/tk_movegim.cc	152
 0x002EFD20	func_002EFD20	src/taka/tk_movegim.cc	148
 0x002EFDB8	func_002EFDB8	src/taka/tk_movegim.cc	188
+0x002EFE78	func_002EFE78	src/taka/tk_movegim.cc	76
 0x002EFEC8	func_002EFEC8	src/taka/tk_movegim.cc	52
 0x002EFF00	func_002EFF00	src/taka/tk_partman.cc	1396
 0x002F0478	func_002F0478	src/taka/tk_partman.cc	1952
@@ -6639,12 +6644,14 @@ address	symbol	source	size
 0x002F2B88	func_002F2B88	src/taka/tk_partman.cc	136
 0x002F2C10	func_002F2C10	src/taka/tk_partman.cc	128
 0x002F2C90	func_002F2C90	src/taka/tk_partman.cc	276
+0x002F2E00	func_002F2E00	src/taka/tk_partman.cc	76
 0x002F2E50	func_002F2E50	src/taka/tk_partman.cc	52
 0x002F2E88	func_002F2E88	src/taka/tk_partman.cc	8
 0x002F2E90	func_002F2E90	src/taka/tk_partman.cc	144
 0x002F2F20	func_002F2F20	src/taka/tk_partman.cc	8
 0x002F2F28	func_002F2F28	src/taka/tk_partman.cc	8
 0x002F2F30	func_002F2F30	src/taka/tk_partman.cc	12
+0x002F2F60	func_002F2F60	src/taka/tk_partman.cc	60
 0x002F2FA0	func_002F2FA0	src/taka/tk_partman.cc	8
 0x002F2FA8	func_002F2FA8	src/taka/tk_partman.cc	8
 0x002F2FB0	func_002F2FB0	src/taka/tk_partman.cc	40
@@ -6666,6 +6673,8 @@ address	symbol	source	size
 0x002F3C38	func_002F3C38	src/taka/tk_pp1306.cc	804
 0x002F4260	func_002F4260	src/taka/tk_pp1306.cc	8
 0x002F4268	func_002F4268	src/taka/tk_pp1306.cc	20
+0x002F4280	func_002F4280	src/taka/tk_pp1306.cc	80
+0x002F42D0	func_002F42D0	src/taka/tk_pp1306.cc	76
 0x002F4320	__10CPp2601Man	src/taka/tk_pp2601.cc	148
 0x002F43B8	func_002F43B8	src/taka/tk_pp2601.cc	436
 0x002F4570	func_002F4570	src/taka/tk_pp2601.cc	364
@@ -6693,6 +6702,7 @@ address	symbol	source	size
 0x002F5ED0	func_002F5ED0	src/taka/tk_screen.cc	152
 0x002F5F68	func_002F5F68	src/taka/tk_screen.cc	148
 0x002F6000	func_002F6000	src/taka/tk_screen.cc	188
+0x002F60C0	func_002F60C0	src/taka/tk_screen.cc	76
 0x002F6110	func_002F6110	src/taka/tk_screen.cc	52
 0x002F6148	func_002F6148	src/taka/tk_smoke.cc	112
 0x002F61B8	func_002F61B8	src/taka/tk_smoke.cc	48

@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 extern "C" {
 #include <libvu0.h>
 }
@@ -412,6 +413,14 @@ CPart *func_002F2C90(CPartMan *man, SmokeVector pos, s32 mode, f32 size) {
     return 0;
 }
 
+TypeInfo *func_002F2E00() {
+    if (!D_665838.name) {
+        func_002E74F8();
+        __rtti_si(&D_665838, "8CPartMan", &D_3FC8D0);
+    }
+    return &D_665838;
+}
+
 s32 func_002F2E50(CPart *part, s32 tick) {
     part->age += tick;
     if (part->life && part->age >= part->life) {
@@ -442,6 +451,13 @@ s32 func_002F2F30(CPart *part) {
 }
 
 void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+TypeInfo *func_002F2F60() {
+    if (!D_3FC8E0.name) {
+        __rtti_user(&D_3FC8E0, "5CPart");
+    }
+    return &D_3FC8E0;
+}
 
 void func_002F2FA0(sceVu0FVECTOR dest, sceVu0FVECTOR src) {
     sceVu0CopyVector(dest, src);

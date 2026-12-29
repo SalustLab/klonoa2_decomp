@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "sdk/ee_qword.h"
 
@@ -111,4 +112,28 @@ extern "C" s32 func_002F4260(CPp1306Man *man) {
 
 extern "C" CPart *func_002F4268(CPp1306Man *man, s32 index) {
     return &man->parts[index];
+}
+
+extern "C" {
+
+extern DerivedTypeInfo D_665858;
+
+TypeInfo *func_002F4280() {
+    if (!D_665858.name) {
+        func_002F2E00();
+        __rtti_si(&D_665858, "10CPp1306Man", &D_665838);
+    }
+    return &D_665858;
+}
+
+extern DerivedTypeInfo D_6657A8;
+
+TypeInfo *func_002F42D0() {
+    if (!D_6657A8.name) {
+        func_002F2F60();
+        __rtti_si(&D_6657A8, "11CPp1306Part", &D_3FC8E0);
+    }
+    return &D_6657A8;
+}
+
 }
