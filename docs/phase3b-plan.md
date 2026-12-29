@@ -3205,3 +3205,20 @@ The checker verified 6,884 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w4`, snapshot `snap4`, manifest SHA-256
 `bd8128c5df500df2c7c653e6b5476a7e48eb8850ba29d7c7a9608ad4f6f44526`.
+
+### 12.5 — 0 additions and 3 replacements
+
+The first TakaEff, 2DE630 and PP2700 trials placed RTTI strings at
+incompatible offsets relative to their switch tables. Radio emitted
+the additional name `10RadioState`. References to the independently
+mapped names restored every previous result. The map supplies only
+the addresses. The retained assembly still supplies those strings.
+Flame, PP2601 and LoadPlate each expanded their linked range. All three
+one-byte controls passed and BFD repeated all 67 post-split outputs.
+
+The independent audit counted 333 providers and 1,073,492 text bytes (46.9731%).
+Both Gold runs matched retail. All 3 omissions and 3 source trials passed.
+The checker verified 6,906 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w5`, snapshot `snap5`, manifest SHA-256
+`77cb9f9989f4b1231eac6f2afbd9263666888cb3b93a85d69c02f0dd668b6201`.

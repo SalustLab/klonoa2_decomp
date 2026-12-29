@@ -4,19 +4,19 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 4
-PRIOR = "stage12/w3/a/manifest.json"
-CORE = "f731eaa509e503e394ea626158595eea4ce1a0fe6188e8216d3512e2c5dd4e9b"
-CHECK = "f5486e78dd9f2c556375527f98e6fedff64d475f8c1a324e28047c7dd6fef6db"
-INDEX = "20ffd7851ebeadd94c642520548eb07c95802bcd1aecb3626e4fcc7f1d1e7673"
-COMMON = "c151e995da9167bab81b98f489faa9a1f25855a72f28296aae58e91d8d393f67"
+WAVE = 5
+PRIOR = "stage12/w4/a/manifest.json"
+CORE = "bd8128c5df500df2c7c653e6b5476a7e48eb8850ba29d7c7a9608ad4f6f44526"
+CHECK = "e0ecc5bd69738c57bb0159fa0f17cd739d959b57c9d351b26a7f90f7ddc612cb"
+INDEX = "9e7e937d9641ea06496cfc7dd7e8f570b2ee0ad8cb8d330f0fa1ff710fc0c85b"
+COMMON = "7ed0b263327dd6117b42187e2bfcb676be2438103b1b52decd8c553a68c7cee6"
 PHASE = "a89dd494edd01401680ff803977f758014eb111634babdc1438ca1ecb96e81b0"
 CHANGED = {
-    "src/abe/ab_fire_b.cc",
+    "src/taka/tk_flame.cc", "src/taka/tk_loadplate.cc", "src/taka/tk_pp2601.cc",
 }
 ADDITIONS = {
-    "src/abe/ab_jetimo_a.cc", "src/abe/ab_kazedama_b.cc", "src/abe/ab_laser_a.cc",
-    "src/abe/ab_object.cc", "src/abe/ab_pool_a.cc", "src/abe/ab_taki_a.cc", "src/abe/ab_util.cc",
+    "src/taka/taka_eff.cc", "src/taka/tk_2de630.cc", "src/taka/tk_line.cc", "src/taka/tk_pp2700.cc",
+    "src/taka/tk_radio.cc",
 }
 
 

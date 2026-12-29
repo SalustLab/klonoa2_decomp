@@ -9,19 +9,24 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.4)
+### Now (Stage 12.5)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,025 |
-| EXACT | 6,913, including 29 flagged for inline assembly |
+| Compared functions | 7,047 |
+| EXACT | 6,935, including 29 flagged for inline assembly |
 | DIFFER / ERROR | 107 / 5 |
-| Verified ledger | 6,884 of 6,884 in 466 TUs (345 C, 121 C++) |
-| Functions | 6,884 of 8,674 (79.36%) |
-| Mapped bytes | 1,749,440 of 2,285,324 (76.55%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 333 TUs, 1,073,096 of 2,285,332 text bytes (46.9558%) |
+| Verified ledger | 6,906 of 6,906 in 466 TUs (345 C, 121 C++) |
+| Functions | 6,906 of 8,674 (79.62%) |
+| Mapped bytes | 1,751,168 of 2,285,324 (76.63%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 333 TUs, 1,073,492 of 2,285,332 text bytes (46.9731%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.5 recorded 22 type initialisers. In Radio the reordered
+functions now share one base. The object still emits a separate name
+for the local RadioState type. Line, PP2700, TakaEff and 2DE630 retain
+internal gaps. The full checker found no new diagnostics.
 
 Stage 12.4 restored a single base at 0x294C88 for all 15 functions in
 `ab_object.cc`. Fire B gained two tails. The map split 37 unrecorded
