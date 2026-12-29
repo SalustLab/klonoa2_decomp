@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.20)
+### Now (Stage 12.21)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,268 |
-| EXACT | 7,162, including 24 flagged for inline assembly |
+| Compared functions | 7,277 |
+| EXACT | 7,171, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,138 of 7,138 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,138 of 8,725 (81.81%) |
-| Mapped bytes | 1,772,688 of 2,285,324 (77.57%) |
+| Verified ledger | 7,147 of 7,147 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,147 of 8,725 (81.91%) |
+| Mapped bytes | 1,772,960 of 2,285,324 (77.58%) |
 | [Stage 12 mixed link](phase3b-plan.md#stage-12) | 349 TUs, 1,144,200 of 2,285,332 text bytes (50.0671%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.21 matched Kaze A emission and eight projection tails.
+Itemptcl A initialisation still swaps f2 and f3 in four words.
+The two existing unmapped Enemy Wave symbols remain unchanged.
 
 Stage 12.20 extended five admitted Abe units by 60 text bytes
 including alignment. Four more matched jumps in three other

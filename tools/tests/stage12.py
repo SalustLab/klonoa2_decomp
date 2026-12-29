@@ -4,19 +4,18 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 20
-PRIOR = "stage12/w19/a/manifest.json"
-CORE = "baed4f59900926fb660bf6ef9fe36e85ed91e000935d8207977522feb24d62c0"
-CHECK = "a6161fdba82896cea0737fc5893706d486909944b8f874cb733571f06d807f51"
-INDEX = "3ad89d48bfa68d39a5fb6f4cd4eca95eb6088687f466933d31ada50dca123e82"
-COMMON = "53df0ac5f01478cf7358db1fca46f06d759b70062857af981b67355a44f15838"
+WAVE = 21
+PRIOR = "stage12/w20/a/manifest.json"
+CORE = "cb72a1fcd13ebfb5efb8cd9f9385b4221dd2c2e5b4afb9ceee9c0196681ac0da"
+CHECK = "6cc2aefaf4373603b42edae80da6434f269fce81b4aa475f145007d4f092e2fa"
+INDEX = "a08c2cccf571e83cb8ad174db238b58b332baf1cdee446b4a413953477bcc6b5"
+COMMON = "f8de53fbd2d01279119f79a2804e70b35fc7da6917b81d6da17c69e056764f87"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
-CHANGED = {
-    "src/abe/ab_shibuki_a.cc", "src/abe/ab_shibuki_c.cc", "src/abe/ab_shougrd_a.cc",
-    "src/abe/ab_sonic_a.cc", "src/abe/ab_tsumuji_a.cc",
-}
+CHANGED = set()
 ADDITIONS = {
-    "src/abe/ab_aura_c.cc", "src/abe/ab_bosshit_a.cc", "src/abe/ab_buppystone_a.cc",
+    "src/abe/ab_core_a.cc", "src/abe/ab_enemywave_a.cc", "src/abe/ab_exp00.cc",
+    "src/abe/ab_hanabi_a.cc", "src/abe/ab_houshi_a.cc", "src/abe/ab_itemptcl_a.cc",
+    "src/abe/ab_kaze_a.cc", "src/abe/ab_lightning_a.cc",
 }
 
 

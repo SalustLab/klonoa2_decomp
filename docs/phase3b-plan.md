@@ -3534,3 +3534,21 @@ The checker verified 7,138 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w20`, snapshot `snap20`, manifest SHA-256
 `cb72a1fcd13ebfb5efb8cd9f9385b4221dd2c2e5b4afb9ceee9c0196681ac0da`.
+
+### 12.21 — 0 additions and 0 replacements
+
+The Kaze reserve loop at 0x285508 needs a separate boolean
+before the first list test. The compiler can then reuse the first
+iterator slot and keep the 0x60-byte stack frame. All 208 bytes
+match. Three Itemptcl zoom expressions assigned the 0.75 and 0.25
+constants to opposite registers. The initialiser stayed private.
+
+Eight calls now reach 0x2D9998. None of the eight translation
+units passed the whole-object checks. BFD repeated all 67 files.
+
+The independent audit counted 349 providers and 1,144,200 text bytes (50.0671%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,147 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w21`, snapshot `snap21`, manifest SHA-256
+`9805d61792a62680dbc5c0b1f9b4f853f1a02afbfe0edfab006b4254cb699e30`.
