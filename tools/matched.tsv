@@ -4880,6 +4880,7 @@ address	symbol	source	size
 0x00247250	func_00247250	src/abe/ab_bubble_a.cc	8
 0x00247258	func_00247258	src/abe/ab_bubble_a.cc	156
 0x002472F8	func_002472F8	src/abe/ab_bubble_a.cc	28
+0x00247318	func_00247318	src/abe/ab_bubble_a.cc	8
 0x00247578	func_00247578	src/abe/ab_buppy_b.cc	680
 0x002479D8	func_002479D8	src/abe/ab_buppy_b.cc	176
 0x00247F88	func_00247F88	src/abe/ab_buppy_b.cc	580
@@ -4904,6 +4905,7 @@ address	symbol	source	size
 0x00249A10	func_00249A10	src/abe/ab_buppy_b.cc	8
 0x00249A18	func_00249A18	src/abe/ab_buppy_b.cc	156
 0x00249AB8	func_00249AB8	src/abe/ab_buppy_b.cc	28
+0x00249AD8	func_00249AD8	src/abe/ab_buppy_b.cc	8
 0x00249AE0	func_00249AE0	src/abe/ab_buppy_b.cc	8
 0x0024A180	func_0024A180	src/abe/ab_buppystone_a.cc	788
 0x0024A708	func_0024A708	src/abe/ab_buppystone_a.cc	44
@@ -4991,6 +4993,7 @@ address	symbol	source	size
 0x002551D8	func_002551D8	src/abe/ab_effect.cc	212
 0x002553E8	func_002553E8	src/abe/ab_effect.cc	156
 0x00255488	func_00255488	src/abe/ab_effect.cc	28
+0x002554A8	func_002554A8	src/abe/ab_effect.cc	8
 0x002554B0	func_002554B0	src/abe/ab_effect.cc	8
 0x002554B8	SetShibukiA__FP12EffectStatus	src/abe/ab_effecttable.cc	64
 0x002554F8	DeleteShibukiA__FPv	src/abe/ab_effecttable.cc	8
@@ -5069,6 +5072,7 @@ address	symbol	source	size
 0x00258D40	func_00258D40	src/abe/ab_elvil_a.cc	8
 0x00258D48	func_00258D48	src/abe/ab_elvil_a.cc	156
 0x00258DE8	func_00258DE8	src/abe/ab_elvil_a.cc	28
+0x00258E08	func_00258E08	src/abe/ab_elvil_a.cc	8
 0x00258E10	Initialize__15CParticleElvilC	src/abe/ab_elvil_c.cc	216
 0x00258EE8	func_00258EE8	src/abe/ab_elvil_c.cc	788
 0x00259200	Init__15CParticleElvilCPQ215CParticleElvilC8CCommand	src/abe/ab_elvil_c.cc	400
@@ -5236,6 +5240,7 @@ address	symbol	source	size
 0x0026D320	func_0026D320	src/abe/ab_flaer.cc	452
 0x0026D4E8	func_0026D4E8	src/abe/ab_flaer.cc	156
 0x0026D588	func_0026D588	src/abe/ab_flaer.cc	28
+0x0026D5A8	func_0026D5A8	src/abe/ab_flaer.cc	8
 0x0026D5B0	func_0026D5B0	src/abe/ab_flaer_a.cc	304
 0x0026D6E0	func_0026D6E0	src/abe/ab_flaer_a.cc	292
 0x0026D808	func_0026D808	src/abe/ab_flaer_a.cc	24
@@ -5423,6 +5428,7 @@ address	symbol	source	size
 0x00283DA8	abInitJigen	src/abe/ab_jigen_a.cc	780
 0x002840B8	_GLOBAL_$I$abJigenDraw	src/abe/ab_jigen_a.cc	76
 0x00284108	func_00284108	src/abe/ab_jigen_a.cc	156
+0x002841A8	func_002841A8	src/abe/ab_jigen_a.cc	8
 0x002841B0	func_002841B0	src/abe/ab_jigen_a.cc	8
 0x002841B8	func_002841B8	src/abe/ab_kaze_a.cc	884
 0x00284530	func_00284530	src/abe/ab_kaze_a.cc	792
@@ -5917,6 +5923,7 @@ address	symbol	source	size
 0x002AAEE8	func_002AAEE8	src/abe/ab_pteff.cc	168
 0x002AAFB0	func_002AAFB0	src/abe/ab_pteff.cc	156
 0x002AB050	func_002AB050	src/abe/ab_pteff.cc	28
+0x002AB070	func_002AB070	src/abe/ab_pteff.cc	8
 0x002AB078	func_002AB078	src/abe/ab_pteff.cc	8
 0x002AC8D8	Init__11CBasicModeliUlUl	src/abe/ab_ptmodel.cc	192
 0x002AC998	MakeDrawEnv__11CBasicModelP10CGifPacket	src/abe/ab_ptmodel.cc	580
@@ -6255,6 +6262,7 @@ address	symbol	source	size
 0x002D5D90	func_002D5D90	src/abe/ab_tool.cc	212
 0x002D5F98	func_002D5F98	src/abe/ab_tool.cc	156
 0x002D6038	func_002D6038	src/abe/ab_tool.cc	28
+0x002D6058	func_002D6058	src/abe/ab_tool.cc	8
 0x002D6060	func_002D6060	src/abe/ab_tool.cc	8
 0x002D6268	func_002D6268	src/abe/ab_tsumuji_a.cc	800
 0x002D6588	func_002D6588	src/abe/ab_tsumuji_a.cc	28

@@ -34,10 +34,6 @@ void func_002D5D90(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
 }
 
-void func_002D6060(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
-    sceVu0OuterProduct(dst, a, b);
-}
-
 }
 
 extern "C" void func_002D5F98(CGifPacket *pack) {
@@ -54,4 +50,14 @@ extern "C" void func_002D6038(CGifPacket *pack, void *buf) {
     pack->m_buf = (CGifPacket::CData *)buf;
     pack->m_end = pack->m_buf + 2;
     pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002D6058(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void func_002D6060(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }
