@@ -2893,6 +2893,24 @@ tests passed without skips and BFD reproduced 67/67 files.
 Private run `w6`, manifest SHA-256
 `2e03c42e1b9407d82406b48cc492c100d4294cda6dc202242a64901542029616`.
 
+### 11.7 — 2 additions
+
+Bubble A and Aura A each provide their own work-list code. Aura A
+places 32 bytes of literals at 0x3F96A0 and its four-byte manager
+pointer at 0x3FBE60.
+
+`ab_aura_a`, `ab_bubble_a` added 79 functions and 24,560 text bytes. Both
+runs reproduced retail with 288 TUs, 978,528 of 2,285,332 text bytes
+(42.8178%).
+
+The audit counted 32,717 input relocations, 576 compiler markers, 27,982
+symbols and `sh_info` 23,856. Both omissions failed without an ELF. Both
+one-byte trials passed. The checker verified 6,503 ledger entries, 1,011
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w7`, manifest SHA-256
+`170ab53542028c690ffdcfb4188cb00740b0221c34877da11cb5019bdf8c41fb`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

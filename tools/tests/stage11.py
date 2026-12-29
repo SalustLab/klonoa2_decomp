@@ -4,14 +4,14 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 6
-PRIOR = "stage11/w5/a/manifest.json"
-CORE = "fe5d7b8abb64d9cbbdd290daa988d438ed5c4b319660e19d5c6c04c0dc44a370"
-CHECK = "1d64caedb12fc2cdbcd846f2ef90bd788b1c10d800ff096e369b3cb72cfc5bd2"
-INDEX = "85eb0473b0c8dffeedb92303a846a45f3147f679a3ac8782549a0caa06eb0832"
-COMMON = "a8d2f3d6c25b43c95b061fe4189a8182c21c9716c6fce7e57ff7eabc2adfe137"
+WAVE = 7
+PRIOR = "stage11/w6/a/manifest.json"
+CORE = "2e03c42e1b9407d82406b48cc492c100d4294cda6dc202242a64901542029616"
+CHECK = "f359746c2492225433a28df8e58e8029b77d95bdaabe549b009a071a7ad53c42"
+INDEX = "577ab52d51f5a893fc4266e9b8f28ddd1c02af99dcd09ad7b3a3d17a33aa7def"
+COMMON = "05e3300ae1edb83e4d04c8693c8749c25b65091cd52546ddaaff27f1d5937b67"
 ADDITIONS = {
-    "src/abe/ab_fire_b.cc", "src/abe/ab_rain_a.cc", "src/abe/ab_smoke.cc", "src/okanoyo/okzbios.c",
+    "src/abe/ab_aura_a.cc", "src/abe/ab_bubble_a.cc",
 }
 
 
