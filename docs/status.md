@@ -15,11 +15,11 @@ need, hit a blocker or give up on a function. Keep it short:
 |---|---|
 | Compiling TUs | 442 of 442 |
 | Compared functions | 6,746 |
-| EXACT | 6,615, including 30 flagged for inline assembly |
-| DIFFER / ERROR | 126 / 5 |
-| Verified ledger | 6,585 of 6,585 in 436 TUs (317 C, 119 C++) |
-| Functions | 6,585 of 8,637 (76.24%) |
-| Mapped bytes | 1,680,568 of 2,285,324 (73.54%) |
+| EXACT | 6,623, including 30 flagged for inline assembly |
+| DIFFER / ERROR | 118 / 5 |
+| Verified ledger | 6,593 of 6,593 in 437 TUs (318 C, 119 C++) |
+| Functions | 6,593 of 8,637 (76.33%) |
+| Mapped bytes | 1,684,016 of 2,285,324 (73.69%) |
 | [Stage 11.11 mixed link](phase3b-plan.md#stage-11) | 303 TUs, 1,041,196 of 2,285,332 text bytes (45.5599%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,16 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.12**. The last three complete sources account for
+  eight more functions. The menu keeps the retail date and time
+  pointers at 0x3FA734 and 0x3FA738. Its print paths retain the tests
+  for the blinking fields. The scene controller restores 20 command
+  tables, including 9 PT96A and 18 PT64A records. The map repeats
+  `hr_psw_0102` at 0x335B08 and 0x335B28. The pointers to 0x335AF8
+  and 0x335B18 distinguish scenes 0100 and 0102. The area change
+  passes the height last. `nkGoPlayDemo` writes `playdemo_flag` at
+  0x3667EC and `nkLoadBun` starts at zero in small data.
 
 - **Stage 11.11**. Six sources moved from nine DIFFER results to
   complete matches. The Berny fire speed uses the double precision
@@ -3832,6 +3842,7 @@ Add one line per function you stopped working on:
 `name | address | best differing words | what you tried | best hypothesis | date`. Delete the line when
 the function matches.
 
+- `hr_main.c` | 0x00102D28 | missing boundary | a lookup with the optional table reproduces 488 bytes including its call to hr_hpmk_blk | the return at 0x102F08 precedes a separate 704-byte debug routine. No mapped entry at 0x102F10. The demo debug body is also 704 bytes | 2026-12-28
 - `kzStageInit1` | 0x0017B9E8 | 102 | stage comparisons and switch | no map entry for the 19 pointers through 0x3509E8, current bios declaration has 18 | 2026-12-28
 - `func_002724D0` | 0x002724D0 | 5 | CGifPacket initialisation | 28 bytes match, mapped span also covers two external tail jumps at 0x2724F0 and 0x2724F8 | 2026-12-28
 - `CObjItemptclB::Initialize` | 0x0027D9E0 | 10 | ItemUV and volatile TEX0 store, three identical 508-byte results | getBuff result moves before the texture 17 lookup | 2026-12-27
@@ -3842,7 +3853,7 @@ the function matches.
 - `abJigenDraw` | 0x00280EE8 | 2,172 | 25 full-body rounds, best 10,764 bytes in round 18 | frame and corner projections recovered, packet loops still differ | 2026-12-27
 - `func_002841A8` | 0x002841A8 | ERROR | the two instructions match with a tail call to `abRotTransPers` | the map names 12 possible destinations. Retail jumps to 0x2D9998 | 2026-12-28
 - `OkZWalkSetRot3` | 0x001E6FB0 | 6 | speed vector copies in case 28 | f0/f1 order and branch delay | 2026-12-27
-- `GetMichiRotXY2`, `GetMichiRotXY21` | 0x001E1F80, 0x001E20A8 | 51, 67 | XZ length via f12 | fptodp delay slot still differs, kept original 55/71 | 2026-12-27
+- `GetMichiRotXY2`, `GetMichiRotXY21` | 0x001E1F80, 0x001E20A8 | 51, 67 | f12 and three double conversion forms | the second fptodp has a nop in its delay slot. Retail moves s0 into a0 before fptodp overwrites it. Kept the original 55/71 | 2026-12-28
 - `func_002B8920` | 0x002B8920 | 46 | varied cursor lifetime and postincrement, eight non-improving rounds | iterator temporaries extend the frame by 0x20 | 2026-12-27
 - `BuppyStone model initialisation` | 0x00249AE8 | 90 | 1,688 bytes | TEX0 reload and point store order | 2026-12-27
 - `BuppyStone list functions` | 0x0024AEB0, 0x0024B290 | 48, 34 | cursor and reservation loops | register lifetimes | 2026-12-27
@@ -3928,8 +3939,7 @@ the function matches.
 - `LinerInterPolateMatrixBuff` | 0x0020A1B8 | 57 | last three mask loop probes identical | addiu instead of addi, blend weights reloaded in loop | 2026-12-27
 - `CObjCoreA::OnDrEff`, `func_0024E3A8`, `CDomeModel::MakePacket` | 0x0024D578, 0x0024E3A8, 0x0024DF78 | 0, 0, 187 | eight provider probes with per-access modulo and UV temporaries | first two require MakePacket, modulo hoists a shift and spills before projection | 2026-12-27
 - `CWave::Draw` | 0x002FB280 | 236 flagged | projection through scratchpad and matrix constructors | vf4 to vf8 column order and vftoi0.zw at +0x458 have no audited equivalent | 2026-12-28
-- `OkObjPolyHit`, `OkObjPolyHitB`, `OkObjPolyHit2` | 0x001CD890, 0x001CDA10, 0x001CDBB8 | 38, 42, 37 | last three probes identical | extra nop between c.lt.s and bc1tl after VU square root | 2026-12-27
-- `func_002841A8` | 0x002841A8 | ERROR | eight-byte jump to 0x002D9998 | multiple addresses named abRotTransPers | 2026-12-27
+- `OkObjPolyHit`, `OkObjPolyHitB`, `OkObjPolyHit2` | 0x001CD890, 0x001CDA10, 0x001CDBB8 | 38, 42, 37 | the assembler inserts a nop before bc1tl | an isolated control with vu0_SquareRoot reproduces all three bodies but is flagged for inline assembly. Kept the original sources | 2026-12-28
 - `func_002FCFB8` | 0x002FCFB8 | 0 flagged | by-value vectors and emitter after three vectors | second qword copy at +0x1DC lacks an independent STABS line, three repeats with inline asm flagged | 2026-12-28
 - `nkStageInit1` | 0x001B4AB0 | 1 | three identical volatile seed variants | .sdata instead of .lit4 at 0x003F792C, direct literal emits lui/ori instead of lwc1/mfc1 | 2026-12-27
 - `func_0027F228`, `func_002D4318`, `abRotTransPers` | 0x0027F228, 0x002D4318, 0x002D30A0 | ambiguous | tail jumps to 0x002D9998 | multiple addresses for abRotTransPers | 2026-12-27

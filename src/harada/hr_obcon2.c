@@ -10,6 +10,12 @@
 #include "harada/hr_pefc.h"
 #include "harada/hr_vtprg.h"
 #include "hoshino/h_util.h"
+#include "nakano/camera.h"
+#include "nakano/objklo0.h"
+#include "nakano/sinit.h"
+#include "okanoyo/init.h"
+
+extern void SetKlonoaMode(s32 mode, s32 imuki);
 
 static void hr_gipt_check(OBJWORK *objw);
 static void hr_gipt_work(OBJWORK *objw);
@@ -17,23 +23,100 @@ static void hr_gipt_tognd(OBJWORK *objw);
 static void hr_gipt_skipvc(OBJWORK *objw);
 static void hr_gipt_nonpause(OBJWORK *objw);
 
-// TODO: fill these in
-static PT96A hr_psw0100s1 = {};
-s32 hr_psw_0100[0] = {};
-static PT96A hr_psw0104s0 = {};
-static PT64A hr_psw0104s1 = {};
-s32 hr_psw_0104[0] = {};
-static PT96A hr_psw0400s1 = {};
-s32 hr_psw_0400[0] = {};
-static PT96A hr_psw040bs0 = {};
-static PT64A hr_psw040bs1 = {};
-static PT64A hr_psw040bs2 = {};
-s32 hr_psw_040b[0] = {};
-static PT64A hr_psw0505s0 = {};
-static PT64A hr_psw0505s1 = {};
-s32 hr_psw_0505[0] = {};
-static PT96A hr_psw1004s0 = {};
-s32 hr_psw_1004[0] = {};
+// hr_gpt_getset reads the count, then hr_gipt_check consumes triples
+// of command pointer, scene index in the pack and trigger flags.
+static PT96A hr_psw0100s1 = {0x307, 1, 0, 1, 0x138A000};
+s32 hr_psw_0100[] = {1, (s32)&hr_psw0100s1, 2, 1};
+
+static PT96A hr_psw0102s0 = {0x307, 1, 2, 1, 0x3B00000};
+s32 hr_psw_0102[] = {1, (s32)&hr_psw0102s0, 0, 0};
+
+static PT96A hr_psw0104s0 = {0x307, 1, 2, 1, 0x900000};
+static PT64A hr_psw0104s1 = {0x308, 0, 0, 0};
+s32 hr_psw_0104[] = {
+    2,
+    (s32)&hr_psw0104s0, 0, 1,
+    (s32)&hr_psw0104s1, 2, 1
+};
+
+static PT96A hr_psw0400s1 = {0x307, 0, 3, -1, 0x530000};
+s32 hr_psw_0400[] = {1, (s32)&hr_psw0400s1, 2, 0};
+
+static PT96A hr_psw040as0 = {0x307, 1, 1, 1, 0x248000};
+static PT64A hr_psw040as1 = {0x308, 0, 0, 0};
+s32 hr_psw_040a[] = {
+    2,
+    (s32)&hr_psw040as0, 0, 1,
+    (s32)&hr_psw040as1, 2, 0
+};
+
+static PT64A hr_psw040bs0 = {0x308, 11, 0, 0};
+static PT64A hr_psw040bs1 = {0x308, 1, 0, 0};
+static PT64A hr_psw040bs2 = {0x308, 1, 0, 0};
+s32 hr_psw_040b[] = {
+    3,
+    (s32)&hr_psw040bs0, 0, 0,
+    (s32)&hr_psw040bs1, 2, 2,
+    (s32)&hr_psw040bs2, 4, 0
+};
+
+static PT64A hr_psw0505s0 = {0x308, 1, 0, 0};
+static PT64A hr_psw0505s1 = {0x308, 1, 0, 0};
+s32 hr_psw_0505[] = {
+    2,
+    (s32)&hr_psw0505s0, 0, 4,
+    (s32)&hr_psw0505s1, 2, 0
+};
+
+static PT64A hr_psw0605s1 = {0x308, 0, 0, 0};
+s32 hr_psw_0605[] = {1, (s32)&hr_psw0605s1, 2, 0};
+
+static PT96A hr_psw0801s0 = {0x307, 1, 1, 1, 0x1010000};
+s32 hr_psw_0801[] = {1, (s32)&hr_psw0801s0, 0, 1};
+
+static PT64A hr_psw0805s0 = {0x308, 0, 0, 0};
+s32 hr_psw_0805[] = {1, (s32)&hr_psw0805s0, 0, 0};
+
+static PT64A hr_psw0902s0 = {0x308, 2, 0, 0};
+s32 hr_psw_0902[] = {1, (s32)&hr_psw0902s0, 0, 0};
+
+static PT96A hr_psw1004s0 = {0x307, 0, 0, 1, 0x4E00000};
+s32 hr_psw_1004[] = {1, (s32)&hr_psw1004s0, 0, 0};
+
+static PT64A hr_psw1404s0 = {0x308, 0, 0, 0};
+s32 hr_psw_1404[] = {1, (s32)&hr_psw1404s0, 0, 0};
+
+static PT96A hr_psw1507s0 = {0x307, 0, 2, 1, 0x2D0000};
+static PT64A hr_psw1507s1 = {0x308, 1, 0, 0};
+s32 hr_psw_1507[] = {
+    2,
+    (s32)&hr_psw1507s0, 0, 0,
+    (s32)&hr_psw1507s1, 2, 0
+};
+
+static PT96A hr_psw160as0 = {0x307, 0, 0, 1, 0x19A0000};
+s32 hr_psw_160a[] = {1, (s32)&hr_psw160as0, 0, 1};
+
+static PT64A hr_psw2100s1 = {0x308, 0, 0, 0};
+s32 hr_psw_2100[] = {1, (s32)&hr_psw2100s1, 2, 0};
+
+static PT64A hr_psw2200s0 = {0x308, 0, 0, 0};
+s32 hr_psw_2200[] = {1, (s32)&hr_psw2200s0, 0, 0};
+
+static PT64A hr_psw2400s1 = {0x308, 0, 0, 0};
+static PT64A hr_psw2400s2 = {0x308, 1, 0, 0};
+s32 hr_psw_2400[] = {
+    2,
+    (s32)&hr_psw2400s1, 2, 0,
+    (s32)&hr_psw2400s2, 4, 0
+};
+
+static PT64A hr_psw2600s1 = {0x308, 0, 0, 0};
+s32 hr_psw_2600[] = {1, (s32)&hr_psw2600s1, 2, 0};
+
+static PT64A hr_psw2700s2 = {0x308, 0, 0, 0};
+s32 hr_psw_2700[] = {1, (s32)&hr_psw2700s2, 4, 0};
+
 static void (*hrGameInPtTbl[5])(OBJWORK *) = {
     hr_gipt_check,
     hr_gipt_work,
@@ -260,7 +343,7 @@ void hr_ptback_klo(s32 no, s32 mcn, s32 muki, f32 y, s32 flag) {
 }
 
 void hr_ptnext_klo(s32 vision, s32 no, s32 mcn, s32 muki, f32 y) {
-    nkChangeArea2(y, vision, no, mcn << 12);
+    nkChangeArea2(vision, no, mcn << 12, muki, y);
     if (hrpt_id == PT0100_S2) {
         hrVT_allwaveErase();
         hrVT_waveSet(0);

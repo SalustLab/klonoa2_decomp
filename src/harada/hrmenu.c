@@ -7,12 +7,10 @@
 static s32 hrMenuInit();
 static s32 hrMenuMain();
 
-s32 (*hrMenuFuncTbl[])() = {
-    hrMenuInit,
-    hrMenuMain
-};
 static MENU_WORK MenuGbl;
-static s8 D_3FA730;
+static s8 D_3FA730 = 1;
+static char *hr_date = "May 16 2001";
+static char *hr_time = "21:41:32";
 
 static s32 hrMenuInit() {
     SysGbl.smode++;
@@ -111,15 +109,15 @@ static s32 hrMenuMain() {
         GameGbl.vision = (vs1 << 8) + vs2;
     }
 
-    // i don't know man
-    if (((volatile SYSGBL *)&SysGbl)->irqc & 0x20) {
-        vs1 = GameGbl.vision / 256;
-        vs2 = GameGbl.vision & 0xFF;
-        ((volatile SYSGBL *)&SysGbl)->irqc;
+    if ((SysGbl.irqc & 0x20) != 0 || MenuGbl.vscnt != 0 || (kpd->lvl & 0xA000) != 0) {
+        // Stubbed print
+    }
+    if ((SysGbl.irqc & 0x20) != 0 || MenuGbl.vscnt != 1 || (kpd->lvl & 0xA000) != 0) {
+        // Stubbed print
     }
 
     if (MenuGbl.mode == 1) {
-        char *vu1v_name[3] = { "harada", "user_1", "user_2" };
+        char *vu1v_name[3] = { "harada", "user 1", "user 2" };
 
         if (pPAD_REP_RIGHT(kpd)) {
             MenuGbl.vscnt++;
@@ -179,7 +177,7 @@ static s32 hrMenuMain() {
                 strcpy(name, "SPA");
                 break;
             case 4:
-                strcpy(name, "GET");
+                strcpy(name, "GER");
                 break;
             case 5:
                 strcpy(name, "ITA");
@@ -206,9 +204,10 @@ static s32 hrMenuMain() {
                 pmode = 2;
             } else if (pPAD_LVL_SQUARE(kpd)) {
                 pmode = 3;
+            } else if (pPAD_LVL_TRIANG(kpd)) {
+                pmode = 4;
             } else {
-                pmode = kpd->lvl >> 0x2;
-                pmode &= 4;
+                pmode = 0;
             }
             hr_pflag_theatar(hr_pflag_get_id(), pmode);
         }
@@ -238,3 +237,8 @@ static s32 hrMenuMain() {
     sceGsSyncPath(0, 0);
     // Return intentionally left blank
 }
+
+s32 (*hrMenuFuncTbl[])() = {
+    hrMenuInit,
+    hrMenuMain
+};

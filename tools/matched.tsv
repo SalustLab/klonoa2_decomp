@@ -266,10 +266,13 @@ address	symbol	source	size
 0x0010F9A8	hr_gipt_draw	src/harada/hr_obcon2.c	108
 0x0010FA18	hr_gipt_drawMir	src/harada/hr_obcon2.c	8
 0x0010FA20	hr_skipvc_draw	src/harada/hr_obcon2.c	8
+0x0010FA28	hr_ptback_klo	src/harada/hr_obcon2.c	168
+0x0010FAD0	hr_ptnext_klo	src/harada/hr_obcon2.c	64
 0x0010FB10	hr_check_VCmain	src/harada/hr_obcon2.c	68
 0x0010FB58	hr_check_VC	src/harada/hr_obcon2.c	116
 0x0010FBD0	hr_check_camRel	src/harada/hr_obcon2.c	72
 0x0010FC18	hr_check_black	src/harada/hr_obcon2.c	92
+0x0010FC78	hr_gipt_work	src/harada/hr_obcon2.c	784
 0x0010FF88	hr_ptmir_debobc	src/harada/hr_obcon2.c	104
 0x0010FFF0	hr_gipt_tognd	src/harada/hr_obcon2.c	92
 0x00110050	hr_gipt_skipvc	src/harada/hr_obcon2.c	40
@@ -831,6 +834,8 @@ address	symbol	source	size
 0x0011FC10	hrVT_waveSet	src/harada/hr_vtprg.c	60
 0x0011FC50	hrInit	src/harada/hrfunc.c	32
 0x0011FC70	hrMain	src/harada/hrfunc.c	104
+0x0011FCD8	hrMenuInit	src/harada/hrmenu.c	200
+0x0011FDA0	hrMenuMain	src/harada/hrmenu.c	1512
 0x00120550	htDrawModelB2	src/hato/ht_b2sub.c	76
 0x001205A0	htDrawModelB3	src/hato/ht_b2sub.c	188
 0x00120660	htB2_ArmorButtobiSet	src/hato/ht_b2sub.c	664
@@ -2973,9 +2978,12 @@ address	symbol	source	size
 0x0018EF70	make_flt_Acc	src/nakano/filter.c	628
 0x0018F1E8	nkDrawFilterShadeOff	src/nakano/filter.c	1308
 0x0018F708	nkDrawBlackIn	src/nakano/filter2.c	1024
+0x0018FB08	nkGoPlayDemo	src/nakano/game.c	20
 0x0018FB20	_nkGetMapBuf	src/nakano/game.c	8
 0x0018FB28	nkDrawFilter	src/nakano/game.c	240
 0x0018FC18	nkInitPS2	src/nakano/game.c	136
+0x0018FCA0	GameInit	src/nakano/game.c	136
+0x0018FD28	GameLoad	src/nakano/game.c	560
 0x0018FF58	GameMain	src/nakano/game.c	1892
 0x001906C0	GameFlow	src/nakano/gflow.c	516
 0x001908C8	nkSetReStartParam	src/nakano/gmiss.c	92
