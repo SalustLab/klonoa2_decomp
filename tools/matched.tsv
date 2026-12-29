@@ -3110,7 +3110,6 @@ address	symbol	source	size
 0x0019F088	Hero_JumpUp_Sub	src/nakano/klohit0.c	512
 0x0019F288	TenjoHit	src/nakano/klohit0.c	1068
 0x0019F6B8	sbHeroKabeCheck2	src/nakano/klohit2.c	8
-0x0019F6C0	sbHeroKabeCheck	src/nakano/klohit2.c	960
 0x0019FA80	nkKpGetJyuryoku	src/nakano/klopipe.c	16
 0x0019FA90	nkKpInitJyuryoku	src/nakano/klopipe.c	32
 0x0019FAB0	KpAshi_HitSub	src/nakano/klopipe.c	364
@@ -4487,7 +4486,6 @@ address	symbol	source	size
 0x00221C00	func_00221C00	src/nakano/gimmick/gussys.c	332
 0x002220D8	ObjGusSystem	src/nakano/gimmick/gussys.c	52
 0x00222110	SetGusSystem	src/nakano/gimmick/gussys.c	92
-0x002232E0	nkKuLightObj	src/nakano/gimmick/kurayami.c	376
 0x00223458	KuLightInit	src/nakano/gimmick/kurayami.c	68
 0x002234A0	KuLightMain	src/nakano/gimmick/kurayami.c	292
 0x002235C8	ObjKuLight	src/nakano/gimmick/kurayami.c	52
