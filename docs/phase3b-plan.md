@@ -2981,6 +2981,26 @@ tests passed without skips and BFD reproduced 67/67 files.
 Private run `w10`, manifest SHA-256
 `e31e973e5b604ad1a7d8b0293083410ce5aa9e9c078b9f8aed6d5b34d5be9363`.
 
+### 11.11 — 6 additions
+
+The two Harada lookups agree on 90 scene IDs. The audio table fills the
+720 bytes before the scene pairs, including the trailing zero records.
+The isolated audio unit cannot identify its unreferenced small data.
+The full core includes `hGameMain`, whose load at 0x1680C8 identifies
+the four-byte `hrpt_sbgm` object at 0x3FA704.
+
+`ab_objtest`, `hr_pbgm`, `hr_pflag`, `gmiss`, `okinit`, `berny` added 41
+functions and 11,880 text bytes. Both runs reproduced retail with 303 TUs,
+1,041,196 of 2,285,332 text bytes (45.5599%).
+
+The audit counted 33,970 input relocations, 606 compiler markers, 27,093
+symbols and `sh_info` 22,513. All 6 omissions failed without an ELF. The 6
+one-byte trials passed. The checker verified 6,585 ledger entries, 1,013
+tests passed without skips and BFD reproduced 67/67 files.
+
+Private run `w11`, manifest SHA-256
+`66bf60f782e8093e36644ce9a866bc080429b2c1a71f3f1c53c4fe67de1c2963`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |
