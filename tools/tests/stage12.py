@@ -4,18 +4,17 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 21
-PRIOR = "stage12/w20/a/manifest.json"
-CORE = "cb72a1fcd13ebfb5efb8cd9f9385b4221dd2c2e5b4afb9ceee9c0196681ac0da"
-CHECK = "6cc2aefaf4373603b42edae80da6434f269fce81b4aa475f145007d4f092e2fa"
-INDEX = "a08c2cccf571e83cb8ad174db238b58b332baf1cdee446b4a413953477bcc6b5"
-COMMON = "f8de53fbd2d01279119f79a2804e70b35fc7da6917b81d6da17c69e056764f87"
+WAVE = 22
+PRIOR = "stage12/w21/a/manifest.json"
+CORE = "9805d61792a62680dbc5c0b1f9b4f853f1a02afbfe0edfab006b4254cb699e30"
+CHECK = "85b3deddf9a0b5e5223333ce6b53518c3b7e0a35b6caaddcd3c65c582882b4a1"
+INDEX = "8be76b95d4b47c42e62cd6b14ee0bdf76fd2e9f36114a12f4b3b4714c23c7a42"
+COMMON = "979a037237d4be35abc9f9377b0b825197382d3598093e3473e3582ec28936a4"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
 CHANGED = set()
 ADDITIONS = {
-    "src/abe/ab_core_a.cc", "src/abe/ab_enemywave_a.cc", "src/abe/ab_exp00.cc",
-    "src/abe/ab_hanabi_a.cc", "src/abe/ab_houshi_a.cc", "src/abe/ab_itemptcl_a.cc",
-    "src/abe/ab_kaze_a.cc", "src/abe/ab_lightning_a.cc",
+    "src/abe/ab_ougu_a.cc", "src/abe/ab_rikristone.cc", "src/abe/ab_shibuki_b.cc",
+    "src/abe/ab_smoke_b.cc", "src/abe/ab_taki_b.cc",
 }
 
 

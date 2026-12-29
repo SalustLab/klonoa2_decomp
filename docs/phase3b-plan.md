@@ -3552,3 +3552,23 @@ The checker verified 7,147 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w21`, snapshot `snap21`, manifest SHA-256
 `9805d61792a62680dbc5c0b1f9b4f853f1a02afbfe0edfab006b4254cb699e30`.
+
+### 12.22 — 0 additions and 0 replacements
+
+Shibuki B uses the same cursor lifetime as Kaze. Creation, both
+setters and the 0xE0-stride search now match. The object flag
+is at +0xB0. The shadow copy at 0x2B4368 stopped after three
+identical results with a store and address calculation reversed.
+Pool A already has an outer product at 0x2A6898. Ownership of
+the second copy at 0x2A7A88 remains open.
+
+The first detached Reflection results were exact individually.
+The provisional link lost 1,352 bytes. The repeated gates without
+those two changes preserved all 349 inputs and the BFD baseline.
+
+The independent audit counted 349 providers and 1,144,200 text bytes (50.0671%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,156 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w22`, snapshot `snap22`, manifest SHA-256
+`4703588be32d7909cb0ed6fb91d58f0474997da9acc7297a114fc4f649670bd8`.

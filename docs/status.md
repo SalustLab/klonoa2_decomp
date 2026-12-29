@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.21)
+### Now (Stage 12.22)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,277 |
-| EXACT | 7,171, including 24 flagged for inline assembly |
+| Compared functions | 7,286 |
+| EXACT | 7,180, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,147 of 7,147 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,147 of 8,725 (81.91%) |
-| Mapped bytes | 1,772,960 of 2,285,324 (77.58%) |
+| Verified ledger | 7,156 of 7,156 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,156 of 8,725 (82.02%) |
+| Mapped bytes | 1,773,632 of 2,285,324 (77.61%) |
 | [Stage 12 mixed link](phase3b-plan.md#stage-12) | 349 TUs, 1,144,200 of 2,285,332 text bytes (50.0671%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.22 matched four Shibuki B routines and five tail calls.
+Two Reflection tails would have displaced the existing provider,
+so they remain private pending the 1,584-byte gap at 0x2AF3C0.
 
 Stage 12.21 matched Kaze A emission and eight projection tails.
 Itemptcl A initialisation still swaps f2 and f3 in four words.
