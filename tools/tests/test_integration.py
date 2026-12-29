@@ -169,6 +169,18 @@ def test_existing_cpp_functions_match(retail):
     assert not any(r.inline_asm for r in results.values())
 
 
+def test_particle_vu0_operations_require_their_sdk_origin(tree, retail):
+    for source, header, symbol, address in (
+        ("src/abe/ab_shibuki_a.cc", "ee_abs.h", "func_002B6F70", 0x002B6F70),
+        ("src/abe/ab_smoke.cc", "ee_ftoi0.h", "func_002C33D8", 0x002C33D8),
+    ):
+        original = check(tree, source, retail)[symbol]
+        assert (original.status, original.address, original.inline_asm) == (compare.EXACT, address, False)
+        # The identical helper in a game TU no longer has SDK provenance.
+        edit(tree, source, f"#include <{header}>", (tree / "include/sdk" / header).read_text())
+        assert check(tree, source, retail)[symbol].inline_asm
+
+
 def test_reading_the_neighbouring_field_is_caught(tree, retail):
     # GameGbl.kazd sits right after GameGbl.klonoa: same instructions, only the relocated %lo differs,
     # so a checker that masks relocations would call this a match.

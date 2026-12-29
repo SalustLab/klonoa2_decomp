@@ -2911,6 +2911,27 @@ tests passed without skips and BFD reproduced 67/67 files.
 Private run `w7`, manifest SHA-256
 `170ab53542028c690ffdcfb4188cb00740b0221c34877da11cb5019bdf8c41fb`.
 
+### 11.8 — 1 addition
+
+The packed message proof now follows the instruction path from the
+function entry. An early return, a jump over the loads, a clobbered
+row register or a transfer in a delay slot invalidates the witness.
+Replaying the first seven manifests still identifies all 16 aligned
+fields in the retail array. The compiler tests also check that the
+same VU0 operations from the absolute value and conversion headers
+are flagged when moved into the game source.
+
+`ab_eb_mono_a` added 30 functions and 13,044 text bytes. Both runs reproduced
+retail with 289 TUs, 991,572 of 2,285,332 text bytes (43.3885%).
+
+The audit counted 32,896 input relocations, 578 compiler markers, 27,858
+symbols and `sh_info` 23,699. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,512 ledger entries, 1,012 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w8`, manifest SHA-256
+`a84361ef83003ae545136a6ed81ce6a38366325d12a6fcd6a32e5b5bc794eba2`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

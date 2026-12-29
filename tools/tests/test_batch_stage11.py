@@ -30,20 +30,44 @@ def test_message_fields_require_the_same_compiled_table_and_indexed_loads():
     high = BASE + 8
     rels = ((high, 5, ".data", addr), (high+4, 6, ".data", addr))
     code = (0x2402000a, 0x00621818, 0x3c020030, 0x24420000, 0x00628021,
-            0x82050002, 0x0c040000, 0x82060003, 0x54600002, 0x86020006, 0x86020004, 0xaf820000)
+            0x82050002, 0x0c040020, 0x82060003, 0x54600002, 0x86020006, 0x86020004, 0xaf820000)
     caller = replace(ALPHA, address=BASE, size=4*len(code))
     unit = batch.Unit("src/a.c", ALPHA.obj, "", ".text", BASE, caller.size, 0, 0,
                       (caller, table), (), rels, (piece,))
 
     def hits(input_unit=unit, instructions=code):
-        retail = binary.Retail([section(".text", BASE, words(*instructions)),
-                                section(".data", addr, bytes(20))], [binary.Symbol("f", BASE, True)])
+        text = words(*instructions).ljust(128, b"\0") + words(0x03e00008, 0)
+        retail = binary.Retail([section(".text", BASE, text),
+                                section(".data", addr, bytes(20))],
+                               [binary.Symbol("f", BASE, True), binary.Symbol("show", BASE+128, True)])
         return message_fields.sites(retail, [input_unit])
 
     assert hits() == {addr+12}
     for i in range(len(code)):
         assert not hits(instructions=code[:i] + (0,) + code[i+1:])
-    assert not hits(instructions=code[:8] + (0x24100000,) + code[9:])
+
+    def inserted(index, *extra):
+        extended = code[:index] + extra + code[index:]
+        function = replace(caller, size=4*len(extended))
+        moved = replace(unit, size=function.size, symbols=(function, table))
+        return hits(moved, extended)
+
+    # Keep both field patterns intact. Neither dead instructions nor a
+    # different row register can witness reads of the original table.
+    assert inserted(5, 0x14400003, 0) == {addr+12}  # bnez, fall through
+    for gap in (5, 8):
+        assert not inserted(gap, 0x03e00008, 0)  # jr ra
+        assert not inserted(gap, 0x08040000, 0)  # j
+        assert not inserted(gap, 0x10000004, 0)  # b
+        assert not inserted(gap, 0x10630004, 0)  # beq v1, v1
+        assert not inserted(gap, 0x0000000d)  # break
+        assert not inserted(gap, 0x24100000)  # clear s0
+    assert not inserted(5, 0x1440ffff, 0)  # backward branch
+    assert not inserted(5, 0x14400020, 0)  # leaves the caller
+    assert not inserted(5, 0x0c040000, 0)  # self-call
+    assert not inserted(5, 0x0c040021, 0)  # interior call
+    assert not inserted(5, 0x14400003)  # page in a delay slot
+    assert not inserted(8, 0x14400003)  # branch in a delay slot
     for bad in (rels[:1], rels[1:], rels + ((addr+12, 2, "f", BASE),)):
         assert not hits(replace(unit, relocations=bad))
     for symbol in (replace(table, size=19), replace(table, obj="/other.o"), replace(table, address=addr+2)):
