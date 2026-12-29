@@ -3598,3 +3598,30 @@ The checker verified 7,159 functions and 1,016 tests passed without skips.
 
 Private run `stage12/w23`, snapshot `snap23`, manifest SHA-256
 `6facf9fa72a0ca5e753ab9e092708ee66974abe1f151e7983504b03dad32bed4`.
+
+### 12.24 — 1 addition and 0 replacements
+
+The demo names ab_vu0.cc for both 0x2D9998 and 0x2D9A38. In retail
+the matrix product and perspective divide also occur at 0x2D9AD0.
+The stores distinguish fixed, floating and dual output. All three
+use the original map identities. EE-word operands preserve the
+constant order. EE g++ attributes a multiline asm statement to its
+closing line, so each SDK statement occupies one physical line.
+The paired load keeps both operands live. The first byte-equal draft
+was flagged and rejected. The final checker sees no flags on these
+functions. Full snapshots projection24, reserve24, stabs24 and pair24
+preserved all 7,159 previous ledger results.
+
+Buppy B and Shizuku A use the same storage search as Kaze A. Both
+new emission paths match but the two objects still span gaps. The
+Pool A setter requires the missing C++ InitByPosiNormal at 0x2A2500.
+The Shibuki B thunk target at 0x2B8620 is ambiguous. In Rikristone
+the colour literal conflicts by four bytes with another placement
+and the scratchpad pass differs by 26 words. These drafts stayed private.
+
+The independent audit counted 351 providers and 1,147,772 text bytes (50.2234%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 7,164 functions and 1,016 tests passed without skips.
+
+Private run `stage12/w24`, snapshot `snap24`, manifest SHA-256
+`c5ff964d42f03cff536a0200923c660e7db12ca6eb3fc57e9d109856d7693342`.

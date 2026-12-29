@@ -4,17 +4,16 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 23
-PRIOR = "stage12/w22/a/manifest.json"
-CORE = "4703588be32d7909cb0ed6fb91d58f0474997da9acc7297a114fc4f649670bd8"
-CHECK = "23447d528cd2e58e4ea8fd7bdad288d86e6cd4dd40740f571d181c83e8e3279c"
-INDEX = "f113808fc4cce49e0a1abd44ed48ff97e5265071cb3ea404024169c6835dafdb"
-COMMON = "55faa9b99b2bdf63a2414019ad1305e47196b187a3bc46449e51fc22c5d8806d"
+WAVE = 24
+PRIOR = "stage12/w23/a/manifest.json"
+CORE = "6facf9fa72a0ca5e753ab9e092708ee66974abe1f151e7983504b03dad32bed4"
+CHECK = "a2a5b8de74bf18b306981b5dfe408f433a6a5ace66cd9290476706de97c21834"
+INDEX = "f5bfb7b6987127dbf3bd2b5afd99089832bca8280acee7a345aec5241f3719bb"
+COMMON = "265b122aa0f2ad673842953078554751f7e154db12ea6952078c87bdd5463ed8"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
 CHANGED = set()
 ADDITIONS = {
-    "src/harada/hr_obcon2.c", "src/taka/taka_eff.cc", "src/taka/tk_line.cc",
-    "src/taka/tk_startplate.cc",
+    "src/abe/ab_buppy_b.cc", "src/abe/ab_shizuku_a.cc", "src/abe/ab_vu0.cc",
 }
 
 

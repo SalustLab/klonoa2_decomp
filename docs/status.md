@@ -9,19 +9,22 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.23)
+### Now (Stage 12.24)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 471 of 471 |
-| Compared functions | 7,289 |
-| EXACT | 7,183, including 24 flagged for inline assembly |
+| Compiling TUs | 472 of 472 |
+| Compared functions | 7,294 |
+| EXACT | 7,188, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,159 of 7,159 in 466 TUs (345 C, 121 C++) |
-| Functions | 7,159 of 8,725 (82.05%) |
-| Mapped bytes | 1,774,376 of 2,285,324 (77.64%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 350 TUs, 1,147,300 of 2,285,332 text bytes (50.2028%) |
+| Verified ledger | 7,164 of 7,164 in 467 TUs (345 C, 122 C++) |
+| Functions | 7,164 of 8,725 (82.11%) |
+| Mapped bytes | 1,775,248 of 2,285,324 (77.68%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 351 TUs, 1,147,772 of 2,285,332 text bytes (50.2234%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.24 recovered the three projection variants in ab_vu0.cc
+and two particle emission paths. The projection unit joined Gold.
 
 Stage 12.23 admitted hr_obcon2.c and its 3,100 text bytes.
 Three Taka routines added 744 mapped bytes. BFD reproduced
