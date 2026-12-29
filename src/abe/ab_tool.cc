@@ -1,3 +1,4 @@
+#include "abe/ab_heap.h"
 #include "abe/ab_worklist.h"
 #include "abe/ab_packet.h"
 
@@ -30,6 +31,14 @@ extern "C" s32 func_002D47F0(CObjHamonB *work, OBJWORK *objw) {
 }
 
 extern "C" {
+void func_002D5D80(void *ptr) {
+    freemem(ptr);
+}
+
+void func_002D5D88(void *ptr) {
+    freemem(ptr);
+}
+
 void func_002D5D90(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
 }

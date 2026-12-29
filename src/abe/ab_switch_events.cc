@@ -5,6 +5,17 @@ namespace AbFunc {
 void abSetLightningA(s32 min, s32 max);
 }
 
+class CXsiManager {
+public:
+    static CXsiManager *Instance();
+    OBJWORK *Load(s32 id);
+};
+
+struct XsiTrigger {
+    u8 unk00[8];
+    u16 id;
+};
+
 struct SoundTrigger {
     u8 unk00[8];
     u16 sound;
@@ -19,6 +30,10 @@ void func_002AD870();
 
 void func_002CF600(SoundTrigger *trigger) {
     CSound::On(trigger->sound, NULL, 0);
+}
+
+void func_002CF660(XsiTrigger *trigger) {
+    CXsiManager::Instance()->Load(trigger->id);
 }
 
 void func_002CF6E8() {

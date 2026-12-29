@@ -348,6 +348,8 @@ address	symbol	source	size
 0x00111D90	hr_pcam_init	src/harada/hr_pcam.c	232
 0x00111E78	hr_pcam_mhold	src/harada/hr_pcam.c	92
 0x00111ED8	hr_pcam_vhold	src/harada/hr_pcam.c	152
+0x00111F70	hr_setEnvelopeMatrix	src/harada/hr_pcam.c	72
+0x00111FB8	hr_Envelope1vert	src/harada/hr_pcam.c	112
 0x00112028	hr_pcam_spdacc	src/harada/hr_pcam.c	72
 0x00112070	hr_pcam_spdclr	src/harada/hr_pcam.c	88
 0x001120C8	hr_pcam_set_mode	src/harada/hr_pcam.c	80
@@ -3422,6 +3424,7 @@ address	symbol	source	size
 0x001BE2C8	OkfMoveSetPos	src/okanoyo/okcam.c	44
 0x001BE348	OkCamDisp2	src/okanoyo/okcam.c	36
 0x001BE370	OkCamDisp	src/okanoyo/okcam.c	36
+0x001BE398	OkCamDispI	src/okanoyo/okcam.c	8
 0x001BE3A0	OkGetViewAngY	src/okanoyo/okcam.c	196
 0x001BE468	OkCamDispTest	src/okanoyo/okcam.c	44
 0x001BE498	CamCCD2	src/okanoyo/okcam.c	1600
@@ -6244,6 +6247,7 @@ address	symbol	source	size
 0x002CF2A8	Update__14CSwitchManager	src/abe/ab_switch_a.cc	580
 0x002CF4F0	func_002CF4F0	src/abe/ab_switch_a.cc	68
 0x002CF600	func_002CF600	src/abe/ab_switch_events.cc	16
+0x002CF660	func_002CF660	src/abe/ab_switch_events.cc	44
 0x002CF6E8	func_002CF6E8	src/abe/ab_switch_events.cc	104
 0x002CF9F8	func_002CF9F8	src/abe/ab_switch_events.cc	28
 0x002CFA18	func_002CFA18	src/abe/ab_switch_events.cc	36
@@ -6281,6 +6285,8 @@ address	symbol	source	size
 0x002D46A0	func_002D46A0	src/abe/ab_tool.cc	252
 0x002D47A0	func_002D47A0	src/abe/ab_tool.cc	80
 0x002D47F0	func_002D47F0	src/abe/ab_tool.cc	5520
+0x002D5D80	func_002D5D80	src/abe/ab_tool.cc	8
+0x002D5D88	func_002D5D88	src/abe/ab_tool.cc	8
 0x002D5D90	func_002D5D90	src/abe/ab_tool.cc	212
 0x002D5F98	func_002D5F98	src/abe/ab_tool.cc	156
 0x002D6038	func_002D6038	src/abe/ab_tool.cc	28
