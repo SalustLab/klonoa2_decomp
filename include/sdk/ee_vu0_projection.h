@@ -4,7 +4,7 @@
 /* All three projections at 0x2D9998, 0x2D9A38 and 0x2D9AD0
  * prepare vf16 and vf17 and clear the clip flags. The second
  * sequence writes vf1.x, which the matrix product replaces. */
-static inline void ee_projection_limits(unsigned upper, unsigned lower) {
+static inline void ee_projection_limits(unsigned long upper, unsigned long lower) {
     __asm__ volatile(
         "qmtc2 %0, $vf16\n"
         "vmr32.xyzw $vf16, $vf16\n"
