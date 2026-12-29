@@ -332,3 +332,15 @@ extern "C" void func_002A0E60(OuguWork *work, OBJWORK *objw) {
         func_002A0E08(objw);
     }
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002A1FA8(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_002A1FB0(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
+}

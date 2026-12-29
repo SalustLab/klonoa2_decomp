@@ -5984,6 +5984,8 @@ address	symbol	source	size
 0x002A1EE0	func_002A1EE0	src/abe/ab_ougu_a.cc	8
 0x002A1EE8	func_002A1EE8	src/abe/ab_ougu_a.cc	156
 0x002A1F88	func_002A1F88	src/abe/ab_ougu_a.cc	28
+0x002A1FA8	func_002A1FA8	src/abe/ab_ougu_a.cc	8
+0x002A1FB0	func_002A1FB0	src/abe/ab_ougu_a.cc	8
 0x002A2378	func_002A2378	src/abe/ab_pool_a.cc	148
 0x002A2410	func_002A2410	src/abe/ab_pool_a.cc	236
 0x002A2990	func_002A2990	src/abe/ab_pool_a.cc	228
@@ -6126,6 +6128,7 @@ address	symbol	source	size
 0x002B2608	func_002B2608	src/abe/ab_rikristone.cc	8
 0x002B2610	func_002B2610	src/abe/ab_rikristone.cc	156
 0x002B26B0	func_002B26B0	src/abe/ab_rikristone.cc	28
+0x002B26D0	func_002B26D0	src/abe/ab_rikristone.cc	8
 0x002B26D8	Initialize__11CObjShabonA	src/abe/ab_shabon_a.cc	52
 0x002B2710	Init__11CObjShabonARt7CVector1Zf	src/abe/ab_shabon_a.cc	8
 0x002B2718	func_002B2718	src/abe/ab_shabon_a.cc	36
@@ -6198,11 +6201,15 @@ address	symbol	source	size
 0x002B8BA8	func_002B8BA8	src/abe/ab_shibuki_b.cc	156
 0x002B8C48	Initialize__19CObjShibukiBManager	src/abe/ab_shibuki_b.cc	8
 0x002B8C50	func_002B8C50	src/abe/ab_shibuki_b.cc	492
+0x002B8E40	Create__19CObjShibukiBManagerPffffii	src/abe/ab_shibuki_b.cc	236
 0x002B8F30	func_002B8F30	src/abe/ab_shibuki_b.cc	12
 0x002B8F40	func_002B8F40	src/abe/ab_shibuki_b.cc	8
+0x002B9188	abSetShibukiB	src/abe/ab_shibuki_b.cc	88
+0x002B91E0	abSetShibukiB2	src/abe/ab_shibuki_b.cc	160
 0x002B9280	func_002B9280	src/abe/ab_shibuki_b.cc	80
 0x002B92D0	func_002B92D0	src/abe/ab_shibuki_b.cc	200
 0x002B9398	func_002B9398	src/abe/ab_shibuki_b.cc	8
+0x002B9480	func_002B9480	src/abe/ab_shibuki_b.cc	140
 0x002B9510	func_002B9510	src/abe/ab_shibuki_b.cc	80
 0x002B9560	func_002B9560	src/abe/ab_shibuki_b.cc	8
 0x002B9568	func_002B9568	src/abe/ab_shibuki_b.cc	12
@@ -6331,6 +6338,7 @@ address	symbol	source	size
 0x002C8C38	func_002C8C38	src/abe/ab_smoke_b.cc	12
 0x002C8C58	func_002C8C58	src/abe/ab_smoke_b.cc	156
 0x002C8CF8	func_002C8CF8	src/abe/ab_smoke_b.cc	28
+0x002C8D18	func_002C8D18	src/abe/ab_smoke_b.cc	8
 0x002C8F68	Initialize__10CObjSonicA	src/abe/ab_sonic_a.cc	216
 0x002C9040	Init__10CObjSonicAfi	src/abe/ab_sonic_a.cc	36
 0x002C9068	OnInit__10CObjSonicAP7OBJWORK	src/abe/ab_sonic_a.cc	12
@@ -6446,6 +6454,7 @@ address	symbol	source	size
 0x002D4158	abSetTakiB	src/abe/ab_taki_b.cc	236
 0x002D4258	TakiB_SendFromSPAD	src/abe/ab_taki_b.cc	156
 0x002D42F8	TakiB_InitPacket	src/abe/ab_taki_b.cc	28
+0x002D4318	func_002D4318	src/abe/ab_taki_b.cc	8
 0x002D4320	abGetTexIndex	src/abe/ab_tex.cc	24
 0x002D4338	Load__11CTexManagerPvT1	src/abe/ab_tex.cc	164
 0x002D4518	func_002D4518	src/abe/ab_tool.cc	80

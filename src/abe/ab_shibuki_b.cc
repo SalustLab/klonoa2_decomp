@@ -18,18 +18,7 @@ extern "C" void func_002B9560(void *);
 extern "C" void func_002B9568(OBJWORK *);
 
 namespace {
-struct ShibukiPool {
-    struct Cursor {
-        CObjShibukiB *ptr;
-        Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CObjShibukiB *p) { ptr = p; return *this; }
-    };
-    Cursor data;
-    Cursor end;
-    s32 capacity;
-    u8 unk0C[4];
-
+struct ShibukiPool : ParticleStorage<CObjShibukiB> {
     ShibukiPool() {
         data = end = NULL;
         capacity = 0;
@@ -62,6 +51,7 @@ struct ShibukiList {
             ptr = ptr->next;
             return old;
         }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
         bool operator!=(const iterator &i) { return ptr != i.ptr; }
         iterator operator--(int) {
             iterator old = *this;
@@ -132,14 +122,39 @@ struct ShibukiList {
 
 }
 
+extern "C" CObjShibukiB *func_002B9480(ShibukiPool *, CObjShibukiB *);
+
 class CObjShibukiBManager {
 public:
     ShibukiList list;
-    WorkList::iterator current;
+    ShibukiList::iterator current;
     s32 count;
 
     static CObjShibukiBManager *m_instance;
     static void Initialize();
+    void Create(f32 *pos, f32 area, f32 speed, f32 gravity, s32 life, s32 create_num);
+
+    CObjShibukiB *Reserve() {
+        current = list.begin();
+        ShibukiPool::Cursor start = current->work.data;
+        CObjShibukiB *top = start;
+        CObjShibukiB *p = NULL;
+        bool available = current != list.end();
+        if (available) {
+            do {
+                p = func_002B9480(&current->work, top);
+                if (p) {
+                    break;
+                }
+                current++;
+                if (current == list.end()) {
+                    break;
+                }
+                top = current->work.data;
+            } while (current != list.end());
+        }
+        return p;
+    }
 
     static bool Create(OBJWORK *&objw, CObjShibukiBManager *&work) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
@@ -193,11 +208,32 @@ extern "C" void func_002B8C50(CObjShibukiBManager *manager) {
     manager->list.Reset(75, 25);
 }
 
+void CObjShibukiBManager::Create(f32 *pos, f32 area, f32 speed, f32 gravity, s32 life, s32 create_num) {
+    CObjShibukiB *obj = Reserve();
+    if (obj) {
+        func_002B88D0(obj, pos, area, speed, gravity, life, create_num);
+    }
+}
+
 extern "C" void func_002B8F30(CObjShibukiBManager *manager, OBJWORK *objw) {
     objw->bun0 = 1;
 }
 
 extern "C" void func_002B8F40(CObjShibukiBManager *manager, OBJWORK *objw) {
+}
+
+extern "C" void abSetShibukiB(f32 *pos) {
+    CObjShibukiBManager *manager = func_002B8BA8();
+    if (manager) {
+        manager->Create(pos, 90.0f, 16.0f, 0.15f, 15, 5);
+    }
+}
+
+extern "C" void abSetShibukiB2(f32 *pos, f32 area, f32 speed, f32 gravity, s32 life, s32 create_num) {
+    CObjShibukiBManager *manager = func_002B8BA8();
+    if (manager) {
+        manager->Create(pos, area, speed, gravity, life, create_num);
+    }
 }
 
 extern "C" CParticleShibukiA *func_002B9280(ParticlePool<CParticleShibukiA> *pool, CParticleShibukiA *top) {
@@ -216,6 +252,23 @@ extern "C" void func_002B92D0(WorkList *list, s32 flags) {
 extern "C" void func_002B8558(WorkList *, s32);
 extern "C" void func_002B9398(WorkList *list, s32 flags) {
     func_002B8558(list, flags);
+}
+
+extern "C" CObjShibukiB *func_002B9480(ShibukiPool *pool, CObjShibukiB *top) {
+    ParticleStorage<CObjShibukiB>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CObjShibukiB *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // The CObject base follows the 0xB0-byte particle work.
+    *(u16 *)((u8 *)addr + 0xB0) = 1;
+    return addr;
 }
 
 extern "C" CObjShibukiB *func_002B9510(ParticlePool<CObjShibukiB> *pool, CObjShibukiB *top) {
