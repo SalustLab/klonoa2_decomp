@@ -7,7 +7,14 @@
 #include "okanoyo/okmain.h"
 #include "harada/hr_pcam.h"
 
-static nkCamNOR cmnor0701[0] = {}; // TODO
+static nkCamNOR cmnor0701[] = {
+    { 400, 11, 0, 0, 0, -40, 582, 0 },
+    { 500, 30, 0, 0, 0, -40, 582, 0 },
+    { 444, -20, 0, 0, 0, -40, 582, 0 },
+    { 480, -40, 0, 0, 0, -40, 582, 0 },
+    { 395, 16, 20, 0, 0, -40, 582, 0 },
+    { 0, 0, 0, 0, 0, 0, 0, 128 },
+};
 static VWork ViCon;
 static VCONTBL *vcontbl[64];
 static CAM_WORK camThr;

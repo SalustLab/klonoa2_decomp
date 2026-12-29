@@ -101,12 +101,6 @@ extern "C" bool func_002B9BB0(CParticleShibukiC *p, ShibukiCCommand *cmd, CShibu
     return true;
 }
 
-template void CObjwork<CParticleShibukiC>::CopyToSPAD(void *, CObjwork<CParticleShibukiC> *);
-
-extern "C" CParticleShibukiC *func_002BA648(ParticlePool<CParticleShibukiC> *pool, CParticleShibukiC *top) {
-    return pool->Next(top);
-}
-
 extern "C" void func_0029B9B0(void *);
 
 namespace {
@@ -293,11 +287,76 @@ public:
 
 CObjShibukiC *CObjShibukiC::m_instance = NULL;
 
+extern "C" void func_002BB648(OBJWORK *objw);
+
+extern "C" CObjShibukiC *func_002B9EC8() {
+    if (CObjShibukiC::m_instance) {
+        return CObjShibukiC::m_instance;
+    }
+    ((f32 *)SPR_MEM)[0] = 0.0f;
+    ((f32 *)SPR_MEM)[1] = 0.0f;
+    ((f32 *)SPR_MEM)[2] = 0.0f;
+    ((f32 *)SPR_MEM)[3] = 1.0f;
+    OBJWORK *objw;
+    if (!CObjShibukiC::Create(objw, CObjShibukiC::m_instance, (f32 *)SPR_MEM)) {
+        return NULL;
+    }
+    objw->dreff = func_002BB648;
+    objw->drmiref = func_002BB648;
+    CObjShibukiC::m_instance->Init();
+    return CObjShibukiC::m_instance;
+}
+
 void CObjShibukiC::Initialize() {
     m_instance = NULL;
 }
 
-extern "C" s32 func_002BA698(CObjShibukiC *work, OBJWORK *objw);
+void CObjShibukiC::Init() {
+    m_cmd.m_color[2] = m_cmd.m_color[1] = m_cmd.m_color[0] = 64;
+    m_list.Reset(264, 44);
+    m_clip.Disable();
+}
+
+extern "C" void func_002BA1C8(CObjShibukiC *work, f32 *pos, f32 area, f32 *speed) {
+    f32 half = area * 0.5f;
+    f32 x = work->Random(-half, half);
+    f32 y = work->Random(-half, half);
+    f32 z = work->Random(-half, half);
+    ((f32 *)0x70000000)[0] = x;
+    ((f32 *)0x70000000)[1] = y;
+    ((f32 *)0x70000000)[2] = z;
+    ((f32 *)0x70000000)[3] = 0.0f;
+    ee_add_xyzw(work->m_cmd.m_pos, pos, (f32 *)0x70000000);
+    ee_copy_qword(work->m_cmd.m_speed, speed);
+    CParticleShibukiC *particle = work->Reserve();
+    if (particle) {
+        func_002B9AA8(particle, &work->m_cmd);
+    }
+}
+
+extern "C" void func_002BA380(f32 *pos, s32 count, f32 area, f32 scale) {
+    CObjShibukiC *work = func_002B9EC8();
+    if (work) {
+        for (s32 i = 0; i < count; i++) {
+            sceVu0FVECTOR speed;
+            speed[0] = work->Random(-0.4f, 0.4f) * scale;
+            speed[1] = work->Random(-0.5f, -2.0f) * scale;
+            speed[2] = work->Random(-0.4f, 0.4f) * scale;
+            speed[3] = 0.0f;
+            ee_scale_xyzw(speed, speed, scale);
+            func_002BA1C8(work, pos, area, speed);
+        }
+    }
+}
+
+template <>
+void CObjwork<CParticleShibukiC>::CopyToSPAD(void *addr, CObjwork<CParticleShibukiC> *dst) {
+    ((ParticlePool<CParticleShibukiC> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleShibukiC> *)dst);
+}
+
+extern "C" CParticleShibukiC *func_002BA648(ParticlePool<CParticleShibukiC> *pool, CParticleShibukiC *top) {
+    return pool->Next(top);
+}
 
 #include "abe/ab_particle_draw.h"
 
@@ -358,24 +417,6 @@ extern "C" void func_002BB648(OBJWORK *objw) {
     func_002BA698((CObjShibukiC *)objw->work, objw);
 }
 
-extern "C" CObjShibukiC *func_002B9EC8() {
-    if (CObjShibukiC::m_instance) {
-        return CObjShibukiC::m_instance;
-    }
-    ((f32 *)SPR_MEM)[0] = 0.0f;
-    ((f32 *)SPR_MEM)[1] = 0.0f;
-    ((f32 *)SPR_MEM)[2] = 0.0f;
-    ((f32 *)SPR_MEM)[3] = 1.0f;
-    OBJWORK *objw;
-    if (!CObjShibukiC::Create(objw, CObjShibukiC::m_instance, (f32 *)SPR_MEM)) {
-        return NULL;
-    }
-    objw->dreff = func_002BB648;
-    objw->drmiref = func_002BB648;
-    CObjShibukiC::m_instance->Init();
-    return CObjShibukiC::m_instance;
-}
-
 extern "C" void func_002BB658(CGifPacket *pp) {
     pp->m_buf->quad = 0;
     pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
@@ -386,46 +427,8 @@ extern "C" void func_002BB658(CGifPacket *pp) {
     }
 }
 
-extern "C" void func_002BA1C8(CObjShibukiC *work, f32 *pos, f32 area, f32 *speed) {
-    f32 half = area * 0.5f;
-    f32 x = work->Random(-half, half);
-    f32 y = work->Random(-half, half);
-    f32 z = work->Random(-half, half);
-    ((f32 *)0x70000000)[0] = x;
-    ((f32 *)0x70000000)[1] = y;
-    ((f32 *)0x70000000)[2] = z;
-    ((f32 *)0x70000000)[3] = 0.0f;
-    ee_add_xyzw(work->m_cmd.m_pos, pos, (f32 *)0x70000000);
-    ee_copy_qword(work->m_cmd.m_speed, speed);
-    CParticleShibukiC *particle = work->Reserve();
-    if (particle) {
-        func_002B9AA8(particle, &work->m_cmd);
-    }
-}
-
-extern "C" void func_002BA380(f32 *pos, s32 count, f32 area, f32 scale) {
-    CObjShibukiC *work = func_002B9EC8();
-    if (work) {
-        for (s32 i = 0; i < count; i++) {
-            sceVu0FVECTOR speed;
-            speed[0] = work->Random(-0.4f, 0.4f) * scale;
-            speed[1] = work->Random(-0.5f, -2.0f) * scale;
-            speed[2] = work->Random(-0.4f, 0.4f) * scale;
-            speed[3] = 0.0f;
-            ee_scale_xyzw(speed, speed, scale);
-            func_002BA1C8(work, pos, area, speed);
-        }
-    }
-}
-
 extern "C" void func_002BB6F8(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
-}
-
-void CObjShibukiC::Init() {
-    m_cmd.m_color[2] = m_cmd.m_color[1] = m_cmd.m_color[0] = 64;
-    m_list.Reset(264, 44);
-    m_clip.Disable();
 }

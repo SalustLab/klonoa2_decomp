@@ -1,13 +1,15 @@
 #include "take/t_func.h"
 #include "take/t_menu.h"
+#include "take/efftornado.h"
 #include "take/viewer.h"
 
-// TODO: uncomment these
+extern s32 (*tkTitleFuncTbl[])();
+
 FUNCTBL MainFuncTbl[] = {
     { tkMenuFuncTbl, -1 },
     { tkViewerFuncTbl, -1 },
-    // { tkTornadoFuncTbl, -1 },
-    // { tkTitleFuncTbl, -1 }
+    { tkTornadoFuncTbl, -1 },
+    { tkTitleFuncTbl, -1 }
 };
 
 s32 (*tkFuncTbl[])() = {

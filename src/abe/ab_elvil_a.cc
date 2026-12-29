@@ -39,6 +39,9 @@ public:
     bool Update(CCommand *cmd);
 };
 
+template <>
+CParticleElvilA *CObjwork<CParticleElvilA>::Next(CParticleElvilA *);
+
 CLightningModel *CParticleElvilA::ptclModelData = NULL;
 
 void CParticleElvilA::Initialize() {
@@ -641,8 +644,15 @@ extern "C" CParticleElvilA *func_00257958(ParticleStorage<CParticleElvilA> *pool
     return addr;
 }
 
-template CParticleElvilA *CObjwork<CParticleElvilA>::Next(CParticleElvilA *);
-template void CObjwork<CParticleElvilA>::CopyToSPAD(void *, CObjwork<CParticleElvilA> *);
+template <>
+CParticleElvilA *CObjwork<CParticleElvilA>::Next(CParticleElvilA *top) {
+    return ((ParticlePool<CParticleElvilA> *)this)->Next(top);
+}
+
+template <>
+void CObjwork<CParticleElvilA>::CopyToSPAD(void *addr, CObjwork<CParticleElvilA> *dst) {
+    ((ParticlePool<CParticleElvilA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleElvilA> *)dst);
+}
 
 #include "abe/ab_particle_draw.h"
 
