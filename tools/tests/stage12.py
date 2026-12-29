@@ -4,16 +4,19 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 9
-PRIOR = "stage12/w8/a/manifest.json"
-CORE = "411a4087ae85f706a87fe9e9cdadd38e4d1a0d2ebc6c3346e73ed9bfd5ed596f"
-CHECK = "7780f12a425d7773b9206a9870bcb84a7e7fdbf5f87ca4e03cee97c59a778935"
-INDEX = "85d3dbc264d3462f9d82db7c1e52c062d14e6a74f70cacdb46b5bc2d63a89bd1"
-COMMON = "8b4d13610c9b3c8aff6c2b95775f6f317ecac3582ceb572a1481f14533d0c57f"
-PHASE = "a89dd494edd01401680ff803977f758014eb111634babdc1438ca1ecb96e81b0"
-CHANGED = set()
+WAVE = 10
+PRIOR = "stage12/w9/a/manifest.json"
+CORE = "bf2e368192a1777a29b85934a075e89de4285a542fff99a5420258189d95b229"
+CHECK = "cd1b6f612bd77438851386a5271731bd4ee235a51b1b438fbbab0832027852f6"
+INDEX = "99b48686f41f628fe5595da44c869008efa0b6d0ba9416c18d666bf896b8f484"
+COMMON = "38eca1f7136b50bd56fae01fad83098277194c672c2a933da0efad4c077b4f39"
+PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
+CHANGED = {
+    "src/abe/ab_lensflaer.cc", "src/abe/ab_shabon_a.cc",
+}
 ADDITIONS = {
-    "src/abe/ab_switch_events.cc", "src/abe/ab_tool.cc", "src/harada/hr_pcam.c", "src/okanoyo/okcam.c",
+    "src/abe/ab_elvil_d.cc", "src/abe/ab_exp01.cc", "src/abe/ab_hamon_a.cc", "src/abe/ab_hamon_b.cc",
+    "src/abe/ab_hanabitama_a.cc", "src/abe/ab_kiryu_a.cc",
 }
 
 

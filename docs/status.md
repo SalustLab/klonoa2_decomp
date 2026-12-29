@@ -9,19 +9,23 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.9)
+### Now (Stage 12.10)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,106 |
-| EXACT | 6,999, including 28 flagged for inline assembly |
+| Compared functions | 7,136 |
+| EXACT | 7,029, including 28 flagged for inline assembly |
 | DIFFER / ERROR | 102 / 5 |
-| Verified ledger | 6,971 of 6,971 in 466 TUs (345 C, 121 C++) |
-| Functions | 6,971 of 8,674 (80.37%) |
-| Mapped bytes | 1,756,992 of 2,285,324 (76.88%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 339 TUs, 1,090,748 of 2,285,332 text bytes (47.7282%) |
+| Verified ledger | 7,001 of 7,001 in 466 TUs (345 C, 121 C++) |
+| Functions | 7,001 of 8,725 (80.24%) |
+| Mapped bytes | 1,758,488 of 2,285,324 (76.95%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 340 TUs, 1,098,608 of 2,285,332 text bytes (48.0721%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.10 reached 7,001 verified functions. The 51 extra starts
+raise the count of mapped functions to 8,725 without changing byte
+coverage. HamonB joined the link. LensFlaer and ShabonA grew.
 
 Stage 12.9 qualified all 37 functions in hr_pcam.c. Two VU0
 operations now have header provenance and exact code, reducing

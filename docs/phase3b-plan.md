@@ -3311,3 +3311,29 @@ The checker verified 6,971 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w9`, snapshot `snap9`, manifest SHA-256
 `bf2e368192a1777a29b85934a075e89de4285a542fff99a5420258189d95b229`.
+
+### 12.10 — 1 addition and 2 replacements
+
+For each of 51 newly separated helpers the preceding return or
+tail transfer has a complete delay slot. No local branch crosses
+the cut. The isolated snapshot retained all 6,971 ledger entries
+and the entire 12.9 result set. The Abe switch initialisers also
+establish nine descriptors and their nine length-prefixed names,
+including the parent at 0x3FC8B8. These additions use the full map.
+
+The only changes to Phase 3A assembly were those 51 labels. The
+updated text object and linked ELF carry the extra symbols. Two
+independent builds agreed on all 67 files and the retail image.
+The driver pins the new text object starting at 12.10. Earlier
+controls remain under their original digests.
+
+The eight detached trials recovered 30 packet, projection, sound
+and deallocation functions. All three linked changes passed source
+and omission trials. The five other units retain internal gaps.
+
+The independent audit counted 340 providers and 1,098,608 text bytes (48.0721%).
+Both Gold runs matched retail. All 3 omissions and 3 source trials passed.
+The checker verified 7,001 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w10`, snapshot `snap10`, manifest SHA-256
+`dad3359b4902fa13369061d37402776fbd4ef390b9bdd9fd04a039bf32658656`.
