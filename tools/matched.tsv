@@ -4832,6 +4832,7 @@ address	symbol	source	size
 0x00240890	func_00240890	src/abe/ab_aura_c.cc	8
 0x00240898	func_00240898	src/abe/ab_aura_c.cc	156
 0x00240938	func_00240938	src/abe/ab_aura_c.cc	28
+0x00240958	func_00240958	src/abe/ab_aura_c.cc	8
 0x00240BB8	func_00240BB8	src/abe/ab_bosshit_a.cc	800
 0x00240FF8	func_00240FF8	src/abe/ab_bosshit_a.cc	88
 0x00241050	func_00241050	src/abe/ab_bosshit_a.cc	1056
@@ -4853,6 +4854,8 @@ address	symbol	source	size
 0x00243438	func_00243438	src/abe/ab_bosshit_a.cc	8
 0x00243440	func_00243440	src/abe/ab_bosshit_a.cc	156
 0x002434E0	func_002434E0	src/abe/ab_bosshit_a.cc	28
+0x00243500	func_00243500	src/abe/ab_bosshit_a.cc	8
+0x00243508	func_00243508	src/abe/ab_bosshit_a.cc	8
 0x00243520	func_00243520	src/abe/ab_bosslight_a.cc	36
 0x00243548	func_00243548	src/abe/ab_bosslight_a.cc	56
 0x00244188	abSetBossLightA	src/abe/ab_bosslight_a.cc	264
@@ -4949,6 +4952,7 @@ address	symbol	source	size
 0x0024C288	func_0024C288	src/abe/ab_buppystone_a.cc	8
 0x0024C290	func_0024C290	src/abe/ab_buppystone_a.cc	156
 0x0024C330	func_0024C330	src/abe/ab_buppystone_a.cc	28
+0x0024C350	func_0024C350	src/abe/ab_buppystone_a.cc	8
 0x0024C358	abInitCameraEffect	src/abe/ab_camera_effect.cc	112
 0x0024C3C8	func_0024C3C8	src/abe/ab_camera_effect.cc	1448
 0x0024C970	func_0024C970	src/abe/ab_camera_effect.cc	404
@@ -6180,6 +6184,7 @@ address	symbol	source	size
 0x002B8800	func_002B8800	src/abe/ab_shibuki_a.cc	8
 0x002B8808	func_002B8808	src/abe/ab_shibuki_a.cc	156
 0x002B88A8	func_002B88A8	src/abe/ab_shibuki_a.cc	28
+0x002B88C8	func_002B88C8	src/abe/ab_shibuki_a.cc	8
 0x002B88D0	func_002B88D0	src/abe/ab_shibuki_b.cc	80
 0x002B8BA8	func_002B8BA8	src/abe/ab_shibuki_b.cc	156
 0x002B8C48	Initialize__19CObjShibukiBManager	src/abe/ab_shibuki_b.cc	8
@@ -6212,6 +6217,7 @@ address	symbol	source	size
 0x002BB648	func_002BB648	src/abe/ab_shibuki_c.cc	12
 0x002BB658	func_002BB658	src/abe/ab_shibuki_c.cc	156
 0x002BB6F8	func_002BB6F8	src/abe/ab_shibuki_c.cc	28
+0x002BB718	func_002BB718	src/abe/ab_shibuki_c.cc	8
 0x002BB978	func_002BB978	src/abe/ab_shizuku_a.cc	792
 0x002BBC90	func_002BBC90	src/abe/ab_shizuku_a.cc	88
 0x002BC268	func_002BC268	src/abe/ab_shizuku_a.cc	872
@@ -6258,6 +6264,7 @@ address	symbol	source	size
 0x002C0D08	func_002C0D08	src/abe/ab_shougrd_a.cc	8
 0x002C0D10	func_002C0D10	src/abe/ab_shougrd_a.cc	156
 0x002C0DB0	func_002C0DB0	src/abe/ab_shougrd_a.cc	28
+0x002C0DD0	func_002C0DD0	src/abe/ab_shougrd_a.cc	8
 0x002C33D0	func_002C33D0	src/abe/ab_smoke.cc	8
 0x002C33D8	func_002C33D8	src/abe/ab_smoke.cc	964
 0x002C37A0	func_002C37A0	src/abe/ab_smoke.cc	104
@@ -6328,6 +6335,7 @@ address	symbol	source	size
 0x002C98A0	func_002C98A0	src/abe/ab_sonic_a.cc	812
 0x002C9BD0	func_002C9BD0	src/abe/ab_sonic_a.cc	156
 0x002C9C70	func_002C9C70	src/abe/ab_sonic_a.cc	28
+0x002C9C90	func_002C9C90	src/abe/ab_sonic_a.cc	8
 0x002CA3C8	func_002CA3C8	src/abe/ab_sparc_a.cc	476
 0x002CA5A8	func_002CA5A8	src/abe/ab_sparc_a.cc	172
 0x002CA658	func_002CA658	src/abe/ab_sparc_a.cc	96
@@ -6466,6 +6474,7 @@ address	symbol	source	size
 0x002D8488	func_002D8488	src/abe/ab_tsumuji_a.cc	8
 0x002D8490	func_002D8490	src/abe/ab_tsumuji_a.cc	156
 0x002D8530	func_002D8530	src/abe/ab_tsumuji_a.cc	28
+0x002D8550	func_002D8550	src/abe/ab_tsumuji_a.cc	8
 0x002D8558	func_002D8558	src/abe/ab_util.cc	24
 0x002D9888	abe_sys__camrev__ctor	src/abe/ab_util.cc	72
 0x002D98D0	func_002D98D0	src/abe/ab_util.cc	156

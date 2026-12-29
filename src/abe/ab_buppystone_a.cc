@@ -350,3 +350,9 @@ extern "C" void func_0024B290(CObjBuppyStoneA *work, OBJWORK *objw) {
         func_0024A708(p, &update->cmd);
     }
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_0024C350(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
