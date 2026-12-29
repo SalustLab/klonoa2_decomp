@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.14)
+### Now (Stage 12.15)
 
 | Measure | Current |
 |---|---|
@@ -20,8 +20,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,096 of 7,096 in 466 TUs (345 C, 121 C++) |
 | Functions | 7,096 of 8,725 (81.33%) |
 | Mapped bytes | 1,768,464 of 2,285,324 (77.38%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 343 TUs, 1,108,064 of 2,285,332 text bytes (48.4859%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 349 TUs, 1,144,056 of 2,285,332 text bytes (50.0608%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.15 passed half of retail text in the experimental link.
+Six admissions added 35,992 bytes without changing any function
+result. Phase 3A BFD remains the operational build.
 
 Stage 12.14 added six matches including the 488-byte debug hit
 lookup and the last ShibukiC particle emitter. ShibukiC still

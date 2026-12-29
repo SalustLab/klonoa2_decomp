@@ -3417,3 +3417,24 @@ The checker verified 7,096 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w14`, snapshot `snap14`, manifest SHA-256
 `120fc942f60820e63dcc68b08ba627c5ea58cb9865c182e5e00dd6e8656cbf81`.
+
+### 12.15 — 6 additions and 0 replacements
+
+Explicit specialisations place the ElvilA and ShibukiC particle
+helpers in retail order. ShibukiC also puts creation, initialisation
+and emission before drawing. The camera table at 0x366348 holds
+six 32-byte records including the terminal flag 128. The viewer
+table at 0x3BAD40 begins with 0, 10 and 20. All 48 floats agree.
+
+MainFuncTbl at 0x3BA090 includes Tornado and Title before the
+dispatcher. The three menu records at 0x3BA0B8 precede the two
+callbacks at 0x3BA0E8. Their six pointers select the short strings
+at 0x3FBD48 through 0x3FBD70. All six omissions and six one-byte
+controls passed. BFD reproduced all 67 outputs.
+
+The independent audit counted 349 providers and 1,144,056 text bytes (50.0608%).
+Both Gold runs matched retail. All 6 omissions and 6 source trials passed.
+The checker verified 7,096 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w15`, snapshot `snap15`, manifest SHA-256
+`c77dc758595d122d25e61647eea6a7b66efb1b8d354cc383c30b210b68c73b24`.

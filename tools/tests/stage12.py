@@ -4,19 +4,17 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 14
-PRIOR = "stage12/w13/a/manifest.json"
-CORE = "72a08d60fe52de752e6d840cd5e0c7af5db4a399dcb0dd9d2fbaada561b2af3a"
-CHECK = "e50fefa3f9ad61bbe060ab7e0575528c58bc119c1edf5ebdb5c126a3e521b1c2"
-INDEX = "ef7b0f5b650496ae334be0e3b987eb0c99eee84df463f975779cd2ffb5ce3edc"
-COMMON = "e59156dc282b26641545f69f7005056f92c4df3585b500b587a8ff43843a6e53"
+WAVE = 15
+PRIOR = "stage12/w14/a/manifest.json"
+CORE = "120fc942f60820e63dcc68b08ba627c5ea58cb9865c182e5e00dd6e8656cbf81"
+CHECK = "418732ff6691782297504145633be2989cd0a6a2331b1342cb18e843f74d4106"
+INDEX = "28dc1ea3acc1b9fe6c655e26ee5c2fd716d981c2fbf740ac42eef4f8c2b15f8e"
+COMMON = "40b7b88f305e1cde1442d24d5e9c113fb8d4574c9ba839fb99163f0933f81758"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
-CHANGED = {
-    "src/abe/ab_switch_events.cc",
-}
+CHANGED = set()
 ADDITIONS = {
-    "src/abe/ab_effect.cc", "src/abe/ab_houshi_a.cc", "src/abe/ab_shibuki_c.cc", "src/harada/hr_main.c",
-    "src/hato/ht_bcommon.c",
+    "src/abe/ab_elvil_a.cc", "src/abe/ab_shibuki_c.cc", "src/nakano/camera.c", "src/take/t_func.c",
+    "src/take/t_menu.c", "src/take/view.c",
 }
 
 
