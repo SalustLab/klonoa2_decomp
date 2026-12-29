@@ -1,3 +1,4 @@
+#include "sdk/ee_vu0_geometry.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
 #include "nakano/raycrs.h"
@@ -211,23 +212,7 @@ void NorMat(sceVu0FMATRIX mat, sceVu0FVECTOR vf) {
 }
 
 void vu0_RotTransPers2(sceVu0IVECTOR v0, sceVu0FMATRIX m0, sceVu0FVECTOR v1) {
-    __asm__ volatile(
-        "lqc2        $vf4, 0x0(%1)\n"
-        "lqc2        $vf5, 0x10(%1)\n"
-        "lqc2        $vf6, 0x20(%1)\n"
-        "lqc2        $vf7, 0x30(%1)\n"
-        "lqc2        $vf8, 0x0(%2)\n"
-        "vmulax.xyzw ACC, $vf4, $vf8x\n"
-        "vmadday.xyzw ACC, $vf5, $vf8y\n"
-        "vmaddaz.xyzw ACC, $vf6, $vf8z\n"
-        "vmaddw.xyzw $vf12, $vf7, $vf8w\n"
-        "vdiv        Q, $vf0w, $vf12w\n"
-        "vwaitq\n"
-        "vmulq.xyz   $vf12, $vf12, Q\n"
-        "vftoi4.xyz  $vf13, $vf12\n"
-        "vftoi0.zw   $vf13, $vf12\n"
-        "sqc2        $vf13, 0x0(%0)\n"
-    : : "r" (v0), "r" (m0), "r" (v1));
+    ee_project_xyz(v0, m0, v1);
 }
 
 void nkMonKloHit(sceVu0FVECTOR posi) {

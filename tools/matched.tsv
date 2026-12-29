@@ -3262,6 +3262,7 @@ address	symbol	source	size
 0x001AF518	GetHitBlocks	src/nakano/raycrs.c	1244
 0x001AF9F8	CalcNClip	src/nakano/raycrs.c	108
 0x001AFA68	NorMat	src/nakano/raycrs.c	264
+0x001AFB70	vu0_RotTransPers2	src/nakano/raycrs.c	68
 0x001AFBB8	nkMonKloHit	src/nakano/raycrs.c	8
 0x001AFBC0	DrawBlockGrid	src/nakano/raycrs.c	672
 0x001AFE60	DrawHitBlock	src/nakano/raycrs.c	1328
@@ -4353,6 +4354,9 @@ address	symbol	source	size
 0x00213680	SfxFixCalc	src/take/sfxcalc.c	848
 0x002139D0	SfxSkinCalc	src/take/sfxcalc.c	1316
 0x00213EF8	SfxMimeCalc	src/take/sfxcalc.c	1564
+0x00214518	Vu0RegisterInit	src/take/sfxcalc.c	60
+0x00214558	SetMatrix	src/take/sfxcalc.c	24
+0x00214570	SetMatrix4	src/take/sfxcalc.c	72
 0x00214790	SfxDrawOutLine	src/take/sfxdraw.c	888
 0x00214D48	SfxPacketMake	src/take/sfxdraw.c	564
 0x00214F80	DmaSync_Mac	src/take/sfxdraw.c	36
