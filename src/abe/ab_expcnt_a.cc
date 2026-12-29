@@ -449,6 +449,10 @@ extern "C" void abSetExplosion(s32 exp_id, f32 *posi) {
     }
 }
 
+extern "C" void func_00265990(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
 extern "C" void func_00265998(void *ptr) {
     freemem(ptr);
 }

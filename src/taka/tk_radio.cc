@@ -75,7 +75,10 @@ struct RadioParticle {
     void Disable() { active = 0; }
 };
 
-struct RadioState : CPartMan {
+// The first active flag at +0x812 follows the CPartMan fields
+// and the alignment of the particle array (0x002F58F4).
+struct RadioState {
+    u8 manager[0x810];
     RadioParticle parts[64];
     s32 emitting;
     s32 fadeOut;
@@ -86,7 +89,7 @@ struct RadioState : CPartMan {
     SmokeVector origin;
 };
 
-extern "C" void func_002F55E0(RadioState *man, const SmokeVector &origin) {
+extern "C" void func_002F55E0(CRadioMan *man, const SmokeVector &origin) {
     SmokeVector pos = origin;
     sceVu0FVECTOR delta;
     if (man->spread) {
@@ -123,9 +126,9 @@ extern "C" s32 func_002F5898(RadioState *man, s32 tick) {
         return 1;
     }
 
-    func_002F1C48(man, tick);
+    func_002F1C48((CRadioMan *)man, tick);
     if (man->emitting) {
-        func_002F55E0(man, man->origin);
+        func_002F55E0((CRadioMan *)man, man->origin);
     }
     s32 count = 0;
     for (s32 i = 0; i < 64; i++) {
@@ -168,23 +171,21 @@ void func_002F5A88(CRadioMan *man) {
 }
 
 extern DerivedTypeInfo D_665898;
-extern const char D_3F2800[]; // "9CRadioMan"
 
 TypeInfo *func_002F5A90() {
     if (!D_665898.name) {
         func_002F2E00();
-        __rtti_si(&D_665898, D_3F2800, &D_665838);
+        __rtti_si(&D_665898, "9CRadioMan", &D_665838);
     }
     return &D_665898;
 }
 
 extern DerivedTypeInfo D_665888;
-extern const char D_3F2810[]; // "10CRadioPart"
 
 TypeInfo *func_002F5AE0() {
     if (!D_665888.name) {
         func_002F2F60();
-        __rtti_si(&D_665888, D_3F2810, &D_3FC8E0);
+        __rtti_si(&D_665888, "10CRadioPart", &D_3FC8E0);
     }
     return &D_665888;
 }

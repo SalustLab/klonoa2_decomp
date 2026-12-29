@@ -47,6 +47,14 @@ void func_00275050(CObjHanabicntA *work, OBJWORK *objw) {
 
 void func_00275078(CObjHanabicntA *, OBJWORK *) {}
 
+void func_00275178(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+void func_00275180(OBJWORK *objw) {
+    func_00275078((CObjHanabicntA *)objw->work, objw);
+}
+
 void func_00275190(CObjHanabicntA *work) {
     freemem(work);
 }

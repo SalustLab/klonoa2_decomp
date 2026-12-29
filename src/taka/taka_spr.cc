@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "taka_spr.h"
 
 #include <libdma.h>
@@ -474,6 +475,114 @@ extern "C" s32 func_002E40F0(TakaSprBase *spr, sceVu0IVECTOR p) {
 
 extern "C" s32 func_002E4140(TakaSprBase *spr, sceVu0IVECTOR p) {
     return InView(p);
+}
+
+extern "C" {
+
+extern DerivedTypeInfo D_6656D8;
+
+TypeInfo *func_002E4190() {
+    if (!D_6656D8.name) {
+        func_002E4430();
+        __rtti_si(&D_6656D8, "11TakaBarrier", &D_3FC8C8);
+    }
+    return &D_6656D8;
+}
+
+extern DerivedTypeInfo D_665708;
+
+TypeInfo *func_002E41E0() {
+    if (!D_665708.name) {
+        func_002E4430();
+        __rtti_si(&D_665708, "9TakaSmoke", &D_3FC8C8);
+    }
+    return &D_665708;
+}
+
+extern DerivedTypeInfo D_6656C8;
+
+TypeInfo *func_002E4230() {
+    if (!D_6656C8.name) {
+        func_002E4430();
+        __rtti_si(&D_6656C8, "10TakaHitBit", &D_3FC8C8);
+    }
+    return &D_6656C8;
+}
+
+extern DerivedTypeInfo D_6656E8;
+
+TypeInfo *func_002E4280() {
+    if (!D_6656E8.name) {
+        func_002E4430();
+        __rtti_si(&D_6656E8, "10TakaBachi2", &D_3FC8C8);
+    }
+    return &D_6656E8;
+}
+
+extern DerivedTypeInfo D_665718;
+
+TypeInfo *func_002E42D0() {
+    if (!D_665718.name) {
+        func_002E4430();
+        __rtti_si(&D_665718, "9TakaElmes", &D_3FC8C8);
+    }
+    return &D_665718;
+}
+
+extern DerivedTypeInfo D_665728;
+
+TypeInfo *func_002E4320() {
+    if (!D_665728.name) {
+        func_002E4430();
+        __rtti_si(&D_665728, "13TakaGenkiRing", &D_3FC8C8);
+    }
+    return &D_665728;
+}
+
+extern DerivedTypeInfo D_665738;
+TypeInfo *func_002E43C0();
+extern DerivedTypeInfo D_6656F8;
+
+TypeInfo *func_002E4370() {
+    if (!D_6656F8.name) {
+        func_002E43C0();
+        __rtti_si(&D_6656F8, "15TakaBillSprite2", &D_665738);
+    }
+    return &D_6656F8;
+}
+
+
+TypeInfo *func_002E43C0() {
+    if (!D_665738.name) {
+        func_002E4430();
+        __rtti_si(&D_665738, "14TakaBillSprite", &D_3FC8C8);
+    }
+    return &D_665738;
+}
+
+TakaSprBase *func_002E4410(TakaSprBase *spr) {
+    return spr->next;
+}
+
+s32 func_002E4418(TakaSprBase *spr) {
+    return spr->type;
+}
+
+void func_002E4420(TakaSprBase *spr, TakaSprBase *next) {
+    spr->next = next;
+}
+
+void func_002E4428(TakaSprBase *spr, s32 type) {
+    spr->type = type;
+}
+
+TypeInfo *func_002E4430() {
+    if (!D_3FC8C8.name) {
+        __rtti_user(&D_3FC8C8, "11TakaSprBase");
+    }
+    return &D_3FC8C8;
+}
+
 }
 
 // 0x002E4474 passes m as both the destination and source.
