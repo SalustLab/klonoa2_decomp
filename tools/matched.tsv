@@ -4811,6 +4811,7 @@ address	symbol	source	size
 0x0023DCA0	func_0023DCA0	src/abe/ab_aura_a.cc	8
 0x0023DCA8	SendFromSPAD__10CGifPacket	src/abe/ab_aura_a.cc	156
 0x0023DD48	Init__10CGifPacketPv	src/abe/ab_aura_a.cc	28
+0x0023DD68	abVu0RotTransPers	src/abe/ab_aura_a.cc	8
 0x0023E1E8	func_0023E1E8	src/abe/ab_aura_c.cc	700
 0x0023E4A8	func_0023E4A8	src/abe/ab_aura_c.cc	252
 0x0023E5A8	func_0023E5A8	src/abe/ab_aura_c.cc	128
@@ -5007,6 +5008,7 @@ address	symbol	source	size
 0x002523B8	func_002523B8	src/abe/ab_eb_mono_a.cc	8
 0x002523C0	func_002523C0	src/abe/ab_eb_mono_a.cc	156
 0x00252460	func_00252460	src/abe/ab_eb_mono_a.cc	28
+0x00252480	func_00252480	src/abe/ab_eb_mono_a.cc	8
 0x00252488	abEffectInit	src/abe/ab_effect.cc	36
 0x002524B0	abMirrorBegin	src/abe/ab_effect.cc	1436
 0x00252A50	abMirrorEnd	src/abe/ab_effect.cc	1428
@@ -5126,6 +5128,7 @@ address	symbol	source	size
 0x0025ABC0	func_0025ABC0	src/abe/ab_elvil_c.cc	8
 0x0025ABC8	func_0025ABC8	src/abe/ab_elvil_c.cc	156
 0x0025AC68	func_0025AC68	src/abe/ab_elvil_c.cc	28
+0x0025AC88	func_0025AC88	src/abe/ab_elvil_c.cc	8
 0x0025AC90	Initialize__15CParticleElvilD	src/abe/ab_elvil_d.cc	216
 0x0025AD68	func_0025AD68	src/abe/ab_elvil_d.cc	788
 0x0025B080	Init__15CParticleElvilDPQ215CParticleElvilD8CCommand	src/abe/ab_elvil_d.cc	244
@@ -5334,6 +5337,7 @@ address	symbol	source	size
 0x0026F7C8	func_0026F7C8	src/abe/ab_hahen_a.cc	8
 0x0026F7D0	func_0026F7D0	src/abe/ab_hahen_a.cc	156
 0x0026F870	func_0026F870	src/abe/ab_hahen_a.cc	28
+0x0026F890	func_0026F890	src/abe/ab_hahen_a.cc	8
 0x002703E8	func_002703E8	src/abe/ab_hamon_a.cc	8
 0x002703F0	func_002703F0	src/abe/ab_hamon_a.cc	60
 0x00270430	func_00270430	src/abe/ab_hamon_a.cc	44
@@ -5494,6 +5498,7 @@ address	symbol	source	size
 0x0027F160	func_0027F160	src/abe/ab_itemptcl_b.cc	8
 0x0027F168	func_0027F168	src/abe/ab_itemptcl_b.cc	156
 0x0027F208	func_0027F208	src/abe/ab_itemptcl_b.cc	28
+0x0027F228	func_0027F228	src/abe/ab_itemptcl_b.cc	8
 0x0027F230	abSetJetimoA	src/abe/ab_jetimo_a.cc	736
 0x0027F510	abDeleteJetimoA	src/abe/ab_jetimo_a.cc	80
 0x0027F560	func_0027F560	src/abe/ab_jetimo_a.cc	164
@@ -6051,6 +6056,7 @@ address	symbol	source	size
 0x002AB078	func_002AB078	src/abe/ab_pteff.cc	8
 0x002AC8D8	Init__11CBasicModeliUlUl	src/abe/ab_ptmodel.cc	192
 0x002AC998	MakeDrawEnv__11CBasicModelP10CGifPacket	src/abe/ab_ptmodel.cc	580
+0x002ACBE0	func_002ACBE0	src/abe/ab_ptmodel.cc	8
 0x002ACBE8	Initialize__14CParticleRainA	src/abe/ab_rain_a.cc	8
 0x002ACBF0	func_002ACBF0	src/abe/ab_rain_a.cc	232
 0x002ACCD8	func_002ACCD8	src/abe/ab_rain_a.cc	272
@@ -6080,6 +6086,7 @@ address	symbol	source	size
 0x002AEDA8	func_002AEDA8	src/abe/ab_rain_a.cc	8
 0x002AEDB0	func_002AEDB0	src/abe/ab_rain_a.cc	156
 0x002AEE50	func_002AEE50	src/abe/ab_rain_a.cc	28
+0x002AEE70	func_002AEE70	src/abe/ab_rain_a.cc	8
 0x002AEE78	Init__Q211CReflection6CParamR11CReflectionRA3_A3_f	src/abe/ab_reflection.cc	244
 0x002AEF70	func_002AEF70	src/abe/ab_reflection.cc	212
 0x002AF048	func_002AF048	src/abe/ab_reflection.cc	888
