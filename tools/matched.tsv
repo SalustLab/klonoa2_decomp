@@ -244,14 +244,18 @@ address	symbol	source	size
 0x0010E090	hr_comm_drawVPO	src/harada/hr_obcon.c	88
 0x0010E0E8	hr_mapexpl_draw	src/harada/hr_obcon.c	316
 0x0010E228	hr_mapexpl_getmem	src/harada/hr_obcon.c	124
+0x0010E2A8	hr_mapexpl_set	src/harada/hr_obcon.c	312
 0x0010E3E0	hr_init_obconM	src/harada/hr_obcon.c	356
 0x0010E548	hr_check_obcd	src/harada/hr_obcon.c	40
+0x0010E570	hr_init_obcon	src/harada/hr_obcon.c	1684
 0x0010EC08	hr_mapexpl_flag	src/harada/hr_obcon.c	508
 0x0010EE08	hr_mapexpl_mot	src/harada/hr_obcon.c	300
 0x0010EF38	hr_mapexpl_after	src/harada/hr_obcon.c	76
 0x0010EF88	hr_mapexpl_erase	src/harada/hr_obcon.c	8
 0x0010EF90	hr_mapexpl_aftm	src/harada/hr_obcon.c	60
+0x0010EFD0	hr_mapexpl	src/harada/hr_obcon.c	128
 0x0010F050	hr_dummy_obcw	src/harada/hr_obcon.c	8
+0x0010F058	hr_work_obcon	src/harada/hr_obcon.c	52
 0x0010F090	hrLoadObcData	src/harada/hr_obcon.c	408
 0x0010F228	hr_swtrg_getset	src/harada/hr_obcon1.c	148
 0x0010F2C0	hr_check_switchTrg	src/harada/hr_obcon1.c	40
@@ -2623,6 +2627,7 @@ address	symbol	source	size
 0x00174C68	kz_Clr_Event_Stg_Ex2	src/kazuya/clr_event.c	104
 0x00174CD0	kz_Exec_Clear_Event	src/kazuya/clr_event.c	64
 0x00174D10	kzInit	src/kazuya/func.c	28
+0x00174D30	kzMain	src/kazuya/func.c	108
 0x00174DA0	kzLoadCommonGms	src/kazuya/interfac.c	64
 0x00175940	kzSetLocateDisp	src/kazuya/disp.c	280
 0x00175A58	kzSetDispMaskOn	src/kazuya/disp.c	12
@@ -3433,6 +3438,7 @@ address	symbol	source	size
 0x001C2448	func_001C2448	src/okanoyo/okdebug.c	52
 0x001C2480	func_001C2480	src/okanoyo/okdebug.c	72
 0x001C24C8	OkInit	src/okanoyo/okfunc.c	24
+0x001C24E0	OkMain	src/okanoyo/okfunc.c	104
 0x001C2548	WalkAndMapHit	src/okanoyo/okgbs00.c	128
 0x001C25C8	func_001C25C8	src/okanoyo/okgbs00.c	132
 0x001C2650	func_001C2650	src/okanoyo/okgbs00.c	484
@@ -4588,6 +4594,7 @@ address	symbol	source	size
 0x0022A698	SystemOnHost	src/okanoyo/linux/pdriver.c	352
 0x0022A7F8	setSprayEnv	src/vtusr/ao/aoEnv.c	144
 0x0022A888	endSprayEnv	src/vtusr/ao/aoEnv.c	96
+0x0022A8E8	aoWaveInit	src/vtusr/ao/aoParticle.c	452
 0x0022AAB0	aoExecWave	src/vtusr/ao/aoParticle.c	92
 0x0022AB10	aoWaveEnd	src/vtusr/ao/aoParticle.c	8
 0x0022ABA8	DrawParticle	src/vtusr/ao/aoVU1pkt.c	728
@@ -5322,6 +5329,7 @@ address	symbol	source	size
 0x00274EA0	func_00274EA0	src/abe/ab_hanabicnt_a.cc	432
 0x00275050	func_00275050	src/abe/ab_hanabicnt_a.cc	40
 0x00275078	func_00275078	src/abe/ab_hanabicnt_a.cc	8
+0x00275080	func_00275080	src/abe/ab_hanabicnt_a.cc	244
 0x00275178	func_00275178	src/abe/ab_hanabicnt_a.cc	8
 0x00275180	func_00275180	src/abe/ab_hanabicnt_a.cc	12
 0x00275190	func_00275190	src/abe/ab_hanabicnt_a.cc	8
