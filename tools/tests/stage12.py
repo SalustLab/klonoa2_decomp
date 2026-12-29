@@ -4,31 +4,18 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 1
-PRIOR = "stage11/w12/a/manifest.json"
-CORE = "5e86de2428501e3b4f8d2b460728093635aff0b94c5d32b937d03e08a8b10d7b"
-CHECK = "64a7c8c9c7289ca703e8270c6d24379d468bc5f6c9f96253a52c0d7e35043dec"
-INDEX = "85407fbfeba3256738fadf446aefdb894b8d6599c0743566b84a80d882de3683"
-COMMON = "ef5c6915f961010683520517883048783299a592e1e6a33240c35a7cb07bd252"
+WAVE = 2
+PRIOR = "stage12/w1/a/manifest.json"
+CORE = "ec610567bf1f96a614a0f48c9817511c3f584845e0b69bca9463d0180b4c54f5"
+CHECK = "9ef2bb3347f72805b46ce806fbd381c9fc749d1091e98af8689371643df91fce"
+INDEX = "ebc86c2de628aa787a7b731e7940f337528c9ddfeef60378a98a274518018626"
+COMMON = "0f0c7ce994418878a0773f5b873fa368eebec1a3e753f829295a07893261685d"
 CHANGED = {
-    "src/abe/ab_aura_a.cc", "src/abe/ab_bubble_a.cc", "src/abe/ab_eb_mono_a.cc",
-    "src/abe/ab_itemptcl_b.cc", "src/abe/ab_kazedama_c.cc", "src/abe/ab_object.cc",
-    "src/abe/ab_sparc_a.cc", "src/abe/ab_util.cc", "src/nakano/gimmick/gimsys.c",
-    "src/okanoyo/objsub.c", "src/okanoyo/okzfk00.c", "src/okanoyo/okzmain.c", "src/okanoyo/okzwk00.c",
-    "src/okanoyo/okzwk08.c", "src/taka/taka_mem.cc", "src/taka/tk_moviesound.cc",
-    "src/taka/tk_pp0105.cc", "src/taka/tk_smoke.cc", "src/taka/tk_tile.cc", "src/take/tornado.c",
-    "src/vtusr/vtfiremain.c",
+    "src/taka/tk_bezier.cc", "src/taka/tk_tkeffect.cc",
 }
 ADDITIONS = {
-    "src/abe/ab_effecttable.cc", "src/abe/ab_reflection.cc", "src/hato/ht_boss01.c",
-    "src/hato/ht_func.c", "src/hato/ht_gbl.c", "src/hato/ht_menu.c", "src/hato/ht_objfunc.c",
-    "src/kazuya/func.c", "src/kazuya/objfunc.c", "src/nakano/gimmick/fobj00.c",
-    "src/nakano/gimmick/gpdoor0.c", "src/nakano/gimmick/gpdoor1.c", "src/nakano/gimmick/s2bridge.c",
-    "src/nakano/gimmick/st01gim.c", "src/nakano/gimmick/st04gim.c", "src/nakano/gimmick/st05gim.c",
-    "src/nakano/klohit2.c", "src/okanoyo/object.c", "src/okanoyo/okdebug.c", "src/okanoyo/okfunc.c",
-    "src/okanoyo/okzakoio.c", "src/okanoyo/okzsub.c", "src/okanoyo/overlaytest.c", "src/take/vshadow.c",
-    "src/vtusr/ao/aoEnv.c", "src/vtusr/ao/aoParticle.c", "src/vtusr/taro/taromoviemain.c",
-    "src/vtusr/vttmpprog.c", "src/vtusr/vtwavemain.c",
+    "src/taka/tk_blur.cc", "src/taka/tk_flash.cc", "src/taka/tk_movegim.cc", "src/taka/tk_partman.cc",
+    "src/taka/tk_pp1306.cc", "src/taka/tk_screen.cc",
 }
 
 

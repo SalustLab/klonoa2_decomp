@@ -9,19 +9,26 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.1)
+### Now (Stage 12.2)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 6,995 |
-| EXACT | 6,883, including 29 flagged for inline assembly |
+| Compared functions | 7,005 |
+| EXACT | 6,893, including 29 flagged for inline assembly |
 | DIFFER / ERROR | 107 / 5 |
-| Verified ledger | 6,854 of 6,854 in 466 TUs (345 C, 121 C++) |
-| Functions | 6,854 of 8,637 (79.36%) |
-| Mapped bytes | 1,748,336 of 2,285,324 (76.50%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 328 TUs, 1,057,548 of 2,285,332 text bytes (46.2755%) |
+| Verified ledger | 6,864 of 6,864 in 466 TUs (345 C, 121 C++) |
+| Functions | 6,864 of 8,637 (79.47%) |
+| Mapped bytes | 1,749,104 of 2,285,324 (76.54%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 332 TUs, 1,066,052 of 2,285,332 text bytes (46.6476%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.2 added ten unflagged RTTI initialisers. MoveGim, Flash,
+Screen and Blur now link. Bezier and TkEffect kept their places.
+PP1306 still lacks 0x2F3F60 and PartMan lacks 0x2F1880. Their RTTI
+matches independently. Three serial full checks of the projection map,
+RTTI map and declarations preserved every prior result.
+
 
 Front B and B2 contributed 153 verified functions beyond Stage 11 and
 Front C contributed 108. After removing 100 duplicates, `verify` confirmed

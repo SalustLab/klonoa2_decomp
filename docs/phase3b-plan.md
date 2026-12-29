@@ -3134,3 +3134,29 @@ each mutant. BFD reproduced 67/67 files and 1,014 tests passed without skips.
 
 Private run `stage12/w1`, snapshot `baseline`, manifest SHA-256
 `ec610567bf1f96a614a0f48c9817511c3f584845e0b69bca9463d0180b4c54f5`.
+
+### 12.2 — 4 additions and 2 replacements
+
+All eleven 8-byte copies of `abRotTransPers` encode 080B6666 00000000.
+Only their common target at 0x2D9998 contains the 160-byte projection
+body. Both maps now give the tails address names. The 58 Taka type
+initialisers load their descriptor, pass a length-prefixed name and,
+for single inheritance, call the matching base initialiser. Stores at
+0x31DB98 and 0x31DBB8 establish 12 and 8 bytes respectively. The full
+map gained 54 descriptors and 58 NUL-terminated names. The Taka RTTI
+header follows these stores. The call at 0x2FB798 supplies four row
+pointers and an index to CWave. All three isolated comparisons against
+the previous input set preserved the 6,854 matches and all other results.
+
+Eight detached worktrees supplied ten new ledger entries (768 mapped
+bytes). The four new providers are Blur, Flash, MoveGim and Screen.
+The two replacements are Bezier and TkEffect. PartMan and PP1306
+still imply multiple text bases. All six source trials changed a single
+byte of a type name.
+
+The independent audit counted 332 providers and 1,066,052 text bytes (46.6476%).
+Both Gold runs matched retail. All 6 omissions and 6 source trials passed.
+The checker verified 6,864 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w2`, snapshot `snap2`, manifest SHA-256
+`83ddea4e23b2e2295cf2b2e50739626bfd2030dec39e813a596795e519bd4c13`.
