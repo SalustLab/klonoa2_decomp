@@ -14,12 +14,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Measure | Current |
 |---|---|
 | Compiling TUs | 442 of 442 |
-| Compared functions | 6,651 |
-| EXACT | 6,503, including 30 flagged for inline assembly |
+| Compared functions | 6,681 |
+| EXACT | 6,533, including 30 flagged for inline assembly |
 | DIFFER / ERROR | 143 / 5 |
-| Verified ledger | 6,473 of 6,473 in 433 TUs (314 C, 119 C++) |
-| Functions | 6,473 of 8,637 (74.95%) |
-| Mapped bytes | 1,647,248 of 2,285,324 (72.08%) |
+| Verified ledger | 6,503 of 6,503 in 433 TUs (314 C, 119 C++) |
+| Functions | 6,503 of 8,637 (75.29%) |
+| Mapped bytes | 1,655,000 of 2,285,324 (72.42%) |
 | [Stage 11.6 mixed link](phase3b-plan.md#stage-11) | 286 TUs, 953,968 of 2,285,332 text bytes (41.7431%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -874,6 +874,13 @@ resolved the rest of the second group that names a retail item, and the repeated
     (`src/take/motip.c`).
 
 ## Findings
+
+- **Stage 11.7**. Bubble A constructs the matrix in the object and
+  increments its active count after advancing the particle iterator.
+  In Aura A, each setter initialises six 0x40-byte parameter records.
+  Only 0x23C1D8 writes the offset channels after clearing the array.
+  The deleting destructor checks the low bit of its flag word before
+  freeing the particle work.
 
 - **Stage 11.6**. Fire B reserves slots by following each list node's
   work pointer. Smoke A uses the same slot storage with a 0x60-byte
@@ -3846,8 +3853,7 @@ the function matches.
 - `Switch pool and manager` | 0x002CDA18 / 0x002CDB08 / 0x002CDC40 / 0x002CDCD0 / 0x002CEF90 | 17 / 72 / 20 / 62 / 148 | cursor and switch variants | pool temporaries and jump table differ | 2026-12-27
 - `func_001D8BF8` | 0x001D8BF8 | 32 | scoped blocks and explicit jumps | 0x230 frame places second HITTBL2 at +0x160 instead of +0x180 | 2026-12-27
 - `func_00265368`, `func_00265998` | 0x00265368, 0x00265998 | 166, 0 | explicit offset cursor and free handler | s3/s4 swap, mapped span includes a second return and sh zero at 0x265990 after the epilogue | 2026-12-28
-- `Bubble A initialisation and cursors` | 0x00244628 / 0x00245578 / 0x00245AA8 / 0x00245E98 / 0x00245F38 / 0x002460F8 / 0x00246150 / 0x00246208 | 4 / 156 / 23 / 25 / 20 / 11 / 21 / 34 | texture ID and position variants, manager and pool loops | texture load order and cursor spills | 2026-12-27
-- `Bubble A manager and dispatch` | 0x00245810 / 0x00245DE8 / 0x00245E68 / 0x00247240 | 0 | local matches | OnDrEff still needs a definition | 2026-12-27
+- `Bubble A initialisation` | 0x00244628 | 4 | texture ID and position variants | texture load order | 2026-12-27
 - `Houshi A platform and pool routines` | 0x00276110 / 0x002772E0 / 0x002775A8 / 0x00277670 / 0x00277750 / 0x00277A18 | 2 / 62 / 25 / 23 / 62 / 77 | texture and cursor variants | texture ID and unit literal swap at +0x4C, iterator slots differ | 2026-12-27
 - `ObjMain`, `nkBalloonHit`, `ObjGimViking` | 0x00228E00 / 0x00228C70 / 0x002290D8 | 7 / 51 / 0 | route and collision variants | route registers exchanged, VU result allocation and FP compare delay differ, dispatcher needs both bodies | 2026-12-27
 - `func_002D0F80` | 0x002D0F80 | 946 | eight-corner projection and dual SPAD queue | frame and DMA order differ | 2026-12-27
@@ -3868,10 +3874,6 @@ the function matches.
 - `abAreaInit` | 0x00278C80 | 0 | tentative address labels for the ambiguous calls and globals produced a local match | 21 missing C++ definitions at link time, deferred with the provisional labels | 2026-12-27
 - `func_00285028`, `func_00285508` | 0x00285028, 0x00285508 | 220, 24 | clip state and 12-slot fills | first node search branches to loop test and moves spills | 2026-12-27
 - `func_00285790`, `func_00285830`, `func_00285910` | 0x00285790, 0x00285830, 0x00285910 | 31, 28, 34 | pool reset and active-node traversal | copy constructors and postfix increments change stack temporaries | 2026-12-27
-- `func_0023B618`, `func_0023B6B0`, `func_0023BE58`, `func_0023BF90`, `func_0023C0A8` | 0x0023B618, 0x0023B6B0, 0x0023BE58, 0x0023BF90, 0x0023C0A8 | 32, 62, 40, 55, 59 | three equal iterator probes | early exits and cursor stack copies differ | 2026-12-27
-- `func_0023C1D8`, `func_0023C5D0` | 0x0023C1D8, 0x0023C5D0 | 201, 163 | offset and colour presets with memset | registers and reserve loop differ | 2026-12-27
-- `func_0023C878`, `func_0023C920`, `func_0023DBF8`, `func_0023DAF0` | 0x0023C878, 0x0023C920, 0x0023DBF8, 0x0023DAF0 | 23, 27, 30, 14 | pool and cursor variants | end reloads and temporary slots differ | 2026-12-27
-- `CObjworkS<CParticleAuraA>::dtor` | 0x0023D9C0 | ERROR | 200-byte candidate | __builtin_delete at +0xAC unmapped, two thunks leave derived destructor unpinned | 2026-12-27
 - `func_002BF828` | 0x002BF828 | 644 | three identical 3,084-byte draws with early Y rotation | check the transform order | 2026-12-27
 - `abKazdSet` | 0x00287AD0 | 6 | inline basis as in RippleDraw, audited basis copy and loop with break | 1,192 bytes without asm flag, count and base swap at sp+0x80/84 | 2026-12-28
 - `func_00287F78` | 0x00287F78 | 42 | local object pointer after qword copy | count reload after memory clobber, local s16 limit hoists the sign extension | 2026-12-28
@@ -3901,7 +3903,6 @@ the function matches.
 - `func_002A0410` | 0x002A0410 | 62 | ten iterator probes | sentinel store and next-particle branch diverge after +0x200 | 2026-12-27
 - `func_0025B178` | 0x0025B178 | 2 | 15 random vectors | compiler counts from 14 with bgez, retail from 15 with bnez | 2026-12-27
 - `func_0025B2F0` | 0x0025B2F0 | 50 | basis and rotation | first cross product swaps s0 and s1 | 2026-12-27
-- `func_00245078`, `func_00245380` | 0x00245078, 0x00245380 | 13, 41 | particle and draw probes | stores at +0x64..+0x9C and dependent literal layout | 2026-12-27
 - `SetSmokeE` | 0x00255500 | 3 | three unchanged results | scroll, life and alpha load order at +0x88, +0x90 and +0x9C | 2026-12-27
 - `SfxPacketMakeLight` | 0x00214B08 | 33 | separate strip count | saved counter moves through s1 before s4 | 2026-12-27
 - `func_0026D5A8` | 0x0026D5A8 | ERROR | tail jump to 0x002D9998 | twelve abRotTransPers targets in the map | 2026-12-27
@@ -3947,8 +3948,6 @@ the function matches.
 - `MimizuDraw` | 0x00288400 | 174 | visibility and pointer forms | xori instead of movn before the first GIF tag | 2026-12-27
 - `func_002BC898` | 0x002BC898 | 2 | explicit availability test and copied cursor | iterator stores at +0x20 and +0x2C reversed | 2026-12-27
 - `func_002BB718` | 0x002BB718 | unresolved | tail jump to 0x002D9998 | twelve addresses named abRotTransPers | 2026-12-27
-- `CObjBubbleAManager::OnDrEff` | 0x00245CC0 | 45 | copy at +0xA0 matches | extra iterator slot blocks the Instance chain | 2026-12-27
-- `func_00245BA8` | 0x00245BA8 | 55 | Next loop | first cursor result in a1 instead of a2 | 2026-12-27
 - `func_00272A38` | 0x00272A38 | 47 | unrolled random calls | compiler omits the first seed store and advances the division guard | 2026-12-27
 - `func_00273920` | 0x00273920 | 55 | cursor temporaries | returning by value restores the 0xB0 frame but shifts branch scheduling | 2026-12-27
 - `func_00292200` | 0x00292200 | 15 | tail call resolves | scale reload and reversed offset loop | 2026-12-27

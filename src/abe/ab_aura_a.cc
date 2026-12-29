@@ -16,22 +16,6 @@ extern "C" {
 #include "nakano/objfunc.h"
 }
 
-void CGifPacket::SendFromSPAD() {
-    m_buf->quad = 0;
-    m_buf->word[0] = (m_end - m_buf - 2) | 0x70000000;
-    if (m_end - m_buf > 2) {
-        FlushCache(0);
-        DmaChGIF->chcr.TTE = 1;
-        sceDmaSend(DmaChGIF, (void *)((u32)m_buf | 0x80000000));
-    }
-}
-
-void CGifPacket::Init(void *buf) {
-    m_buf = (CData *)buf;
-    m_end = m_buf + 2;
-    m_giftag1 = m_giftag0 = m_buf + 1;
-}
-
 struct CBillBoard {
     // The vertex array starts one quadword after the model base.
     sceVu0FVECTOR m_data[5];
@@ -107,6 +91,20 @@ extern "C" bool func_0023AC10(CParticleAuraA *p, CParticleAuraA::CCommand *cmd) 
     return true;
 }
 
+extern "C" bool func_0023AD58(CParticleAuraA::CCommand *, CBillBoard *, CGifPacket *, CIVector *, f32, f32);
+
+extern "C" bool func_0023AC90(CParticleAuraA *p, CParticleAuraA::CCommand *cmd, CBillBoard *model, CGifPacket *pp) {
+    f32 factor[2];
+    CIVector *color = (CIVector *)0x70000000;
+    factor[1] = (cmd->m_scale - p->m_zoom) / cmd->m_scale;
+    factor[0] = factor[1] * factor[1];
+    color[4].r = factor[cmd->m_color[0]] * 255.0f;
+    color[4].g = factor[cmd->m_color[1]] * 255.0f;
+    color[4].b = factor[cmd->m_color[2]] * 255.0f;
+    color[4].a = cmd->m_color[3];
+    return func_0023AD58(cmd, model, pp, &color[4], p->m_zoom, p->m_rot);
+}
+
 extern "C" bool func_0023AD58(CParticleAuraA::CCommand *cmd, CBillBoard *model, CGifPacket *pp,
                               CIVector *color, f32 zoom, f32 angle) {
     sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
@@ -156,33 +154,10 @@ extern "C" bool func_0023AD58(CParticleAuraA::CCommand *cmd, CBillBoard *model, 
     return visible;
 }
 
-extern "C" bool func_0023AC90(CParticleAuraA *p, CParticleAuraA::CCommand *cmd, CBillBoard *model, CGifPacket *pp) {
-    f32 factor[2];
-    CIVector *color = (CIVector *)0x70000000;
-    factor[1] = (cmd->m_scale - p->m_zoom) / cmd->m_scale;
-    factor[0] = factor[1] * factor[1];
-    color[4].r = factor[cmd->m_color[0]] * 255.0f;
-    color[4].g = factor[cmd->m_color[1]] * 255.0f;
-    color[4].b = factor[cmd->m_color[2]] * 255.0f;
-    color[4].a = cmd->m_color[3];
-    return func_0023AD58(cmd, model, pp, &color[4], p->m_zoom, p->m_rot);
-}
-
 extern "C" void func_0023DCA0(void *);
 
 template<class T, void (*release)(void *)>
-struct AuraPool {
-    struct Cursor {
-        T *ptr;
-        Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(T *p) { ptr = p; return *this; }
-    };
-    Cursor data;
-    Cursor end;
-    s32 capacity;
-    u8 unk0C[4];
-
+struct AuraPool : ParticleStorage<T> {
     AuraPool() {
         data = end = NULL;
         capacity = 0;
@@ -214,6 +189,7 @@ struct AuraList {
             ptr = ptr->next;
             return old;
         }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
         bool operator!=(const iterator &i) { return ptr != i.ptr; }
         iterator operator--(int) {
             iterator old = *this;
@@ -286,10 +262,65 @@ typedef AuraPool<CParticleAuraA, func_0023DCA0> AuraParticleWork;
 extern "C" void func_0023C878(AuraParticleWork *, s32);
 typedef AuraList<AuraParticleWork, func_0023C878> AuraParticleList;
 
-struct AuraParticles {
+extern "C" CParticleAuraA *func_0023C920(AuraParticleWork *, CParticleAuraA *);
+extern "C" CParticleAuraA *func_0023C9B0(ParticlePool<CParticleAuraA> *, CParticleAuraA *);
+extern "C" void func_0023CA08(WorkList *);
+
+static inline AuraParticleWork::Cursor operator-(const AuraParticleWork::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
+
+template <class T> struct CObjworkS;
+template <> struct CObjworkS<CParticleAuraA> {
     AuraParticleList m_list;
+    void dtor(s32 flags);
+};
+
+struct AuraParticles : CObjworkS<CParticleAuraA> {
     AuraParticleList::iterator m_cursor;
     s32 m_count;
+
+    CParticleAuraA *Reserve() {
+        m_cursor = m_list.begin();
+        AuraParticleWork::Cursor start = m_cursor->work.data;
+        CParticleAuraA *top = start;
+        CParticleAuraA *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_0023C920(&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
+    CParticleAuraA *Next(CParticleAuraA *top) {
+        CParticleAuraA *p = NULL;
+        while (m_cursor != m_list.end()) {
+            p = func_0023C9B0((ParticlePool<CParticleAuraA> *)&m_cursor->work, top);
+            if (p) {
+                break;
+            }
+            m_cursor++;
+            top = AuraParticleWork::Cursor(m_cursor->work.data) - 1;
+        }
+        return p;
+    }
+
+    CParticleAuraA *Begin() {
+        m_count = 0;
+        m_cursor = m_list.begin();
+        return Next(AuraParticleWork::Cursor(m_cursor->work.data) - 1);
+    }
+
     AuraParticles() { m_list.init(); }
 };
 
@@ -301,7 +332,7 @@ struct CObjAuraA : AuraParticles {
         u8 unk22[0x1E];
         void Disable() { enabled = 0; }
     } m_clip;
-    u16 m_stat0;
+    CObject m_reservation;
     u8 unkD2[0xE];
     s16 m_state;
     s16 m_counter;
@@ -314,10 +345,8 @@ struct CObjAuraA : AuraParticles {
 
     CObjAuraA();
 
-    bool IsReserved() { return m_stat0 != 0; }
+    bool IsReserved() { return m_reservation.IsReserved(); }
 };
-
-CObjAuraA::CObjAuraA() {}
 
 extern "C" void func_0023B3A0(CObjAuraA *, f32 *, s32 *, f32, f32, f32, f32, f32, s32);
 
@@ -354,6 +383,40 @@ extern "C" void func_0023B5E8(CObjAuraA *work) {
     }
 }
 
+extern "C" void func_0023B618(CObjAuraA *work) {
+    CParticleAuraA *p = work->Reserve();
+    if (p) {
+        func_0023AB18(p, &work->m_cmd);
+    }
+}
+
+extern "C" void func_0023B6B0(CObjAuraA *work, OBJWORK *objw) {
+    work->m_counter += (s32)(work->m_cmd.m_zoom_speed_max * 100.0f);
+    while (work->m_counter > 1000) {
+        func_0023B618(work);
+        work->m_counter -= 1000;
+    }
+    for (CParticleAuraA *p = work->Begin(); p; p = work->Next(p)) {
+        func_0023AC10(p, &work->m_cmd);
+    }
+    switch (work->m_state) {
+        case 0:
+            break;
+        case 1:
+            if (--work->m_time < 0) {
+                func_0023B5E8(work);
+            }
+            break;
+        case 2:
+            work->m_cmd.m_color[3] -= 2;
+            if (work->m_cmd.m_color[3] < 2) {
+                func_0023CA08((WorkList *)work);
+                work->m_reservation.Delete();
+            }
+            break;
+    }
+}
+
 struct AuraModel {
     u8 unk00[0xB0];
     CBillBoard billboard;
@@ -384,9 +447,58 @@ typedef AuraPool<CObjAuraA, func_0023DC88> AuraWork;
 extern "C" void func_0023DAF0(AuraWork *, s32);
 typedef AuraList<AuraWork, func_0023DAF0> AuraManagerList;
 
+extern "C" CObjAuraA *func_0023DBF8(AuraWork *, CObjAuraA *);
+extern "C" CObjAuraA *func_0023DBA8(ParticlePool<CObjAuraA> *, CObjAuraA *);
+
+static inline AuraWork::Cursor operator-(const AuraWork::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
+
 struct CObjAuraAManager {
     AuraManagerList m_work;
-    u8 unk24[8];
+    AuraManagerList::iterator m_cursor;
+    s32 m_count;
+
+    CObjAuraA *Reserve() {
+        m_cursor = m_work.begin();
+        AuraWork::Cursor start = m_cursor->work.data;
+        CObjAuraA *top = start;
+        CObjAuraA *p = NULL;
+        bool available = m_cursor != m_work.end();
+        if (available) {
+            do {
+                p = func_0023DBF8(&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_work.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_work.end());
+        }
+        return p;
+    }
+
+    CObjAuraA *Next(CObjAuraA *top) {
+        CObjAuraA *p = NULL;
+        while (m_cursor != m_work.end()) {
+            p = func_0023DBA8((ParticlePool<CObjAuraA> *)&m_cursor->work, top);
+            if (p) {
+                break;
+            }
+            m_cursor++;
+            top = AuraWork::Cursor(m_cursor->work.data) - 1;
+        }
+        return p;
+    }
+
+    CObjAuraA *Begin() {
+        m_count = 0;
+        m_cursor = m_work.begin();
+        return Next(AuraWork::Cursor(m_cursor->work.data) - 1);
+    }
 
     static CObjAuraAManager *m_instance;
     static bool Create(OBJWORK *&objw, CObjAuraAManager *&work) {
@@ -411,10 +523,8 @@ CObjAuraAManager *CObjAuraAManager::m_instance;
 extern "C" {
 
 void func_0023BC68(CObjAuraAManager *);
-void func_0023BE58(CObjAuraAManager *, OBJWORK *);
 void func_0023DC90(OBJWORK *);
 void func_0023C0A8(CObjAuraAManager *, OBJWORK *);
-void *func_0023C1D8(OBJWORK *, f32 *, s32);
 
 CObjAuraAManager *func_0023BBC0() {
     OBJWORK *objw;
@@ -437,8 +547,82 @@ void func_0023BC68(CObjAuraAManager *manager) {
     manager->m_work.Reset(50, 25);
 }
 
+void func_0023BE58(CObjAuraAManager *work, OBJWORK *objw) {
+    CObjAuraA *a;
+    for (a = work->Begin(); a; a = work->Next(a)) {
+        if (a->m_cmd.m_objw == objw) {
+            break;
+        }
+    }
+    if (a) {
+        func_0023B5E8(a);
+    }
+}
+
 void func_0023BF78(CObjAuraAManager *manager, OBJWORK *objw) {
     objw->bun0 = 1;
+}
+
+void func_0023BF88(CObjAuraAManager *manager, OBJWORK *objw) {
+}
+
+void func_0023BF90(CObjAuraAManager *work, OBJWORK *) {
+    OBJWORK obj;
+    for (CObjAuraA *a = work->Begin(); a; a = work->Next(a)) {
+        func_0023B6B0(a, &obj);
+    }
+}
+
+void func_0023C0A8(CObjAuraAManager *work, OBJWORK *) {
+    OBJWORK obj;
+    for (CObjAuraA *a = work->Begin(); a; a = work->Next(a)) {
+        if (a->m_cmd.m_objw) {
+            ee_copy_qword(obj.posi, a->m_cmd.m_objw->posi);
+        }
+        func_0023B898(a, &obj);
+    }
+}
+
+// Both setters clear six 0x40-byte records and construct the channels
+// individually. Only 0x0023C1D8 writes the offset components after clearing.
+struct AuraParam {
+    struct Offset {
+        f32 value;
+        Offset() {}
+        Offset(f32 v) : value(v) {}
+    } offset[4];
+    struct Channel {
+        s32 value;
+        Channel(s32 v) : value(v) {}
+    } color[4];
+    f32 scale, priority, min, max, speed;
+} __attribute__((aligned(16)));
+
+void *func_0023C1D8(OBJWORK *objw, f32 *pos, s32 type) {
+    AuraParam param[6] = {
+        {{0, -40, 0, 0}, {1, 1, 0, 24}, 180, 0, 0.5f, 2, 0.015f},
+        {{0, -40, 0, 0}, {0, 0, 1, 32}, 180, 0, 0.5f, 2, 0.015f},
+        {{0, -40, 0, 0}, {1, 0, 0, 32}, 180, 0, 0.5f, 2, 0.015f},
+        {{0, 0, 0, 0}, {1, 1, 0, 48}, 120, 20, 0.5f, 2, 0.015f},
+        {{0, 0, 0, 0}, {0, 0, 1, 64}, 120, 20, 0.5f, 2, 0.015f},
+        {{0, 0, 0, 0}, {1, 0, 0, 64}, 120, 20, 0.5f, 2, 0.015f}
+    };
+    CObjAuraAManager *mgr = func_0023BBC0();
+    if (!mgr) {
+        return NULL;
+    }
+    CObjAuraA *a = mgr->Reserve();
+    if (!a) {
+        return NULL;
+    }
+    if (!objw) {
+        func_0023B3A0(a, pos, (s32 *)param[type].color, param[type].scale, param[type].priority,
+                      param[type].min, param[type].max, param[type].speed, 0);
+    } else {
+        func_0023B340(a, objw, (f32 *)param[type].offset, (s32 *)param[type].color, param[type].scale,
+                      param[type].priority, param[type].min, param[type].max, param[type].speed);
+    }
+    return a;
 }
 
 void *abSetAuraA(OBJWORK *objw, s32 type) {
@@ -458,6 +642,49 @@ void func_0023C588(OBJWORK *objw) {
 
 void abDeleteEnergyForgeFire(void *obj) {
     func_0023B5E8((CObjAuraA *)obj);
+}
+
+void *func_0023C5D0(f32 *pos, s32 type) {
+    AuraParam param[6] = {
+        {{}, {1, 1, 0, 16}, 250, -60, 8, 10, 0.02f},
+        {{}, {0, 0, 1, 16}, 250, -60, 8, 10, 0.02f},
+        {{}, {1, 0, 0, 16}, 250, -60, 8, 10, 0.02f},
+        {{}, {1, 1, 0, 16}, 250, -60, 8, 10, 0.02f},
+        {{}, {0, 0, 1, 16}, 250, -60, 8, 10, 0.02f},
+        {{}, {1, 0, 0, 16}, 250, -60, 8, 10, 0.02f}
+    };
+    CObjAuraAManager *mgr = func_0023BBC0();
+    if (!mgr) {
+        return NULL;
+    }
+    CObjAuraA *a = mgr->Reserve();
+    if (!a) {
+        return NULL;
+    }
+    func_0023B3A0(a, pos, (s32 *)param[type].color, param[type].scale, param[type].priority,
+                  param[type].min, param[type].max, param[type].speed, 50);
+    return a;
+}
+
+void func_0023C878(AuraParticleWork *pool, s32 n) {
+    pool->Reset(n);
+}
+
+CParticleAuraA *func_0023C920(AuraParticleWork *pool, CParticleAuraA *top) {
+    ParticleStorage<CParticleAuraA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleAuraA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in the first halfword.
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 CParticleAuraA *func_0023C9B0(ParticlePool<CParticleAuraA> *pool, CParticleAuraA *top) {
@@ -509,9 +736,60 @@ extern "C" s32 func_0023CBE0(CObjAuraA *work, OBJWORK *objw) {
     return draw.Draw(work, objw);
 }
 
+extern "C" void func_0031DA88(void *);
+
+// The deleting destructor takes a flag word. Retail 0x0023DA6C calls
+// func_0031DA88 only when bit zero is set.
+void CObjworkS<CParticleAuraA>::dtor(s32 flags) {
+    WorkList *work = (WorkList *)&m_list;
+    FreeNodes<func_0023CA00>(work);
+    ClearPool<func_0023DCA0>(&work->root);
+    if (flags & 1) {
+        func_0031DA88(this);
+    }
+}
+
+void thunk_FUN_0023d9c0(AuraParticles *work, s32 flags) {
+    work->dtor(flags);
+}
+
+void thunk_FUN_0023d9c0(CObjAuraA *work, s32 flags) {
+    thunk_FUN_0023d9c0((AuraParticles *)work, flags);
+}
+
+CObjAuraA::CObjAuraA() {}
+
+extern "C" void func_0023DAF0(AuraWork *pool, s32 n) {
+    CObjAuraA initial;
+    pool->Allocate(n, initial);
+    pool->end = pool->data.ptr + n;
+    pool->free = pool->data;
+    for (AuraWork::Cursor p(pool->data); p != pool->End(); p++) {
+        p->m_reservation.Delete();
+    }
+    thunk_FUN_0023d9c0(&initial, 2);
+}
+
 extern "C" {
 CObjAuraA *func_0023DBA8(ParticlePool<CObjAuraA> *pool, CObjAuraA *top) {
     return pool->Next(top);
+}
+
+CObjAuraA *func_0023DBF8(AuraWork *pool, CObjAuraA *top) {
+    ParticleStorage<CObjAuraA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CObjAuraA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // Retail 0x0023DC78 reserves the CObject at offset 0xD0.
+    *(u16 *)&addr->m_reservation = 1;
+    return addr;
 }
 
 void func_0023DC88(void *ptr) {
@@ -526,4 +804,20 @@ void func_0023DCA0(void *ptr) {
     freemem(ptr);
 }
 
+}
+
+void CGifPacket::SendFromSPAD() {
+    m_buf->quad = 0;
+    m_buf->word[0] = (m_end - m_buf - 2) | 0x70000000;
+    if (m_end - m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)m_buf | 0x80000000));
+    }
+}
+
+void CGifPacket::Init(void *buf) {
+    m_buf = (CData *)buf;
+    m_end = m_buf + 2;
+    m_giftag1 = m_giftag0 = m_buf + 1;
 }
