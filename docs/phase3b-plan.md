@@ -3222,3 +3222,18 @@ The checker verified 6,906 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w5`, snapshot `snap5`, manifest SHA-256
 `77cb9f9989f4b1231eac6f2afbd9263666888cb3b93a85d69c02f0dd668b6201`.
+
+### 12.6 — 0 additions and 4 replacements
+
+The first global checks exposed C++ linkage on sceVu0UnitMatrix
+in PP0105 and Ssmk. Both now include the existing libvu0 declarations
+with C linkage, as Radio does. The final check emitted no diagnostics.
+All four expanded providers passed single-byte string controls.
+BFD reproduced the 67 pinned outputs.
+
+The independent audit counted 333 providers and 1,074,112 text bytes (47.0003%).
+Both Gold runs matched retail. All 4 omissions and 4 source trials passed.
+The checker verified 6,930 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w6`, snapshot `snap6`, manifest SHA-256
+`1b12949577d6a5d67a8f0403d8189ff47e1bc1c6c871f35a1618d474fcfe4f88`.
