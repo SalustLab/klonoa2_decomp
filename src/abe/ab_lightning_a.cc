@@ -13,7 +13,16 @@ extern "C" {
 class CParticleLightningA : public CObject {
     friend struct LightningADraw;
     static CLightningModel *ptclModelData;
-    u8 unk[0x16E];
+
+    struct Vector {
+        sceVu0FVECTOR v;
+        Vector() {}
+    };
+
+    Vector m_posi[2];
+    Vector m_puru[17];
+    u8 unk140[0x20];
+    s16 m_life;
 
 public:
     static void Initialize(s32 texid);
@@ -22,19 +31,7 @@ public:
 
 extern "C" void func_002948F8(void *);
 
-struct LightningWork {
-    struct Cursor {
-        CParticleLightningA *ptr;
-        Cursor() {}
-        Cursor(CParticleLightningA *p) : ptr(p) {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CParticleLightningA *p) { ptr = p; return *this; }
-    };
-    Cursor data;
-    Cursor end;
-    s32 capacity;
-    u8 unk0C[4];
-
+struct LightningWork : ParticleStorage<CParticleLightningA> {
     LightningWork() {
         data = end = NULL;
         capacity = 0;
@@ -62,6 +59,12 @@ struct LightningList {
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        bool operator!=(const iterator &it) { return ptr != it.ptr; }
         iterator operator--(int) {
             iterator old = *this;
             ptr = ptr->prev;
@@ -153,6 +156,7 @@ public:
     static CObjLightningA *m_instance;
     static OBJWORK *m_objw;
     static void Initialize();
+    CParticleLightningA *Create(f32 *pos0, f32 *pos1, f32 width, f32 scale);
     static bool Create(OBJWORK *&objw, CObjLightningA *&work) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
         if (!objw) {
@@ -209,12 +213,6 @@ void CObjLightningA::Initialize() {
 
 extern "C" void func_002938C0(CObjLightningA *work, OBJWORK *objw);
 
-extern "C" void func_002933F8(CObjLightningA *work, OBJWORK *objw) {
-    CObjLightningA::m_objw = NULL;
-    CObjLightningA::m_instance = NULL;
-    func_002938C0(work, objw);
-}
-
 extern "C" void func_002948E8(OBJWORK *objw);
 extern "C" void func_00292E38(CObjLightningA *work, OBJWORK *objw, s32 min, s32 max) {
     CObjLightningA::m_objw = objw;
@@ -224,6 +222,94 @@ extern "C" void func_00292E38(CObjLightningA *work, OBJWORK *objw, s32 min, s32 
     work->timer = min;
     work->list.Reset(12, 3);
     work->clip.Disable();
+}
+
+extern "C" CParticleLightningA *Search__t8CObjwork1Z19CParticleLightningAP19CParticleLightningA(LightningWork *, CParticleLightningA *);
+extern "C" void func_002923D0(CParticleLightningA *, LightningCommand *, f32 *, f32 *, f32, f32);
+
+static inline CParticleLightningA *ReserveParticle(CObjLightningA *work, CParticleLightningA *top) {
+    CParticleLightningA *p = NULL;
+    bool active = work->current != work->list.end();
+    if (active) {
+        do {
+            p = Search__t8CObjwork1Z19CParticleLightningAP19CParticleLightningA(&work->current->work, top);
+            if (p) break;
+            work->current++;
+            if (work->current.ptr == work->list.end().ptr) break;
+            top = work->current->work.data;
+        } while (work->current != work->list.end());
+    }
+    return p;
+}
+
+extern "C" void func_00292200(CParticleLightningA *, LightningCommand *, f32 *, f32 *);
+
+extern "C" CParticleLightningA *func_00293050(CObjLightningA *work, f32 *pos0, f32 *pos1) {
+    work->current = work->list.begin();
+    CParticleLightningA *p = ReserveParticle(work, LightningWork::Cursor(work->current->work.data));
+    if (p) {
+        func_00292200(p, &work->cmd, pos0, pos1);
+    }
+    return p;
+}
+
+CParticleLightningA *CObjLightningA::Create(f32 *pos0, f32 *pos1, f32 width, f32 scale) {
+    current = list.begin();
+    CParticleLightningA *p = ReserveParticle(this, LightningWork::Cursor(current->work.data));
+    if (p) {
+        func_002923D0(p, &cmd, pos0, pos1, width, scale);
+    }
+    return p;
+}
+
+extern "C" s32 func_00292B38(CParticleLightningA *, LightningCommand *);
+
+static inline CParticleLightningA *NextParticle(CObjLightningA *work, CParticleLightningA *top) {
+    CParticleLightningA *p = NULL;
+    while (work->current != work->list.end()) {
+        p = ((CObjwork<CParticleLightningA> *)&work->current->work)->Next(top);
+        if (p) break;
+        work->current++;
+        top = LightningWork::Cursor(LightningWork::Cursor(work->current->work.data).ptr - 1);
+    }
+    return p;
+}
+
+static inline CParticleLightningA *FirstParticle(CObjLightningA *work) {
+    work->count = 0;
+    work->current = work->list.begin();
+    return NextParticle(work, LightningWork::Cursor(LightningWork::Cursor(work->current->work.data).ptr - 1));
+}
+
+extern "C" s32 hr_pt_check();
+extern "C" void func_002925C8(CParticleLightningA *, LightningCommand *);
+
+extern "C" void func_002931F0(CObjLightningA *work, OBJWORK *) {
+    for (CParticleLightningA *p = FirstParticle(work); p; p = NextParticle(work, p)) {
+        func_00292B38(p, &work->cmd);
+    }
+    if (!hr_pt_check() && work->timer > 0 && --work->timer == 0) {
+        work->timer = work->minTime + (work->maxTime - work->minTime) * (abRand() % 256) / 256;
+        work->current = work->list.begin();
+        CParticleLightningA *p = ReserveParticle(work, LightningWork::Cursor(work->current->work.data));
+        if (p) {
+            func_002925C8(p, &work->cmd);
+        }
+    }
+}
+
+extern "C" void func_002933F8(CObjLightningA *work, OBJWORK *objw) {
+    CObjLightningA::m_objw = NULL;
+    CObjLightningA::m_instance = NULL;
+    func_002938C0(work, objw);
+}
+
+extern "C" s32 func_00293B08(CObjLightningA *, OBJWORK *);
+
+extern "C" void func_00293408(CObjLightningA *work, OBJWORK *objw) {
+    ee_copy_matrix(work->cmd.wvm, GameGbl.wvm);
+    ee_copy_matrix(work->cmd.vsm, GameGbl.vsm);
+    func_00293B08(work, objw);
 }
 
 namespace AbFunc {
@@ -244,15 +330,45 @@ extern "C" void func_00293528() {
     }
 }
 
+extern "C" CParticleLightningA *abSetLightningB(f32 *pos0, f32 *pos1, f32 width, f32 scale) {
+    AbFunc::abSetLightningA(-1, -1);
+    return CObjLightningA::m_instance->Create(pos0, pos1, width, scale);
+}
+
 extern "C" void abDeleteLightningB(void *eff) {
     ((CParticleLightningA *)eff)->Delete();
 }
 
+extern "C" void func_002935B0(LightningWork *pool, s32 n) {
+    pool->Reset(n);
+}
+
+// Demo 0x00255F90 gives the EE GCC symbol and the top argument in a1.
+extern "C" CParticleLightningA *Search__t8CObjwork1Z19CParticleLightningAP19CParticleLightningA(LightningWork *pool, CParticleLightningA *top) {
+    ParticleStorage<CParticleLightningA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleLightningA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleLightningA *CObjwork<CParticleLightningA>::Next(CParticleLightningA *);
-template void CObjwork<CParticleLightningA>::CopyToSPAD(void *, CObjwork<CParticleLightningA> *);
 
 extern "C" void func_00293778(void *node) {
     freemem(node);
+}
+
+extern "C" void func_00293780(CObjLightningA *work) {
+    ClearWork<func_002948F8, func_00293778>((WorkList *)work);
 }
 
 extern "C" void func_00293858(CObjLightningA *work) {
@@ -261,10 +377,6 @@ extern "C" void func_00293858(CObjLightningA *work) {
 
 extern "C" void func_00293860(OBJWORK *objw) {
     objw->stat0 = 0;
-}
-
-extern "C" void func_00293780(CObjLightningA *work) {
-    ClearWork<func_002948F8, func_00293778>((WorkList *)work);
 }
 
 extern "C" void func_00293868(OBJWORK *objw) {
@@ -276,13 +388,17 @@ extern "C" void func_00293868(OBJWORK *objw) {
     }
 }
 
-extern "C" s32 func_00293B08(CObjLightningA *, OBJWORK *);
-
-extern "C" void func_00293408(CObjLightningA *work, OBJWORK *objw) {
-    ee_copy_matrix(work->cmd.wvm, GameGbl.wvm);
-    ee_copy_matrix(work->cmd.vsm, GameGbl.vsm);
-    func_00293B08(work, objw);
+extern "C" void func_002938C0(CObjLightningA *work, OBJWORK *objw) {
+    s32 count = 0;
+    for (CParticleLightningA *p = FirstParticle(work); p; p = NextParticle(work, p)) {
+        count += func_00292B38(p, &work->cmd);
+    }
+    if (!count) {
+        func_00293868(objw);
+    }
 }
+
+template void CObjwork<CParticleLightningA>::CopyToSPAD(void *, CObjwork<CParticleLightningA> *);
 
 #include "abe/ab_particle_draw.h"
 

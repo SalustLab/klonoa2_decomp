@@ -33,3 +33,9 @@ extern "C" void func_00291440(CGifPacket *pack, void *buf) {
     pack->m_end = pack->m_buf + 2;
     pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
 }
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_00291468(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
+}

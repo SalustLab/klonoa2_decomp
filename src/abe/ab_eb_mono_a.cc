@@ -15,6 +15,7 @@ extern "C" {
 
 class CParticleEbMonoA : public CObject {
 public:
+    static void Initialize();
     u8 model;
     s16 alpha;
     s16 fade;
@@ -42,6 +43,123 @@ struct MonoCommand {
 };
 
 extern f32 gravity;
+
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    struct TEX0 {
+        unsigned long : 26;
+        unsigned long TW : 4;
+        unsigned long TH : 4;
+        unsigned long : 30;
+    };
+    TEX0 *tex = (TEX0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
+struct MonoBillboard {
+    // The vertex array starts one quadword after the model base.
+    sceVu0FVECTOR m_data[5];
+    sceVu0FVECTOR m_uv[4];
+    u64 m_tex0;
+    u64 m_clamp;
+    s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_uv[0][0] = x;
+            m_uv[0][1] = y;
+            m_uv[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + 0.0f;
+            m_uv[1][0] = x;
+            m_uv[1][1] = y;
+            m_uv[1][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + h;
+            m_uv[2][0] = x;
+            m_uv[2][1] = y;
+            m_uv[2][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_uv[3][0] = x;
+            m_uv[3][1] = y;
+            m_uv[3][2] = 1.0f;
+        }
+        m_data[1][0] = -0.5f;
+        m_data[1][1] = -0.5f;
+        m_data[1][2] = 0;
+        m_data[1][3] = 1;
+        m_data[2][0] = 0.5f;
+        m_data[2][1] = -0.5f;
+        m_data[2][2] = 0;
+        m_data[2][3] = 1;
+        m_data[3][0] = -0.5f;
+        m_data[3][1] = 0.5f;
+        m_data[3][2] = 0;
+        m_data[3][3] = 1;
+        m_data[4][0] = 0.5f;
+        m_data[4][1] = 0.5f;
+        m_data[4][2] = 0;
+        m_data[4][3] = 1;
+    }
+
+    static void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *basis = rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(basis, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
+} __attribute__((aligned(16)));
+
+struct MonoModel {
+    u128 header;
+    MonoBillboard billboard[6];
+};
+
+extern "C" MonoModel *D_3FBE94;
+
+void CParticleEbMonoA::Initialize() {
+    D_3FBE94 = (MonoModel *)getBuff(1, sizeof(MonoModel), NULL, NULL);
+    D_3FBE94->billboard[0].Init(6);
+    D_3FBE94->billboard[1].Init(5);
+    D_3FBE94->billboard[2].Init(7);
+    D_3FBE94->billboard[3].Init(8);
+    D_3FBE94->billboard[4].Init(9);
+    D_3FBE94->billboard[5].Init(10);
+}
 
 extern "C" {
 
@@ -133,35 +251,6 @@ bool func_0024F8F8(CParticleEbMonoA *p, MonoCommand *) {
 }
 
 extern "C" sceVu0FMATRIX camrev;
-
-struct MonoBillboard {
-    // The vertex array starts one quadword after the model base.
-    sceVu0FVECTOR m_data[5];
-    sceVu0IVECTOR m_uv[4];
-    u64 m_tex0;
-    u64 m_clamp;
-    s16 m_texid;
-
-    static void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
-        sceVu0FMATRIX rot;
-        sceVu0FVECTOR *basis = rot;
-        f32 sn = _sin(angle);
-        f32 cs = _cos(angle);
-        ee_rotation_z(basis, cs, -sn, sn);
-        ee_mul_matrix(dst, rot, src);
-    }
-    bool Valid(s32 *v) {
-        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
-    }
-    bool Visible(s32 *v) {
-        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
-    }
-} __attribute__((aligned(16)));
-
-struct MonoModel {
-    u128 header;
-    MonoBillboard billboard[6];
-};
 
 extern "C" bool func_0024F960(CParticleEbMonoA *p, MonoCommand *cmd, MonoModel *models, CGifPacket *pp) {
     pp->Add(SCE_GS_TEXFLUSH, 0);
@@ -639,7 +728,6 @@ CParticleEbMonoA *CObjwork<CParticleEbMonoA>::Next(CParticleEbMonoA *top) {
     return ((ParticlePool<CParticleEbMonoA> *)this)->Next(top);
 }
 
-extern "C" void *D_3FBE94;
 
 struct EbMonoADraw {
     typedef CParticleEbMonoA Particle;

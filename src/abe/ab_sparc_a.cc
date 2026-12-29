@@ -1,5 +1,6 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_packet.h"
+#include "abe/ab_random.h"
 #include "abe/ab_heap.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
@@ -41,7 +42,39 @@ void func_002CA948(SparcWork *, s32);
 void func_002CAA10(void *);
 void func_002CAA18(void *);
 
-void func_002CA3C8(OBJWORK *);
+void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+SparcParticle *func_002CA860(SparcWork *, SparcParticle *);
+
+static inline SparcParticle *Alloc(SparcWork *work) {
+    return func_002CA860(work, SparcCursor(work->data.ptr));
+}
+
+static inline void InitTrail(SparcParticle *p, f32 *pos) {
+    p->step = 0;
+    sceVu0IVECTOR point;
+    abVu0RotTransPers(point, GameGbl.wsm, pos, 0);
+    SparcParticle::Point *r = p->point;
+    for (s32 i = 0; i < 4; i++, r++) {
+        r->x = point[0];
+        r->y = point[1];
+        r->z = point[2];
+    }
+}
+
+void func_002CA3C8(OBJWORK *objw) {
+    SparcWork *work = (SparcWork *)objw->work;
+    SparcParticle *p = Alloc(work);
+    for (; p; p = func_002CA860(work, p)) {
+        f32 x = abFRand() * -24.0f + 12.0f;
+        f32 y = abFRand() * (-12.0f * 0.7f) + (-12.0f * 0.3f);
+        f32 z = abFRand() * -24.0f + 12.0f;
+        CFVector vrand(x, y, z, 0.0f);
+        ee_copy_qword(p->pos, objw->posi);
+        ee_copy_qword(p->speed, &vrand);
+        InitTrail(p, objw->posi);
+    }
+    objw->bun0 = 1;
+}
 
 void func_002CA5A8(OBJWORK *objw) {
     SparcWork *work = (SparcWork *)objw->work;

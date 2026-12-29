@@ -109,3 +109,9 @@ extern "C" void *func_002DE5D0(u32 bytes, TakaMemManager *manager) {
 extern "C" void *func_002DE5F8(u32 bytes, TakaMemManager *manager) {
     return manager->Alloc(bytes);
 }
+
+inline void *operator new(unsigned int, void *address) { return address; }
+
+extern "C" void func_002DE620() {
+    new (&taka_Mem) TakaMemManager;
+}

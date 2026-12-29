@@ -1,5 +1,6 @@
 #include "tk_effects.h"
 #include "tk_gif.h"
+#include "taka_spr.h"
 #include <libdma.h>
 
 extern "C" {
@@ -43,6 +44,60 @@ s32 func_002F5B38(CScreen *effect, s32 tick) {
         effect->a = params[index + 3] * frame / params[1];
     }
     return 1;
+}
+
+void func_002E4488(GifPacket *, sceDmaChan *);
+GifAD *func_002E6420(GifPacket *);
+GifAD *func_002E64B8(GifPacket *);
+void func_002E6938(CTkEffect *);
+GifAD *func_002EBC20(GifPacket *, u16, s32);
+
+struct ScreenRect {
+    SpriteColor color;
+    SpriteXYZ xyz0, xyz1;
+};
+
+struct ScreenPacket {
+    GifAD *base;
+    s32 size;
+    s32 pos;
+    u64 *dma;
+    u32 tagAddr;
+    u64 value;
+    s32 loops;
+};
+
+static inline void BeginPacket(ScreenPacket *packet) {
+    packet->base = (GifAD *)0x70000000;
+    packet->size = 0;
+    packet->dma = (u64 *)packet->base;
+    packet->tagAddr = 0;
+    packet->loops = 0;
+    packet->pos = 1;
+}
+
+static inline void EndPacket(ScreenPacket *packet, s32 flags) {
+    if (packet->tagAddr) {
+        u64 loops = packet->loops;
+        *(u64 *)packet->tagAddr = packet->value | (loops | flags);
+        packet->tagAddr = 0;
+    }
+    *packet->dma = (u32)(packet->size | 0x70000000);
+}
+
+void func_002F5CB0(CScreen *effect) {
+    sceGsSyncPath(0, 0);
+    BeginPacket((ScreenPacket *)&effect->packet);
+    func_002E6420(&effect->packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    ((SpriteAlpha *)func_002E64B8(&effect->packet))->Set(0, 2, 0, 1, 0);
+    ScreenRect *rect = (ScreenRect *)func_002EBC20(&effect->packet, 0x40, 1);
+    rect->color.Set(effect->r, effect->g, effect->b, effect->a);
+    rect->xyz0.Set(0x6C00, 0x7900, 0);
+    rect->xyz1.Set(0x9400, 0x8700, 0);
+    func_002E6938(effect);
+    EndPacket((ScreenPacket *)&effect->packet, 0x8000);
+    func_002E4488(&effect->packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
 }
 
 GifAD *func_002F5E38(GifPacket *packet) {

@@ -1,4 +1,5 @@
 #include "okanoyo/okzfk00.h"
+#include "nakano/camera.h"
 #include "nakano/route.h"
 #include "nakano/raycrs.h"
 #include "okanoyo/okmain.h"
@@ -9,6 +10,7 @@
 #include "take/berny.h"
 #include "take/object.h"
 #include "take/hotaru.h"
+#include <ee_vu0.h>
 
 typedef struct {
     ZAKO_BORN zgene;
@@ -50,6 +52,7 @@ extern void OkZMot(OBJWORK *objw, s32 tekipic);
 extern f32 _atan2(f32 y, f32 x);
 extern f32 OkAngDef(f32 ang0, f32 ang1);
 extern f32 OkGetDistanceXZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1);
+extern f32 OkfGetDis(f32 xdis, f32 ydis);
 extern void func_00248640(OBJWORK *objw);
 extern void func_0023C588(OBJWORK *objw);
 extern void *abSetAuraA(OBJWORK *objw, s32 type);
@@ -2577,4 +2580,191 @@ void Z_Balloon00(OBJWORK *objw) {
         herow->mochifuku->reg4 = 0;
     }
     objw->freg5 = herow->yuka_hit;
+}
+
+void Hero_Hakobare_OkSub(OBJWORK *objw, HERO_WORK *herow) {
+    sceVu0IVECTOR vi0;
+    sceVu0FVECTOR vf0;
+    OKDEBDATAEX *debp = okDebData.debp;
+    s32 mcnspd = debp->zak_com.tetton2_mcspd;
+    s32 mcnmax = debp->zak_com.tetton2_mcmax;
+    OBJWORK *mochi;
+
+    vi0[0] = debp->zak_com.tetton2_upspd;
+    vi0[1] = debp->zak_com.tetton2_upmax;
+    vi0[2] = debp->zak_com.tetton2_dwspd;
+    vi0[3] = debp->zak_com.tetton2_dwmax;
+    ee_itof12(vf0, vi0);
+    mochi = herow->mochifuku;
+    if (mochi != NULL) {
+        switch (mochi->live) {
+            case 2: {
+                OBJWORK *zak;
+                ZAKO_WORK *zakow;
+                // Collision vectors inferred from sp+0x20..0x4F before i, as in Fukurami2_Sub.
+                sceVu0FVECTOR vec;
+                sceVu0FVECTOR p1;
+                sceVu0FVECTOR p2;
+                s32 i;
+                f32 xdis, ydis;
+                f32 dis, dis2;
+
+                herow->miexspd = 0;
+                CamSetFlwFlag(0);
+                if (mochi->freg7 != 0.0f) {
+                    herow->mispd = mochi->reg3;
+                    mochi->freg7--;
+                    goto end_move;
+                }
+
+                i = 0;
+                while ((zak = OkGetOBJWORKD(3, 0x802, i, &i)) != NULL) {
+                    zakow = zak->work;
+                    if (zakow->tekipic != 41) {
+                        continue;
+                    }
+                    xdis = (GetMichinori(&zak->rtw) - GetMichinori(&objw->rtw)) / 4096.0f;
+                    ydis = zak->posi[1] - (objw->posi[1] - 40.0f);
+                    dis = OkfGetDis(xdis, ydis);
+                    ydis = zak->posi[1] - objw->posi[1];
+                    dis2 = OkfGetDis(xdis, ydis);
+                    if (dis2 < dis) {
+                        dis = dis2;
+                    }
+                    if (dis < 30.0f) {
+                        mochi->spd[1] = -mochi->spd[1];
+                        herow->mispd = -herow->mispd;
+                        herow->mispd = -mochi->reg3;
+                        herow->miexspd = -herow->miexspd;
+                        objw->spd[1] = -objw->spd[1];
+                        if (herow->mispd > 0) {
+                            mochi->reg3 = mcnmax;
+                        } else {
+                            mochi->reg3 = -mcnmax;
+                        }
+                        herow->mispd = mochi->reg3;
+                        mochi->freg7 = 4.0f;
+                        zakow->motno = 0x80000021;
+                        goto end_move;
+                    }
+                    xdis = (GetMichinori(&zak->rtw) - GetMichinori(&mochi->rtw)) / 4096.0f;
+                    ydis = zak->posi[1] - (mochi->posi[1] - 40.0f);
+                    dis = OkfGetDis(xdis, ydis);
+                    if (dis < 30.0f) {
+                        mochi->spd[1] = -mochi->spd[1];
+                        herow->mispd = -mochi->reg3;
+                        objw->spd[1] = -objw->spd[1];
+                        if (herow->mispd > 0) {
+                            mochi->reg3 = mcnmax;
+                        } else {
+                            mochi->reg3 = -mcnmax;
+                        }
+                        herow->mispd = mochi->reg3;
+                        mochi->freg7 = 4.0f;
+                        zakow->motno = 0x80000021;
+                        goto end_move;
+                    }
+                }
+                if (mochi->freg5 != 0.0f || (objw->reg0 & 3) == 3) {
+                    mochi->reg3 = herow->mispd;
+                    mochi->reg4 = 0;
+                } else if (mochi->hitram & 0x2000) {
+                    objw->spd[0] = 0.0f;
+                    objw->spd[2] = 0.0f;
+                    mochi->reg4 = 0;
+                    herow->miexspd = 0;
+                    herow->mispd = 0;
+                } else {
+                    if (herow->mispd != 0) {
+                        if (herow->trg & GameGbl.k_jump_button) {
+                            if (herow->mispd > 0) {
+                                mochi->reg4 = mcnspd;
+                            } else if (herow->mispd < 0) {
+                                mochi->reg4 = -mcnspd;
+                            }
+                        }
+                        mochi->reg3 += mochi->reg4;
+                        if (mochi->reg4 > 0) {
+                            mochi->reg4 -= 16;
+                            if (mochi->reg4 < 0) {
+                                mochi->reg4 = 0;
+                            }
+                        }
+                        if (mochi->reg4 < 0) {
+                            mochi->reg4 += 16;
+                            if (mochi->reg4 > 0) {
+                                mochi->reg4 = 0;
+                            }
+                        }
+                    }
+                    if (mochi->reg3 > mcnmax) {
+                        mochi->reg3 = mcnmax;
+                    }
+                    if (mochi->reg3 < -mcnmax) {
+                        mochi->reg3 = -mcnmax;
+                    }
+                    if (herow->miexspd != 0) {
+                        herow->mispd = herow->miexspd;
+                    } else {
+                        herow->mispd = mochi->reg3 + herow->miexspd;
+                    }
+                }
+                if (mochi->hitram & 0x1000) {
+                    objw->spd[1] = vf0[0];
+                    mochi->spd[1] = 0.0f;
+                } else {
+                    if (herow->trg & GameGbl.k_jump_button) {
+                        mochi->spd[1] = vf0[0];
+                    }
+                    objw->spd[1] -= mochi->spd[1];
+                    if (objw->spd[1] < -vf0[1]) {
+                        objw->spd[1] = -vf0[1];
+                    }
+                    mochi->spd[1] -= 0.5f;
+                    if (mochi->spd[1] < 0.0) {
+                        mochi->spd[1] = 0.0f;
+                    }
+                    objw->spd[1] += vf0[2];
+                    if (objw->spd[1] > vf0[3]) {
+                        objw->spd[1] = vf0[3];
+                    }
+                }
+                break;
+            }
+            case 3:
+                herow->miexspd = 0;
+                if (mochi->bun0 == 12) {
+                    herow->mispd /= 2;
+                }
+                objw->spd[1] = mochi->spd[1] - mochi->spd[3];
+                break;
+            default:
+                herow->miexspd = 0;
+                objw->spd[1] += -0.125f;
+                if (objw->spd[1] < 0.0f) {
+                    if (objw->spd[1] < -2.75f) {
+                        objw->spd[1] = -2.749f;
+                    }
+                } else if (objw->spd[1] > 2.908203125f) {
+                    objw->spd[1] = 2.908203125f;
+                }
+                if (mochi->hitram & 0x1000) {
+                    objw->spd[1] = 0.05f;
+                }
+                break;
+        }
+    }
+end_move:
+    if (!(herow->spflag & 1)) {
+        if (objw->bun0 != 12 && objw->bun0 != 34) {
+            objw->spd[1] = 1.0f;
+            objw->bun0 = 2;
+            herow->gimm_flag &= 0x8000;
+        }
+    } else if (!(objw->reg0 & 1) && objw->bun0 != 12 && objw->bun0 != 34) {
+        objw->bun0 = 2;
+        objw->spd[1] = 1.0f;
+        herow->spflag &= -2;
+        herow->gimm_flag &= 0x8000;
+    }
 }

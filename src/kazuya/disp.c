@@ -2,7 +2,12 @@
 #include "disp.h"
 #include "kazuya/bios.h"
 #include "kazuya/cvar.h"
+#include "nakano/gssub.h"
 
+extern s16 disp_locate_X;
+extern s16 disp_locate_Y;
+// 0x002FF8EC..934 sign-extends a1 through t1. Stores through a0 cover 0x28 bytes.
+extern void sceGsSetDefDispEnv(nkGsDispEnv *a0, short a1, short a2, short a3, short a4, short a5);
 extern DVECTOR GIMBASE_KLW_LOGO;
 extern DVECTOR GIMBASE_KLW_LINE;
 extern DVECTOR GIMSIZE_KLW_LINE;
@@ -21,6 +26,35 @@ extern void kzSTR_Draw(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 str_no);
 extern void kzGIM_Draw(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 gim_no);
 
 s32 disp_mask_flag;
+
+// kzSetLocateDisp updates FBP in the low 32 bits of DISPFB at 0x00175A14..28.
+typedef struct {
+    u32 FBP : 9;
+    u32 : 23;
+} KZDISPFB;
+
+void kzSetLocateDisp(void) {
+    s32 enable = !disp_mask_flag;
+    s16 x = disp_locate_X;
+    s16 y = disp_locate_Y;
+    s16 width, height;
+    nkGsDispEnv *disp;
+
+    if (kz_Get_KazuyaStageNo() == 33) {
+        width = 640;
+        height = 448;
+    } else {
+        width = 640;
+        height = 224;
+    }
+    disp = (nkGsDispEnv *)GameGbl.db.p0;
+    sceGsSetDefDispEnv(disp, SCE_GS_PSMCT32, width, height, x, y);
+    *(u64 *)&disp->pmode = ((u64)enable << 1) | 0x64;
+    disp++;
+    sceGsSetDefDispEnv(disp, SCE_GS_PSMCT32, width, height, x, y);
+    ((KZDISPFB *)&disp->dispfb)->FBP = ((width + 63) / 64) * ((height + 31) / 32);
+    *(u64 *)&disp->pmode = ((u64)enable << 1) | 0x64;
+}
 
 void kzSetDispMaskOn() {
     disp_mask_flag = 1;

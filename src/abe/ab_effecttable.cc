@@ -3,6 +3,7 @@ extern "C" {
 }
 
 #include "abe/ab_effecttable.h"
+#include "abe/ab_worklist.h"
 #include <string.h>
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
@@ -19,6 +20,8 @@ struct OBJWORK;
 extern "C" {
 extern void *abSetShibukiA(f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color);
 extern void abDeleteShibukiA(void *obj);
+extern OBJWORK *func_002C87F8(f32 *pos, f32 *speed, f32 scale, s32 *color, f32 dzoom, s32 life, s32 mode);
+extern void abLocateSmokeE(OBJWORK *, f32 *);
 extern void func_002C8978(OBJWORK *obj);
 extern void *func_0023C560(f32 *pos, s32 id);
 extern void abDeleteEnergyForgeFire(void *obj);
@@ -33,6 +36,21 @@ static void *SetShibukiA(EffectStatus *status) {
 
 static void DeleteShibukiA(void *obj) {
     abDeleteShibukiA(obj);
+}
+
+static void *SetSmokeE(EffectStatus *status) {
+    // Retail clears a local vector at 0x00255518 but passes the status colour.
+    sceVu0IVECTOR color;
+    color[0] = 0;
+    color[1] = 0;
+    color[2] = 0;
+    color[3] = 0;
+    ee_normalize_vf2((f32 *)0x70000000, &status->direction.x);
+    ee_scale_xyz((f32 *)0x70000000, (f32 *)0x70000000, status->power.x);
+    OBJWORK *obj = func_002C87F8(NULL, (f32 *)0x70000000, status->scale.x, &status->color.x,
+                                 status->scroll.x, status->life, status->alpha);
+    abLocateSmokeE(obj, &status->position.x);
+    return obj;
 }
 
 static void DeleteSmokeE(void *obj) {
@@ -55,8 +73,7 @@ static void DeleteSmokeTK(void *obj) {
     abDeleteSmokeTK(obj);
 }
 
-struct EffectGate {
-    u8 unk[16];
+struct EffectGate : CObject {
     sceVu0FVECTOR normal, position;
     f32 distance;
     s16 sw;
@@ -157,20 +174,6 @@ void CEffectTable::Direction(EffectStatus *status, EffectCommand *cmd) {
     EffectXYZ(cmd).Store(status->direction);
 }
 
-void CEffectTable::Scroll(EffectStatus *status, EffectCommand *cmd) {
-    EffectXYZ(cmd).Store(status->scroll);
-    ee_scale_xyzw(&status->scroll.x, &status->scroll.x, 0.01f);
-}
-
-void CEffectTable::Distance(EffectStatus *status, EffectCommand *cmd) {
-    EffectXYZ(cmd).Store(status->distance);
-}
-
-void CEffectTable::Power(EffectStatus *status, EffectCommand *cmd) {
-    EffectXYZ(cmd).Store(status->power);
-    ee_scale_xyzw(&status->power.x, &status->power.x, 0.01f);
-}
-
 void CEffectTable::Color(EffectStatus *status, EffectCommand *cmd) {
     s32 r = cmd->param.rgba[0];
     s32 g = cmd->param.rgba[1];
@@ -204,11 +207,25 @@ void CEffectTable::Life(EffectStatus *status, EffectCommand *cmd) {
     status->life = v.x;
 }
 
+void CEffectTable::Scroll(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->scroll);
+    ee_scale_xyzw(&status->scroll.x, &status->scroll.x, 0.01f);
+}
+
 void CEffectTable::Count(EffectStatus *status, EffectCommand *cmd) {
     IVECTOR v;
     cmd->Get(v);
     status->count = v.y;
     status->start = v.x;
+}
+
+void CEffectTable::Distance(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->distance);
+}
+
+void CEffectTable::Power(EffectStatus *status, EffectCommand *cmd) {
+    EffectXYZ(cmd).Store(status->power);
+    ee_scale_xyzw(&status->power.x, &status->power.x, 0.01f);
 }
 
 void CEffectTable::End(EffectStatus *status, EffectCommand *) {
@@ -288,4 +305,25 @@ void CEffectTable::Delete(s32 group) {
             }
         }
     }
+}
+
+extern "C" void func_00255F40(ParticleStorage<EffectGate> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" EffectGate *func_00255FE0(ParticleStorage<EffectGate> *pool, EffectGate *top) {
+    ParticleStorage<EffectGate>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    EffectGate *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
 }

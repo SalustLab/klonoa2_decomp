@@ -63,6 +63,12 @@ extern "C" void _abSetSmokeC2(f32 *, f32 *, f32, s32, s32 *, s32, s32);
 
 extern void (*AbExpcntA_ObjFuncTbl[3])(OBJWORK *);
 
+namespace AbExpcntA {
+void ObjInit(OBJWORK *) {}
+
+void ObjDelete(OBJWORK *) {}
+}
+
 extern "C" void abObjExpcntA(OBJWORK *objw) {
     AbExpcntA_ObjFuncTbl[objw->bun0](objw);
 }
@@ -441,6 +447,10 @@ extern "C" void abSetExplosion(s32 exp_id, f32 *posi) {
         break;
     }
     }
+}
+
+extern "C" void func_00265998(void *ptr) {
+    freemem(ptr);
 }
 
 void CSound::On(s64 split, f32 *pos, s32 reserve) {

@@ -2,6 +2,7 @@
 #include "abe/ab_heap.h"
 #include <ee_vu0.h>
 #include "abe/ab_packet.h"
+#include "abe/ab_particle_draw.h"
 
 extern "C" {
 #include <ee_qword.h>
@@ -11,6 +12,11 @@ extern "C" {
 #include "okanoyo/okzbios.h"
 }
 
+struct RikriVertex {
+    sceVu0FVECTOR v;
+    RikriVertex() {}
+};
+
 class CParticleRikriStoneA : public CObject {
 public:
     static void Initialize();
@@ -18,11 +24,9 @@ public:
     f32 spin[2];
     f32 scale;
     sceVu0FVECTOR pos;
-    sceVu0FVECTOR vertex[3];
+    RikriVertex vertex[3];
     sceVu0FVECTOR speed;
 } __attribute__((aligned(16)));
-
-template void CObjwork<CParticleRikriStoneA>::CopyToSPAD(void *, CObjwork<CParticleRikriStoneA> *);
 
 struct RikriCommand {
     u8 unk00[0x10];
@@ -33,12 +37,116 @@ struct RikriCommand {
     sceVu0FMATRIX wsm;
 };
 
+extern "C" void func_002B2608(void *);
+
+struct RikriWork : ParticleStorage<CParticleRikriStoneA> {
+    RikriWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_002B2608(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_002B1248(ParticleStorage<CParticleRikriStoneA> *, s32);
+
+struct RikriList {
+    struct Node {
+        RikriWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        bool operator!=(const iterator &it) { return ptr != it.ptr; }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const RikriWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const RikriWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                RikriWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_002B1248(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
 struct CObjRikriStoneA {
-    WorkList list;
-    WorkList::iterator current;
+    RikriList list;
+    RikriList::iterator current;
     s32 count;
     RikriCommand cmd;
-    u8 unkF0[0x40];
+    ParticleBounds clip;
+    u8 unk120[0x10];
     f32 scale;
     s16 timer;
 
@@ -89,7 +197,52 @@ extern "C" {
 void func_002B13F0(CObjRikriStoneA *, OBJWORK *);
 void func_002B1600(OBJWORK *);
 void func_002B25F8(OBJWORK *);
-void func_002B0920(CObjRikriStoneA *, f32 *, s32 *);
+void func_002AFEF0(CParticleRikriStoneA *, RikriCommand *);
+CParticleRikriStoneA *func_002B1310(ParticleStorage<CParticleRikriStoneA> *, CParticleRikriStoneA *);
+
+static inline CParticleRikriStoneA *SearchParticle(CObjRikriStoneA *work, CParticleRikriStoneA *top) {
+    CParticleRikriStoneA *p = NULL;
+    bool hasPool = work->current != work->list.end();
+    if (hasPool) {
+        do {
+            p = func_002B1310(&work->current->work, top);
+            if (p) return p;
+            work->current++;
+            if (work->current.ptr == work->list.end().ptr) break;
+            top = work->current->work.data;
+        } while (work->current != work->list.end());
+    }
+    return p;
+}
+
+static inline CParticleRikriStoneA *ReserveFirst(CObjRikriStoneA *work) {
+    work->current = work->list.begin();
+    return SearchParticle(work, ParticleStorage<CParticleRikriStoneA>::Cursor(work->current->work.data));
+}
+
+void func_002B0920(CObjRikriStoneA *work, f32 *pos, s32 *color) {
+    ee_copy_qword(work->cmd.pos, pos);
+    ee_itof0_vf2(work->cmd.color, color);
+    work->cmd.color[3] = 31.5f;
+    work->scale = 0;
+    work->timer = 0;
+    ParticleBounds *clip = &work->clip;
+    work->list.Reset(336, 42);
+    work->clip.min[2] = work->clip.min[1] = work->clip.min[0] = -150.0f;
+    work->clip.min[3] = 1.0f;
+    work->clip.max[2] = work->clip.max[1] = work->clip.max[0] = 150.0f;
+    work->clip.max[3] = 1.0f;
+    clip->matrix = NULL;
+    clip->count = 1;
+    clip->enabled = 1;
+    CParticleRikriStoneA *p = ReserveFirst(work);
+    sceVu0FVECTOR *speed = D_3BCFE0;
+    for (; p; p = SearchParticle(work, p)) {
+        ee_copy_qword(work->cmd.speed, *speed++);
+        func_002AFEF0(p, &work->cmd);
+    }
+}
+
 void func_0023C5D0(f32 *, s32);
 
 void func_002B0C90(CObjRikriStoneA *work, OBJWORK *objw) {
@@ -166,14 +319,61 @@ void func_002B1138(f32 *pos, s32 index) {
 }
 }
 
+extern "C" void func_002B1248(ParticleStorage<CParticleRikriStoneA> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleRikriStoneA *func_002B1310(ParticleStorage<CParticleRikriStoneA> *pool, CParticleRikriStoneA *top) {
+    ParticleStorage<CParticleRikriStoneA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleRikriStoneA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 typedef ParticlePool<CParticleRikriStoneA> RikriPool;
 extern "C" CParticleRikriStoneA *func_002B13A0(RikriPool *pool, CParticleRikriStoneA *top) {
     return pool->Next(top);
 }
 
-extern "C" {
-void func_002B2608(void *);
+extern "C" ParticleSlot<0x70> *func_0029CBB8(ParticlePool<ParticleSlot<0x70> > *, ParticleSlot<0x70> *);
+extern "C" s32 func_002B01A8(CParticleRikriStoneA *, RikriCommand *);
 
+typedef ParticleStorage<CParticleRikriStoneA>::Cursor CParticleRikriStoneACursor;
+
+static inline CParticleRikriStoneA *NextParticle(CObjRikriStoneA *work, CParticleRikriStoneA *top) {
+    CParticleRikriStoneA *p = NULL;
+    while (work->current != work->list.end()) {
+        p = (CParticleRikriStoneA *)func_0029CBB8((ParticlePool<ParticleSlot<0x70> > *)work->current.ptr, (ParticleSlot<0x70> *)top);
+        if (p) break;
+        work->current++;
+        top = CParticleRikriStoneACursor(CParticleRikriStoneACursor(((ParticleStorage<CParticleRikriStoneA> *)work->current.ptr)->data).ptr - 1);
+    }
+    return p;
+}
+
+static inline CParticleRikriStoneA *FirstParticle(CObjRikriStoneA *work) {
+    work->count = 0;
+    work->current = work->list.begin();
+    return NextParticle(work, CParticleRikriStoneACursor(CParticleRikriStoneACursor(((ParticleStorage<CParticleRikriStoneA> *)work->current.ptr)->data).ptr - 1));
+}
+
+extern "C" void func_002B13F0(CObjRikriStoneA *work, OBJWORK *) {
+    for (CParticleRikriStoneA *p = FirstParticle(work); p; p = NextParticle(work, p)) {
+        func_002B01A8(p, &work->cmd);
+    }
+}
+
+extern "C" {
 void func_002B1510(void *ptr) {
     freemem(ptr);
 }
@@ -200,11 +400,10 @@ void func_002B1600(OBJWORK *objw) {
 }
 }
 
-#include "abe/ab_particle_draw.h"
+template void CObjwork<CParticleRikriStoneA>::CopyToSPAD(void *, CObjwork<CParticleRikriStoneA> *);
 
 extern "C" {
 extern void *D_3FBFD8;
-ParticleSlot<0x70> *func_0029CBB8(ParticlePool<ParticleSlot<0x70> > *, ParticleSlot<0x70> *);
 bool func_002B0240(CParticleRikriStoneA *, RikriCommand *, void *, CGifPacket *);
 }
 
@@ -230,6 +429,18 @@ struct RikriStoneADraw {
 extern "C" s32 func_002B1758(CObjRikriStoneA *work, OBJWORK *objw) {
     ParticleDraw<RikriStoneADraw, 12, 1, 0x70000244, 0x70000270, 0xBA0, 0x1260, 0x4441, 4, 0x243> draw;
     return draw.Draw(work, objw);
+}
+
+// Demo 0x00286480 is the static initializer. The demo names the 336 vectors
+// CObjRikriStoneA::m_speed_table. Retail 0x002B08D8 fills them at D_3BCFE0.
+struct RikriSpeedTable {
+    RikriVertex speed[336];
+
+    static void *operator new(unsigned int, void *addr) { return addr; }
+};
+
+extern "C" void abSetRikriStoneA__ctor() {
+    new (D_3BCFE0) RikriSpeedTable;
 }
 
 extern "C" {

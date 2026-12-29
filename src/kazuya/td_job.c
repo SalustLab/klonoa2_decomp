@@ -251,6 +251,9 @@ void kzTD_Init_All() {
     cloud_flag = 0;
 }
 
+void kzTD_Job_Idle() {
+}
+
 void kzTD_Job_1st_ColSys() {
     td_jobcnt_next0 = 11;
     kzTD_Change_Job();

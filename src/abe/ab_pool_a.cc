@@ -7,11 +7,13 @@ extern "C" {
 #include "abe/ab_packet.h"
 #include "sfx.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_sound.h"
 
 extern "C" {
 #include "nakano/objfunc.h"
 #include "take/object.h"
 #include "nakano/k_math.h"
+#include "nakano/raycrs.h"
 }
 
 class CObjHamonB {
@@ -24,9 +26,14 @@ public:
 extern "C" CObjHamonB *func_002A6920();
 extern "C" void func_002A6730(OBJWORK *objw);
 
+struct PoolVertex {
+    sceVu0FVECTOR v;
+    PoolVertex() {}
+};
+
 struct PoolParam {
     sceVu0FVECTOR m_plane;
-    sceVu0FVECTOR m_point[4];
+    PoolVertex m_point[4];
 };
 
 class CParticlePoolA : public CObject {
@@ -40,7 +47,7 @@ public:
 
     class CMonitor {
         u16 m_stat0;
-        sceVu0FVECTOR m_posi[2];
+        PoolVertex m_posi[2];
         union {
             SFXOBJ *m_sfxobj;
             OBJWORK *m_objw;
@@ -60,6 +67,7 @@ public:
         SFXOBJ *Sfxobj() { return m_sfxobj; }
         OBJWORK *Objw() { return m_objw; }
         void Delete() { m_stat0 = 0; }
+        void Reserve() { m_stat0 = 1; }
     };
 };
 
@@ -323,12 +331,12 @@ void CObjPoolA::Init() {
 }
 
 // Both Attach overloads pass the first slot at +0xC8 to the 0x40-byte slot search.
-typedef ParticlePool<CParticlePoolA::CMonitor> MonitorPool;
-extern "C" CParticlePoolA::CMonitor *func_002A55B8(MonitorPool *work, CParticlePoolA::CMonitor *top);
+typedef ParticleStorage<CParticlePoolA::CMonitor> MonitorStorage;
+extern "C" CParticlePoolA::CMonitor *func_002A55B8(MonitorStorage *work, CParticlePoolA::CMonitor *top);
 
 void CObjPoolA::Attach(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power) {
-    MonitorPool *pool = (MonitorPool *)&m_command.m_monitor;
-    CMonitor *p = func_002A55B8(pool, MonitorPool::iterator(pool->begin));
+    MonitorStorage *pool = (MonitorStorage *)&m_command.m_monitor;
+    CMonitor *p = func_002A55B8(pool, MonitorStorage::Cursor(pool->data));
     if (p) {
         p->Init(sfxobj, num, offset, power);
     }
@@ -343,8 +351,8 @@ void CObjPoolA::Detach(SFXOBJ *sfxobj, s32 num) {
 }
 
 void CObjPoolA::Attach(OBJWORK *objw, f32 offset, f32 power) {
-    MonitorPool *pool = (MonitorPool *)&m_command.m_monitor;
-    CMonitor *p = func_002A55B8(pool, MonitorPool::iterator(pool->begin));
+    MonitorStorage *pool = (MonitorStorage *)&m_command.m_monitor;
+    CMonitor *p = func_002A55B8(pool, MonitorStorage::Cursor(pool->data));
     if (p) {
         p->Init(objw, offset, power);
     }
@@ -378,17 +386,17 @@ void CParticlePoolA::CMonitor::Init(SFXOBJ *sfxobj, s32 num, f32 offset, f32 pow
 }
 
 inline void CParticlePoolA::CMonitor::Update() {
-    f32 *pos = m_posi[0];
-    ee_copy_qword(m_posi[1], pos);
+    f32 *pos = m_posi[0].v;
+    ee_copy_qword(m_posi[1].v, pos);
     switch (m_type) {
         case 0:
-            GetObjMatrixTrans(m_sfxobj, m_number, m_posi[0]);
+            GetObjMatrixTrans(m_sfxobj, m_number, m_posi[0].v);
             break;
         case 1:
-            ee_copy_qword(m_posi[0], m_objw->posi);
+            ee_copy_qword(m_posi[0].v, m_objw->posi);
             break;
     }
-    m_posi[0][1] += m_offset;
+    m_posi[0].v[1] += m_offset;
 }
 
 extern "C" void func_002A5728(CObjPoolA *, OBJWORK *);
@@ -409,6 +417,23 @@ void CObjPoolA::OnDrEff(OBJWORK *objw) {
     ee_copy_qword(m_command.m_camera, GameGbl.cam.posi);
     abAlphaFill(0);
     func_002A5948(this, objw);
+}
+
+extern "C" void abSetPoolA(f32 *posi, f32 *normal, f32 scale, s32 alpha_spd, s32 tex);
+
+extern "C" void func_002A3750(f32 *posi, f32 scale, s32 alpha_spd, s32 tex) {
+    sceVu0FVECTOR start, end, normal;
+    u32 color;
+    // The first ray endpoint uses the existing scratchpad vector at 0x70000030.
+    f32 *height = &((f32 *)0x70000030)[1];
+    ee_add_xyz(start, posi, (f32 *)0x70000030);
+    height[-1] = 0;
+    *height = 10.0f;
+    ((f32 *)0x70000030)[2] = 0;
+    ee_add_xyz(end, posi, (f32 *)0x70000030);
+    RayCrsJudgzNLcol(start, end, &color, normal);
+    ee_scale_xyzw(normal, normal, -1.0f);
+    abSetPoolA(posi, normal, scale, alpha_spd, tex);
 }
 
 extern "C" void abAttachPoolA_Sfxobj(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power) {
@@ -443,6 +468,27 @@ extern "C" void abAttachPoolA_Klonoa(OBJWORK *klonoa, SFXOBJ *sfxobj) {
 typedef ParticleSlot<0x30> Particle30;
 typedef ParticleSlot<0x70> Particle70;
 
+extern "C" void func_002A3AE0(ParticleStorage<Particle30> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" Particle30 *func_002A3B88(ParticleStorage<Particle30> *pool, Particle30 *top) {
+    ParticleStorage<Particle30>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    Particle30 *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 extern "C" void func_002A3C18(ParticlePool<Particle30> *work, void *addr, ParticlePool<Particle30> *dst) {
     work->CopyToSPAD(addr, dst);
 }
@@ -455,6 +501,10 @@ extern "C" Particle30 *func_002A3D18(ParticlePool<Particle30> *work, Particle30 
 
 extern "C" s32 func_002A3D68(CObjHamonB *work, OBJWORK *objw) {
     return RippleDraw::Render(work, objw);
+}
+
+extern "C" void func_002A52F8(void *p) {
+    freemem(p);
 }
 
 extern "C" void func_002551D0(void *);
@@ -477,6 +527,49 @@ extern "C" void func_002A5300(PoolList *list) {
         it->work.Free();
     }
     FreeNodes(list);
+}
+
+extern "C" void func_002A5428(CObjwork<CParticlePoolA::CMonitor> *pool, s32 n) {
+    ((MonitorStorage *)pool)->Reset(n);
+}
+
+extern "C" void func_002A54F0(PoolWork *pool, s32 n) {
+    ((ParticleStorage<CParticlePoolA> *)pool)->Reset(n);
+}
+
+extern "C" CParticlePoolA::CMonitor *func_002A55B8(MonitorStorage *work, CParticlePoolA::CMonitor *top) {
+    MonitorStorage::Cursor p;
+    p = top;
+    for (; p != work->free && p->IsReserved(); p++) {
+    }
+    CParticlePoolA::CMonitor *addr = p;
+    if (!(p != work->free)) {
+        if (!(work->free != work->End())) {
+            return NULL;
+        }
+        work->Extend();
+    }
+    addr->Reserve();
+    return addr;
+}
+
+// 0x002A3488 calls CObjwork<CParticlePoolA>::Search with the first slot in a1.
+// Use its EE GCC linkage until the shared CObjwork declares Search.
+extern "C" CParticlePoolA *Search__t8CObjwork1Z14CParticlePoolAP14CParticlePoolA(ParticleStorage<CParticlePoolA> *pool, CParticlePoolA *top) {
+    ParticleStorage<CParticlePoolA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticlePoolA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" Particle70 *func_002A56D8(ParticlePool<Particle70> *work, Particle70 *top) {
@@ -515,6 +608,10 @@ extern "C" s32 func_002A5948(CObjPoolA *work, OBJWORK *objw) {
     return draw.Draw(work, objw);
 }
 
+extern "C" void func_002A6728(void *ptr) {
+    freemem(ptr);
+}
+
 extern "C" void func_002A6730(OBJWORK *objw) {
     ((CObjPoolA *)objw->work)->OnDrEff(objw);
 }
@@ -537,6 +634,16 @@ extern "C" void func_002A6868(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void func_002A6888(s64 split, f32 *pos, s32 reserve) {
+    hSeKeyOn(split, pos, reserve);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_002A6898(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }
 
 struct HamonBWork {

@@ -31,3 +31,9 @@ CLine *func_002FD458(CWsmkMan *man, s32 index) {
 }
 
 }
+
+extern "C" void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+extern "C" void func_002FD510(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
+    sceVu0CopyVector(dst, src);
+}

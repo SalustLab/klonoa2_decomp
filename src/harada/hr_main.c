@@ -27,11 +27,77 @@ void hr_cold_start() {
 }
 
 void hr_hpmk_init(u32 *top) {
-    // TODO
+    HR_HPXZ *hxz;
+    u32 xzcnt;
+    u32 i;
+    u32 ofs;
+    u32 ylen;
+    u32 j;
+    u32 *dw;
+    HR_HPYL *hyl;
+    u16 cnt;
+
+    dw = top + 7;
+    ofs = (u32)top;
+    xzcnt = *dw++;
+    for (i = 0, hxz = (HR_HPXZ *)dw; i < xzcnt; i++, hxz++) {
+        dw = top + (hxz->addr >> 2);
+        ylen = *dw++;
+        hyl = (HR_HPYL *)dw;
+        dw += ylen;
+        for (j = 0; j < ylen; j++, hyl++) {
+            cnt = hyl->cnt;
+            while (--cnt != 0xFFFF) {
+                dw[1] += ofs;
+                dw += 2;
+            }
+        }
+    }
 }
 
 u32* func_001028E0(u32 *top) {
-    // TODO
+    HR_HPMK *hp;
+    HR_HPXZ *hxz;
+    u32 xzcnt;
+    s32 i;
+    u32 ylen;
+    u32 j;
+    u32 *dw;
+    HR_HPYL *hyl;
+    u16 cnt;
+    u32 size;
+    u32 *buf;
+    u32 *col;
+    u32 *cell;
+
+    hp = (HR_HPMK *)top;
+    dw = top + 7;
+    xzcnt = *dw++;
+    size = (hp->gcntx * hp->gcntz + hp->gcnty * xzcnt) * 4;
+    buf = (u32 *)getBuff(1, size, "hitm", &i);
+    if ((s32)buf == -1) {
+        return NULL;
+    }
+    memset(buf, 0, size);
+    col = buf + xzcnt;
+    for (i = 0, hxz = (HR_HPXZ *)dw; i < xzcnt; i++, hxz++) {
+        (buf + hxz->z * hp->gcntx)[hxz->x] = (u32)col;
+        dw = top + (hxz->addr >> 2);
+        ylen = *dw++;
+        hyl = (HR_HPYL *)dw;
+        dw += ylen;
+        for (j = 0; j < ylen; j++, hyl++) {
+            cell = col + hyl->y;
+            cnt = hyl->cnt;
+            while (--cnt != 0xFFFF) {
+                *cell++ = (u32)dw;
+                dw += 2;
+            }
+        }
+        col += hp->gcnty;
+    }
+
+    return buf;
 }
 
 u32* hr_hpmk_blk(u16 gx, u16 gy, u16 gz, u32 *top) {

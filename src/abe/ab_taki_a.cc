@@ -16,9 +16,14 @@ extern "C" {
 void abSetShibukiB2(f32 *, f32, f32, f32, s32, s32);
 }
 
+struct TakiVertex {
+    sceVu0FVECTOR v;
+    TakiVertex() {}
+};
+
 class CParticleTakiA : public CObject {
 public:
-    sceVu0FVECTOR line[20];
+    TakiVertex line[20];
     s32 unk150;
     f32 m_width;
     f32 st[3][2];
@@ -30,18 +35,7 @@ public:
 
 extern "C" void func_0029B3A0(void *);
 
-struct TakiWork {
-    struct Cursor {
-        CParticleTakiA *ptr;
-        Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CParticleTakiA *p) { ptr = p; return *this; }
-    };
-    Cursor data;
-    Cursor end;
-    s32 capacity;
-    u8 unk0C[4];
-
+struct TakiWork : ParticleStorage<CParticleTakiA> {
     TakiWork() {
         data = end = NULL;
         capacity = 0;
@@ -86,6 +80,7 @@ struct TakiList {
             }
             return it;
         }
+        bool operator!=(const iterator &it) { return ptr != it.ptr; }
         operator Node *() { return ptr; }
         Node *operator->() { return ptr; }
     };
@@ -144,7 +139,13 @@ struct TakiList {
 class CObjTakiA {
 public:
     TakiList m_list;
-    u8 unk24[0xFC];
+    TakiList::iterator m_cursor;
+    s32 m_count;
+    struct Command {
+        u8 unk00[0xE0];
+        sceVu0FVECTOR *line;
+        s16 end;
+    } __attribute__((aligned(16))) m_cmd;
     struct {
         u8 unk00[0x20];
         s16 enabled;
@@ -168,6 +169,12 @@ public:
         return true;
     }
 };
+
+extern "C" void func_002D0280(CGifPacket *pp) {
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
 
 s32 CParticleTakiA::Func() {
     // Retail copies the wrap limits from 0x003FC050 and scroll rates from 0x003F18E0.
@@ -200,12 +207,12 @@ s32 CParticleTakiA::Func() {
     ((f32 *)0x70000010)[3] = 1.0f;
     ee_normalize_vf2((f32 *)0x70000020, (f32 *)0x70000010);
     n[3] = -sceVu0InnerProduct(center, (f32 *)0x70000020);
-    for (sceVu0FVECTOR *p = line + 1; p < line + count; p++) {
-        f32 *prev = p[-1];
+    for (TakiVertex *p = line + 1; p < line + count; p++) {
+        f32 *prev = p[-1].v;
         f32 *point = (f32 *)0x70000010;
         sceVu0FVECTOR d;
         f32 offset = ((f32 *)0x70000020)[3];
-        ee_sub_xyzw(d, p[0], prev);
+        ee_sub_xyzw(d, p->v, prev);
         f32 t = -(sceVu0InnerProduct(prev, (f32 *)0x70000020) + offset) / sceVu0InnerProduct(d, (f32 *)0x70000020);
         ee_scale_xyzw(d, d, t);
         ee_add_xyzw(point, d, prev);
@@ -231,12 +238,6 @@ s32 CParticleTakiA::Func() {
 
 s32 D_3FC058 = 1;
 CObjTakiA *CObjTakiA::m_instance = NULL;
-
-extern "C" void func_002D0280(CGifPacket *pp) {
-    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
-    pp->Add(SCE_GS_TEX1_2, 0x60);
-    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
-}
 
 extern "C" void func_002D1FB0(OBJWORK *);
 extern "C" void func_002D0980(CObjTakiA *);
@@ -264,7 +265,35 @@ extern "C" void func_002D0980(CObjTakiA *work) {
     work->m_clip.Disable();
 }
 
-extern "C" CParticleTakiA *func_002D0B78(CObjTakiA *work, sceVu0FVECTOR *line, s32 end);
+extern "C" CParticleTakiA *func_002D1F18(TakiWork *, CParticleTakiA *);
+extern "C" void func_002D0348(CParticleTakiA *, CObjTakiA::Command *);
+
+static inline CParticleTakiA *ReserveParticle(CObjTakiA *work, CParticleTakiA *top) {
+    CParticleTakiA *p = NULL;
+    bool active = work->m_cursor != work->m_list.end();
+    if (active) {
+        do {
+            p = func_002D1F18(&work->m_cursor->work, top);
+            if (p) break;
+            work->m_cursor++;
+            if (work->m_cursor.ptr == work->m_list.end().ptr) break;
+            top = work->m_cursor->work.data;
+        } while (work->m_cursor != work->m_list.end());
+    }
+    return p;
+}
+
+extern "C" CParticleTakiA *func_002D0B78(CObjTakiA *work, sceVu0FVECTOR *line, s32 end) {
+    work->m_cmd.line = line;
+    work->m_cmd.end = end;
+    work->m_cursor = work->m_list.begin();
+    CParticleTakiA *p = ReserveParticle(work, TakiWork::Cursor(work->m_cursor->work.data));
+    if (p) {
+        func_002D0348(p, &work->m_cmd);
+    }
+    return p;
+}
+
 extern "C" void abRegistShibukiA(f32 *pos, f32 area, f32 speed, f32 gravity, s32 *color);
 
 extern "C" void abSetTakiA(sceVu0FVECTOR *line, s32 end, sceVu0IVECTOR color) {
@@ -280,11 +309,6 @@ extern "C" void abSetTakiA(sceVu0FVECTOR *line, s32 end, sceVu0IVECTOR color) {
 
 extern "C" void abDeleteTakiA() {
 }
-
-struct TakiVertex {
-    sceVu0FVECTOR v;
-    TakiVertex() {}
-};
 
 extern "C" void abLoadTakiA(void *buf, s32 *color) {
     TakiVertex line[20];
@@ -310,6 +334,27 @@ template void CObjwork<CParticleTakiA>::CopyToSPAD(void *, CObjwork<CParticleTak
 
 extern "C" CParticleTakiA *func_002D0F30(ParticlePool<CParticleTakiA> *pool, CParticleTakiA *top) {
     return pool->Next(top);
+}
+
+extern "C" void func_002D1E50(TakiWork *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleTakiA *func_002D1F18(TakiWork *pool, CParticleTakiA *top) {
+    ParticleStorage<CParticleTakiA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleTakiA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    // CObject stores the reservation flag in its first halfword.
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" void func_002D1FA8(void *p) {

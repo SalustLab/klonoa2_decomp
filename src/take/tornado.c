@@ -464,3 +464,51 @@ void SetTornadoTrans(OBJWORK *objw, sceVu0FVECTOR trans) {
     TORNADOTRANS *pTrans = (TORNADOTRANS *)objw->reg1;
     sceVu0CopyVector(pTrans->Trans, trans);
 }
+
+void AlphaClear(void) {
+    sceVu0IVECTOR rgba;
+    sceVu0IVECTOR xyz[4];
+    qword_uni packet[64];
+    qword_uni *pPacket;
+
+    D_3FBD1C = 2;
+    D_3FBD20 = (qword_uni *)0x70000000;
+    D_3FBD20[D_3FBD1C].u_u64[0] = 0x8000000068;
+    D_3FBD20[D_3FBD1C].u_u64[1] = SCE_GS_ALPHA_2;
+    D_3FBD1C++;
+    D_3FBD20[D_3FBD1C].u_u64[0] = 0;
+    D_3FBD20[D_3FBD1C].u_u64[1] = SCE_GS_TEST_2;
+    D_3FBD1C++;
+    D_3FBD20[D_3FBD1C].u_u64[0] = 0x13A00008C;
+    D_3FBD20[D_3FBD1C].u_u64[1] = SCE_GS_ZBUF_2;
+    D_3FBD1C++;
+    SendPacket(1);
+
+    SETVEC(xyz[0], 0x6C00, 0x7900, 1, 0);
+    SETVEC(xyz[1], 0x6C00, 0x8700, 1, 0);
+    SETVEC(xyz[2], 0x9400, 0x7900, 1, 0);
+    SETVEC(xyz[3], 0x9400, 0x8700, 1, 0);
+    SETVEC(rgba, 0, 0, 0, 0);
+
+    pPacket = packet;
+    packet[0].u_u128 = 0;
+    packet[0].u_u32[0] = 0x70000000 | 6;
+    packet[1].u_u64[0] = SCE_GIF_SET_TAG(1, 1, 1, SCE_GS_SET_PRIM(SCE_GS_PRIM_TRISTRIP, 0, 0, 0, 1, 0, 0, 1, 0), 0, 5);
+    packet[1].u_u64[1] = SCE_GS_RGBAQ | SCE_GS_XYZF2 << 4 | SCE_GS_XYZF2 << 8 | SCE_GS_XYZF2 << 12 | SCE_GS_XYZF2 << 16;
+    packet[2].u_u128 = *(u128 *)rgba;
+    packet[3].u_u128 = *(u128 *)xyz[0];
+    packet[4].u_u128 = *(u128 *)xyz[1];
+    packet[5].u_u128 = *(u128 *)xyz[2];
+    packet[6].u_u128 = *(u128 *)xyz[3];
+
+    FlushCache(0);
+    pDma.Gif->chcr.TTE = 0;
+    sceDmaSend(pDma.Gif, pPacket);
+    sceDmaSync(pDma.Gif, 0, 0);
+}
+
+void func_0021B558(OBJWORK *objw) {
+    objw->stat0 = 0;
+    freemem((TORNADO *)objw->reg0);
+    freemem((TORNADOTRANS *)objw->reg1);
+}

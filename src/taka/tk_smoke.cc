@@ -44,6 +44,20 @@ struct SmokeEmitter {
     }
 };
 
+s32 func_002F6148(CSmokePart *part, s32 tick) {
+    if (!tick) {
+        return 1;
+    }
+    part->age += tick;
+    if (part->life && part->age >= part->life) {
+        part->active = 0;
+    }
+    f32 growth = 1.2f;
+    part->unk30 += growth;
+    part->alpha = D_3FC148 * (part->life - part->age) / part->life;
+    // Retail falls through with life - age still in $v0.
+}
+
 void func_002F61B8(CSmokeMan *man, s32 id) {
     func_002F1BD0(man, id);
     man->unk804 = man->timing->life;

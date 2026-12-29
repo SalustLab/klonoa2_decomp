@@ -12,6 +12,10 @@ CTexManager* CTexManager::Instance() {
     return &m_instance;
 }
 
+extern "C" s32 abGetTexIndex(s32 index) {
+    return CTexManager::m_instance.Index(index);
+}
+
 extern "C" s32 OkSendTex(char *name, char *buff);
 
 void CTexManager::Load(void *fhm_buffer, void *id_buffer) {
