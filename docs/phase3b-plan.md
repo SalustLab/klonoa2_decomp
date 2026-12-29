@@ -2932,6 +2932,28 @@ passed without skips and BFD reproduced 67/67 files.
 Private run `w8`, manifest SHA-256
 `a84361ef83003ae545136a6ed81ce6a38366325d12a6fcd6a32e5b5bc794eba2`.
 
+### 11.9 — 1 addition
+
+The word at 0x3F4B30 ends a format literal. Its bytes spell `8x)`
+followed by NUL, which reads as 0x297838 inside a compiled function.
+The retained caller materialises the literal address 0x3F4AF8 around
+a call to a wrapper. The wrapper passes it and the original value
+to `sprintf`. The proof requires these instructions, a bounded printable
+string with one conversion and no owned or mapped data overlapping it.
+The retained Pool A method uses its address name. No C++ import rule
+changed.
+
+`ab_objfunc` added 249 functions and 35,796 text bytes. Both runs reproduced
+retail with 290 TUs, 1,027,368 of 2,285,332 text bytes (44.9549%).
+
+The audit counted 33,410 input relocations, 580 compiler markers, 27,280
+symbols and `sh_info` 22,758. The omission failed without an ELF. The
+one-byte trial passed. The checker verified 6,568 ledger entries, 1,013 tests
+passed without skips and BFD reproduced 67/67 files.
+
+Private run `w9`, manifest SHA-256
+`385c8012d742266d702f97dd20820f5656a5e6c4e7c3a8338516598c73276c0c`.
+
 ## Risks, limitations and open maintainer decisions
 
 | Decision | Options and recommendation |

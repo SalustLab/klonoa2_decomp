@@ -95,3 +95,46 @@ def test_placed_cpp_definition_can_share_a_readable_label():
     retail.at[BASE].append(binary.Symbol("alias", BASE, True))
     with pytest.raises(ValueError, match="ambiguous"):
         batch.cpp_symbol(retail, "run__3Boxi", ledger, definition=BASE)
+
+
+def test_format_suffix_needs_a_retained_caller_and_sprintf_wrapper():
+    from dataclasses import replace
+
+    from kl2lib import batch, binary, format_fields
+    from test_batch import ALPHA, BASE, DATA
+    from test_batch_scalars import section
+    from test_ownership import words
+
+    # Place the format in the negative half of an ADDIU page.
+    start = DATA.addr + 0x8000
+    msg = b"buffer (0x%08x)\0"
+    labels = [binary.Symbol("read", BASE, True), binary.Symbol("warn", BASE+48, True),
+              binary.Symbol("sprintf", BASE+80, True)]
+    code = (0x8e050020, 0x30a2000f, 0x10400006, 0xae000000,
+            0x3c040031, 0x0c04000c, 0x24848000, 0, 0, 0, 0, 0,
+            0x00a0302d, 0x27bdfef0, 0x0080282d, 0xffbf0100, 0x0c040014, 0x03a0202d)
+
+    def hits(text=code, literal=msg, names=labels, units=(), prefix=bytes(8)):
+        retail = binary.Retail([section(".text", BASE, words(*text).ljust(96, b"\0")),
+                                section(".rodata", start-8, prefix+literal)], names)
+        return format_fields.sites(retail, units)
+
+    assert hits() == {start+12}
+    for i, word in enumerate(code):
+        if word:
+            assert not hits(text=code[:i]+(0,)+code[i+1:])
+    assert not hits(names=labels+[replace(labels[-1], address=BASE+88)])
+    assert not hits(names=labels+[binary.Symbol("other", start+12, False)])
+    assert not hits(names=labels+[binary.Symbol("inner", BASE+20, True)])
+    assert not hits(names=labels+[binary.Symbol("alias", BASE+80, True)])
+    assert not hits(names=labels+[binary.Symbol("earlier", start-4, False, 16)])
+    assert not hits(prefix=b"nonempty")
+    assert not hits(literal=msg[1:])
+    assert not hits(literal=b"a"*248+msg)
+    for wrong in (msg[:-1], msg[:-1]+b"!", b"%"+msg[1:], b"\x01"+msg[1:], msg.replace(b"8x", b"8s")):
+        assert not hits(literal=wrong)
+    piece = batch.Piece(".rodata", start+12, 4, ALPHA.obj, ".rodata")
+    unit = batch.Unit("src/a.c", ALPHA.obj, "", ".text", BASE+80, 4, 0, 0, (), (), (), (piece,))
+    assert not hits(units=[unit])
+    for slot in (BASE+16, BASE+68):
+        assert not hits(units=[replace(unit, start=slot, data=())])

@@ -4,14 +4,14 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 8
-PRIOR = "stage11/w7/a/manifest.json"
-CORE = "170ab53542028c690ffdcfb4188cb00740b0221c34877da11cb5019bdf8c41fb"
-CHECK = "08bfdef6334ad42c524691ffc1ae59005ca768de49561c851846fa3bdf5d9f9a"
-INDEX = "336413c282fcd7b31616feb63723e7212d4f5841d87475b912dc05a404c6e5c4"
-COMMON = "c8fb6e6b9aa947329fd0b1706b9e7d2e7c25c02147084b5c06d220fe6a301db9"
+WAVE = 9
+PRIOR = "stage11/w8/a/manifest.json"
+CORE = "a84361ef83003ae545136a6ed81ce6a38366325d12a6fcd6a32e5b5bc794eba2"
+CHECK = "af2fd6db335d84af3c7d758eb1a648b439405ae874adc798369258a686113ec1"
+INDEX = "c00cb3ad7faa85b893aae2c99bd748d9a86d4b532e1a07821dc19d234c3f3c13"
+COMMON = "2c783a63af59db318179ff4df2167f627291828fd70e810ec5427f9af59f53d6"
 ADDITIONS = {
-    "src/abe/ab_eb_mono_a.cc",
+    "src/abe/ab_objfunc.cc",
 }
 
 
