@@ -95,6 +95,22 @@ s32 func_002EDAE0(CLineMan *man) {
     return -1;
 }
 
+CLine *func_002EDB60(CLineMan *man, sceVu0FVECTOR start, sceVu0FVECTOR end, s32 mode) {
+    s32 index = func_002EDAE0(man);
+    if (index != -1) {
+        CLine *line = man->GetLine(index);
+        ee_copy_qword_t6(line->start, start);
+        ee_copy_qword_t6(line->end, end);
+        line->age = 0;
+        line->active = 1;
+        line->unk03 = mode;
+        line->end[3] = 1.0f;
+        line->start[3] = 1.0f;
+        return man->GetLine(index);
+    }
+    return NULL;
+}
+
 }
 
 extern "C" {

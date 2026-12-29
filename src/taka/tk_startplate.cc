@@ -139,6 +139,37 @@ void func_002F7590(CStartPlate *plate, GifPacket *packet) {
     frame->Set(func_002E68F8(plate));
 }
 
+s32 func_002F7670(CStartPlate *plate, s32 tick) {
+    plate->CWave::Execute(tick);
+    plate->duration += tick;
+    if (plate->state == 0) {
+        if (plate->timing->life < plate->age) {
+            plate->duration = 0;
+            plate->state = 1;
+            plate->opacity = 0;
+        } else {
+            s32 remaining = plate->timing->life - plate->age;
+            plate->opacity = remaining < 20 ? remaining * 128 / 20 : 128;
+        }
+    } else if (plate->state == 1) {
+        if (plate->duration >= plate->timing->unk18[3] && plate->timing->unk18[3]) {
+            plate->duration = 0;
+            plate->opacity = 0;
+            plate->state = 2;
+            plate->AddWave(plate->origin[0], plate->origin[1], plate->params->radius);
+        }
+    } else if (plate->duration > plate->timing->unk18[4]) {
+        s32 alpha = 128 - (plate->duration - plate->timing->unk18[4]) * 4;
+        plate->opacity = alpha < 0 ? 0 : alpha;
+        if (!plate->opacity)
+            return 0;
+    } else {
+        s32 alpha = plate->duration * 4;
+        plate->opacity = alpha > 128 ? 128 : alpha;
+    }
+    return 1;
+}
+
 void func_002F7A78(CStartPlate *plate, s32 i, s32 j, f32 phase) {
     if (phase <= 0.0f) {
         phase = 0.0f;

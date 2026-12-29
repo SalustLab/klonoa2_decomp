@@ -6563,6 +6563,7 @@ address	symbol	source	size
 0x002DCAE8	func_002DCAE8	src/taka/taka_eff.cc	16
 0x002DCAF8	__12TakaEffBachi	src/taka/taka_eff.cc	132
 0x002DCB80	func_002DCB80	src/taka/taka_eff.cc	92
+0x002DCBE0	func_002DCBE0	src/taka/taka_eff.cc	204
 0x002DCCB0	func_002DCCB0	src/taka/taka_eff.cc	92
 0x002DCD10	__13TakaEffHitBit	src/taka/taka_eff.cc	80
 0x002DCEA8	func_002DCEA8	src/taka/taka_eff.cc	128
@@ -6825,6 +6826,7 @@ address	symbol	source	size
 0x002ED9C8	func_002ED9C8	src/taka/tk_line.cc	144
 0x002EDA58	func_002EDA58	src/taka/tk_line.cc	136
 0x002EDAE0	func_002EDAE0	src/taka/tk_line.cc	128
+0x002EDB60	func_002EDB60	src/taka/tk_line.cc	208
 0x002EDC80	func_002EDC80	src/taka/tk_line.cc	76
 0x002EDCD0	func_002EDCD0	src/taka/tk_line.cc	52
 0x002EDD08	func_002EDD08	src/taka/tk_line.cc	8
@@ -6992,6 +6994,7 @@ address	symbol	source	size
 0x002F7270	func_002F7270	src/taka/tk_startplate.cc	288
 0x002F7390	func_002F7390	src/taka/tk_startplate.cc	508
 0x002F7590	func_002F7590	src/taka/tk_startplate.cc	220
+0x002F7670	func_002F7670	src/taka/tk_startplate.cc	324
 0x002F7A78	func_002F7A78	src/taka/tk_startplate.cc	152
 0x002F7B10	func_002F7B10	src/taka/tk_startplate.cc	152
 0x002F7BA8	func_002F7BA8	src/taka/tk_startplate.cc	152

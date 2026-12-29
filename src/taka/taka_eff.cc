@@ -297,6 +297,25 @@ extern "C" void func_002DCB80(TakaEffBachi *effect, s32 id) {
     effect->frame = 0;
 }
 
+extern "C" void func_002DCBE0(TakaEffBachi *effect) {
+    if (effect->finished) {
+        effect->type = 0;
+        return;
+    }
+    if (effect->frame & 1) {
+        for (s32 i = 0; i < 4; i++)
+            func_002E1E88(&effect->sprites[i]);
+    }
+    s32 i = 0;
+    for (;;) {
+        sceVu0CopyVector(effect->sprites[i].pos, effect->pos);
+        sceVu0CopyVector(effect->sprites[i].direction, effect->param.direction);
+        if (++i >= 4)
+            break;
+    }
+    effect->frame++;
+}
+
 extern "C" void func_002DCCB0(TakaEffBachi *effect, TakaOT *ot) {
     for (s32 i = 0; i < 4; i++) {
         ot->AddPrim(0, (TakaPrim *)&effect->sprites[i]);
