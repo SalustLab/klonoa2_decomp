@@ -3289,3 +3289,25 @@ The checker verified 6,965 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w8`, snapshot `snap8`, manifest SHA-256
 `411a4087ae85f706a87fe9e9cdadd38e4d1a0d2ebc6c3346e73ed9bfd5ed596f`.
+
+### 12.9 — 1 addition and 0 replacements
+
+The isolated SDK addition changed no results. The four matrices
+load into vf16 through vf31 at 0x111F70. At 0x111FB8 the vertex
+blend ends with three VU cycles and the output store. Both C
+operations passed the STABS origin check. The camera object passed
+its omission and one-byte source control. BFD matched all 67 files.
+
+The separate C++ xyz blend at 0x2898FC and 0x289928 preserved w
+but the compiler reported the closing line of its multiline block.
+The closest private draft differed at 15 words. OkfGetDis ends
+with the first half of the constant load for oktest in its return
+delay slot. The TakiB wrapper matched alone but lacked its C++
+method provider in the full check. None of these drafts was admitted.
+
+The independent audit counted 339 providers and 1,090,748 text bytes (47.7282%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 6,971 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w9`, snapshot `snap9`, manifest SHA-256
+`bf2e368192a1777a29b85934a075e89de4285a542fff99a5420258189d95b229`.

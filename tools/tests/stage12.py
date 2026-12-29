@@ -4,18 +4,16 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 8
-PRIOR = "stage12/w7/a/manifest.json"
-CORE = "351d6e600865866e3cf539850cd4ea8d2f13c6e2fdfedb406c3c1c7d2010aef9"
-CHECK = "2ae313ff50ca59f0720f0f7c994e9bca7a847d0faeac2867bd658281094a65c7"
-INDEX = "eaf6f3d62da4b2b9ab0aee40330f6f3c6e9c6c3940793596d3b9dd1281d5ecc0"
-COMMON = "4a259c8b45eeb8f8d5108ce2a4027e619bb01e850c0e2ea70cbfb9ea5ebe50bb"
+WAVE = 9
+PRIOR = "stage12/w8/a/manifest.json"
+CORE = "411a4087ae85f706a87fe9e9cdadd38e4d1a0d2ebc6c3346e73ed9bfd5ed596f"
+CHECK = "7780f12a425d7773b9206a9870bcb84a7e7fdbf5f87ca4e03cee97c59a778935"
+INDEX = "85d3dbc264d3462f9d82db7c1e52c062d14e6a74f70cacdb46b5bc2d63a89bd1"
+COMMON = "8b4d13610c9b3c8aff6c2b95775f6f317ecac3582ceb572a1481f14533d0c57f"
 PHASE = "a89dd494edd01401680ff803977f758014eb111634babdc1438ca1ecb96e81b0"
-CHANGED = {
-    "src/kazuya/func.c", "src/okanoyo/okfunc.c", "src/vtusr/ao/aoParticle.c",
-}
+CHANGED = set()
 ADDITIONS = {
-    "src/abe/ab_hanabicnt_a.cc", "src/harada/hr_obcon.c",
+    "src/abe/ab_switch_events.cc", "src/abe/ab_tool.cc", "src/harada/hr_pcam.c", "src/okanoyo/okcam.c",
 }
 
 
