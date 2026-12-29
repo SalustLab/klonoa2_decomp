@@ -9,19 +9,24 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.6)
+### Now (Stage 12.7)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 471 of 471 |
-| Compared functions | 7,071 |
-| EXACT | 6,959, including 29 flagged for inline assembly |
+| Compared functions | 7,098 |
+| EXACT | 6,986, including 29 flagged for inline assembly |
 | DIFFER / ERROR | 107 / 5 |
-| Verified ledger | 6,930 of 6,930 in 466 TUs (345 C, 121 C++) |
-| Functions | 6,930 of 8,674 (79.89%) |
-| Mapped bytes | 1,752,320 of 2,285,324 (76.68%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 333 TUs, 1,074,112 of 2,285,332 text bytes (47.0003%) |
+| Verified ledger | 6,957 of 6,957 in 466 TUs (345 C, 121 C++) |
+| Functions | 6,957 of 8,674 (80.21%) |
+| Mapped bytes | 1,753,632 of 2,285,324 (76.73%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 336 TUs, 1,079,864 of 2,285,332 text bytes (47.2520%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12.7 crossed 80% of mapped functions. Radio, LensFlaer and
+Mcard joined the link. The other six edited units still have internal
+gaps. Ten more candidates passed individual placement but failed
+combined ownership checks.
 
 Stage 12.6 added 24 functions across eight Taka units. PP0105,
 Smoke, Tile and Tone expanded their linked ranges. Mirror, Ssmk,

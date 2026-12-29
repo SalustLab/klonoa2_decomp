@@ -3237,3 +3237,26 @@ The checker verified 6,930 functions and 1,014 tests passed without skips.
 
 Private run `stage12/w6`, snapshot `snap6`, manifest SHA-256
 `1b12949577d6a5d67a8f0403d8189ff47e1bc1c6c871f35a1618d474fcfe4f88`.
+
+### 12.7 — 3 additions and 0 replacements
+
+Radio's update uses a particle array at +0x810 and passes the vector
+at +0x2040. A local view of the fields avoids introducing a second
+polymorphic class and its spurious name. Two direct array casts
+changed the update loop. The field view and original names gave
+one text base and one string placement. The seven units added 27
+exact functions. Single-byte controls passed on all three admissions.
+
+Of twelve further single-base inputs, LensFlaer and Mcard passed.
+KitWaveMain referenced .reginfo. Obcon2, Okzwk02, Boss02 and MapV
+had stored values without complete relocation evidence. Object,
+Tatto, MFIFO, Vu1Dump and GimTest2 had ambiguous address formation
+or targets. The manifest retains each first failure. BFD matched
+all 67 files.
+
+The independent audit counted 336 providers and 1,079,864 text bytes (47.2520%).
+Both Gold runs matched retail. All 3 omissions and 3 source trials passed.
+The checker verified 6,957 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w7`, snapshot `snap7`, manifest SHA-256
+`351d6e600865866e3cf539850cd4ea8d2f13c6e2fdfedb406c3c1c7d2010aef9`.
