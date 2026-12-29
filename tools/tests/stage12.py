@@ -4,16 +4,17 @@ import stage10a
 import stage10b
 from kl2lib.ownership import require
 
-WAVE = 24
-PRIOR = "stage12/w23/a/manifest.json"
-CORE = "6facf9fa72a0ca5e753ab9e092708ee66974abe1f151e7983504b03dad32bed4"
-CHECK = "a2a5b8de74bf18b306981b5dfe408f433a6a5ace66cd9290476706de97c21834"
-INDEX = "f5bfb7b6987127dbf3bd2b5afd99089832bca8280acee7a345aec5241f3719bb"
-COMMON = "265b122aa0f2ad673842953078554751f7e154db12ea6952078c87bdd5463ed8"
+WAVE = 25
+PRIOR = "stage12/w24/a/manifest.json"
+CORE = "c5ff964d42f03cff536a0200923c660e7db12ca6eb3fc57e9d109856d7693342"
+CHECK = "6b9cd19b7182e3178f2f33880e1f17d1aa99ef460bd1520deef1f01a700009b0"
+INDEX = "b08d8d42cf1c273145909ebe84b8f4b7cba4bb702be110d825a7c1fea463f260"
+COMMON = "9edf757089c5c4bef7a8924accaf5bec4dfe2df3c3664701e2436df48faa45e5"
 PHASE = "977e5e3fe924395af93667dd6ff360b5035e09b1d633cedad80d044d988570a7"
 CHANGED = set()
 ADDITIONS = {
-    "src/abe/ab_buppy_b.cc", "src/abe/ab_shizuku_a.cc", "src/abe/ab_vu0.cc",
+    "src/abe/ab_buppystone_a.cc", "src/abe/ab_elvil_d.cc", "src/abe/ab_hanabi_a.cc",
+    "src/abe/ab_kaze_a.cc", "src/abe/ab_shibuki_b.cc",
 }
 
 

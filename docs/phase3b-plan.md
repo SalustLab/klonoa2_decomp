@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 12](#stage-12) (2026-12-29).** Both experimental Gold links
+> reproduced retail with 351 providers and 1,147,772 compiled text bytes
+> (50.2234%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 10B](#stage-10b) (2026-12-28).** Both 264-object links
 > reproduced retail with 722,960 compiled text bytes (31.6348%).
 > The ten checkpoints added 62 providers. BFD remains operational.
@@ -3112,6 +3116,15 @@ explicit change set, keep its path and qualify again. Only unchanged
 providers supply prior evidence for data imports. Reservations apply to
 both sets. The default rule for earlier checkpoints still rejects changes.
 
+The 25 checkpoints completed 105 omissions and 105 causal trials,
+including requalification of changed objects. Gold gained 47 providers
+over 11.12. All 25 BFD runs reproduced the retail executable. The two
+boundary batches changed only `text.s`, `text.o` and `linked.elf` in the
+67-file BFD inventory. Each new inventory was reproduced independently
+before use. The original reference remains unchanged. The final two
+runs of Gold and the BFD package each have SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+
 ### 12.1 — 27 additions and 18 replacements
 
 Replaying 11.12 with its original source and object snapshot reproduced
@@ -3625,3 +3638,26 @@ The checker verified 7,164 functions and 1,016 tests passed without skips.
 
 Private run `stage12/w24`, snapshot `snap24`, manifest SHA-256
 `c5ff964d42f03cff536a0200923c660e7db12ca6eb3fc57e9d109856d7693342`.
+
+### 12.25 — 0 additions and 0 replacements
+
+The retail loop at 0x24AEB0 stops when the search fails. Its
+lifetime adjustment uses the original random count. Elvil D instead
+decrements life only after a successful spawn at 0x25B900. Hanabi A
+sums the update results at 0x273920. The Shibuki B traversals at
+0x2B8F48 and 0x2B9060 use a local packet. The latter copies the
+position at +0x50 before passing it to the Shibuki A routine.
+Kaze A reused the shared reservation loop without changing its bytes.
+
+All five inputs failed the single-base check. The rejected BossLight
+draft at 0x243C48 still differs by nine words. Its literal base at
+0x3F973C conflicts with 0x3F9718 in the existing initialiser and
+update. Recover the nine intervening float literals from the packet
+and setup code before retrying. No padding or substitute data was added.
+
+The independent audit counted 351 providers and 1,147,772 text bytes (50.2234%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,169 functions and 1,016 tests passed without skips.
+
+Private run `stage12/w25`, snapshot `snap25`, manifest SHA-256
+`ab9b9e86c06f8ac95696e11fbcaf9223cc9793d8ad6747a30ddcc513cf7b7768`.

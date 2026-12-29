@@ -9,121 +9,47 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.24)
+### Now (Stage 12.25)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 472 of 472 |
-| Compared functions | 7,294 |
-| EXACT | 7,188, including 24 flagged for inline assembly |
+| Compared functions | 7,299 |
+| EXACT | 7,193, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,164 of 7,164 in 467 TUs (345 C, 122 C++) |
-| Functions | 7,164 of 8,725 (82.11%) |
-| Mapped bytes | 1,775,248 of 2,285,324 (77.68%) |
+| Verified ledger | 7,169 of 7,169 in 467 TUs (345 C, 122 C++) |
+| Functions | 7,169 of 8,725 (82.17%) |
+| Mapped bytes | 1,776,912 of 2,285,324 (77.75%) |
 | [Stage 12 mixed link](phase3b-plan.md#stage-12) | 351 TUs, 1,147,772 of 2,285,332 text bytes (50.2234%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
-Stage 12.24 recovered the three projection variants in ab_vu0.cc
-and two particle emission paths. The projection unit joined Gold.
+Stage 12 added 315 verified functions and 28,576 mapped bytes to
+`2fb81d5`. The full comparison found 304 new functions, six DIFFER
+results that became EXACT and five exact functions cleared of assembly
+flags. No link diagnostics or new flags appeared. Two map batches
+separated 88 starts without changing the byte denominator.
 
-Stage 12.23 admitted hr_obcon2.c and its 3,100 text bytes.
-Three Taka routines added 744 mapped bytes. BFD reproduced
-all 67 files and 1,016 tests passed without skips.
+The [25 checkpoints](phase3b-plan.md#stage-12) document every admission
+and near miss. The first link retained 301 of the previous 304 providers.
+Object returned in 12.4. No later checkpoint lost a provider. The final
+link gained 104,864 text bytes over Stage 11.12. Both runs matched retail
+and all 1,016 tests passed without skips.
 
-Stage 12.22 matched four Shibuki B routines and five tail calls.
-Two Reflection tails would have displaced the existing provider,
-so they remain private pending the 1,584-byte gap at 0x2AF3C0.
+**Next candidates for Stage 13**
 
-Stage 12.21 matched Kaze A emission and eight projection tails.
-Itemptcl A initialisation still swaps f2 and f3 in four words.
-The two existing unmapped Enemy Wave symbols remain unchanged.
+- Recover the remaining 544 bytes at 0x289868 in `ab_kazedama_c.cc`
+  and 4,888 at 0x2D8570 in `ab_util.cc` to restore their single bases.
+  The closest Kazedama C draft differed by 15 words. Check C++ STABS
+  locations on the VU0 blend before counting any exact result.
+- `abJigenDraw` at 0x280EE8 spans 10,800 bytes. The projection tail
+  and callee now match. `abScreenFlush` at 0x253688 still differs by
+  15 words. PP1306 has a 768-byte gap at 0x2F3F60.
+- For the C link, inspect the stored words in Boss02, Okzwk02 and MapV,
+  the ambiguous address formation in MFIFO and the HI/LO pair at
+  0x22A954 in VtWaveMain. The route and flag proofs in 12.23 cover
+  Obcon2 only where the required instructions and relocations exist.
 
-Stage 12.20 extended five admitted Abe units by 60 text bytes
-including alignment. Four more matched jumps in three other
-units still have incompatible bases.
-
-Stage 12.19 removed the last fixed register declaration from
-game source. Seven Abe tail calls added 56 verified bytes and
-extended the same seven Gold providers by 84 bytes with padding.
-
-Stage 12.18 added four TakaEffectBase accessors and six Abe
-helpers. Four previously admitted providers passed fresh byte,
-omission and mutation checks after the header changes.
-
-Stage 12.17 moved four exact VU0 functions into the verified
-ledger. Existing assembly flags fell by four. There were no new
-flags, link diagnostics or changes to Gold providers.
-
-Stage 12.16 matched 12 more functions in eight Abe units. The
-verified ledger now covers 1,771,768 mapped bytes. There were no
-changes to the 349 linked providers.
-
-Stage 12.15 passed half of retail text in the experimental link.
-Six admissions added 35,992 bytes without changing any function
-result. Phase 3A BFD remains the operational build.
-
-Stage 12.14 added six matches including the 488-byte debug hit
-lookup and the last ShibukiC particle emitter. ShibukiC still
-needs its functions in retail order. The switch event provider
-passed its omission and source control after the signature change.
-
-Stage 12.13 added 48 functions. The complete switch event code
-and the sample menu now link from their own objects. The three
-providers for file loading, dispatch and SparcA also grew.
-
-Stage 12.12 recorded 20 exact particle helpers in eight Abe units.
-The experimental link stayed at 341 providers. These units all
-have gaps between the functions already recovered.
-
-Stage 12.11 added 21 verified functions and admitted all 15
-functions in ab_tool.cc. The linked range grew by 6,992 bytes.
-Six other Abe units gained exact functions but still contain gaps.
-
-Stage 12.10 reached 7,001 verified functions. The 51 extra starts
-raise the count of mapped functions to 8,725 without changing byte
-coverage. HamonB joined the link. LensFlaer and ShabonA grew.
-
-Stage 12.9 qualified all 37 functions in hr_pcam.c. Two VU0
-operations now have header provenance and exact code, reducing
-the number of flagged exact results to 28. The remaining changes
-recover OkCamDispI, two deallocation wrappers and an XSI trigger.
-
-Stage 12.8 resolved all four outstanding results in hr_obcon.c
-and admitted it with ab_hanabicnt_a.cc. Both menu dispatchers and
-aoWaveInit expanded existing providers. The checker has no new
-diagnostics. BFD again reproduced all 67 files.
-
-Stage 12.7 crossed 80% of mapped functions. Radio, LensFlaer and
-Mcard joined the link. The other six edited units still have internal
-gaps. Ten more candidates passed individual placement but failed
-combined ownership checks.
-
-Stage 12.6 added 24 functions across eight Taka units. PP0105,
-Smoke, Tile and Tone expanded their linked ranges. Mirror, Ssmk,
-StartPlate and Warp still have gaps before the new functions.
-
-Stage 12.5 recorded 22 type initialisers. In Radio the reordered
-functions now share one base. The object still emits a separate name
-for the local RadioState type. Line, PP2700, TakaEff and 2DE630 retain
-internal gaps. The full checker found no new diagnostics.
-
-Stage 12.4 restored a single base at 0x294C88 for all 15 functions in
-`ab_object.cc`. Fire B gained two tails. The map split 37 unrecorded
-spans without changing the byte denominator. The only pre-existing
-result affected was the shorter DIFFER span at 0x102D28 (298 to 122
-words). The source there is still a placeholder.
-
-Stage 12.3 matched eight projection tails (64 bytes). Bubble A and
-Flaer linked again. The 10,808 bytes forecast for Jigen included the
-10,800-byte draw routine at 0x280EE8. Its placeholder still differs by
-2,700 words. Only the 8-byte jump at 0x2841A8 now matches.
-
-Stage 12.2 added ten unflagged RTTI initialisers. MoveGim, Flash,
-Screen and Blur now link. Bezier and TkEffect kept their places.
-PP1306 still lacks 0x2F3F60 and PartMan lacks 0x2F1880. Their RTTI
-matches independently. Three serial full checks of the projection map,
-RTTI map and declarations preserved every prior result.
-
+**Integration history**
 
 Front B and B2 contributed 153 verified functions beyond Stage 11 and
 Front C contributed 108. After removing 100 duplicates, `verify` confirmed
@@ -139,26 +65,11 @@ six and 21 words respectively. Both sources retain their Stage 11 versions.
 The ledger excludes both functions. `sbHeroKabeCheck` still matches through
 flagged assembly, and `nkKuLightObj` remains unrecovered.
 
-All 44 Stage 11 closures retain a single text base. The Aura A, Bubble A
-and EB Mono A objects now start at their particle initialisers. Of 31 newly
-single-base sources, 28 passed the individual provider checks. `h_sound.c`,
-`sample.c` and `td_job.c` still have COMMON, data placement and SCOMMON
-blockers respectively. Front B also extended three earlier objects across
-unmatched spans in `ab_kazedama_c.cc`, `ab_object.cc` and `ab_util.cc`.
-Their functions verify individually but each object now implies two bases.
-The Stage 12.1 link leaves those three in
-retained assembly. The two Gold runs requalified 18 changed objects and
-admitted 27 new ones. The checker rejected the flagged wall check in
-`klohit2.c` and the link could not prove the HI/LO path at 0x22A954
-for `vtwavemain.c`. The checker snapshot reproduced all 6,854 matches
-and zero link diagnostics. All 45 omissions and source trials passed.
-
-Stage 11 closed 44 sources and linked 40 of them. The 22 eligible sources
-in the second pass could add at most 21,584 bytes to the 11.9 ledger.
-The jump at 0x2841A8 in `ab_jigen_a.cc` resolves to 0x2D9998, one of twelve
-entries named `abRotTransPers`. Without that source's 10,808 bytes, the
-second pass could reach at most 1,688,208 mapped bytes (73.8717%).
-Stage 11 ended 7,124 bytes short of 74%.
+At integration, 27 of the 29 candidate rows marked PASS joined the
+12.1 link. The exceptions were `klohit2.c` and `vtwavemain.c`.
+`sample.c` qualified in 12.13. COMMON in `h_sound.c` and SCOMMON in
+`td_job.c` remain unresolved. The map now distinguishes the eleven
+projection tails from the shared implementation in `ab_vu0.cc`.
 
 ### Checker history
 
