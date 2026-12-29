@@ -330,3 +330,9 @@ extern "C" void func_00277A18(CObjHoushiA *work, OBJWORK *objw) {
         func_002779C0(objw);
     }
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00278B90(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}

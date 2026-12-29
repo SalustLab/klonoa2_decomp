@@ -4981,6 +4981,7 @@ address	symbol	source	size
 0x0024E3B8	Delete__H1Z9CObjCoreA_4HeapPX01_v	src/abe/ab_core_a.cc	8
 0x0024E3C0	CoreA_SendFromSPAD	src/abe/ab_core_a.cc	156
 0x0024E460	CoreA_InitPacket	src/abe/ab_core_a.cc	28
+0x0024E480	func_0024E480	src/abe/ab_core_a.cc	8
 0x0024E488	Initialize__16CParticleEbMonoA	src/abe/ab_eb_mono_a.cc	3324
 0x0024F188	func_0024F188	src/abe/ab_eb_mono_a.cc	260
 0x0024F290	func_0024F290	src/abe/ab_eb_mono_a.cc	272
@@ -5159,6 +5160,7 @@ address	symbol	source	size
 0x0025DCE8	MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii	src/abe/ab_enemywave_a.cc	812
 0x0025E018	func_0025E018	src/abe/ab_enemywave_a.cc	156
 0x0025E0B8	func_0025E0B8	src/abe/ab_enemywave_a.cc	28
+0x0025E0D8	func_0025E0D8	src/abe/ab_enemywave_a.cc	8
 0x0025E0E0	Init__16CObjEnergyForgeAPQ211CBasicModel7CHeader	src/abe/ab_energyforge_a.cc	76
 0x0025E130	func_0025E130	src/abe/ab_energyforge_a.cc	92
 0x0025E190	func_0025E190	src/abe/ab_energyforge_a.cc	56
@@ -5185,6 +5187,7 @@ address	symbol	source	size
 0x00260DC8	func_00260DC8	src/abe/ab_exp00.cc	8
 0x00260DD0	func_00260DD0	src/abe/ab_exp00.cc	156
 0x00260E70	func_00260E70	src/abe/ab_exp00.cc	28
+0x00260E90	func_00260E90	src/abe/ab_exp00.cc	8
 0x00260E98	Initialize__14CParticleExp01	src/abe/ab_exp01.cc	1528
 0x00261490	func_00261490	src/abe/ab_exp01.cc	268
 0x00262A08	func_00262A08	src/abe/ab_exp01.cc	68
@@ -5385,6 +5388,7 @@ address	symbol	source	size
 0x00274DB8	func_00274DB8	src/abe/ab_hanabi_a.cc	156
 0x00274E58	func_00274E58	src/abe/ab_hanabi_a.cc	28
 0x00274E78	func_00274E78	src/abe/ab_hanabi_a.cc	8
+0x00274E80	func_00274E80	src/abe/ab_hanabi_a.cc	8
 0x00274E88	func_00274E88	src/abe/ab_hanabicnt_a.cc	24
 0x00274EA0	func_00274EA0	src/abe/ab_hanabicnt_a.cc	432
 0x00275050	func_00275050	src/abe/ab_hanabicnt_a.cc	40
@@ -5435,6 +5439,7 @@ address	symbol	source	size
 0x00278AC8	func_00278AC8	src/abe/ab_houshi_a.cc	8
 0x00278AD0	func_00278AD0	src/abe/ab_houshi_a.cc	156
 0x00278B70	func_00278B70	src/abe/ab_houshi_a.cc	28
+0x00278B90	func_00278B90	src/abe/ab_houshi_a.cc	8
 0x00278B98	abGimInit	src/abe/ab_init.cc	216
 0x00278C70	abStageInitA	src/abe/ab_init.cc	8
 0x00278C78	abStageInitB	src/abe/ab_init.cc	8
@@ -5479,6 +5484,7 @@ address	symbol	source	size
 0x0027D908	func_0027D908	src/abe/ab_itemptcl_a.cc	12
 0x0027D918	func_0027D918	src/abe/ab_itemptcl_a.cc	156
 0x0027D9B8	func_0027D9B8	src/abe/ab_itemptcl_a.cc	28
+0x0027D9D8	func_0027D9D8	src/abe/ab_itemptcl_a.cc	8
 0x0027D9E0	Initialize__13CObjItemptclB	src/abe/ab_itemptcl_b.cc	508
 0x0027DBE0	InitSub__13CObjItemptclBf	src/abe/ab_itemptcl_b.cc	316
 0x0027DD20	Init__13CObjItemptclBi	src/abe/ab_itemptcl_b.cc	124
@@ -5532,6 +5538,7 @@ address	symbol	source	size
 0x00284848	func_00284848	src/abe/ab_kaze_a.cc	620
 0x00284AB8	func_00284AB8	src/abe/ab_kaze_a.cc	140
 0x00284B48	func_00284B48	src/abe/ab_kaze_a.cc	1248
+0x00285508	func_00285508	src/abe/ab_kaze_a.cc	208
 0x002855D8	func_002855D8	src/abe/ab_kaze_a.cc	52
 0x00285750	func_00285750	src/abe/ab_kaze_a.cc	60
 0x00285790	func_00285790	src/abe/ab_kaze_a.cc	160
@@ -5546,6 +5553,7 @@ address	symbol	source	size
 0x002869B8	func_002869B8	src/abe/ab_kaze_a.cc	8
 0x002869C0	func_002869C0	src/abe/ab_kaze_a.cc	156
 0x00286A60	func_00286A60	src/abe/ab_kaze_a.cc	28
+0x00286A80	func_00286A80	src/abe/ab_kaze_a.cc	8
 0x00287968	func_00287968	src/abe/ab_kazedama.cc	8
 0x00287970	func_00287970	src/abe/ab_kazedama.cc	36
 0x00287998	func_00287998	src/abe/ab_kazedama.cc	148
@@ -5678,6 +5686,7 @@ address	symbol	source	size
 0x002949A0	func_002949A0	src/abe/ab_lightning_a.cc	28
 0x002949C0	func_002949C0	src/abe/ab_lightning_a.cc	8
 0x002949C8	func_002949C8	src/abe/ab_lightning_a.cc	8
+0x002949D0	func_002949D0	src/abe/ab_lightning_a.cc	8
 0x002949D8	abMfifoInit	src/abe/ab_mfifo.cc	68
 0x00294A20	abMfifoSwapDBuffDc	src/abe/ab_mfifo.cc	196
 0x00294AE8	abMfifoBegin	src/abe/ab_mfifo.cc	100

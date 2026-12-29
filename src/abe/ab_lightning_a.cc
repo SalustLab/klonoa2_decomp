@@ -461,3 +461,9 @@ extern "C" void func_002949C0(CSound *sound, f32 volume) {
 extern "C" void func_002949C8(s64 split, f32 *parent, s32 reserve) {
     hSeKeyOn(split, parent, reserve);
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002949D0(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}

@@ -406,3 +406,9 @@ extern "C" void func_00274E58(CGifPacket *pp, void *buf) {
 extern "C" void func_00274E78(s64 split, f32 *pos, s32 reserve) {
     hSeKeyOn(split, pos, reserve);
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00274E80(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}

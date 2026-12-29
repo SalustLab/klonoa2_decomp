@@ -260,6 +260,48 @@ struct KazeWork {
 
 extern "C" s32 func_00285B18(KazeWork *, OBJWORK *);
 
+extern "C" void func_00285910(KazeWork *, OBJWORK *);
+
+struct KazeEmission {
+    typedef ParticleStorage<CParticleKazeA> Slots;
+    WorkList list;
+    WorkList::iterator current;
+    s32 count;
+    CParticleKazeA::CCommand cmd __attribute__((aligned(16)));
+
+    CParticleKazeA *Reserve() {
+        current = list.begin();
+        Slots::Cursor start = ((Slots *)(WorkList::Node *)current)->data;
+        CParticleKazeA *top = start;
+        CParticleKazeA *p = NULL;
+        bool available = current != list.end();
+        if (available) {
+            do {
+                p = func_00285830((Slots *)(WorkList::Node *)current, top);
+                if (p)
+                    break;
+                current++;
+                if (current == list.end())
+                    break;
+                top = ((Slots *)(WorkList::Node *)current)->data;
+            } while (current != list.end());
+        }
+        return p;
+    }
+};
+
+extern "C" void func_00285508(KazeWork *work, OBJWORK *objw) {
+    KazeEmission *emit = (KazeEmission *)work;
+    if (abRand() % 256 < 128) {
+        CParticleKazeA *p = emit->Reserve();
+        if (p) {
+            emit->cmd.m_offset = 0.0f;
+            func_00284848(p, &emit->cmd);
+        }
+    }
+    func_00285910(work, objw);
+}
+
 extern "C" void func_002855D8(KazeWork *work, OBJWORK *objw) {
     D_3FBF58 = D_3BC870[work->type];
     D_3FBF64 = &D_3FBF60[work->type];
@@ -349,4 +391,10 @@ extern "C" void func_00285910(KazeWork *work, OBJWORK *objw) {
     for (CParticleKazeA *p = update->Begin(); p; p = update->Next(p)) {
         func_00284AB8(p, &update->cmd);
     }
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00286A80(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
 }
