@@ -75,6 +75,28 @@ extern "C" void func_00296638(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
 }
 
+extern "C" void func_00296710(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_002967B0(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002967D0(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
 extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_002967D8(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {

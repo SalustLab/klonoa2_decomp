@@ -5213,6 +5213,8 @@ address	symbol	source	size
 0x0026BEA0	func_0026BEA0	src/abe/ab_fire_b.cc	8
 0x0026BEA8	func_0026BEA8	src/abe/ab_fire_b.cc	156
 0x0026BF48	func_0026BF48	src/abe/ab_fire_b.cc	28
+0x0026BF68	func_0026BF68	src/abe/ab_fire_b.cc	8
+0x0026BF70	func_0026BF70	src/abe/ab_fire_b.cc	8
 0x0026BF78	Init__14CObjFixedModelPQ211CBasicModel7CHeader	src/abe/ab_fixedmodel.cc	192
 0x0026C038	OnInit__14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	12
 0x0026C048	OnMain__14CObjFixedModelP7OBJWORK	src/abe/ab_fixedmodel.cc	8
@@ -5420,6 +5422,7 @@ address	symbol	source	size
 0x00280AF0	func_00280AF0	src/abe/ab_jetimo_a.cc	812
 0x00280E20	func_00280E20	src/abe/ab_jetimo_a.cc	156
 0x00280EC0	func_00280EC0	src/abe/ab_jetimo_a.cc	28
+0x00280EE0	func_00280EE0	src/abe/ab_jetimo_a.cc	8
 0x00283918	ObjInit	src/abe/ab_jigen_a.cc	32
 0x00283938	ObjMain	src/abe/ab_jigen_a.cc	1048
 0x00283D50	ObjDelete	src/abe/ab_jigen_a.cc	8
@@ -5475,6 +5478,8 @@ address	symbol	source	size
 0x002895D8	func_002895D8	src/abe/ab_kazedama_b.cc	8
 0x002895E0	func_002895E0	src/abe/ab_kazedama_b.cc	156
 0x00289680	func_00289680	src/abe/ab_kazedama_b.cc	28
+0x002896A0	func_002896A0	src/abe/ab_kazedama_b.cc	8
+0x002896A8	func_002896A8	src/abe/ab_kazedama_b.cc	8
 0x002896B0	func_002896B0	src/abe/ab_kazedama_c.cc	8
 0x002896B8	func_002896B8	src/abe/ab_kazedama_c.cc	224
 0x00289798	func_00289798	src/abe/ab_kazedama_c.cc	64
@@ -5521,6 +5526,7 @@ address	symbol	source	size
 0x00291330	func_00291330	src/abe/ab_laser_a.cc	28
 0x002913A0	func_002913A0	src/abe/ab_laser_a.cc	156
 0x00291440	func_00291440	src/abe/ab_laser_a.cc	28
+0x00291460	func_00291460	src/abe/ab_laser_a.cc	8
 0x00291468	func_00291468	src/abe/ab_laser_a.cc	8
 0x00291470	abLensFlaer	src/abe/ab_lensflaer.cc	2020
 0x00291C58	abInitLensFlaer	src/abe/ab_lensflaer.cc	228
@@ -5572,6 +5578,9 @@ address	symbol	source	size
 0x00296628	func_00296628	src/abe/ab_object.cc	8
 0x00296630	func_00296630	src/abe/ab_object.cc	8
 0x00296638	func_00296638	src/abe/ab_object.cc	212
+0x00296710	func_00296710	src/abe/ab_object.cc	156
+0x002967B0	func_002967B0	src/abe/ab_object.cc	28
+0x002967D0	func_002967D0	src/abe/ab_object.cc	8
 0x002967D8	func_002967D8	src/abe/ab_object.cc	8
 0x002967E0	abObjFunc	src/abe/ab_objfunc.cc	56
 0x00296818	func_00296818	src/abe/ab_objfunc.cc	164
@@ -5885,6 +5894,7 @@ address	symbol	source	size
 0x002A67C8	func_002A67C8	src/abe/ab_pool_a.cc	156
 0x002A6868	func_002A6868	src/abe/ab_pool_a.cc	28
 0x002A6888	func_002A6888	src/abe/ab_pool_a.cc	8
+0x002A6890	func_002A6890	src/abe/ab_pool_a.cc	8
 0x002A6898	func_002A6898	src/abe/ab_pool_a.cc	8
 0x002A68A0	Update__Q214CParticlePoolA8CMonitor	src/abe/ab_pool_a.cc	128
 0x002A6920	func_002A6920	src/abe/ab_pool_a.cc	156
@@ -6247,6 +6257,7 @@ address	symbol	source	size
 0x002D2FD8	func_002D2FD8	src/abe/ab_taki_a.cc	156
 0x002D3078	func_002D3078	src/abe/ab_taki_a.cc	28
 0x002D3098	hSeKeyOn3	src/abe/ab_taki_a.cc	8
+0x002D30A0	func_002D30A0	src/abe/ab_taki_a.cc	8
 0x002D30A8	func_002D30A8	src/abe/ab_taki_a.cc	8
 0x002D30B0	Init__9CObjTakiBPQ211CBasicModel7CHeader	src/abe/ab_taki_b.cc	64
 0x002D30F0	func_002D30F0	src/abe/ab_taki_b.cc	28
@@ -6288,6 +6299,7 @@ address	symbol	source	size
 0x002D9888	abe_sys__camrev__ctor	src/abe/ab_util.cc	72
 0x002D98D0	func_002D98D0	src/abe/ab_util.cc	156
 0x002D9970	func_002D9970	src/abe/ab_util.cc	28
+0x002D9990	func_002D9990	src/abe/ab_util.cc	8
 0x002D9B70	InitXsi_Obj__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124
 0x002D9BF0	InitXsi_TakiB__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124
 0x002D9C70	InitXsi_SpotlightA__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124

@@ -640,6 +640,12 @@ extern "C" void func_002A6888(s64 split, f32 *pos, s32 reserve) {
     hSeKeyOn(split, pos, reserve);
 }
 
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002A6890(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
 extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_002A6898(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
