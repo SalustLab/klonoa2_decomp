@@ -1,3 +1,4 @@
+#include "abe/ab_particle_reserve.h"
 #include "abe/ab_particle_update.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
@@ -407,4 +408,21 @@ extern "C" void func_00248820(CObjBuppyB *work, OBJWORK *objw) {
     for (CParticleBuppyB *p = update->Begin(); p; p = update->Next(p)) {
         func_002479D8(p, &update->cmd);
     }
+}
+
+typedef ParticleReserve<CParticleBuppyB, ParticleStorage<CParticleBuppyB>, func_00248740> BuppyEmission;
+
+extern "C" void func_00247820(CParticleBuppyB *, BuppyCommand *);
+
+extern "C" void func_00248200(CObjBuppyB *work, OBJWORK *objw) {
+    if (--work->m_timer < 0) {
+        work->m_timer = 8;
+        for (s32 i = 0; i < work->m_count; i++) {
+            CParticleBuppyB *p = ((BuppyEmission *)work)->Reserve();
+            if (!p)
+                break;
+            func_00247820(p, &work->m_cmd);
+        }
+    }
+    func_00248820(work, objw);
 }

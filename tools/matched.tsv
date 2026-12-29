@@ -4913,6 +4913,7 @@ address	symbol	source	size
 0x00247F88	func_00247F88	src/abe/ab_buppy_b.cc	580
 0x002481D0	func_002481D0	src/abe/ab_buppy_b.cc	8
 0x002481D8	func_002481D8	src/abe/ab_buppy_b.cc	36
+0x00248200	func_00248200	src/abe/ab_buppy_b.cc	232
 0x002484F8	func_002484F8	src/abe/ab_buppy_b.cc	52
 0x00248530	func_00248530	src/abe/ab_buppy_b.cc	272
 0x00248640	func_00248640	src/abe/ab_buppy_b.cc	56
@@ -6240,6 +6241,7 @@ address	symbol	source	size
 0x002BC5D0	Initialize__12CObjShizukuA	src/abe/ab_shizuku_a.cc	8
 0x002BC5D8	Instance__12CObjShizukuA	src/abe/ab_shizuku_a.cc	156
 0x002BC678	Init__12CObjShizukuA	src/abe/ab_shizuku_a.cc	540
+0x002BC898	func_002BC898	src/abe/ab_shizuku_a.cc	168
 0x002BC940	func_002BC940	src/abe/ab_shizuku_a.cc	680
 0x002BCBE8	func_002BCBE8	src/abe/ab_shizuku_a.cc	60
 0x002BCC28	func_002BCC28	src/abe/ab_shizuku_a.cc	164
@@ -6498,6 +6500,9 @@ address	symbol	source	size
 0x002D98D0	func_002D98D0	src/abe/ab_util.cc	156
 0x002D9970	func_002D9970	src/abe/ab_util.cc	28
 0x002D9990	func_002D9990	src/abe/ab_util.cc	8
+0x002D9998	abRotTransPers	src/abe/ab_vu0.cc	156
+0x002D9A38	func_002D9A38	src/abe/ab_vu0.cc	152
+0x002D9AD0	func_002D9AD0	src/abe/ab_vu0.cc	160
 0x002D9B70	InitXsi_Obj__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124
 0x002D9BF0	InitXsi_TakiB__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124
 0x002D9C70	InitXsi_SpotlightA__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124

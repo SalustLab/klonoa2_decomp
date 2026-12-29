@@ -1,3 +1,4 @@
+#include "abe/ab_particle_reserve.h"
 #include "abe/ab_sound.h"
 #include "abe/ab_packet.h"
 #include "abe/ab_particle_update.h"
@@ -500,4 +501,19 @@ extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_002BF820(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
     sceVu0OuterProduct(dst, a, b);
+}
+
+struct ShizukuEmission {
+    ParticleReserve<CParticleShizukuA, ShizukuWork, func_002BF530> storage;
+    s32 count;
+    ShizukuSpawn cmd __attribute__((aligned(16)));
+};
+
+extern "C" void func_002BC898(CObjShizukuA *obj, sceVu0FVECTOR pos) {
+    ShizukuEmission *work = (ShizukuEmission *)obj;
+    CParticleShizukuA *drop = work->storage.Reserve();
+    if (drop) {
+        ee_copy_qword(work->cmd.m_pos, pos);
+        func_002BBC90(drop, &work->cmd);
+    }
 }
