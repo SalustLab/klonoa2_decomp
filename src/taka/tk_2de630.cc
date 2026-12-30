@@ -1,8 +1,21 @@
 #include "tk_rtti.h"
 #include "taka_eff.h"
 #include "abe/ab_packet.h"
+#include "sdk/ee_vu0.h"
 
 extern "C" void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+static inline f32 &GetX(sceVu0FVECTOR pos) {
+    return pos[0];
+}
+
+static inline f32 &GetY(sceVu0FVECTOR pos) {
+    return pos[1];
+}
+
+static inline f32 &GetZ(sceVu0FVECTOR pos) {
+    return pos[2];
+}
 
 struct ElementTex0 {
     u64 : 34;
@@ -118,6 +131,70 @@ extern "C" void func_002DEAE0(TakaEffElement *effect, s32 id) {
     }
 }
 
+extern "C" s32 rand();
+
+extern "C" void func_002DECB8(TakaEffElement *effect) {
+    if (effect->param.particle.flags & 2) {
+        effect->type = 0;
+        return;
+    }
+    s32 i = 0;
+    for (;;) {
+        sceVu0CopyVector(effect->glow[i].pos, effect->pos);
+        if (++i >= 3)
+            break;
+    }
+
+    if (!(effect->param.particle.flags & 2)) {
+        if (effect->glow[0].scale[0] > 1.0f) {
+            effect->glow[0].scale[0] -= 0.04f;
+            effect->glow[0].scale[1] -= 0.04f;
+        }
+        if (!(effect->frame & 1) && effect->glow[0].color.a > 20)
+            effect->glow[0].color.a--;
+        effect->glow[2].scale[0] += 0.01f;
+        effect->glow[2].scale[1] += 0.01f;
+        if (effect->glow[2].scale[0] > 0.7f)
+            effect->glow[2].color.a -= 2;
+        if (effect->glow[2].scale[0] > 1.0f) {
+            effect->glow[2].scale[0] = 0.0f;
+            effect->glow[2].scale[1] = 0.0f;
+            effect->glow[2].color.a = 60;
+        }
+    }
+    if (effect->frame == 150)
+        effect->param.particle.flags |= 1;
+
+    if (!(effect->frame & 3) && !(effect->param.particle.flags & 1)) {
+        sceVu0CopyVector(effect->particles.sprites[effect->current].pos, effect->pos);
+        GetX(effect->particles.sprites[effect->current].pos) += ((rand() % 1000) - 500.0f) / 200.0f;
+        GetY(effect->particles.sprites[effect->current].pos) += ((rand() % 1000) - 500.0f) / 500.0f;
+        GetZ(effect->particles.sprites[effect->current].pos) += ((rand() % 1000) - 500.0f) / 200.0f;
+        effect->particles.velocity[effect->current][0] = 0.0f;
+        effect->particles.velocity[effect->current][1] = -0.2f - (rand() % 100) / 600.0f;
+        effect->particles.velocity[effect->current][2] = 0.0f;
+        GetY(effect->particles.sprites[effect->current].scale) = 1.0f;
+        GetX(effect->particles.sprites[effect->current].scale) = 1.0f;
+        effect->particles.sprites[effect->current].color.Set(128, 128, 128, 128);
+        effect->particles.age[effect->current] = 0;
+        effect->current = (effect->current + 1) % 32;
+    }
+    for (i = 0; i < 32; i++) {
+        if (effect->particles.age[i] >= 0) {
+            if (effect->particles.age[i] >= 32)
+                effect->particles.sprites[i].color.a = 128 - (effect->particles.age[i] - 32) * 4;
+            GetX(effect->particles.sprites[i].pos) += effect->particles.velocity[i][0];
+            GetY(effect->particles.sprites[i].pos) += effect->particles.velocity[i][1];
+            GetZ(effect->particles.sprites[i].pos) += effect->particles.velocity[i][2];
+            if (effect->particles.age[i] >= 64)
+                effect->particles.age[i] = -1;
+            else
+                effect->particles.age[i]++;
+        }
+    }
+    effect->frame++;
+}
+
 extern "C" void func_002DF0E0(TakaEffElement *effect, TakaOT *ot) {
     func_002DE7C8(&effect->particles, ot);
     func_002DE9D0(effect->glow, ot);
@@ -133,12 +210,125 @@ extern "C" void func_002DF568(TakaEffVeil *effect, TakaOT *ot) {
     }
 }
 
+extern "C" void func_002DF5D8(TakaElmes *sprites) {
+    static sceVu0FVECTOR points[4] = {
+        {-0.5f, 0, 0, 1}, {0.5f, 0, 0, 1}, {-1.5f, -12, 0, 1}, {2, -16, 0, 1}
+    };
+    static u8 colors[4][4] = {
+        {40, 128, 40, 200}, {100, 100, 20, 200}, {128, 40, 40, 200}, {40, 40, 128, 200}
+    };
+    for (s32 i = 0; i < 4; i++) {
+        sprites[i].alpha.Set(0, 2, 0, 1, 128);
+        sprites[i].points = points;
+        sprites[i].colors[0].Set(colors[i][0], colors[i][1], colors[i][2], colors[i][3]);
+        sprites[i].colors[1] = sprites[i].colors[0];
+        sprites[i].colors[1].a = 0;
+        sprites[i].angle = i * 1.57079637f - 3.14159274f;
+        sprites[i].test = (sprites[i].test & ~0x60000UL) | 0x20000;
+    }
+}
+
 extern "C" void func_002DF6D0(TakaElmes *sprites, TakaOT *ot) {
     for (s32 i = 0; i < 4; i++)
         ot->AddPrim(0, (TakaPrim *)&sprites[i]);
 }
 
 TakaEffElmCol::TakaEffElmCol() {
+}
+
+extern "C" void func_002DF7E0(TakaEffElmCol *effect, s32 id) {
+    func_002DF5D8(effect->sprites);
+    func_002DE838(effect->glow);
+    effect->active = id;
+    switch (id) {
+    case 0:
+        effect->type = 15;
+        effect->glow[0].color.Set(128, 128, 128, 80);
+        effect->glow[1].color.Set(128, 128, 128, 70);
+        effect->glow[2].color.Set(128, 128, 128, 60);
+        effect->glow[0].scale[0] = effect->glow[0].scale[1] = 0.0f;
+        effect->glow[1].scale[0] = effect->glow[1].scale[1] = 0.0f;
+        effect->glow[2].scale[0] = effect->glow[2].scale[1] = 0.0f;
+        effect->angleStep = 0.0f;
+        effect->scaleStep = 0.2f;
+        break;
+    case 1:
+        effect->type = 16;
+        effect->glow[0].color.Set(128, 128, 128, 90);
+        effect->glow[1].color.Set(128, 128, 128, 50);
+        effect->glow[2].color.Set(128, 128, 128, 60);
+        effect->glow[0].scale[0] = effect->glow[0].scale[1] = 0.63f;
+        effect->glow[1].scale[0] = effect->glow[1].scale[1] = 1.0f;
+        effect->glow[2].scale[0] = effect->glow[2].scale[1] = 0.0f;
+        effect->angleStep = 0.01f;
+        effect->scaleStep = 0.05f;
+        break;
+    default:
+    case 2:
+    case 3:
+        effect->type = 17;
+        effect->glow[0].color.Set(128, 128, 128, 100);
+        effect->glow[1].color.Set(128, 128, 128, 50);
+        effect->glow[2].color.Set(128, 128, 128, 60);
+        effect->glow[0].scale[0] = effect->glow[0].scale[1] = 1.23f;
+        effect->glow[1].scale[0] = effect->glow[1].scale[1] = 1.0f;
+        effect->glow[2].scale[0] = effect->glow[2].scale[1] = 0.0f;
+        for (s32 i = 0; i < 4; i++)
+            GetY(effect->sprites[i].scale) = 2.5f;
+        effect->angleStep = 0.02f;
+        effect->scaleStep = 0.05f;
+        break;
+    }
+}
+
+extern "C" void func_002DFA28(TakaEffElmCol *effect) {
+    if (effect->param.particle.flags) {
+        effect->type = 0;
+        return;
+    }
+    s32 i = 0;
+    for (;;) {
+        sceVu0CopyVector(effect->glow[i].pos, effect->pos);
+        if (++i >= 3)
+            break;
+    }
+    i = 0;
+    for (;;) {
+        sceVu0CopyVector(effect->sprites[i].pos, effect->pos);
+        if (++i >= 4)
+            break;
+    }
+    switch (effect->active) {
+    case 0:
+        if (effect->glow[0].scale[0] < 4.0f) {
+            effect->glow[0].scale[0] += effect->scaleStep;
+            effect->glow[0].scale[1] += effect->scaleStep;
+            effect->glow[1].scale[0] += effect->scaleStep;
+            effect->glow[1].scale[1] += effect->scaleStep;
+        }
+        break;
+    case 1:
+        effect->glow[0].scale[0] += effect->scaleStep;
+        effect->glow[0].scale[1] += effect->scaleStep;
+        if (effect->glow[0].scale[0] < 0.4f || effect->glow[0].scale[0] > 1.2f)
+            effect->scaleStep = -effect->scaleStep;
+        break;
+    default:
+    case 2:
+    case 3:
+        effect->glow[0].scale[0] += effect->scaleStep;
+        effect->glow[0].scale[1] += effect->scaleStep;
+        if (effect->glow[0].scale[0] < 0.8f || effect->glow[0].scale[0] > 1.4f)
+            effect->scaleStep = -effect->scaleStep;
+        break;
+    }
+    if (effect->active) {
+        for (s32 i = 0; i < 4; i++) {
+            effect->sprites[i].angle += effect->angleStep;
+            if (effect->sprites[i].angle > 3.14159274f)
+                effect->sprites[i].angle -= 6.28318548f;
+        }
+    }
 }
 
 extern "C" void func_002DFBF0(TakaEffElmCol *effect, TakaOT *ot) {
@@ -150,20 +340,42 @@ extern "C" void func_002DFBF0(TakaEffElmCol *effect, TakaOT *ot) {
 TakaEffEngineSmoke::TakaEffEngineSmoke() {
 }
 
-extern "C" s32 rand();
+extern "C" void func_002DFCD0(TakaEffEngineSmoke *effect, s32 id) {
+    s32 i;
+    IENV env;
+    ElementTex0 tex[2];
+    TakaSprUV uv[2];
+    s32 indices[2] = {21, 19};
+
+    CTexManager *manager = &CTexManager::m_instance;
+    for (i = 0; i < 2; i++) {
+        Get(&env, indices[i]);
+        *(u64 *)&tex[i] = texinfo[manager->Index(indices[i])].tex0;
+        tex[i].tcc = 1;
+        tex[i].tfx = 0;
+        uv[i].u = ((u16)env.x << 4) + 8;
+        uv[i].v = ((u16)env.y << 4) + 8;
+    }
+    for (i = 0; i < 20; i++) {
+        for (s32 j = 0; j < 2; j++)
+            *(ElementTex0 *)&effect->sprites[i].tex[j] = tex[j];
+        effect->sprites[i].width = env.w;
+        effect->sprites[i].height = env.h;
+        effect->sprites[i].uv[0] = uv[0];
+        effect->sprites[i].uv[1] = uv[1];
+        effect->age[i] = -1;
+    }
+    effect->type = 19;
+    effect->current = effect->frame = 0;
+    f32 *direction = effect->unkA80;
+    direction[0] = 0.8666f;
+    direction[1] = 0.0f;
+    direction[2] = 0.5f;
+    direction[3] = 0.0f;
+    ee_normalize_xyz(direction);
+}
+
 extern "C" void func_002E0578(sceVu0FMATRIX m);
-
-static inline f32 &GetX(sceVu0FVECTOR pos) {
-    return pos[0];
-}
-
-static inline f32 &GetY(sceVu0FVECTOR pos) {
-    return pos[1];
-}
-
-static inline f32 &GetZ(sceVu0FVECTOR pos) {
-    return pos[2];
-}
 
 extern "C" void func_002DFF98(TakaEffEngineSmoke *effect) {
     if (effect->param.particle.flags) {
