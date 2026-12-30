@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 12.25)
+### Now (Front D over Stage 12.25)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 472 of 472 |
-| Compared functions | 7,299 |
-| EXACT | 7,193, including 24 flagged for inline assembly |
+| Compiling TUs | 481 of 481 |
+| Compared functions | 7,341 |
+| EXACT | 7,235, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,169 of 7,169 in 467 TUs (345 C, 122 C++) |
-| Functions | 7,169 of 8,725 (82.17%) |
-| Mapped bytes | 1,776,912 of 2,285,324 (77.75%) |
+| Verified ledger | 7,211 of 7,211 in 476 TUs (353 C, 123 C++) |
+| Functions | 7,211 of 8,725 (82.65%) |
+| Mapped bytes | 1,782,344 of 2,285,324 (77.99%) |
 | [Stage 12 mixed link](phase3b-plan.md#stage-12) | 351 TUs, 1,147,772 of 2,285,332 text bytes (50.2234%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -4252,3 +4252,16 @@ the function matches.
   Stage 8 stopped on the current HT layout. The [stage 9A batches](phase3b-plan.md#stage-9a)
   passed separately with the same reader and the Stage 8 checker inputs.
   Phase 3A with BFD remains the only operational build.
+
+### Front D integration over Stage 12.25
+
+Front D (`a9c7b56`) added 42 verified functions and 5,432 mapped bytes
+across nine new TUs and five existing ones. The largest addition was
+`CircleDraw` in `title.c` (1,592 bytes). The constructor in `ab_packet.cc`
+accounts for the new C++ TU.
+
+Running `check --record` on all 14 files and then `verify` confirmed
+7,211 ledger entries. Against `c7f1451`, `compare` showed only 42 new
+EXACT results. Neither full check reported link problems. The assembly
+flags and all 14 reserved TUs stayed unchanged. The mixed link figures
+above still refer to Stage 12.25.

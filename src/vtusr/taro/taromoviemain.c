@@ -63,3 +63,52 @@ taroMovieStruct *taroMovieInit(void *moviebuff, u32 vram_addr, s32 movieNo) {
     FlushCache(0);
     return env;
 }
+
+taroMovieStruct *taroMovieClone(taroMovieStruct *oenv, u32 vram_addr, s32 movieNo) {
+    taroMovieStruct *env;
+
+    env = vtGetBuf64(sizeof(taroMovieStruct));
+    memset(env, 0, sizeof(taroMovieStruct));
+    vtCpMovieStruct(&env->movie, &oenv->movie, vram_addr);
+    if (env->movie.field_0x18 == 0) {
+        env->movie.field_0x18 = 2;
+    }
+    env->movie.field_0x1a = movieNo % env->movie.field_0x18;
+    FlushCache(0);
+    return env;
+}
+
+void taroExecMovieDecode(s32 movieNo) {
+    taroMovieStruct *ptarostruct = vtWaveGlobal.tarostruct[movieNo];
+
+    if (ptarostruct == NULL) {
+        return;
+    }
+    switch ((ptarostruct->movie.field_0x1a + vtWaveGlobal.count) % ptarostruct->movie.field_0x18) {
+        case 0:
+            vtIPU_decode(&ptarostruct->movie);
+            vtIPU_syncDecode(&ptarostruct->movie);
+            break;
+    }
+}
+
+void taroTerminateMovieDecode(void) {
+    s32 i;
+
+    for (i = 0; i < 8; i++) {
+        if (vtWaveGlobal.tarostruct[i] != NULL) {
+            vtIPU_killDecode(&vtWaveGlobal.tarostruct[i]->movie);
+        }
+    }
+}
+
+s32 func_0023A378(vtIDEC_MOVIE *movie, s32 count) {
+    if ((count + movie->field_0x1a) % movie->field_0x18 == 0) {
+        return -1;
+    }
+    vtIPU_decode(movie);
+    vtIPU_syncDecode(movie);
+    vtIPU_VQ(movie);
+    vtIPU_Sync(0, 20);
+    return 1;
+}

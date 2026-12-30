@@ -24,7 +24,9 @@ static void TitleBgDraw(void);
 void TitleKumoDraw(void);
 extern void RegisterInit_EFF(sceVu0FMATRIX mtx, sceVu0FVECTOR *clip, u16 adc, u16 mac, sceVu0FVECTOR *sub);
 extern void RotTransPers_EFF(u128 *vert, u128 *vert2, u128 *rgba, u128 *stq, u128 *src, u128 *src2, s32 num);
-extern void CircleDraw(void);
+void CircleDraw(void);
+void func_00218D58(sceVu0FVECTOR *DistPos, f32 CenterX, f32 CenterY, f32 Range, s32 vnum);
+void func_00218EA0(sceVu0FVECTOR *Stq, sceVu0FVECTOR *Xyz);
 void CircleInit(void);
 void KumoInit(void);
 
@@ -46,9 +48,9 @@ void *pKumo1 = NULL;
 void *pKumo2 = NULL;
 kPadDATA *title_kpd0;
 kPadDATA *title_kpd1;
-sceVu0FVECTOR SkyRot;
-sceVu0FVECTOR DbCameraRot;
-sceVu0FVECTOR DbCameraTra;
+static sceVu0FVECTOR SkyRot;
+static sceVu0FVECTOR DbCameraRot;
+static sceVu0FVECTOR DbCameraTra;
 
 void SfxInitDebugCamera() {
     sceVu0FMATRIX TmpMtx;
@@ -518,6 +520,125 @@ void TitleLogoDraw(void) {
     pPacket[ind++].u_u128 = *(u128 *)XYZ3;
     sceDmaSend(pDma.Gif, (void *)((u32)pPacket | 0x80000000));
     sceDmaSync(pDma.Gif, 0, 0);
+}
+
+void CircleDraw(void) {
+    s32 i, ii;
+    s32 ind;
+    sceVu0FVECTOR CircleVecF[64];
+    qword_uni *pPacket;
+    qword_uni *pEnd;
+    f32 Range;
+    static f32 CirRange[16];
+    static f32 CirRange2[16];
+    static f32 CirPos[16][2];
+    sceVu0IVECTOR CirRgb[16];
+    sceVu0IVECTOR CirVec[16][64];
+    sceVu0FVECTOR CirStq[16][64];
+    // One unused vector inferred at sp+0x8500. The demo initialises a full CircleStq array.
+    sceVu0IVECTOR CircleStq;
+
+    SetDefaultDrawEnv();
+    CircleGsEnvInd++;
+    if (CircleGsEnvInd < 370) {
+        return;
+    }
+    if (CircleGsEnvInd == 370) {
+        Range = 2.0f;
+        for (i = 0; i < 16; i++) {
+            CirRange[i] = -Range * i;
+            Range += 1.0f;
+        }
+    }
+
+    sceDmaSync(pDma.Gif, 0, 0);
+    FlushCache(0);
+    pDma.Gif->chcr.TTE = 0;
+    sceDmaSend(pDma.Gif, LogoGsEnv);
+    sceDmaSync(pDma.Gif, 0, 0);
+    for (i = 0; i < 16; i++) {
+        CirRange[i] += 8.0f;
+        CirPos[i][0] = 2048.0f;
+        CirPos[i][1] = 2048.0f;
+        SETVEC(CirRgb[i], 128, 128, 128, (i + 1) * 8);
+    }
+    for (i = 13; i >= 0; i -= 2) {
+        CirRgb[i][3] /= 2;
+    }
+    CirRange[15] = 0.0f;
+    for (i = 0; i < 16; i++) {
+        CirRange2[i] = CirRange[i];
+        if (CirRange2[i] < 0.0f) {
+            CirRange2[i] = 0.0f;
+        }
+        if (CirRange[i] > 700.0f) {
+            CirRange[i] = 700.0f;
+            CirRange2[i] = 700.0f;
+        }
+        func_00218D58(CircleVecF, CirPos[i][0], CirPos[i][1], CirRange2[i], 64);
+        func_00218EA0(CirStq[i], CircleVecF);
+        for (ii = 0; ii < 64; ii++) {
+            sceVu0FTOI4Vector(CirVec[i][ii], CircleVecF[ii]);
+        }
+    }
+
+    for (i = 13; ; ) {
+        for (ii = 0; ii < 64; ii++) {
+            CirStq[i][ii][0] = CirStq[i][(ii + 1) % 64][0];
+            CirStq[i][ii][1] = CirStq[i][(ii + 1) % 64][1];
+        }
+        i -= 2;
+        if (i < 0) {
+            break;
+        }
+        // At ii == 0 retail reads the previous ring's final vertex via a signed remainder.
+        for (ii = 63; ii >= 0; ii--) {
+            CirStq[i][ii][0] = CirStq[i][(ii - 1) % 64][0];
+            CirStq[i][ii][1] = CirStq[i][(ii - 1) % 64][1];
+        }
+        i -= 2;
+        if (i < 0) {
+            break;
+        }
+    }
+
+    sceDmaSync(pDma.Gif, 0, 0);
+    for (i = 0; i < 15; i++) {
+        if (CirRange2[i] == CirRange2[i + 1]) {
+            continue;
+        }
+        pPacket = (qword_uni *)0x70000000;
+        SCE_GIF_CLEAR_TAG(pPacket);
+        pPacket[0].u_u32[0] = 0x70000000 | 391;
+        ind = 1;
+        pPacket[ind].u_u64[0] = SCE_GIF_SET_TAG(130, 1, 1, SCE_GS_SET_PRIM(SCE_GS_PRIM_TRISTRIP, 1, 1, 0, 1, 0, 0, 1, 0), 0, 3);
+        pPacket[ind++].u_u64[1] = 0x412;
+        for (ii = 0; ii < 64; ii++) {
+            pPacket[ind++].u_u128 = *(u128 *)CirStq[i][ii];
+            pPacket[ind++].u_u128 = *(u128 *)CirRgb[i];
+            pPacket[ind++].u_u128 = *(u128 *)CirVec[i][ii];
+            pPacket[ind++].u_u128 = *(u128 *)CirStq[i + 1][ii];
+            pPacket[ind++].u_u128 = *(u128 *)CirRgb[i + 1];
+            pPacket[ind++].u_u128 = *(u128 *)CirVec[i + 1][ii];
+        }
+        pPacket[ind++].u_u128 = *(u128 *)CirStq[i][0];
+        pPacket[ind++].u_u128 = *(u128 *)CirRgb[i];
+        pPacket[ind++].u_u128 = *(u128 *)CirVec[i][0];
+        pPacket[ind++].u_u128 = *(u128 *)CirStq[i + 1][0];
+        pPacket[ind++].u_u128 = *(u128 *)CirRgb[i + 1];
+        pPacket[ind++].u_u128 = *(u128 *)CirVec[i + 1][0];
+
+        sceDmaSend(pDma.Gif, (void *)((u32)pPacket | 0x80000000));
+        sceDmaSync(pDma.Gif, 0, 0);
+    }
+    pEnd = (qword_uni *)0x70002300;
+    SCE_GIF_CLEAR_TAG(pEnd);
+    pEnd[0].u_u32[0] = 0x70000001;
+    ind = 1;
+    pEnd[ind].u_u64[0] = SCE_GIF_SET_TAG(0, 1, 0, 0, 0, 1);
+    pEnd[ind].u_u64[1] = 0xF;
+    sceDmaSync(pDma.Gif, 0, 0);
+    sceDmaSend(pDma.Gif, (u128 *)0xF0002300);
 }
 
 void func_00218D58(sceVu0FVECTOR *DistPos, f32 CenterX, f32 CenterY, f32 Range, s32 vnum) {

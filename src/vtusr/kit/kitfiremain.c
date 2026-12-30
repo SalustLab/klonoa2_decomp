@@ -40,6 +40,65 @@ void kitSetInversBaseVec(kitFireStruct *env);
 void func_002322D8(kitFireStruct *env, s32 *turn, s32 max);
 void func_00230B30(kitFireParam *param, u8 *alpha, s32 num);
 void func_00231168(kitFireParam *param, s32 num_base);
+void func_0022F670(void);
+void func_00232270(void);
+void kitVu0ViewClipMatrix(sceVu0FMATRIX vc, f32 scrw, f32 scrh, f32 scrz, f32 zmin, f32 zmax);
+
+static inline s32 kitFireBufferSize(s32 count, s32 fire_max, s32 bytes) {
+    s32 size = fire_max * bytes;
+
+    return count * size;
+}
+
+kitFireStruct *func_0022F328(s32 fire_max, s32 field_4b4, s32 particle_max,
+                            f32 zmin, f32 zmax, f32 lod_near, f32 lod_far,
+                            f32 alpha_near, f32 alpha_far) {
+    kitFireStruct *env;
+    char tmp;
+    s32 status;
+    s32 i;
+    s32 nfire;
+
+    env = getBuff(1, sizeof(kitFireStruct), &tmp, &status);
+    env->fire_max = fire_max;
+    env->field_4b4 = field_4b4;
+    env->particle_max = particle_max;
+    env->zmin = zmin;
+    env->zmax = zmax;
+    env->lod_near = lod_near;
+    env->lod_far = lod_far;
+    env->lod_scale = 1.0f / (lod_far - lod_near);
+    env->alpha_near = alpha_near;
+    env->alpha_far = alpha_far;
+    env->alpha_scale = 1.0f / (alpha_far - alpha_near);
+    env->param = getBuff(1, fire_max * sizeof(kitFireParam), &tmp, &status);
+    for (i = 0; i < env->fire_max; i++) {
+        s32 *turn;
+
+        env->param[i].particle = getBuff(1, env->particle_max * 4 * sizeof(kitFireParticle), &tmp, &status);
+        turn = getBuff(1, env->particle_max * 4 * sizeof(s32), &tmp, &status);
+        env->param[i].turn[0] = turn;
+        env->param[i].turn[1] = turn + env->particle_max;
+        env->param[i].turn[2] = turn + env->particle_max * 2;
+        env->param[i].turn[3] = turn + env->particle_max * 3;
+    }
+    env->base = getBuff(1, env->fire_max * sizeof(kitFireBase), &tmp, &status);
+    env->turn = getBuff(1, env->fire_max * sizeof(s32), &tmp, &status);
+
+    nfire = env->fire_max;
+    env->packet[0] = getBuff(1, kitFireBufferSize(env->particle_max * 4 + 8, nfire, 12 * sizeof(u128)), &tmp, &status);
+    env->packet[1] = getBuff(1, kitFireBufferSize(env->particle_max * 4 + 8, env->fire_max, 12 * sizeof(u128)), &tmp, &status);
+    env->tags[0] = getBuff(1, kitFireBufferSize(env->particle_max * 4 + 8, env->fire_max, sizeof(u128)), &tmp, &status);
+    env->tags[1] = getBuff(1, kitFireBufferSize(env->particle_max * 4 + 8, env->fire_max, sizeof(u128)), &tmp, &status);
+
+    kitfirestructGBL = env;
+    func_0022F670();
+    func_00232270();
+    kitVu0ViewClipMatrix(kitfirestructGBL->view_clip, 640.0f, 480.0f, 512.0f,
+                         kitfirestructGBL->zmin, kitfirestructGBL->zmax);
+    FlushCache(0);
+    return env;
+}
 
 void func_0022F670(void) {
     if (vtFireGlobal.fire_flag) {
