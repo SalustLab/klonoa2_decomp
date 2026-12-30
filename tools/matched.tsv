@@ -7103,6 +7103,7 @@ address	symbol	source	size
 0x002F3A10	__10CPp1306Man	src/taka/tk_pp1306.cc	148
 0x002F3AA8	func_002F3AA8	src/taka/tk_pp1306.cc	396
 0x002F3C38	func_002F3C38	src/taka/tk_pp1306.cc	804
+0x002F3F60	func_002F3F60	src/taka/tk_pp1306.cc	764
 0x002F4260	func_002F4260	src/taka/tk_pp1306.cc	8
 0x002F4268	func_002F4268	src/taka/tk_pp1306.cc	20
 0x002F4280	func_002F4280	src/taka/tk_pp1306.cc	80

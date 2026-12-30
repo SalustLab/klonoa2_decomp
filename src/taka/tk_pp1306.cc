@@ -1,6 +1,8 @@
 #include "tk_rtti.h"
 #include "tk_effects.h"
 #include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
+#include "gbl.h"
 
 extern "C" {
 #include "nakano/k_math.h"
@@ -37,6 +39,8 @@ extern "C" void func_002F1BD0(CPartMan *man, s32 id);
 
 struct Pp1306Vector {
     sceVu0FVECTOR v;
+
+    f32 &operator[](s32 i) { return v[i]; }
 
     void Set(f32 x, f32 y, f32 z) {
         v[0] = x;
@@ -104,6 +108,49 @@ extern "C" void func_002F3C38(CPp1306Man *man, s32 id) {
         p->velocity.Set(0.0f, -((man->rng.rand() % 40) / 10.0f + 2.0f), 0.0f);
         p->accel.Set(0.0f, 0.0f, 0.0f);
     }
+}
+
+extern s32 D_3FC110;
+extern "C" s32 func_002F1C48(CPartMan *man, s32 tick);
+
+// Position starts at +0x820, alpha at +0x833 and the offset table at +0x30810.
+struct Pp1306State {
+    u8 manager[0x810];
+    Pp1306Body parts[2048];
+};
+
+extern "C" s32 func_002F3F60(CPp1306Man *man, s32 tick) {
+    Pp1306State *state = (Pp1306State *)man;
+    D_3FC110 = (s32)(GameGbl.cam.scr_z / 16.0f);
+    if (!tick) {
+        return 1;
+    }
+    func_002F1C48(man, tick);
+    for (s32 t = 0; t < tick; t++) {
+        for (s32 i = 0; i < 2048; i++) {
+            ee_add_xyz_vf4(state->parts[i].pos.v, state->parts[i].pos.v, state->parts[i].velocity.v);
+            ee_add_xyz_vf4(state->parts[i].velocity.v, state->parts[i].velocity.v, state->parts[i].accel.v);
+            state->parts[i].accel[0] += man->offsets[man->rng.rand() % 512];
+            state->parts[i].accel[2] += man->offsets[man->rng.rand() % 512];
+            if (state->parts[i].pos[1] < D_3FC144) {
+                s32 a = state->parts[i].colors[0].a - 4;
+                state->parts[i].colors[0].a = a < 0 ? 0 : a;
+                if (!state->parts[i].colors[0].a) {
+                    state->parts[i].colors[0].a = 0;
+                    func_002F3AA8(man, state->parts[i].pos.v);
+                    state->parts[i].velocity.Set(man->offsets[man->rng.rand() % 512] * 32.0f,
+                                                 -((man->rng.rand() % 40) / 10.0f + 2.0f),
+                                                 man->offsets[man->rng.rand() % 512] * 32.0f);
+                    state->parts[i].accel.Set(man->offsets[man->rng.rand() % 512], 0.0f,
+                                              man->offsets[man->rng.rand() % 512]);
+                    state->parts[i].pos[1] = D_3FC140;
+                }
+            } else if (state->parts[i].colors[0].a <= 124) {
+                state->parts[i].colors[0].a += 4;
+            }
+        }
+    }
+    return 1;
 }
 
 extern "C" s32 func_002F4260(CPp1306Man *man) {

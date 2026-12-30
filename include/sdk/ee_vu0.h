@@ -531,4 +531,8 @@ static inline float ee_inner_product_xyz(const sceVu0FVECTOR a, const sceVu0FVEC
 /* func_002DFCD0 at 0x002DFF44..0x002DFF64 normalises XYZ in place and clears W. */
 static inline void ee_normalize_xyz(sceVu0FVECTOR v) { __asm__ volatile("lqc2 $vf4, 0(%0)\nvmul.xyz $vf5, $vf4, $vf4\nvaddy.x $vf5, $vf5, $vf5y\nvaddz.x $vf5, $vf5, $vf5z\nvrsqrt Q, $vf0w, $vf5x\nvsub.xyzw $vf7, $vf0, $vf0\nvwaitq\nvmulq.xyz $vf7, $vf4, Q\nsqc2 $vf7, 0(%0)" : : "r" (v) : "memory"); }
 
+/* 0x002F4020..0x002F403C and 0x002F52DC..0x002F52F8 add XYZ,
+ * retaining the first input's W when storing the whole of vf4. */
+static inline void ee_add_xyz_vf4(sceVu0FVECTOR dst, const sceVu0FVECTOR a, const sceVu0FVECTOR b) { __asm__ volatile("lqc2 $vf4, 0(%1)\nlqc2 $vf5, 0(%2)\nvadd.xyz $vf4, $vf4, $vf5\nsqc2 $vf4, 0(%0)" : : "r" (dst), "r" (a), "r" (b) : "memory"); }
+
 #endif
