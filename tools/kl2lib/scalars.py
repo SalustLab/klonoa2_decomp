@@ -10,6 +10,7 @@ from itertools import pairwise
 from . import binary, compare, format_fields, message_fields, rebuild
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
 from .ownership import instruction, require
+from .ui_fields import sequence
 
 
 def overlays(image, sections):
@@ -272,6 +273,114 @@ def dma_images(retail, fields):
                 result.update(range(addr, addr+count*16, 4))
             break
     return result
+
+
+def _gim_argument(retail, unit, start):
+    """Track a0 to s1 and keep it live across the two width paths and packet calls."""
+    delay = False
+    for pc in range(start, start+0x1d8, 4):
+        word = retail.word(pc)
+        ins = instruction(word, pc)
+        reg = 4 if pc <= start+0x40 else 17
+        if (not ins.isValid() or (word >> 11 & 31 == reg and ins.modifiesRd())
+                or (word >> 16 & 31 == reg and ins.modifiesRt())
+                or (word >> 21 & 31 == reg and ins.modifiesRs())):
+            return False
+        if ins.hasDelaySlot():
+            if delay or pc <= start+0x40:
+                return False
+            if word >> 26 == 3:
+                dest = ins.getInstrIndexAsVram()
+                if (dest not in retail.function_at or start <= dest < start+0x390
+                        or (pc, R_MIPS_26, ".text", dest) not in unit.relocations):
+                    return False
+            elif (pc-start, word) not in ((0xf0, 0x1040000d), (0x120, 0x1000000b)):
+                return False
+        elif ins.getOpcodeName() not in ("nop", "addiu", "and", "andi", "daddu", "dsll", "dsll32",
+                                         "dsrl", "lbu", "ld", "lhu", "lui", "movn", "or", "ori",
+                                         "sb", "sd", "sh", "slt", "sra", "sw"):
+            return False
+        delay = ins.hasDelaySlot()
+    return not delay and retail.word(start+0x40) == 0x0080882d
+
+
+def _gim_upload(retail, unit, start):
+    """Follow the compiled PSMT4 switch arm through the single GIF image transfer."""
+    # Save a0 in s1. The format byte at +19 selects one of 21 cases,
+    # with the pixel argument (s1+32) loaded in the branch delay slot.
+    high, case = start+0x1e8, start+0x224
+    tables = [a for pc, kind, name, a in unit.relocations
+              if pc == high and kind == R_MIPS_HI16 and name == ".rodata"]
+    if len(tables) != 1:
+        return False
+    table, = tables
+    if (table % 4 or retail.section_of(table) != retail.section(".rodata")
+            or not any(p.section == ".rodata" and p.obj == unit.obj and p.start <= table
+                       and table+84 <= p.start+p.size for p in unit.data)
+            or (high+8, R_MIPS_LO16, ".rodata", table) not in unit.relocations
+            or (table+80, R_MIPS_32, ".text", case) not in unit.relocations
+            or not sequence(retail, table+80, case)):
+        return False
+    hi, lo = address_pair(table, 2)
+    return (_gim_argument(retail, unit, start)
+            and sequence(retail, high-16, 0x92230013, 0x2c620015, 0x10400012, 0x26250020, hi,
+                         0x31880, lo, 0x621821, 0x8c640000, 0x800008, 0)
+            # Case 20 sets four bits per pixel. Multiply by width and height,
+            # round the byte count up to qwords and skip the split at <= 0x7fff.
+            and sequence(retail, case, 0x10000002, 0x24020004, 0x102d, 0x962c001c, 0xa0582d, 0x962d001e,
+                         0x4c1018, 0x8e040010, 0x4d1018, 0x210c2, 0x2442000f, 0x10800005, 0x25102,
+                         0xde020018, 0x8e030020, 0x431025, 0xfc820000, 0x24027fff, 0x4a102b,
+                         0x10400028, 0xae000020)
+            # The unsplit path uses t2 for both counts and t3 for the DMA address.
+            and sequence(retail, start+0x314, 0x8e090000, 0x8e020004, 0x3c031000, 0x8e070008,
+                         0xa303c, 0x24420001, 0x3c044000, 0x431025, 0x6303e, 0x34038000, 0x31b3c,
+                         0x24e50001, 0xc33025, 0x8e08000c, 0x1442025, 0x2103c, 0xfe060018, 0x2103e,
+                         0x52900, 0x4203c, 0xfd020000, 0xa92821, 0x71900, 0x4203e, 0xb303c,
+                         0x24a20010, 0x862025, 0x1231821, 0x24e70003, 0xae030010, 0xfca40000))
+
+
+def gim_pixels(retail, units):
+    """Only complete retained four-bit pixel qwords between the image and CLUT headers."""
+    data, text = retail.section(".data"), retail.section(".text")
+    header = struct.pack("<4s6I", b"GIM\0", 1, 0, 0, 0x14010000, 0, 0)
+    off = data.data.find(header)
+    base = data.address+off
+    if off < 0 or off != data.data.rfind(header) or base % 16 or off+32 > data.size:
+        return set()
+    width, height = struct.unpack_from("<HH", data.data, off+28)
+    pixels = width*height
+    begin = base+32
+    clut = begin+pixels//2
+    end = clut+16+16*4
+    after = retail.at.get(end, ())
+    if (not width or not height or pixels % 32 or pixels//32 > 0x7fff or end > data.address+data.size
+            or not sequence(retail, clut, 0x10000, 0, 0, 0x20008)
+            or len(after) != 1 or after[0].is_func
+            or any(a < end and base < a+max(1, s.size) for a, row in retail.at.items() for s in row)
+            or any(p.start < end and base < p.start+p.size for u in units for p in u.data)):
+        return set()
+
+    # The non-zero field takes the fallthrough. LUI in the delay slot
+    # and ADDIU form the image address in s0, then pass it intact as a0.
+    hi, lo = address_pair(base, 16)
+    setup = struct.pack("<8I", 0x8c620010, 0x10400019, hi, 0x0260282d, lo, 0x24063e40, 0x0200202d, 0x24073e00)
+    pos = text.data.find(setup)
+    pc = text.address+pos
+    if (pos < 0 or pos != text.data.rfind(setup) or pc % 4
+            or not any(f.address <= pc and pc+112 <= f.address+f.span for f in retail.functions)
+            or any(u.start < pc+40 and pc < u.start+u.size for u in units)):
+        return set()
+    call, slot = struct.unpack_from("<II", text.data, pos+32)
+    target = ((pc+36) & 0xf0000000) | ((call & 0x3ffffff) << 2)
+    fn = retail.function_at.get(target)
+    if call >> 26 != 3 or slot != 0x264824e0 or not fn or len(retail.at[target]) != 1:
+        return set()
+    owners = [u for u in units for s in u.symbols if s.address == target and s.kind == "STT_FUNC"
+              and s.section == ".text" and s.obj == u.obj and not s.local and 0x390 <= s.size <= fn.span
+              and u.start <= target and target+s.size <= u.start+u.size]
+    if len(owners) != 1 or not _gim_upload(retail, owners[0], target):
+        return set()
+    return set(range(begin, clut, 4))
 
 
 def route_distances(retail, *, compiled=False):
@@ -782,6 +891,7 @@ def evidence(image, retail, units):
         "route distance": route_distances(retail),
         "puppet flags": puppet_flags(retail, units),
         "DMA image": dma_images(retail, fields),
+        "GIM pixels": gim_pixels(retail, units),
         "light colours": light_colours(retail, units),
         "window message fields": message_fields.sites(retail, units),
         "hex format suffix": format_fields.sites(retail, units),
