@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 17A](#stage-17a) (2026-12-30).** Both experimental Gold links
+> reproduced retail with 394 providers and 1,510,092 compiled text bytes
+> (66.0776%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 16A](#stage-16a) (2026-12-30).** Both experimental Gold links
 > reproduced retail with 386 providers and 1,446,868 compiled text bytes
 > (63.3111%). Phase 3A BFD remains the sole operational build.
@@ -3779,3 +3783,67 @@ all 67 reference files and remains the only operational build.
 
 Private manifest SHA-256
 `61bccdb291ce5ec6a8a7f7384a241c7fb94c93c4d6f768f48fe96d0b06f107ff`.
+
+## Stage 17A
+
+Starting from `20659ea`, the experimental Gold `--reader` link retained all
+386 Stage 16A providers. The first five objects below brought the total to
+391 providers and 1,497,784 compiled text bytes (65.5390%). Three more
+passed the same checks during the sweep. The final maps show 393 non-empty
+`.text` inputs contributing **1,510,092 of 2,285,332 bytes (66.0776%)**.
+The 394th provider, `ht_gblpara.c`, supplies four bytes of `.sdata` only.
+
+| New provider | Text base | Functions | Input `.text` bytes | Trailing bytes in `retained.o` |
+|---|---:|---:|---:|---:|
+| `src/abe/ab_smoke_b.cc` | 0x002C5B68 | 41 | 12,728 | 0 |
+| `src/abe/ab_houshi_a.cc` | 0x00276110 | 34 | 10,888 | 0 |
+| `src/abe/ab_ougu_a.cc` | 0x0029F730 | 31 | 10,376 | 0 |
+| `src/taka/taka_eff.cc` | 0x002DBBF8 | 64 | 10,028 | 4 |
+| `src/abe/ab_kazedama_c.cc` | 0x002896B0 | 22 | 6,896 | 0 |
+| `src/abe/ab_switch_a.cc` | 0x002CC5A0 | 34 | 12,180 | 4 |
+| `src/nakano/gimmick/rtdoor1.c` | 0x002244B8 | 1 | 64 | 0 |
+| `src/take/tk_objfunc.c` | 0x002198D8 | 2 | 64 | 0 |
+| **Total** | | **229** | **63,224** | **8** |
+
+The first five inputs supply 50,916 of their 50,920 mapped bytes. The
+three further inputs add 12,308 bytes. Both maps place the four zero
+bytes at 0x002DE324 and the four at 0x002CF534 in `retained.o`. The eight
+TUs already had all 229 functions in the ledger.
+
+The sweep used `python3 tools/kl2.py check --all --json` and the function
+offsets in each input ELF. It excluded all 14 reserved paths and
+`tk_partman.cc`. Of 56 other TUs with only unflagged EXACT results,
+40 had gaps beyond alignment in retail address order. Each of the 65
+gaps begins at a mapped function and contains non-zero retail bytes.
+Reordering definitions alone cannot fill them. Of the 16 single-base
+objects, three passed and 13 remained outside the link.
+
+| Blocked inputs | First obstacle |
+|---|---|
+| `hr_prm.c`, `taka_ot.cc` | No proven base for the private `.sbss` word or the `.rodata` pool respectively. |
+| `h_event.c`, `h_menu.c`, `nakano/main.c` | Unsupported COMMON pools or an unproven extent for `PsfxWorkBuff`. |
+| `h_sound.c`, `nakano/init.c`, `okprint.c` | The mapped COMMON addresses disagree with Gold's pool at 0x003FC900. |
+| `kazuya/disp.c`, `td_job.c` | SCOMMON for `disp_mask_flag` and `after_puppet_dst`. |
+| `kitwavemain.c` | `D_331878` falls in the non-allocated `.reginfo` section. |
+| `nakano/game.c`, `gim_test2.c` | The retained HI/LO checks first fail at 0x0012A258 and 0x0031BB48 respectively. |
+
+Against the Stage 16A manifest, 328 object hashes matched. All 58
+requalified objects had different `.mdebug` records. Four had shorter
+debug sections and six had renumbered local symbols in `.strtab`.
+All 386 kept their allocated bytes, placements, 44,207 relocations and
+8,394 import targets. The final link includes 5,962 compiled functions.
+The existing sources and structural checks sufficed.
+
+At each checkpoint the two independent runs produced identical manifests,
+ELFs, maps, edge lists and packages. Each package matched
+`SLUS_201.51` byte for byte. No reserved provider entered either checkpoint.
+Omitting each new or requalified object in turn failed the link as expected.
+Each one-byte source change affected only the predicted byte in the linked
+ELF and package. Both controls passed for 63 of 63 objects at the first
+checkpoint and 66 of 66 at the second. Phase 3A BFD reproduced all 67
+reference files and remains the only operational build.
+
+Private manifest SHA-256 digests
+
+- 391 providers `650b5021ee08e14d57e1662241d5888dd74e2e4384d53ad3fb51681a3ee29dcb`
+- 394 providers `462399d6d5f1d4e488290ade2b0815305034af02e2aa1cd0ef69530d0f932721`
