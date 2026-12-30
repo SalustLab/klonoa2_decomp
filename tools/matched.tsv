@@ -6054,11 +6054,13 @@ address	symbol	source	size
 0x0029F370	func_0029F370	src/abe/ab_objfunc.cc	68
 0x0029F3B8	func_0029F3B8	src/abe/ab_objfunc.cc	68
 0x0029F400	func_0029F400	src/abe/ab_objfunc.cc	8
+0x0029F730	func_0029F730	src/abe/ab_ougu_a.cc	596
 0x0029F988	func_0029F988	src/abe/ab_ougu_a.cc	800
 0x0029FCA8	func_0029FCA8	src/abe/ab_ougu_a.cc	268
 0x0029FDB8	func_0029FDB8	src/abe/ab_ougu_a.cc	20
 0x0029FDD0	func_0029FDD0	src/abe/ab_ougu_a.cc	416
 0x0029FF70	func_0029FF70	src/abe/ab_ougu_a.cc	1172
+0x002A0408	Initialize__9CObjOuguA	src/abe/ab_ougu_a.cc	8
 0x002A0410	func_002A0410	src/abe/ab_ougu_a.cc	792
 0x002A0728	func_002A0728	src/abe/ab_ougu_a.cc	104
 0x002A0790	func_002A0790	src/abe/ab_ougu_a.cc	72
