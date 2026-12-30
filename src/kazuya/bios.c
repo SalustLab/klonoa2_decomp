@@ -15,16 +15,9 @@ sceVu0FMATRIX kz_normal_light = {};
 sceVu0FMATRIX kz_light_color = {};
 u8 *D_3509A0[19] = {};
 
-// TODO: ???
-SE_INFO SeInfo_Mono    = { 0, 0xC80C80DA0E702, 0, 1.0f, 1.0f };
-SE_INFO SeInfo_StereoL = { 0, 0xC80C80DA0E700, 0, 1.0f, 0.0f };
-SE_INFO SeInfo_StereoR = { 0, 0xC80C80DA0E701, 0, 0.0f, 1.0f };
-SE_INFO *SoundEffects[3] = { &SeInfo_Mono, &SeInfo_StereoL, &SeInfo_StereoR };
-
-// TODO: This doesn't go here, also fill these in
-BGM_LIST_INFO BgmListInfo_Half = { };
-BGM_LIST_INFO BgmListInfo_All = { };
-BGM_LIST_INFO *BgmLists[] = { &BgmListInfo_Half, &BgmListInfo_All };
+/* Retail places these tables outside this TU's data at 0x0034C2B8 and 0x00361C08. */
+extern SE_INFO *SoundEffects[3];
+extern BGM_LIST_INFO *BgmLists[];
 
 void kz_Set_Line(DVECTOR *sxy0, DVECTOR *sxy1, u32 sz, KZCOLOR *col) {
     GS_LINE *pp;
