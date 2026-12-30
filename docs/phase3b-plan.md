@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 18A](#stage-18a) (2026-12-30).** Both experimental Gold links
+> reproduced retail with 398 providers and 1,557,312 compiled text bytes
+> (68.1438%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 17A](#stage-17a) (2026-12-30).** Both experimental Gold links
 > reproduced retail with 394 providers and 1,510,092 compiled text bytes
 > (66.0776%). Phase 3A BFD remains the sole operational build.
@@ -3847,3 +3851,63 @@ Private manifest SHA-256 digests
 
 - 391 providers `650b5021ee08e14d57e1662241d5888dd74e2e4384d53ad3fb51681a3ee29dcb`
 - 394 providers `462399d6d5f1d4e488290ade2b0815305034af02e2aa1cd0ef69530d0f932721`
+
+## Stage 18A
+
+Starting from `7567d23`, the experimental Gold `--reader` link retained all
+394 Stage 17A providers and admitted the four whole objects closed in 17B.
+Both maps show **1,557,312 of 2,285,332 text bytes (68.1438%)** from 397
+non-empty `.text` inputs. The 398th provider, `ht_gblpara.c`, supplies four
+bytes of `.sdata`. All 89 functions in the new objects were already verified,
+bringing the link to 6,051 functions without changing the ledger.
+
+| New provider | Text base | Functions | Mapped bytes | Input `.text` bytes | Relocations |
+|---|---:|---:|---:|---:|---:|
+| `src/vtusr/kit/kitfiremain.c` | 0x0022F328 | 26 | 17,408 | 17,404 | 484 |
+| `src/abe/ab_exp00.cc` | 0x0025E448 | 22 | 10,832 | 10,832 | 121 |
+| `src/abe/ab_expcnt_a.cc` | 0x00263A70 | 10 | 7,992 | 7,992 | 222 |
+| `src/abe/ab_itemptcl_a.cc` | 0x0027AEF0 | 31 | 10,992 | 10,992 | 164 |
+| **Total** | | **89** | **47,224** | **47,220** | **991** |
+
+Both maps and the retained input place the four trailing zero bytes at
+0x00233724 in `retained.o`. The 394 earlier objects kept their SHA-256
+digests, placements, 45,398 relocations and 8,604 import targets. The new
+providers now supply 38 imports previously resolved by `retained.o`.
+
+### Retained GIM pixels
+
+The initial scan rejected 0x00233344 inside `func_00233020`. Two retained
+words have that value, at 0x003D1F08 and 0x003D1F90. Retail disassembly
+(`kl2.py asm 0x002FB280`) shows `CWave::Draw` passing the GIM header at
+0x003D0C60 to the compiled uploader at 0x002E44E0. Its relocated switch
+selects four bits per pixel for format 20. The 128 × 128 image therefore
+occupies 512 quadwords from 0x003D0C80 up to the palette header at
+0x003D2C80. The 16-colour palette ends where `sinTable` begins.
+
+[`scalars.gim_pixels`](../tools/kl2lib/scalars.py) checks the retained
+argument, the compiled dispatch and transfer, and both image boundaries.
+Only the pixel payload qualifies. [Synthetic controls](../tools/tests/test_batch_stage18a.py)
+reject altered calls, clobbered registers, missing relocations, invalid
+headers and overlapping ownership. The original checks still reject
+unproven interior references and references into padding.
+
+### Three single-base probes
+
+Each probe added one candidate to the 398-provider graph. None passed.
+
+| Input | Evidence for keeping it out |
+|---|---|
+| `src/nakano/game.c` | 22 indirect HI/LO pairs across ten functions lack proof. The first reuses the high half from 0x0012A258 at 0x0012A290 across three calls in `htDrawSphere`. |
+| `src/nakano/gimmick/gim_test2.c` | 12 indirect pairs remain unproven. The first starts at 0x0031BB48 and crosses `__eh_alloc`. Four others involve `_vfprintf_r`. |
+| `src/taka/taka_ot.cc` | The ten-byte `.rodata` string `8TakaPrim` including its terminator has no occurrence in retail. No relocation or mapped export anchors it. |
+
+Two clean compiler caches and two pinned reader builds produced identical
+manifests, maps, edge lists, ELFs and packages. Both packages matched
+`SLUS_201.51` byte for byte with 0/14 reserved TUs. No earlier object
+required requalification. Each of the four omissions failed with the
+expected missing exports. Each one-byte source change affected only the
+predicted byte in both the linked ELF and the package. Phase 3A BFD
+reproduced all 67 files from `7567d23` and remains the only operational build.
+
+Private manifest SHA-256 for 398 providers
+`6b08a096c64558bf0466615dcf6e5bb97d8963f6edd29f27b1cc128efabf4103`

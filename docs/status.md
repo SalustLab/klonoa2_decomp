@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 18B)
+### Now (Stages 18A and 18B)
 
 | Measure | Current |
 |---|---|
@@ -20,8 +20,20 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,338 of 7,338 in 476 TUs (353 C, 123 C++) |
 | Functions | 7,338 of 8,725 (84.10%) |
 | Mapped bytes | 1,887,264 of 2,285,324 (82.58%) |
-| [Stage 17A mixed link](phase3b-plan.md#stage-17a) | 394 TUs, 1,510,092 of 2,285,332 text bytes (66.0776%) |
+| [Stage 18A mixed link](phase3b-plan.md#stage-18a) | 398 TUs, 1,557,312 of 2,285,332 text bytes (68.1438%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+**18A** retained all 394 Stage 17A objects with identical hashes. The
+four TUs closed in 17B added 47,220 compiled text bytes. Both Gold maps
+leave the four trailing zero bytes of `kitfiremain.c` in `retained.o`.
+The [GIM pixel proof](phase3b-plan.md#retained-gim-pixels) accounts for
+two words that resemble a reference into `func_00233020`.
+
+Both independent Gold links matched retail with 0/14 reserved TUs. All
+four additions passed omission and one-byte controls. Phase 3A BFD
+reproduced all 67 reference files. Against `7567d23`, `kl2.py compare`
+found all 7,451 results unchanged. The full check reported no link
+diagnostics. All 1,055 tests passed without skips.
 
 **18B** checked 28 gaps across 13 TUs at `7567d23`. The 15 new matches
 closed all mapped function gaps in eight TUs and added 12,432 bytes
@@ -90,7 +102,7 @@ bytes includes 16 bytes of alignment. All 7,439 earlier results were
 unchanged. The full check reported zero link diagnostics. Both CI checks
 passed and WSL pytest passed all 1,054 tests without skips.
 
-Four new **Stage 18A Gold candidates** have no gaps. For each object,
+Four TUs passed the Stage 17B preflight without gaps. For each object,
 `ownership.text_base` and `batch.provider` agreed on a single base and
 checked the ledger, layout, padding, data and relocations.
 
@@ -104,8 +116,7 @@ checked the ledger, layout, padding, data and relocations.
 
 The last four bytes of the `kitfiremain.c` span are retail zero padding.
 The Exp00 and Item initialisers extend their original spans by 856 and
-1,280 bytes respectively. Stage 17B stopped at preflight. No Gold admission
-or link ran.
+1,280 bytes respectively. Stage 18A admitted all four objects.
 
 ### Stages 16A and 16B
 
@@ -186,8 +197,12 @@ Object returned in 12.4. No later checkpoint lost a provider. The final
 link gained 104,864 text bytes over Stage 11.12. Both runs matched retail
 and all 1,016 tests passed without skips.
 
-**Open blockers after Stage 18B**
+**Open blockers after Stages 18A and 18B**
 
+- The [three single-base probes](phase3b-plan.md#three-single-base-probes)
+  left 22 unproven HI/LO pairs in the graph for `game.c` and 12 for
+  `gim_test2.c`. The ten-byte `.rodata` string in `taka_ot.cc` is absent
+  from retail.
 - Thirteen gaps remain in five Stage 18B TUs. Lightning A needs
   0x00292200 to place three siblings' `.lit4` references.
   Kazedama B still hoists the colour address out of the loop.
