@@ -6689,6 +6689,7 @@ address	symbol	source	size
 0x002DC438	Main__13TakaEffSphere	src/taka/taka_eff.cc	1092
 0x002DC880	AddPrim__13TakaEffSphereP6TakaOT	src/taka/taka_eff.cc	108
 0x002DC8F0	__11TakaEffRing	src/taka/taka_eff.cc	80
+0x002DC940	func_002DC940	src/taka/taka_eff.cc	316
 0x002DCA80	Main__11TakaEffRing	src/taka/taka_eff.cc	100
 0x002DCAE8	func_002DCAE8	src/taka/taka_eff.cc	16
 0x002DCAF8	__12TakaEffBachi	src/taka/taka_eff.cc	132

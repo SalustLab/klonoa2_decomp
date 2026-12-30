@@ -2,87 +2,36 @@
 #include "taka.h"
 #include "objwork.h"
 #include "gbl.h"
-#pragma implementation "taka_eff_base.h"
-#include "taka_eff_base.h"
+#pragma implementation "taka_eff.h"
+
+// Each derived descriptor calls the standalone base initialiser.
+static inline TypeInfo *EffectBaseType() {
+    func_002DE2E8();
+    return &D_3FC8C0;
+}
+
+// The EE compiler emits the standalone inline bodies in reverse order.
+#pragma interface "taka_eff.h"
+extern "C" {
+extern const char D_3F1D18[]; // "14TakaEffectBase"
+
+inline TypeInfo *func_002DE2E8() {
+    if (!D_3FC8C0.name) {
+        __rtti_user(&D_3FC8C0, D_3F1D18);
+    }
+    return &D_3FC8C0;
+}
+}
+
+#include "taka_eff.h"
 #include "abe/ab_packet.h"
 
 extern "C" void *getmem(s32 bytes);
 extern "C" void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
 extern "C" void sceVu0Normalize(sceVu0FVECTOR dst, sceVu0FVECTOR src);
 
-// Keep these particle factories in sync with taka_eff.h for tk_2de630.cc.
-inline void *operator new(size_t size, TakaMemManager *manager) {
-    return func_002DE5D0(size, manager);
-}
-
-struct ElementParticles {
-    sceVu0FVECTOR velocity[32];
-    TakaBillSprite sprites[32];
-    s32 age[32];
-};
-
-struct TakaEffElement : TakaEffectBase {
-    ElementParticles particles;
-    TakaBillSprite glow[3];
-    u8 unk1220[0x10];
-    s32 current;
-    s32 frame;
-
-    TakaEffElement();
-    virtual void Init(s32 id);
-    virtual void Main();
-    virtual void AddPrim(TakaOT *ot);
-    static TakaEffect *Create() {
-        return new (&taka_Mem) TakaEffElement;
-    }
-};
-
-struct TakaEffVeil : TakaEffectBase {
-    TakaBillSprite sprites[4];
-    s32 age[4];
-    s32 unk220;
-
-    TakaEffVeil();
-    virtual void Init(s32 id);
-    virtual void Main();
-    virtual void AddPrim(TakaOT *ot);
-    static TakaEffect *Create() {
-        return new (&taka_Mem) TakaEffVeil;
-    }
-};
-
-struct TakaEffElmCol : TakaEffectBase {
-    TakaElmes sprites[4];
-    u8 unk1D0[0x10];
-    TakaBillSprite glow[3];
-    u8 unk330[0x18];
-    s32 active;
-
-    TakaEffElmCol();
-    virtual void Init(s32 id);
-    virtual void Main();
-    virtual void AddPrim(TakaOT *ot);
-    static TakaEffect *Create() {
-        return new (&taka_Mem) TakaEffElmCol;
-    }
-};
-
-struct TakaEffEngineSmoke : TakaEffectBase {
-    TakaSmoke sprites[20];
-    s16 age[20];
-    sceVu0FVECTOR velocity[20];
-    sceVu0FVECTOR unkA80;
-    s32 current;
-
-    TakaEffEngineSmoke();
-    virtual void Init(s32 id);
-    virtual void Main();
-    virtual void AddPrim(TakaOT *ot);
-    static TakaEffect *Create() {
-        return new (&taka_Mem) TakaEffEngineSmoke;
-    }
-};
-
+// Keep the private effects' vtables external and their factories inline.
+#pragma interface ""
 struct TakaEffJishin2 : TakaEffectBase {
     TakaBillSprite sprites[8];
     s32 age[8];
@@ -384,6 +333,36 @@ void TakaEffSphere::AddPrim(TakaOT *ot) {
 TakaEffRing::TakaEffRing() {
 }
 
+struct HitEnv : IENV {
+    template<class T> void Get(s32 index, T &sprite, s32 inset) {
+        s32 id = CTexManager::m_instance.Index(index);
+        TEXINFO *info = &texinfo[id];
+        SpriteTex0 *src = (SpriteTex0 *)&info->tex0;
+        tw = 1 << src->tw;
+        th = 1 << src->th;
+        u32 left = (u16)info->px, top = (u16)info->py;
+        x = left;
+        y = top;
+        w = Pw(id);
+        h = Ph(id);
+        s16 width = w, height = h;
+        SpriteTex0 tex = *src;
+        tex.tcc = 1;
+        tex.tfx = 0;
+        sprite.alpha.Set(0, 2, 0, 1, 128);
+        *(SpriteTex0 *)&sprite.tex = tex;
+        sprite.uv[0].Set(left * 16 + 8, top * 16 + 8);
+        sprite.uv[1].Set((width - inset) * 16, (height - inset) * 16);
+    }
+};
+
+extern "C" void func_002DC940(TakaEffRing *effect, s32 id) {
+    HitEnv env;
+    env.Get(394, effect->sprite, 1);
+    effect->type = 3;
+    effect->frame = 0;
+}
+
 void TakaEffRing::Main() {
     if (param.ring.mode == 2) {
         type = 0;
@@ -447,32 +426,9 @@ extern "C" void func_002DCCB0(TakaEffBachi *effect, TakaOT *ot) {
 TakaEffHitBit::TakaEffHitBit() {
 }
 
-struct HitEnv : IENV {
-    void Get(s32 index, TakaHitBit &sprite) {
-        s32 id = CTexManager::m_instance.Index(index);
-        TEXINFO *info = &texinfo[id];
-        SpriteTex0 *src = (SpriteTex0 *)&info->tex0;
-        tw = 1 << src->tw;
-        th = 1 << src->th;
-        u32 left = (u16)info->px, top = (u16)info->py;
-        x = left;
-        y = top;
-        w = Pw(id);
-        h = Ph(id);
-        s16 width = w, height = h;
-        SpriteTex0 tex = *src;
-        tex.tcc = 1;
-        tex.tfx = 0;
-        sprite.alpha.Set(0, 2, 0, 1, 128);
-        *(SpriteTex0 *)&sprite.tex = tex;
-        sprite.uv[0].Set(left * 16 + 8, top * 16 + 8);
-        sprite.uv[1].Set(width * 16, height * 16);
-    }
-};
-
 extern "C" void func_002DCD60(TakaEffHitBit *effect, s32 id) {
     HitEnv env;
-    env.Get(395, effect->sprite);
+    env.Get(395, effect->sprite, 0);
     effect->sprite.inner = effect->sprite.radius = 40.0f;
     effect->type = 5;
     effect->frame = 0;
@@ -505,6 +461,8 @@ class TakaEffectManager {
     TakaOT ot;
     u8 unkB8[8];
     s32 nextUid;
+
+    template<class T> s32 CreateEffect(s32 id);
 
 public:
     s32 lastUid;
@@ -655,8 +613,19 @@ struct TakaEffBarrier {
     }
 };
 
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitJishin2>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitSphere>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitRing>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitBachi>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitBit>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffElement>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffVeil>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffElmCol>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffEngineSmoke>(s32 id);
+template <> s32 TakaEffectManager::CreateEff<TakaEffBarrier>(s32 id);
+
 template<class T>
-s32 TakaEffectManager::CreateEff(s32 id) {
+inline s32 TakaEffectManager::CreateEffect(s32 id) {
     s32 uid = 0;
     s32 i;
     for (i = 0; i < 32 && effects[i]; i++) {
@@ -837,95 +806,109 @@ void taka_LocatePtEffect(OBJWORK *objw, sceVu0FVECTOR pos) {
 
 }
 
+// The manager factories precede the global constructor in retail.
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitJishin2>(s32 id) {
+    return CreateEffect<TakaEffHitJishin2>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitSphere>(s32 id) {
+    return CreateEffect<TakaEffHitSphere>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitRing>(s32 id) {
+    return CreateEffect<TakaEffHitRing>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitBachi>(s32 id) {
+    return CreateEffect<TakaEffHitBachi>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffHitBit>(s32 id) {
+    return CreateEffect<TakaEffHitBit>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffElement>(s32 id) {
+    return CreateEffect<TakaEffElement>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffVeil>(s32 id) {
+    return CreateEffect<TakaEffVeil>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffElmCol>(s32 id) {
+    return CreateEffect<TakaEffElmCol>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffEngineSmoke>(s32 id) {
+    return CreateEffect<TakaEffEngineSmoke>(id);
+}
+
+template <> s32 TakaEffectManager::CreateEff<TakaEffBarrier>(s32 id) {
+    return CreateEffect<TakaEffBarrier>(id);
+}
+
 inline void *operator new(unsigned int, void *address) { return address; }
 
-extern "C" {
-
-void func_002DE0B8() {
+extern "C" void func_002DE0B8() {
     new (&taka_effman) TakaEffectManager;
 }
 
-extern DerivedTypeInfo D_665668;
-extern const char D_3F1CC0[]; // "13TakaEffHitBit"
+#pragma interface "taka_eff.h"
+extern "C" {
 
-TypeInfo *func_002DE0C8() {
-    if (!D_665668.name) {
-        func_002DE2E8();
-        __rtti_si(&D_665668, D_3F1CC0, &D_3FC8C0);
+extern DerivedTypeInfo D_665638;
+extern const char D_3F1D00[]; // "14TakaEffJishin2"
+
+inline TypeInfo *func_002DE208() {
+    if (!D_665638.name) {
+        TypeInfo *base = EffectBaseType();
+        __rtti_si(&D_665638, D_3F1D00, base);
     }
-    return &D_665668;
-}
-
-extern DerivedTypeInfo D_665658;
-extern const char D_3F1CD0[]; // "12TakaEffBachi"
-
-TypeInfo *func_002DE118() {
-    if (!D_665658.name) {
-        func_002DE2E8();
-        __rtti_si(&D_665658, D_3F1CD0, &D_3FC8C0);
-    }
-    return &D_665658;
-}
-
-extern DerivedTypeInfo D_665628;
-extern const char D_3F1CE0[]; // "11TakaEffRing"
-
-TypeInfo *func_002DE168() {
-    if (!D_665628.name) {
-        func_002DE2E8();
-        __rtti_si(&D_665628, D_3F1CE0, &D_3FC8C0);
-    }
-    return &D_665628;
+    return &D_665638;
 }
 
 extern DerivedTypeInfo D_665648;
 extern const char D_3F1CF0[]; // "13TakaEffSphere"
 
-TypeInfo *func_002DE1B8() {
+inline TypeInfo *func_002DE1B8() {
     if (!D_665648.name) {
-        func_002DE2E8();
-        __rtti_si(&D_665648, D_3F1CF0, &D_3FC8C0);
+        TypeInfo *base = EffectBaseType();
+        __rtti_si(&D_665648, D_3F1CF0, base);
     }
     return &D_665648;
 }
 
-extern DerivedTypeInfo D_665638;
-extern const char D_3F1D00[]; // "14TakaEffJishin2"
+extern DerivedTypeInfo D_665628;
+extern const char D_3F1CE0[]; // "11TakaEffRing"
 
-TypeInfo *func_002DE208() {
-    if (!D_665638.name) {
-        func_002DE2E8();
-        __rtti_si(&D_665638, D_3F1D00, &D_3FC8C0);
+inline TypeInfo *func_002DE168() {
+    if (!D_665628.name) {
+        TypeInfo *base = EffectBaseType();
+        __rtti_si(&D_665628, D_3F1CE0, base);
     }
-    return &D_665638;
+    return &D_665628;
 }
 
-}
+extern DerivedTypeInfo D_665658;
+extern const char D_3F1CD0[]; // "12TakaEffBachi"
 
-void TakaEffectBase::SetUid(s32 value) {
-    uid = value;
-}
-
-void TakaEffectBase::SetType(s32 value) {
-    type = value;
-}
-
-s32 TakaEffectBase::GetType() {
-    return type;
-}
-
-TakaEffectBase *TakaEffectBase::GetWork() {
-    return this;
-}
-
-extern "C" {
-extern const char D_3F1D18[]; // "14TakaEffectBase"
-
-TypeInfo *func_002DE2E8() {
-    if (!D_3FC8C0.name) {
-        __rtti_user(&D_3FC8C0, D_3F1D18);
+inline TypeInfo *func_002DE118() {
+    if (!D_665658.name) {
+        TypeInfo *base = EffectBaseType();
+        __rtti_si(&D_665658, D_3F1CD0, base);
     }
-    return &D_3FC8C0;
+    return &D_665658;
+}
+
+extern DerivedTypeInfo D_665668;
+extern const char D_3F1CC0[]; // "13TakaEffHitBit"
+
+inline TypeInfo *func_002DE0C8() {
+    if (!D_665668.name) {
+        TypeInfo *base = EffectBaseType();
+        __rtti_si(&D_665668, D_3F1CC0, base);
+    }
+    return &D_665668;
 }
 
 }
