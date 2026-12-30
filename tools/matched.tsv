@@ -6971,6 +6971,7 @@ address	symbol	source	size
 0x002ECA50	func_002ECA50	src/taka/tk_flash.cc	52
 0x002ECE88	func_002ECE88	src/taka/tk_line.cc	120
 0x002ECF00	func_002ECF00	src/taka/tk_line.cc	248
+0x002ECFF8	func_002ECFF8	src/taka/tk_line.cc	1108
 0x002ED450	func_002ED450	src/taka/tk_line.cc	152
 0x002ED4E8	func_002ED4E8	src/taka/tk_line.cc	148
 0x002ED580	func_002ED580	src/taka/tk_line.cc	180
@@ -6984,6 +6985,7 @@ address	symbol	source	size
 0x002EDA58	func_002EDA58	src/taka/tk_line.cc	136
 0x002EDAE0	func_002EDAE0	src/taka/tk_line.cc	128
 0x002EDB60	func_002EDB60	src/taka/tk_line.cc	208
+0x002EDC30	__8CLineMan	src/taka/tk_line.cc	80
 0x002EDC80	func_002EDC80	src/taka/tk_line.cc	76
 0x002EDCD0	func_002EDCD0	src/taka/tk_line.cc	52
 0x002EDD08	func_002EDD08	src/taka/tk_line.cc	8
@@ -6991,6 +6993,7 @@ address	symbol	source	size
 0x002EDD50	func_002EDD50	src/taka/tk_line.cc	8
 0x002EDD58	func_002EDD58	src/taka/tk_line.cc	8
 0x002EDD60	func_002EDD60	src/taka/tk_line.cc	12
+0x002EDD70	__5CLine	src/taka/tk_line.cc	36
 0x002EDD98	func_002EDD98	src/taka/tk_line.cc	60
 0x002EDDD8	func_002EDDD8	src/taka/tk_line.cc	40
 0x002EDE00	thunk_FUN_002eddd8	src/taka/tk_line.cc	8

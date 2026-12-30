@@ -1,4 +1,5 @@
 #include "tk_rtti.h"
+#pragma implementation "tk_line.h"
 #include "tk_line.h"
 #include "tk_gif.h"
 #include "sdk/ee_qword.h"
@@ -29,6 +30,118 @@ s32 func_002ECF00(CLineMan *man, s32 tick) {
         }
     }
     return active;
+}
+
+struct LineBuffers;
+void func_002F6688(LineBuffers *buffers);
+void func_002F66D8(LineBuffers *buffers);
+GifAD *func_002E6420(GifPacket *packet);
+GifAD *func_002ED6D0(GifPacket *packet);
+GifAD *func_002ED768(GifPacket *packet);
+GifAD *func_002ED800(GifPacket *packet);
+GifAD *func_002E6B28(GifPacket *packet);
+GifAD *func_002E6BC0(GifPacket *packet);
+u32 func_002E68F8(CTkEffect *effect);
+void func_002E4488(GifPacket *packet, sceDmaChan *channel);
+void func_002E6938(CTkEffect *effect);
+
+struct LineBuffers {
+    GifAD *buffers[16];
+    s32 count, current, first, last;
+    void *cursor;
+
+    LineBuffers() { func_002F6688(this); }
+
+    GifAD *Next() {
+        if (++current > last) current = first;
+        return buffers[current];
+    }
+};
+
+struct LinePacket {
+    GifAD *base;
+    s32 size;
+    s32 pos;
+    u64 *dma;
+    u64 *tagAddr;
+    u64 value;
+    s32 loops;
+
+    void Begin(GifAD *buffer) {
+        size = 0;
+        pos = 1;
+        base = buffer;
+        tagAddr = 0;
+        loops = 0;
+        dma = (u64 *)base;
+    }
+
+    void End(s32 flags) {
+        if (tagAddr) {
+            u64 n = loops;
+            *tagAddr = value | (n | flags);
+            tagAddr = 0;
+        }
+        *dma = (u32)(size | 0x70000000);
+    }
+};
+
+struct LineScissor {
+    u16 x0, x1, y0, y1;
+
+    void Set() {
+        x0 = 0;
+        x1 = 639;
+        y0 = 0;
+        y1 = 223;
+    }
+};
+
+void func_002ECFF8(CLineMan *man) {
+    LineBuffers buffers;
+    sceGsSyncPath(0, 0);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_fromSPR), 0, 0);
+    func_002F66D8(&buffers);
+
+    ((LinePacket *)&man->packet)->Begin(buffers.Next());
+    GifPacket *packet = &man->packet;
+    func_002E6420(&man->packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 3, 0, 0, 1, 2);
+    func_002ED6D0(packet)->data = 0;
+    func_002ED768(packet)->data = 0;
+    func_002ED800(packet)->data = SCE_GS_SET_TEXA(0, 0, 255);
+    EffectFrame *frame = (EffectFrame *)func_002E6B28(packet);
+    frame->Set(func_002E68F8(man));
+    ((LineScissor *)func_002E6BC0(packet))->Set();
+    ((LinePacket *)&man->packet)->End(0x8000);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+    func_002E4488(&man->packet, sceDmaGetChan(SCE_DMA_GIF));
+
+    s32 i = 0;
+    while (i < man->GetCount()) {
+        ((LinePacket *)&man->packet)->Begin(buffers.Next());
+        u32 count = 0;
+        for (s32 j = i; j < man->GetCount() && count < man->batchSize; j++) {
+            i++;
+            if (man->GetLine(j)->active) {
+                man->GetLine(j)->Draw(packet);
+                count++;
+            }
+        }
+        if (count) {
+            ((LinePacket *)&man->packet)->End(0x8000);
+            sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+            func_002E4488(&man->packet, sceDmaGetChan(SCE_DMA_GIF));
+        } else {
+            sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+            break;
+        }
+    }
+    ((LinePacket *)&man->packet)->Begin(buffers.Next());
+    func_002E6938(man);
+    ((LinePacket *)&man->packet)->End(0x8000);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+    func_002E4488(&man->packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
 }
 
 GifAD *func_002ED450(GifPacket *packet) {
