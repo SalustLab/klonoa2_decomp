@@ -4,7 +4,9 @@ extern "C" {
 }
 
 #include "abe/ab_particle_update.h"
-#include "abe/ab_packet.h"
+#include "abe/ab_particle_reserve.h"
+#include "abe/ab_random.h"
+#include "abe/ab_particle_env.h"
 #include "sfx.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_sound.h"
@@ -31,13 +33,50 @@ struct PoolVertex {
     PoolVertex() {}
 };
 
-struct PoolParam {
-    sceVu0FVECTOR m_plane;
-    PoolVertex m_point[4];
+// The renderable surface has a base texture at +0x90 and a reflection texture at +0xB0.
+// These declarations mirror the layouts in ab_reflection.cc.
+struct FENV {
+    f32 x, y, w, h, tw, th;
 };
+
+struct CBillBoard {
+    u128 m_primitive;
+    sceVu0FVECTOR m_point[4];
+    sceVu0FVECTOR m_texel[4];
+    u64 m_tex0;
+    u64 m_clamp;
+    s16 m_texid;
+
+    void Init(s32 id);
+};
+
+struct CReflection : CBillBoard {
+    struct CParam {
+        sceVu0FVECTOR m_plane;
+        // Keep the empty per-vertex constructor used by the allocation loop at 0x002A54F0.
+        PoolVertex m_point[4];
+        void Init(CReflection &model, sceVu0FMATRIX &lwm);
+        void SetPlane();
+    };
+
+    u64 m_tex0;
+    u64 m_clamp;
+    s16 m_texid;
+    FENV m_fenv;
+};
+
+static inline void SetPoolClamp(CBillBoard &base) {
+    base.m_clamp = ParticleClamp(base.m_texid);
+}
+
+typedef CReflection PoolReflection;
+typedef CReflection::CParam PoolParam;
+struct PoolCommand;
 
 class CParticlePoolA : public CObject {
 public:
+    static void Initialize();
+    void InitByPosiNormal(PoolCommand *cmd);
     s16 m_alpha;
     s16 m_alpha_spd;
     s8 m_tex;
@@ -63,6 +102,8 @@ public:
         void Update();
         bool IsReserved() { return m_stat0 != 0; }
         s32 Type() { return m_type; }
+        f32 *Position(s32 i) { return m_posi[i].v; }
+        f32 Power() { return m_power; }
         s32 Number() { return m_number; }
         SFXOBJ *Sfxobj() { return m_sfxobj; }
         OBJWORK *Objw() { return m_objw; }
@@ -208,9 +249,11 @@ struct PoolCommand {
 };
 
 class CObjPoolA;
+extern "C" void func_002A3518(CObjPoolA *, sceVu0FVECTOR *, s32, s32);
 extern "C" void func_002A35E0(CObjPoolA *work, OBJWORK *objw);
 
 class CObjPoolA {
+    friend void func_002A3518(CObjPoolA *, sceVu0FVECTOR *, s32, s32);
     friend void func_002A35E0(CObjPoolA *, OBJWORK *);
     typedef CParticlePoolA::CMonitor CMonitor;
     PoolList m_list;
@@ -249,10 +292,60 @@ public:
     void Attach(OBJWORK *objw, f32 offset, f32 power);
     void Detach(SFXOBJ *sfxobj, s32 num);
     void Detach(OBJWORK *objw);
+    void abSetPoolA(f32 *pos, f32 *normal, f32 scale, s32 fade, s32 tex);
     void OnDrEff(OBJWORK *objw);
 };
 
 CObjPoolA *CObjPoolA::m_instance;
+
+struct PoolTex0 {
+    unsigned long : 26;
+    unsigned long TW : 4;
+    unsigned long TH : 4;
+    unsigned long TCC : 1;
+    unsigned long TFX : 2;
+    unsigned long : 18;
+    unsigned long CSM : 1;
+    unsigned long CSA : 5;
+    unsigned long CLD : 3;
+};
+
+struct PoolModel {
+    u8 unk00[0x10];
+    PoolReflection m_data[3];
+};
+
+extern PoolModel *ptclModelData;
+extern "C" s32 D_3FBFBC;
+extern "C" void func_002AF048(PoolReflection *, s32, s32);
+
+void CParticlePoolA::Initialize() {
+    PoolModel *model = (PoolModel *)getBuff(1, 3 * sizeof(PoolModel), NULL, NULL);
+    ptclModelData = model;
+    func_002AF048(&model->m_data[0], 51, 19);
+    func_002AF048(&model->m_data[1], 60, 19);
+    func_002AF048(&model->m_data[2], 61, 19);
+    for (s32 i = 0; i < 3; i++) {
+        PoolReflection *surface = &model->m_data[i];
+        PoolTex0 *base = (PoolTex0 *)&surface->CBillBoard::m_tex0;
+        base->TCC = 1;
+        base->TFX = 0;
+        base->CSM = 0;
+        base->CSA = 1;
+        base->CLD = 1;
+        // Region stores use the 0xE0 stride with the model header still in the offset.
+        PoolModel *row = (PoolModel *)(i * sizeof(PoolReflection) + (u32)model);
+        SetPoolClamp(row->m_data[0]);
+        PoolTex0 *mirror = (PoolTex0 *)&surface->m_tex0;
+        mirror->TCC = 0;
+        mirror->TFX = 0;
+        mirror->CSM = 0;
+        mirror->CSA = 1;
+        mirror->CLD = 1;
+        row->m_data[0].m_clamp = ParticleRepeat(row->m_data[0].m_texid);
+    }
+    D_3FBFBC = 0;
+}
 
 extern "C" void func_002A2378(CGifPacket *pp, struct PoolModel *) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
@@ -272,17 +365,62 @@ extern "C" void func_002A2410(CParticlePoolA *p, s32 *hit, sceVu0FVECTOR out, sc
     *hit = t >= 0.0f && t <= 1.0f;
 }
 
-struct PoolReflection {
-    u8 data[0xE0];
-};
+extern "C" void func_00243508(f32 *, f32 *, f32 *);
 
-struct PoolModel {
-    u8 unk00[0x10];
-    PoolReflection m_data[3];
-};
+static inline void PoolAlign(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 *normal) {
+    sceVu0FMATRIX facing;
+    sceVu0FVECTOR *rows = facing;
+    sceVu0FVECTOR basis[3];
+    sceVu0FVECTOR *axes = basis;
+    ee_normalize_vf2(basis[2], normal);
+    basis[1][0] = 0.0f;
+    axes[1][1] = 0.9999f;
+    axes[1][2] = 0.001f;
+    func_00243508(basis[0], basis[1], basis[2]);
+    ee_normalize_vf2(basis[0], basis[0]);
+    func_00243508(basis[1], basis[2], basis[0]);
+    f32 *x = basis[0];
+    f32 *y = basis[1];
+    f32 *z = basis[2];
+    ee_unit_matrix(facing);
+    ee_copy_basis_rows(rows, x, y, z);
+    facing[2][3] = 0.0f;
+    facing[1][3] = 0.0f;
+    facing[0][3] = 0.0f;
+    ee_mul_matrix(dst, facing, src);
+}
 
-extern PoolModel *ptclModelData;
-extern "C" void func_002AEF70(PoolParam *param, PoolReflection *model, sceVu0FVECTOR *corners);
+void CParticlePoolA::InitByPosiNormal(PoolCommand *cmd) {
+    m_scale = cmd->m_scale;
+    m_alpha = cmd->m_color[3] << 4;
+    m_alpha_spd = cmd->m_alpha_spd;
+
+    sceVu0FVECTOR *scale = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    scale[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = m_scale;
+    f32 angle = -M_PIf + abFRand() * M_TWOPIf;
+    sceVu0FMATRIX rotation;
+    sceVu0FVECTOR *dst = (sceVu0FVECTOR *)0x70000080;
+    sceVu0FVECTOR *src = (sceVu0FVECTOR *)0x70000080;
+    f32 sn = _sin(angle);
+    f32 cs = _cos(angle);
+    ee_rotation_z(rotation, cs, -sn, sn);
+    ee_mul_matrix(dst, rotation, src);
+    ((f32 *)0x70000000)[0] = 0.0f;
+    ((f32 *)0x70000000)[1] = 0.0f;
+    ((f32 *)0x70000000)[2] = -1.5f;
+    ((f32 *)0x70000000)[3] = 1.0f;
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, (f32 *)0x70000000);
+    ee_scale_xyzw(cmd->m_normal, cmd->m_normal, -1.0f);
+
+    PoolAlign(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, cmd->m_normal);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, cmd->m_posi);
+    m_tex = cmd->m_tex;
+    m_param.Init(ptclModelData->m_data[m_tex], *(sceVu0FMATRIX *)0x70000080);
+    ee_copy_qword(m_center, cmd->m_posi);
+}
+
+extern "C" void func_002AEF70(PoolParam *param, PoolReflection &model, sceVu0FVECTOR *corners);
 
 extern "C" void func_002A2990(CParticlePoolA *p, PoolCommand *cmd) {
     sceVu0FVECTOR delta, square;
@@ -292,8 +430,84 @@ extern "C" void func_002A2990(CParticlePoolA *p, PoolCommand *cmd) {
     p->m_alpha = cmd->m_color[3] << 4;
     p->m_alpha_spd = cmd->m_alpha_spd;
     p->m_tex = cmd->m_tex;
-    func_002AEF70(&p->m_param, &ptclModelData->m_data[p->m_tex], cmd->m_vertex);
+    func_002AEF70(&p->m_param, ptclModelData->m_data[p->m_tex], cmd->m_vertex);
     ee_blend_xyzw(p->m_center, cmd->m_vertex[0], cmd->m_vertex[2], 0.5f, 0.5f);
+}
+
+extern "C" {
+// Demo abSetShibukiC (0x0028F3E8) takes count last. Retail passes it in a1 at both calls.
+// ab_shibuki_c.cc currently lists count second, with area and scale still in f12 and f13 on EE.
+void func_002BA380(f32 *pos, f32 area, f32 scale, s32 count);
+void abSetHamonB(sceVu0FVECTOR pos, sceVu0FVECTOR normal, s32 alpha);
+extern s32 game_count;
+}
+
+static inline f32 PoolRandom(f32 min, f32 max) {
+    return min + (max - min) * abFRand();
+}
+
+static inline f32 PoolDistance(f32 *a, f32 *b) {
+    sceVu0FVECTOR delta, square;
+    ee_sub_xyzw(delta, a, b);
+    ee_mul_xyzw(square, delta, delta);
+    return _sqrt(square[0] + square[1] + square[2]);
+}
+
+extern "C" bool func_002A2A78(CParticlePoolA *p, PoolCommand *cmd) {
+    p->m_alpha -= p->m_alpha_spd;
+    if (p->m_alpha < p->m_alpha_spd) {
+        p->Delete();
+        return true;
+    }
+    if (PoolDistance(GameGbl.cam.posi, p->m_center) > 1000.0f) {
+        return true;
+    }
+    typedef CParticlePoolA::CMonitor CMonitor;
+    CObjwork<CMonitor> *monitor = &cmd->m_monitor;
+    for (CMonitor *m = monitor->Begin(); m; m = monitor->Next(m)) {
+        s32 crossed;
+        sceVu0FVECTOR point;
+        func_002A2410(p, &crossed, point, m->Position(0), m->Position(1));
+        if (!crossed || !(PoolDistance(point, p->m_center) < p->m_scale * 0.45f)) {
+            continue;
+        }
+        f32 speed;
+        f32 length = PoolDistance(m->Position(0), m->Position(1));
+        f32 area = (m->Power() - 1.0f) * 20.0f;
+        s32 count;
+        if (length < 5.0f) {
+            speed = 0.85f;
+            count = (s32)area + 7;
+        } else {
+            speed = 1.1f;
+            count = (s32)area + 15;
+        }
+        if (m->Type() == 0) {
+            func_002BA380(point, area, speed * m->Power(), count);
+        } else {
+            for (s32 i = 0; i < 3; i++) {
+                sceVu0FVECTOR pos;
+                f32 x = point[0] + PoolRandom(-15.0f, 15.0f);
+                f32 z = point[2] + PoolRandom(-15.0f, 15.0f);
+                pos[0] = x;
+                pos[1] = point[1];
+                pos[2] = z;
+                pos[3] = 1.0f;
+                func_002BA380(pos, area, speed * m->Power(), count);
+                abSetHamonB(pos, p->m_param.m_plane, 128 - (p->m_alpha >> 4));
+            }
+        }
+        abSetHamonB(point, p->m_param.m_plane, 128 - (p->m_alpha >> 4));
+        if (game_count - D_3FBFBC > 10) {
+            D_3FBFBC = game_count;
+            if (abRand() & 1) {
+                CSound::On(0xC802A08304L, point, 0);
+            } else {
+                CSound::On(0xC802A08305L, point, 0);
+            }
+        }
+    }
+    return true;
 }
 
 extern "C" bool func_002AF3C0(PoolReflection *, CGifPacket *, PoolParam *, sceVu0FMATRIX, sceVu0FVECTOR, sceVu0IVECTOR);
@@ -399,6 +613,31 @@ inline void CParticlePoolA::CMonitor::Update() {
     m_posi[0].v[1] += m_offset;
 }
 
+extern "C" CParticlePoolA *Search__t8CObjwork1Z14CParticlePoolAP14CParticlePoolA(ParticleStorage<CParticlePoolA> *, CParticlePoolA *);
+typedef ParticleReserve<CParticlePoolA, ParticleStorage<CParticlePoolA>, Search__t8CObjwork1Z14CParticlePoolAP14CParticlePoolA> PoolEmission;
+
+void CObjPoolA::abSetPoolA(f32 *pos, f32 *normal, f32 scale, s32 fade, s32 tex) {
+    CParticlePoolA *p = ((PoolEmission *)this)->Reserve();
+    if (p) {
+        ee_copy_qword(m_command.m_posi, pos);
+        ee_copy_qword(m_command.m_normal, normal);
+        m_command.m_scale = scale;
+        m_command.m_alpha_spd = fade;
+        m_command.m_tex = tex;
+        p->InitByPosiNormal(&m_command);
+    }
+}
+
+extern "C" void func_002A3518(CObjPoolA *work, sceVu0FVECTOR *vertices, s32 fade, s32 tex) {
+    CParticlePoolA *p = ((PoolEmission *)work)->Reserve();
+    if (p) {
+        work->m_command.m_vertex = vertices;
+        work->m_command.m_alpha_spd = fade;
+        work->m_command.m_tex = tex;
+        p->InitByPosiNormal(&work->m_command);
+    }
+}
+
 extern "C" void func_002A5728(CObjPoolA *, OBJWORK *);
 
 extern "C" void func_002A35E0(CObjPoolA *work, OBJWORK *objw) {
@@ -434,6 +673,13 @@ extern "C" void func_002A3750(f32 *posi, f32 scale, s32 alpha_spd, s32 tex) {
     RayCrsJudgzNLcol(start, end, &color, normal);
     ee_scale_xyzw(normal, normal, -1.0f);
     abSetPoolA(posi, normal, scale, alpha_spd, tex);
+}
+
+extern "C" void abSetPoolA(f32 *posi, f32 *normal, f32 scale, s32 alpha_spd, s32 tex) {
+    CObjPoolA *pool = CObjPoolA::Instance();
+    if (pool) {
+        pool->abSetPoolA(posi, normal, scale, alpha_spd, tex);
+    }
 }
 
 extern "C" void abAttachPoolA_Sfxobj(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power) {
@@ -724,8 +970,6 @@ extern "C" void func_002A69F0(HamonBWork *work) {
 extern "C" void func_002A6C08(void *ptr) {
     freemem(ptr);
 }
-
-extern "C" bool func_002A2A78(CParticlePoolA *, PoolCommand *);
 
 typedef ParticleUpdate<PoolADraw, PoolCommand> PoolAUpdate;
 

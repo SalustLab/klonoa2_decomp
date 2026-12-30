@@ -1,5 +1,6 @@
 #include <eetypes.h>
 #include <libdev.h>
+#include "sdk/ee_vu0.h"
 #include "take/title.h"
 #include "nakano/dma.h"
 #include "nakano/map00.h"
@@ -22,7 +23,7 @@ s32 TitleDraw(void);
 void TitleLogoInit(void);
 static void TitleBgDraw(void);
 void TitleKumoDraw(void);
-extern void RegisterInit_EFF(sceVu0FMATRIX mtx, sceVu0FVECTOR *clip, u16 adc, u16 mac, sceVu0FVECTOR *sub);
+static void RegisterInit_EFF(sceVu0FMATRIX mtx, sceVu0FVECTOR *clip, u16 adc, u16 mac, sceVu0FVECTOR *sub);
 extern void RotTransPers_EFF(u128 *vert, u128 *vert2, u128 *rgba, u128 *stq, u128 *src, u128 *src2, s32 num);
 void CircleDraw(void);
 void func_00218D58(sceVu0FVECTOR *DistPos, f32 CenterX, f32 CenterY, f32 Range, s32 vnum);
@@ -403,6 +404,10 @@ static void TitleBgDraw(void) {
     FlushCache(0);
     sceDmaSend(pDma.Gif, pPacket);
     sceDmaSync(pDma.Gif, 0, 0);
+}
+
+static void RegisterInit_EFF(sceVu0FMATRIX mtx, sceVu0FVECTOR *clip, u16 adc, u16 mac, sceVu0FVECTOR *sub) {
+    ee_load_effect_transform(mtx, clip, adc, mac, sub);
 }
 
 void KumoInit(void) {

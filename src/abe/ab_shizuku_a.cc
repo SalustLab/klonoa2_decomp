@@ -1,3 +1,7 @@
+extern "C" {
+#include <libvu0.h>
+}
+
 #include "abe/ab_particle_reserve.h"
 #include "abe/ab_sound.h"
 #include "abe/ab_packet.h"
@@ -12,6 +16,7 @@ extern "C" {
 #include "nakano/objfunc.h"
 #include "abe/ab_access.h"
 #include "nakano/k_math.h"
+#include "nakano/raycrs.h"
 }
 
 extern "C" sceVu0FMATRIX camrev;
@@ -19,6 +24,8 @@ extern "C" sceVu0FMATRIX camrev;
 struct ShizukuCommand {
     u8 unk[0x10];
     sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_pos;
+    OBJWORK *m_player;
 };
 
 struct CShizukuAModel {
@@ -41,7 +48,10 @@ class CParticleShizukuA : public CObject {
 public:
     CParticleShizukuA() {}
     s16 m_life;
-    s32 m_time;
+    union {
+        f32 m_speed;
+        s32 m_speed_bits;
+    };
     sceVu0FVECTOR m_pos;
 } __attribute__((aligned(16)));
 
@@ -64,9 +74,134 @@ struct ShizukuSpawn {
 
 extern "C" void func_002BBC90(CParticleShizukuA *drop, ShizukuSpawn *spawn) {
     ee_copy_qword(drop->m_pos, spawn->m_pos);
-    drop->m_time = 0;
+    drop->m_speed_bits = 0;
     s32 life = spawn->m_life / 2;
     drop->m_life = life + abRand() % life;
+}
+
+// Pool A uses 0x70-byte slots. The intersection routine reads the plane at +0x20.
+typedef ParticleSlot<0x70> Particle70;
+
+class CParticlePoolA : public CObject {
+public:
+    s16 m_alpha;
+    s16 m_alpha_spd;
+    s8 m_tex;
+    f32 m_scale;
+    sceVu0FVECTOR m_center;
+    struct {
+        sceVu0FVECTOR m_plane;
+        sceVu0FVECTOR m_point[4];
+    } m_param;
+};
+
+extern "C" {
+Particle70 *func_0029D860(ParticlePool<Particle70> *, Particle70 *);
+void func_002A2410(CParticlePoolA *, s32 *, f32 *, f32 *, f32 *);
+void func_002BA380(f32 *, s32, f32, f32);
+void abSetHamonB(f32 *, f32 *, s32);
+void abSetPoolA(f32 *, f32 *, f32, s32, s32);
+void StopArea_Arrow(void *, f32 *);
+}
+
+struct ShizukuPools {
+    typedef CParticlePoolA Particle;
+    typedef CObjwork<Particle> Pool;
+    static Particle *Next(Pool *pool, Particle *top) {
+        return (Particle *)func_0029D860((ParticlePool<Particle70> *)pool, (Particle70 *)top);
+    }
+};
+
+class CObjPoolA {
+    static CObjPoolA *m_instance;
+public:
+    static bool IsEnable() { return m_instance != NULL; }
+    static CObjPoolA *Instance();
+};
+
+extern "C" s32 func_002BBCE8(CParticleShizukuA *drop, ShizukuCommand *cmd) {
+    sceVu0FVECTOR prev, normal;
+    u32 color;
+
+    ee_copy_qword(prev, drop->m_pos);
+    drop->m_pos[1] += drop->m_speed;
+    drop->m_speed += 0.25f;
+    if (drop->m_speed > 120.0f) {
+        drop->Delete();
+    }
+
+    // Intersect the falling segment with the horizontal plane through the player.
+    cmd->m_player = abGetKlonoa(0);
+    f32 *center = (f32 *)SPR_MEM;
+    ee_copy_qword((void *)SPR_MEM, cmd->m_player->posi);
+    center[1] -= 47.5f;
+    SETVEC(((f32 *)0x70000010), 0.0f, -1.0f, 0.0f, 1.0f);
+    f32 *plane = (f32 *)0x70000020;
+    ee_normalize_vf2((f32 *)0x70000020, (f32 *)0x70000010);
+    plane[3] = -sceVu0InnerProduct(center, plane);
+    {
+        sceVu0FVECTOR dir;
+        f32 *point = (f32 *)0x70000010;
+        f32 *start = prev;
+        f32 d = plane[3];
+        ee_sub_xyzw(dir, drop->m_pos, start);
+        f32 a = sceVu0InnerProduct(start, plane);
+        f32 b = sceVu0InnerProduct(dir, plane);
+        f32 t = -(a + d) / b;
+        ee_scale_xyzw(dir, dir, t);
+        ee_add_xyzw(point, dir, start);
+        if (t >= 0.0f && t <= 1.0f) {
+            f32 *target = (f32 *)SPR_MEM;
+            sceVu0FVECTOR delta, square;
+            ee_sub_xyzw(delta, target, (f32 *)0x70000010);
+            ee_mul_xyzw(square, delta, delta);
+            if (_sqrt(square[0] + square[1] + square[2]) < 20.0f) {
+                func_002BA380(point, (s32)(drop->m_speed * 2), 5.0f, drop->m_speed * 0.065f);
+                StopArea_Arrow(drop, cmd->m_player->posi);
+                drop->Delete();
+                return 1;
+            }
+        }
+    }
+
+    if (CObjPoolA::IsEnable()) {
+        sceVu0FVECTOR point;
+        s32 hit;
+        // The iterator only needs the fields preceding the Pool A command at +0x30.
+        typedef ParticleUpdate<ShizukuPools, u8[0xB0]> Pools;
+        Pools *pools = (Pools *)CObjPoolA::Instance();
+        for (CParticlePoolA *pool = pools->Begin(); pool; pool = pools->Next(pool)) {
+            func_002A2410(pool, &hit, point, prev, drop->m_pos);
+            if (hit) {
+                f32 *target = pool->m_center;
+                sceVu0FVECTOR delta, square;
+                ee_sub_xyzw(delta, point, target);
+                ee_mul_xyzw(square, delta, delta);
+                f32 distance = _sqrt(square[0] + square[1] + square[2]);
+                if (distance < pool->m_scale * 0.5f + 15.0f) {
+                    func_002BA380(point, (s32)(drop->m_speed * 2), 5.0f, drop->m_speed * 0.065f);
+                    if (distance < pool->m_scale * 0.5f) {
+                        abSetHamonB(point, pool->m_param.m_plane, 192 - pool->m_alpha);
+                    }
+                    StopArea_Arrow(drop, point);
+                    drop->Delete();
+                    return 1;
+                }
+            }
+        }
+    }
+
+    f32 length = RayCrsJudgzNLcol(prev, drop->m_pos, &color, normal);
+    if (length != 65535.0f) {
+        prev[1] += length;
+        prev[3] = 1.0f;
+        func_002BA380(prev, (s32)(drop->m_speed * 2), 0.0f, drop->m_speed * 0.065f);
+        ee_scale_xyzw(normal, normal, -1.0f);
+        abSetPoolA(prev, normal, 30.0f, 4, 0);
+        StopArea_Arrow(drop, prev);
+        drop->Delete();
+    }
+    return 1;
 }
 
 extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
@@ -218,7 +353,6 @@ public:
     s32 m_count;
     u8 pad[4];
     ShizukuCommand m_command;
-    u8 unk50[0x20];
     struct {
         u8 unk00[0x20];
         s16 enabled;
@@ -254,7 +388,57 @@ void CObjShizukuA::Initialize() {
     m_instance = NULL;
 }
 
-extern "C" void func_002BC898(CObjShizukuA *, sceVu0FVECTOR);
+template <class T>
+struct CObjectManager {
+    static void DrEff(OBJWORK *objw);
+};
+
+template <> void CObjectManager<CObjShizukuA>::DrEff(OBJWORK *objw);
+
+CObjShizukuA *CObjShizukuA::Instance() {
+    OBJWORK *objw;
+
+    if (m_instance) {
+        return m_instance;
+    } else {
+        if (Create(objw, m_instance)) {
+            objw->dreff = CObjectManager<CObjShizukuA>::DrEff;
+            objw->drmiref = CObjectManager<CObjShizukuA>::DrEff;
+            m_instance->Init();
+        } else {
+            return NULL;
+        }
+    }
+    return m_instance;
+}
+
+void CObjShizukuA::Init() {
+    m_command.m_color[0] = 128;
+    m_command.m_color[1] = 128;
+    m_command.m_color[2] = 128;
+    m_command.m_color[3] = 64;
+    m_timer = 0;
+    m_list.Reset(12, 25);
+    m_clip.Disable();
+}
+
+extern "C" CParticleShizukuA *func_002BF530(ShizukuWork *, CParticleShizukuA *);
+
+struct ShizukuEmission {
+    ParticleReserve<CParticleShizukuA, ShizukuWork, func_002BF530> storage;
+    s32 count;
+    ShizukuSpawn cmd __attribute__((aligned(16)));
+};
+
+extern "C" void func_002BC898(CObjShizukuA *obj, sceVu0FVECTOR pos) {
+    ShizukuEmission *work = (ShizukuEmission *)obj;
+    CParticleShizukuA *drop = work->storage.Reserve();
+    if (drop) {
+        ee_copy_qword(work->cmd.m_pos, pos);
+        func_002BBC90(drop, &work->cmd);
+    }
+}
+
 extern "C" void func_002BF5C0(CObjShizukuA *, OBJWORK *);
 
 extern "C" void func_002BC940(CObjShizukuA *work, OBJWORK *objw) {
@@ -292,49 +476,7 @@ extern "C" void func_002BC940(CObjShizukuA *work, OBJWORK *objw) {
     func_002BF5C0(work, objw);
 }
 
-template <class T>
-struct CObjectManager {
-    static void DrEff(OBJWORK *objw);
-};
-
-template void CObjwork<CParticleShizukuA>::CopyToSPAD(void *, CObjwork<CParticleShizukuA> *);
-template CParticleShizukuA *CObjwork<CParticleShizukuA>::Next(CParticleShizukuA *);
-
-extern "C" s32 func_002BE6B0(CObjShizukuA *work, OBJWORK *objw);
-
-template <> void CObjectManager<CObjShizukuA>::DrEff(OBJWORK *objw) {
-    func_002BE6B0((CObjShizukuA *)objw->work, objw);
-}
-
-CObjShizukuA *CObjShizukuA::Instance() {
-    OBJWORK *objw;
-
-    if (m_instance) {
-        return m_instance;
-    } else {
-        if (Create(objw, m_instance)) {
-            objw->dreff = CObjectManager<CObjShizukuA>::DrEff;
-            objw->drmiref = CObjectManager<CObjShizukuA>::DrEff;
-            m_instance->Init();
-        } else {
-            return NULL;
-        }
-    }
-    return m_instance;
-}
-
-void CObjShizukuA::Init() {
-    m_command.m_color[0] = 128;
-    m_command.m_color[1] = 128;
-    m_command.m_color[2] = 128;
-    m_command.m_color[3] = 64;
-    m_timer = 0;
-    m_list.Reset(12, 25);
-    m_clip.Disable();
-}
-
 typedef ParticleSlot<0x30> Particle30;
-typedef ParticleSlot<0x70> Particle70;
 
 extern "C" void func_002BCBE8(sceVu0FVECTOR posi) {
     CObjShizukuA *work = CObjShizukuA::Instance();
@@ -378,10 +520,6 @@ extern "C" s32 func_002BCEB0(CObjHamonB *work, OBJWORK *objw) {
     return RippleDraw::Render(work, objw);
 }
 
-extern "C" Particle70 *func_002BE528(ParticlePool<Particle70> *work, Particle70 *top) {
-    return work->Next(top);
-}
-
 extern "C" void func_002551C8(void *);
 extern "C" void func_002551D0(void *);
 
@@ -395,6 +533,20 @@ extern "C" void func_002BE448(void *ptr) {
 
 extern "C" void func_002BE450(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
+}
+
+extern "C" Particle70 *func_002BE528(ParticlePool<Particle70> *work, Particle70 *top) {
+    return work->Next(top);
+}
+
+template <>
+void CObjwork<CParticleShizukuA>::CopyToSPAD(void *addr, CObjwork<CParticleShizukuA> *dst) {
+    ((ParticlePool<CParticleShizukuA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleShizukuA> *)dst);
+}
+
+template <>
+CParticleShizukuA *CObjwork<CParticleShizukuA>::Next(CParticleShizukuA *top) {
+    return ((ParticlePool<CParticleShizukuA> *)this)->Next(top);
 }
 
 #include "abe/ab_particle_draw.h"
@@ -449,8 +601,6 @@ extern "C" CParticleShizukuA *func_002BF530(ShizukuWork *pool, CParticleShizukuA
     return addr;
 }
 
-extern "C" s32 func_002BBCE8(CParticleShizukuA *, ShizukuCommand *);
-
 extern "C" void func_002BF5C0(CObjShizukuA *work, OBJWORK *objw) {
     typedef ParticleUpdate<ShizukuADraw, ShizukuCommand> Update;
     Update *update = (Update *)work;
@@ -461,6 +611,10 @@ extern "C" void func_002BF5C0(CObjShizukuA *work, OBJWORK *objw) {
 
 extern "C" void func_002BF6E0(void *ptr) {
     freemem(ptr);
+}
+
+template <> void CObjectManager<CObjShizukuA>::DrEff(OBJWORK *objw) {
+    func_002BE6B0((CObjShizukuA *)objw->work, objw);
 }
 
 extern "C" void StopArea_Arrow(void *, f32 *pos) {
@@ -501,19 +655,4 @@ extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_002BF820(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
     sceVu0OuterProduct(dst, a, b);
-}
-
-struct ShizukuEmission {
-    ParticleReserve<CParticleShizukuA, ShizukuWork, func_002BF530> storage;
-    s32 count;
-    ShizukuSpawn cmd __attribute__((aligned(16)));
-};
-
-extern "C" void func_002BC898(CObjShizukuA *obj, sceVu0FVECTOR pos) {
-    ShizukuEmission *work = (ShizukuEmission *)obj;
-    CParticleShizukuA *drop = work->storage.Reserve();
-    if (drop) {
-        ee_copy_qword(work->cmd.m_pos, pos);
-        func_002BBC90(drop, &work->cmd);
-    }
 }

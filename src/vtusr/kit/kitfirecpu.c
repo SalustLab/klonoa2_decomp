@@ -36,7 +36,7 @@ extern u8 D_3FC4EA;
 extern kitDMAPACKET *D_3FC4EC;
 extern kitDMAPACKET *D_3FC4F0;
 
-extern u8 *func_0022CBF8(u8 *packet, u8 *pos, u8 *data);
+u8 *func_0022CBF8(u8 *packet, u8 *pos, u8 *data);
 extern u8 *Init_CarSel_White(u8 *packet, s32 type);
 void func_0022C818(void);
 
@@ -367,6 +367,11 @@ void func_0022CBC0(s32 count) {
         D_3FC4E9++;
         count--;
     }
+}
+
+u8 *func_0022CBF8(u8 *packet, u8 *pos, u8 *data) {
+    ee_fire_vertex(packet, pos, data, (sceVu0FVECTOR *)0x70000000);
+    return packet + 48;
 }
 
 u8 *Init_CarSel_White(u8 *packet, s32 type) {

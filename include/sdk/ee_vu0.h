@@ -481,4 +481,40 @@ static inline float ee_export_cosine(float scalar) {
     return scalar;
 }
 
+/* 0x0022CBF8..0x0022CC30 emits the previous vertex and transforms the next.
+ * 0x0022C5F0 stages the matrix at 0x70000000 and 0x0022C7FC loads vf1..vf4.
+ * Retail materialises that base again at entry, then uses the resident
+ * columns. The register input models the observed setup. No instruction
+ * reads the GPR before the packet return replaces it at 0x0022CC38. */
+static inline void ee_fire_vertex(void *dst, const void *pos, const void *data, const sceVu0FMATRIX matrix) {
+    __asm__ volatile("vmulq.xyzw $vf8, $vf7, Q" : : "r" (matrix));
+    __asm__ volatile("lqc2 $vf5, 0(%0)" : : "r" (pos));
+    __asm__ volatile("vdiv Q, $vf0w, $vf6w");
+    __asm__ volatile("lqc2 $vf28, 0(%0)" : : "r" (data));
+    __asm__ volatile("lqc2 $vf29, 16(%0)" : : "r" (data));
+    __asm__ volatile("vftoi4.xyzw $vf8, $vf8");
+    __asm__ volatile("vmove.xyzw $vf7, $vf6");
+    __asm__ volatile("sqc2 $vf28, 0(%0)" : : "r" (dst) : "memory");
+    __asm__ volatile("sqc2 $vf29, 16(%0)" : : "r" (dst) : "memory");
+    __asm__ volatile("sqc2 $vf8, 32(%0)" : : "r" (dst) : "memory");
+    __asm__ volatile("vmulax.xyzw ACC, $vf1, $vf5x");
+    __asm__ volatile("vmadday.xyzw ACC, $vf2, $vf5y");
+    __asm__ volatile("vmaddaz.xyzw ACC, $vf3, $vf5z");
+    __asm__ volatile("vmaddw.xyzw $vf6, $vf4, $vf5w");
+}
+
+/* RegisterInit_EFF, 0x00218148..0x00218164. The VU0 transform consumes
+ * the matrix, clip and subtraction vectors with the two 16-bit masks. */
+static inline void ee_load_effect_transform(sceVu0FMATRIX mtx, sceVu0FVECTOR *clip,
+                                           unsigned short adc, unsigned short mac, sceVu0FVECTOR *sub) {
+    __asm__ volatile("lqc2 $vf16, 0(%0)" : : "r" (mtx));
+    __asm__ volatile("lqc2 $vf17, 16(%0)" : : "r" (mtx));
+    __asm__ volatile("lqc2 $vf18, 32(%0)" : : "r" (mtx));
+    __asm__ volatile("lqc2 $vf19, 48(%0)" : : "r" (mtx));
+    __asm__ volatile("lqc2 $vf9, 0(%0)" : : "r" (clip));
+    __asm__ volatile("ctc2 %0, $vi4" : : "r" (adc));
+    __asm__ volatile("ctc2 %0, $vi5" : : "r" (mac));
+    __asm__ volatile("lqc2 $vf11, 0(%0)" : : "r" (sub));
+}
+
 #endif

@@ -273,12 +273,6 @@ void htDrawEff3DSpriteTex2(sceVu0FVECTOR pos, s32 size, s32 tex, s32 rr, s32 gg,
                            s32 u0, s32 v0, s32 u1, s32 v1, f32 s0, f32 t0, f32 s1, f32 t1) {
 }
 
-void htDrawEff3DSpriteTex3(sceVu0FVECTOR pos, s32 size, s32 tex, s32 rr, s32 gg, s32 bb, s32 aa) {
-}
-
-void htDrawEff3DSpriteTex(sceVu0FVECTOR pos, s32 size, s32 tex, s32 rr, s32 gg, s32 bb, s32 aa) {
-}
-
 typedef struct {
     qword_uni *buf;
     qword_uni *top;
@@ -337,6 +331,12 @@ void htDrawNowScr2Eff(void) {
     DmaChGIF->chcr.TTE = 1;
     sceDmaSend(DmaChGIF, SPR_SEND);
     sceDmaSync(DmaChGIF, 0, 0);
+}
+
+void htDrawEff3DSpriteTex3(sceVu0FVECTOR pos, s32 size, s32 tex, s32 rr, s32 gg, s32 bb, s32 aa) {
+}
+
+void htDrawEff3DSpriteTex(sceVu0FVECTOR pos, s32 size, s32 tex, s32 rr, s32 gg, s32 bb, s32 aa) {
 }
 
 void htTexEnvSet(s32 tex, s32 prim) {
@@ -900,6 +900,61 @@ void htGetTWTH(s32 tex, s32 *tw, s32 *th) {
         *th *= 2;
 }
 
+void htDrawSpriteTexTest(s32 sx, s32 sy, s32 ww, s32 hh, s32 tex, s32 flg, s32 alpha) {
+    htGifPacket pack;
+    htGifPacket *pp = &pack;
+    qword_uni *top, *prim;
+    sceVu0IVECTOR vi0;
+    s32 rr, gg, bb, aa;
+    s32 tw, th;
+    f32 qq;
+    f32 ss, tt;
+    s32 loop;
+
+    htGetTWTH(tex, &tw, &th);
+    htTexEnvSet0(tex, flg, alpha);
+    rr = 255;
+    gg = 160;
+    bb = 160;
+    aa = 64;
+    pack.buf = SPR_MEM;
+    pack.size = 0;
+    top = &pack.buf[pack.size];
+    pack.buf[pack.size].u_u128 = 0;
+    pack.size++;
+    prim = &pack.buf[pack.size];
+    loop = 0;
+    pack.size++;
+
+    vi0[0] = (sx << 4) + 0x6C00;
+    vi0[1] = (sy << 4) + 0x7900;
+    vi0[2] = -1;
+    qq = 1.0f;
+    ss = (f32)texinfo[tex].px / tw * qq;
+    tt = (f32)texinfo[tex].py / th * qq;
+    HT_ADD4(pp, *(u32 *)&ss, *(u32 *)&tt, *(u32 *)&qq, 0);
+    HT_ADD4(pp, rr, gg, bb, aa);
+    HT_ADD4(pp, vi0[0], vi0[1], vi0[2], 0);
+    loop++;
+
+    vi0[0] = ((sx + ww) << 4) + 0x6C00;
+    vi0[1] = ((sy + hh) << 4) + 0x7900;
+    qq = 1.0f;
+    ss = ((f32)texinfo[tex].px + texdeb[tex].pw) / tw * qq;
+    tt = ((f32)texinfo[tex].py + texdeb[tex].ph) / th * qq;
+    HT_ADD4(pp, *(u32 *)&ss, *(u32 *)&tt, *(u32 *)&qq, 0);
+    HT_ADD4(pp, rr, gg, bb, aa);
+    HT_ADD4(pp, vi0[0], vi0[1], vi0[2], 0);
+    loop++;
+
+    top->u_u32[0] = DMAend | (pp->size - 1);
+    prim->u_u64[0] = SCE_GIF_SET_TAG(loop, 1, 1, SCE_GS_SET_PRIM(6, 1, 1, 0, flg, 0, 0, 1, 0), 0, 3);
+    prim->u_u64[1] = 0x512;
+    FlushCache(0);
+    DmaChGIF->chcr.TTE = 1;
+    sceDmaSend(DmaChGIF, SPR_SEND);
+    sceDmaSync(DmaChGIF, 0, 0);
+}
 
 void htDrawLine(OBJWORK *objw, sceVu0FVECTOR vf0, sceVu0FVECTOR vf1, sceVu0FVECTOR rot) {
     htGifPacket pack;
