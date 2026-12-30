@@ -1139,4 +1139,21 @@ void TestHitPoly() {
     vf[1] = (objw->posi[1] - hmi->sty) / hmi->gdh;
     vf[2] = (objw->posi[2] - hmi->stz) / hmi->gdw;
     sceVu0FTOI0Vector(vi, vf);
+
+    /* Inferred grid bounds checks. Only the five loads at 0x001B1DB4 survive. */
+    areax = vi[0];
+    areay = vi[1];
+    areaz = vi[2];
+
+    {
+        s32 width = hmi->gdx;
+        s32 height = hmi->gdy;
+
+        if (areax < 0 || areay < 0 || areaz < 0) {
+            return;
+        }
+        if (areax >= width || areay >= height || areaz >= hmi->gdz) {
+            return;
+        }
+    }
 }

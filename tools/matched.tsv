@@ -3298,6 +3298,7 @@ address	symbol	source	size
 0x001B1BF8	InitHitPoly	src/nakano/raycrs.c	80
 0x001B1C48	InitHitPolyIndex	src/nakano/raycrs.c	8
 0x001B1C50	SetVu0MemImage	src/nakano/raycrs.c	104
+0x001B1D20	TestHitPoly	src/nakano/raycrs.c	184
 0x001B1DD8	read_file	src/nakano/readfile.c	164
 0x001B1E80	read_file128	src/nakano/readfile.c	176
 0x001B1F30	InitMichi	src/nakano/route.c	144
