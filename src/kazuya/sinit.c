@@ -5,6 +5,7 @@
 #include "disp.h"
 #include "td_job.h"
 #include "nakano/gscreen.h"
+#include "okanoyo/okio.h"
 
 extern s32 tmp_gmd_no;
 extern s32 gamedata_no;
@@ -18,6 +19,17 @@ extern void kzTD_Init_Fade(s32 mode);
 extern void kz_Exec_Clear_Event();
 extern s32 kzGetScene();
 extern void kzWM_Change_Job();
+
+extern void kzWM_Init_All();
+extern void kzTD_Init_All();
+extern void KumoInit(void);
+extern void kzTD_Clear_LastInfo();
+extern struct {
+    char names[4][256];
+    void *data[4];
+    s32 sizes[4];
+} D_350320;
+extern u8 *D_3509A0[];
 
 s32 ENGLISH_30[] = {0, 5, 10, 11, 12, 13, -1};
 s32 FRENCH_30[]  = {1, 6, 10, 11, 12, 13, -1};
@@ -131,6 +143,63 @@ void kzStageInit0() {
                 nkLoadGms(gms + ((s32 *)gms)[index + 1]);
                 sceGsSyncPath(0, 0);
                 i++;
+            }
+        }
+        FlushCache(WRITEBACK_DCACHE);
+    }
+}
+
+void kzStageInit1() {
+    s32 stage_no;
+    u8 *gms;
+    s32 ret;
+    u8 work[0x100];
+
+    kpd0 = &GameGbl.kpd[0];
+    kpd1 = &GameGbl.kpd[1];
+    kzWM_Init_All();
+    kzTD_Init_All();
+    KumoInit();
+    stage_no = kz_Get_KazuyaStageNo();
+    if (stage_no > -1) {
+        if (stage_no != 35 || !mommet_mode) {
+            kzTD_Clear_LastInfo();
+        }
+        if (stage_no == 30) {
+            goto load_icons;
+        }
+        if (stage_no == 31) {
+load_icons:
+            gms = (u8 *)hGetDataAddr(7);
+            if (gms != NULL) {
+                D_350320.data[0] = gms + ((s32 *)gms)[1];
+                D_350320.data[1] = gms + ((s32 *)gms)[2];
+                D_350320.data[2] = gms + ((s32 *)gms)[3];
+                D_350320.data[3] = gms + ((s32 *)gms)[4];
+            }
+        } else if (stage_no == 35) {
+            D_3FAD70 = getBuff(1, 0x200000, NULL, &ret);
+            gms = (u8 *)hGetDataAddr(7);
+            if (gms != NULL) {
+                D_3509A0[0] = gms + ((s32 *)gms)[1];
+                D_3509A0[1] = gms + ((s32 *)gms)[2];
+                D_3509A0[2] = gms + ((s32 *)gms)[3];
+                D_3509A0[3] = gms + ((s32 *)gms)[4];
+                D_3509A0[4] = gms + ((s32 *)gms)[5];
+                D_3509A0[5] = gms + ((s32 *)gms)[6];
+                D_3509A0[6] = gms + ((s32 *)gms)[7];
+                D_3509A0[7] = gms + ((s32 *)gms)[8];
+                D_3509A0[8] = gms + ((s32 *)gms)[9];
+                D_3509A0[9] = gms + ((s32 *)gms)[10];
+                D_3509A0[10] = gms + ((s32 *)gms)[11];
+                D_3509A0[11] = gms + ((s32 *)gms)[12];
+                D_3509A0[12] = gms + ((s32 *)gms)[13];
+                D_3509A0[13] = gms + ((s32 *)gms)[14];
+                D_3509A0[14] = gms + ((s32 *)gms)[15];
+                D_3509A0[15] = gms + ((s32 *)gms)[16];
+                D_3509A0[16] = gms + ((s32 *)gms)[17];
+                D_3509A0[17] = gms + ((s32 *)gms)[18];
+                D_3509A0[18] = gms + ((s32 *)gms)[19];
             }
         }
         FlushCache(WRITEBACK_DCACHE);

@@ -18,26 +18,30 @@ extern "C" void func_002B87F8(void *);
 extern "C" void func_002B9560(void *);
 extern "C" void func_002B9568(OBJWORK *);
 
-namespace {
-struct ShibukiPool : ParticleStorage<CObjShibukiB> {
+template <class T, void (*release)(void *)>
+struct ShibukiPool : ParticleStorage<T> {
     ShibukiPool() {
         data = end = NULL;
         capacity = 0;
     }
     void Free() {
         if (data.ptr) {
-            func_002B9560(data.ptr);
+            release(data.ptr);
         }
         data = end = NULL;
         capacity = 0;
     }
 };
 
-extern "C" void func_002B93B0(ShibukiPool *, s32);
+typedef ShibukiPool<CParticleShibukiA, func_002B8800> ParticleSlots;
+typedef ShibukiPool<CObjShibukiB, func_002B9560> ObjectSlotsB;
+extern "C" void func_002B73D0(ParticleSlots *, s32);
+extern "C" void func_002B93B0(ObjectSlotsB *, s32);
 
+template <class Pool, void (*reset)(Pool *, s32)>
 struct ShibukiList {
     struct Node {
-        ShibukiPool work;
+        Pool work;
         Node *prev;
         Node *next;
     };
@@ -47,13 +51,13 @@ struct ShibukiList {
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
         iterator operator++(int) {
             iterator old = *this;
             ptr = ptr->next;
             return old;
         }
-        bool operator==(const iterator &i) { return ptr == i.ptr; }
-        bool operator!=(const iterator &i) { return ptr != i.ptr; }
         iterator operator--(int) {
             iterator old = *this;
             ptr = ptr->prev;
@@ -83,7 +87,7 @@ struct ShibukiList {
         capacity = 0;
     }
 
-    void insert(iterator position, const ShibukiPool &x) {
+    void insert(iterator position, const Pool &x) {
         iterator it = (Node *)getmem(sizeof(Node));
         it->work = x;
         Node *prev = position;
@@ -94,7 +98,7 @@ struct ShibukiList {
         capacity++;
     }
 
-    void push_back(const ShibukiPool &x) {
+    void push_back(const Pool &x) {
         if (begin()) {
             insert(end() - 1, x);
         } else {
@@ -112,28 +116,29 @@ struct ShibukiList {
         init();
         for (; size > 0; size -= block) {
             {
-                ShibukiPool x;
+                Pool x;
                 push_back(x);
                 x.Free();
             }
-            func_002B93B0(&(end() - 1)->work, size < block ? size : block);
+            reset(&(end() - 1)->work, size < block ? size : block);
         }
     }
 };
 
-}
+typedef ShibukiList<ParticleSlots, func_002B73D0> ShibukiParticleList;
+typedef ShibukiList<ObjectSlotsB, func_002B93B0> ShibukiBList;
 
-extern "C" CObjShibukiB *func_002B9480(ShibukiPool *, CObjShibukiB *);
+extern "C" CObjShibukiB *func_002B9480(ObjectSlotsB *, CObjShibukiB *);
 
 extern "C" CObjShibukiB *func_002B9510(ParticlePool<CObjShibukiB> *, CObjShibukiB *);
 
 class CObjShibukiBManager {
 public:
-    ShibukiList list;
-    ShibukiList::iterator current;
+    ShibukiBList list;
+    ShibukiBList::iterator current;
     s32 count;
 
-    typedef ShibukiPool::Cursor Cursor;
+    typedef ObjectSlotsB::Cursor Cursor;
     friend Cursor operator-(const Cursor &it, s32 n) { return it.ptr - n; }
 
     CObjShibukiB *Next(CObjShibukiB *top) {
@@ -160,7 +165,7 @@ public:
 
     CObjShibukiB *Reserve() {
         current = list.begin();
-        ShibukiPool::Cursor start = current->work.data;
+        ObjectSlotsB::Cursor start = current->work.data;
         CObjShibukiB *top = start;
         CObjShibukiB *p = NULL;
         bool available = current != list.end();
@@ -200,7 +205,6 @@ public:
 CObjShibukiBManager *CObjShibukiBManager::m_instance = NULL;
 
 extern "C" void func_002B8C50(CObjShibukiBManager *);
-extern "C" void func_002B9060(CObjShibukiBManager *, OBJWORK *);
 
 extern "C" void func_002B88D0(CObjShibukiB *obj, f32 *pos, f32 area, f32 speed, f32 gravity, s32 life, s32 create_num) {
     CIVector color(160, 160, 160, 128);
@@ -208,6 +212,80 @@ extern "C" void func_002B88D0(CObjShibukiB *obj, f32 *pos, f32 area, f32 speed, 
     obj->m_create_num = create_num << 8;
     obj->m_speed = -8.0f;
     func_002B65D8(obj, pos, area, speed, gravity, &color.x);
+}
+
+struct ShibukiCommand {
+    u8 unk00[0x10];
+    sceVu0IVECTOR m_color;
+    sceVu0FVECTOR m_posi;
+    f32 m_speed;
+    f32 m_area;
+    f32 m_gravity;
+    f32 m_zoom_spd;
+};
+
+struct ShibukiParticle;
+struct ShibukiBPacket;
+extern "C" s32 func_002B60C8(ShibukiParticle *, ShibukiCommand *);
+extern "C" void func_002B6930(CObjShibukiA *);
+template <>
+CParticleShibukiA *CObjwork<CParticleShibukiA>::Next(CParticleShibukiA *top);
+
+static inline ParticleSlots::Cursor operator-(const ParticleSlots::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
+
+struct ShibukiParticles {
+    ShibukiParticleList m_list;
+    ShibukiParticleList::iterator m_cursor;
+    s32 m_count;
+    u8 unk2C[4];
+    ShibukiCommand m_cmd;
+
+    CParticleShibukiA *Next(CParticleShibukiA *top) {
+        CParticleShibukiA *p = NULL;
+        while (m_cursor != m_list.end()) {
+            p = ((CObjwork<CParticleShibukiA> *)&m_cursor->work)->Next(top);
+            if (p) {
+                break;
+            }
+            m_cursor++;
+            top = ParticleSlots::Cursor(m_cursor->work.data) - 1;
+        }
+        return p;
+    }
+
+    CParticleShibukiA *Begin() {
+        m_count = 0;
+        m_cursor = m_list.begin();
+        return Next(ParticleSlots::Cursor(m_cursor->work.data) - 1);
+    }
+};
+
+extern "C" void func_002B8920(CObjShibukiB *obj, ShibukiBPacket *packet) {
+    ShibukiParticles *work = (ShibukiParticles *)obj;
+    work->m_cmd.m_posi[1] -= obj->m_speed;
+    obj->m_speed += 0.01f;
+    work->m_cmd.m_zoom_spd *= 0.985f;
+    obj->m_create_num -= 128;
+    if (obj->m_create_num < 256) {
+        obj->m_create_num = 256;
+    }
+    s32 alive = 0;
+    for (CParticleShibukiA *p = work->Begin(); p; p = work->Next(p)) {
+        func_002B60C8((ShibukiParticle *)p, &work->m_cmd);
+        alive++;
+    }
+    if (--obj->m_life < 0) {
+        if (!alive) {
+            ClearWork<func_002B8800, func_002B87F8>((WorkList *)obj);
+            obj->Delete();
+        }
+    } else {
+        for (s32 i = 0; i < (obj->m_create_num >> 8); i++) {
+            func_002B6930(obj);
+        }
+    }
 }
 
 extern "C" CObjShibukiBManager *func_002B8BA8() {
@@ -246,6 +324,30 @@ extern "C" void func_002B8F30(CObjShibukiBManager *manager, OBJWORK *objw) {
 extern "C" void func_002B8F40(CObjShibukiBManager *manager, OBJWORK *objw) {
 }
 
+struct ShibukiBPacket {
+    u8 unk[0x30];
+    sceVu0FVECTOR pos;
+    u8 data[0xB0];
+};
+
+struct ShibukiWork;
+extern "C" void func_002B6A20(ShibukiWork *, void *);
+
+extern "C" void func_002B8F48(CObjShibukiBManager *manager, OBJWORK *objw) {
+    ShibukiBPacket packet;
+    for (CObjShibukiB *p = manager->Begin(); p; p = manager->Next(p)) {
+        func_002B8920(p, &packet);
+    }
+}
+
+extern "C" void func_002B9060(CObjShibukiBManager *manager, OBJWORK *objw) {
+    ShibukiBPacket packet;
+    for (CObjShibukiB *p = manager->Begin(); p; p = manager->Next(p)) {
+        ee_copy_qword(packet.pos, p->data + 0x50);
+        func_002B6A20((ShibukiWork *)p, &packet);
+    }
+}
+
 extern "C" void abSetShibukiB(f32 *pos) {
     CObjShibukiBManager *manager = func_002B8BA8();
     if (manager) {
@@ -278,7 +380,37 @@ extern "C" void func_002B9398(WorkList *list, s32 flags) {
     func_002B8558(list, flags);
 }
 
-extern "C" CObjShibukiB *func_002B9480(ShibukiPool *pool, CObjShibukiB *top) {
+void thunk_FUN_002b8558(WorkList *, s32);
+void thunk_FUN_002b8558(ShibukiParticleList *, s32);
+
+extern "C" void func_002B93A0(ShibukiParticleList *list, s32 flags) {
+    thunk_FUN_002b8558((WorkList *)list, flags);
+}
+
+void thunk_FUN_002b8558(CObjShibukiB *obj, s32 flags) {
+    thunk_FUN_002b8558((ShibukiParticleList *)obj, flags);
+}
+
+static inline void InitEmptyObject(CObjShibukiB *obj) {
+    ShibukiParticleList *list = (ShibukiParticleList *)obj;
+    list->root.work.data = list->root.work.end = NULL;
+    list->root.work.capacity = 0;
+    list->init();
+}
+
+extern "C" void func_002B93B0(ObjectSlotsB *pool, s32 n) {
+    CObjShibukiB initial;
+    InitEmptyObject(&initial);
+    pool->Allocate(n, initial);
+    pool->end = pool->data.ptr + n;
+    pool->free = pool->data;
+    for (ObjectSlotsB::Cursor p(pool->data); p != pool->End(); p++) {
+        p->Delete();
+    }
+    thunk_FUN_002b8558(&initial, 2);
+}
+
+extern "C" CObjShibukiB *func_002B9480(ObjectSlotsB *pool, CObjShibukiB *top) {
     ParticleStorage<CObjShibukiB>::Cursor p;
     p = top;
     for (; p != pool->free && p->IsReserved(); p++) {
@@ -313,29 +445,4 @@ extern "C" void func_002B9578(void *node) {
 
 extern "C" void func_002B9580(void *data) {
     freemem(data);
-}
-
-struct ShibukiBPacket {
-    u8 unk[0x30];
-    sceVu0FVECTOR pos;
-    u8 data[0xB0];
-};
-
-struct ShibukiWork;
-extern "C" void func_002B8920(CObjShibukiB *, ShibukiBPacket *);
-extern "C" void func_002B6A20(ShibukiWork *, void *);
-
-extern "C" void func_002B8F48(CObjShibukiBManager *manager, OBJWORK *objw) {
-    ShibukiBPacket packet;
-    for (CObjShibukiB *p = manager->Begin(); p; p = manager->Next(p)) {
-        func_002B8920(p, &packet);
-    }
-}
-
-extern "C" void func_002B9060(CObjShibukiBManager *manager, OBJWORK *objw) {
-    ShibukiBPacket packet;
-    for (CObjShibukiB *p = manager->Begin(); p; p = manager->Next(p)) {
-        ee_copy_qword(packet.pos, p->data + 0x50);
-        func_002B6A20((ShibukiWork *)p, &packet);
-    }
 }

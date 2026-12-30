@@ -8,6 +8,9 @@
 
 extern void nkObjPhInit(GIMWORK *gim);
 
+// Retail supplies the dispatch table (VikingObjInit, ObjMain at 0x00228E00).
+extern void (*D_3BC598[])(OBJWORK *);
+
 static void VikingDrawObj(OBJWORK *objw) {
     GIMWORK *gim = (GIMWORK *)objw->gimmick;
     sceVu0FMATRIX mat;
@@ -41,6 +44,10 @@ static void VikingObjInit(OBJWORK *objw) {
     objw->reg2 = 0;
     nkObjPhInit(gim);
     objw->bun0++;
+}
+
+void ObjGimViking(OBJWORK *objw) {
+    D_3BC598[objw->bun0](objw);
 }
 
 void SetGimViking(void) {
