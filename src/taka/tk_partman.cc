@@ -3,6 +3,7 @@ extern "C" {
 #include <libvu0.h>
 }
 
+#pragma implementation "tk_partman.h"
 #include "tk_partman.h"
 #include "gbl.h"
 #include "sdk/ee_vu0_geometry.h"

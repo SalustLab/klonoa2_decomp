@@ -2,6 +2,8 @@
 #ifndef KL2_EE_QWORD_H
 #define KL2_EE_QWORD_H
 
+#include "types.h"
+
 /* CObjPoolA::OnDrEff 0x002A36FC..0x002A3718 copies the display matrix. */
 static inline void ee_copy_matrix(void *dst, const void *src) {
     __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\nlq $6, 16(%1)\nsq $6, 16(%0)\nlq $6, 32(%1)\nsq $6, 32(%0)\nlq $6, 48(%1)\nsq $6, 48(%0)\n" : : "r" (dst), "r" (src) : "$6", "memory");
@@ -11,6 +13,10 @@ static inline void ee_copy_matrix(void *dst, const void *src) {
 static inline void ee_copy_qword(void *dst, const void *src) {
     __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst), "r" (src) : "$6", "memory");
 }
+
+/* 0x0027694C..0x00276950 copies one aligned velocity vector. Only the two
+ * quadwords participate, so unrelated state can stay in registers. */
+static inline void ee_copy_vector_qword(float *dst, const float *src) { __asm__ volatile("lq $6, 0(%2)\nsq $6, 0(%1)\n" : "=m" (*(u128 *)dst) : "r" (dst), "r" (src), "m" (*(const u128 *)src) : "$6"); }
 
 /* CWave::CalcNorm 0x002FB22C..0x002FB230 copies the normal through t6. */
 static inline void ee_copy_qword_t6(void *dst, const void *src) {

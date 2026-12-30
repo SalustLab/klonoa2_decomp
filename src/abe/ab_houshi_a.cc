@@ -24,10 +24,74 @@ struct HoushiCommand {
     f32 m_far;
 };
 
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    struct TEX0 {
+        unsigned long : 26;
+        unsigned long TW : 4;
+        unsigned long TH : 4;
+        unsigned long : 30;
+    };
+    TEX0 *tex = (TEX0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
 struct CHoushiAModel {
-    u8 unk[0x50];
-    unsigned long m_tex0;
+    CGifPacket::CData *m_regs;
+    u8 unk04[0xC];
+    sceVu0FVECTOR m_point[2];
+    sceVu0FVECTOR m_uv[2];
+    u64 m_tex0;
     s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_uv[0][0] = x;
+            m_uv[0][1] = y;
+            m_uv[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_uv[1][0] = x;
+            m_uv[1][1] = y;
+            m_uv[1][2] = 1.0f;
+        }
+        m_point[0][0] = -0.5f;
+        m_point[0][1] = -0.5f;
+        m_point[0][2] = 0;
+        m_point[0][3] = 1;
+        m_point[1][0] = 0.5f;
+        m_point[1][1] = 0.5f;
+        m_point[1][2] = 0;
+        m_point[1][3] = 1;
+    }
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 class CParticleHoushiA : public CObject {
@@ -39,6 +103,13 @@ public:
     sceVu0FVECTOR m_prev;
     sceVu0FVECTOR m_pos;
 } __attribute__((aligned(16)));
+
+extern "C" CHoushiAModel *D_3FBF30;
+
+extern "C" void func_00276110(s32 tex) {
+    D_3FBF30 = (CHoushiAModel *)getBuff(1, sizeof(CHoushiAModel), NULL, NULL);
+    D_3FBF30->Init(tex);
+}
 
 extern "C" void func_00276328(CGifPacket *pp, CHoushiAModel *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x48);
@@ -52,18 +123,8 @@ extern "C" void func_00276328(CGifPacket *pp, CHoushiAModel *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+extern "C" void func_00276760(CParticleHoushiA *p, HoushiCommand *cmd, f32 *pos);
 extern "C" void func_002768D8(CParticleHoushiA *p, HoushiCommand *cmd);
-
-extern "C" void func_00276760(CParticleHoushiA *p, HoushiCommand *cmd, f32 *pos) {
-    p->m_depth = pos[2];
-    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
-    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
-    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, GameGbl.cam.posi);
-    ee_apply_matrix(p->m_pos, *(sceVu0FMATRIX *)0x70000080, pos);
-    p->m_time = 1.0f;
-    func_002768D8(p, cmd);
-    func_002768D8(p, cmd);
-}
 
 extern "C" void func_00276640(CParticleHoushiA *p, HoushiCommand *cmd) {
     sceVu0FVECTOR pos;
@@ -76,6 +137,34 @@ extern "C" void func_00276640(CParticleHoushiA *p, HoushiCommand *cmd) {
     pos[2] = nearZ + (farZ - nearZ) * abFRand();
     pos[3] = 1.0f;
     func_00276760(p, cmd, pos);
+}
+
+extern "C" void func_00276760(CParticleHoushiA *p, HoushiCommand *cmd, f32 *pos) {
+    p->m_depth = pos[2];
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, GameGbl.cam.posi);
+    ee_apply_matrix(p->m_pos, *(sceVu0FMATRIX *)0x70000080, pos);
+    p->m_time = 1.0f;
+    func_002768D8(p, cmd);
+    func_002768D8(p, cmd);
+}
+
+extern "C" void func_002768D8(CParticleHoushiA *p, HoushiCommand *cmd) {
+    p->m_time -= 1.0f;
+    p->m_dt = abFRand() * 0.018f + 0.002f;
+    ee_copy_vector_qword(p->m_prev, p->m_speed);
+    f32 minXZ = cmd->m_min_xz;
+    f32 maxXZ = cmd->m_max_xz;
+    f32 x = minXZ + (maxXZ - minXZ) * abFRand();
+    f32 minY = cmd->m_min_y;
+    f32 maxY = cmd->m_max_y;
+    f32 y = minY + (maxY - minY) * abFRand();
+    f32 z = minXZ + (maxXZ - minXZ) * abFRand();
+    p->m_speed[0] = x;
+    p->m_speed[1] = y;
+    p->m_speed[2] = z;
+    p->m_speed[3] = 0.0f;
 }
 
 extern "C" bool func_00276A40(CParticleHoushiA *p, HoushiCommand *cmd) {
@@ -117,39 +206,43 @@ extern "C" bool func_00276A40(CParticleHoushiA *p, HoushiCommand *cmd) {
     return true;
 }
 
-// Like 0x25FC30, this reset constructs two vector elements
-// in a 0x40-byte particle before allocating the pool.
-struct HoushiSlot : CObject {
-    f32 depth, time, dt;
-    sceVu0FVECTOR speed;
-    struct Point {
-        sceVu0FVECTOR v;
-        Point() {}
-    } positions[2];
-};
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 
-extern "C" void func_002775A8(ParticleStorage<CParticleHoushiA> *pool, s32 n) {
-    ((ParticleStorage<HoushiSlot> *)pool)->Reset(n);
+extern "C" bool func_00276C18(CParticleHoushiA *p, HoushiCommand *cmd, CHoushiAModel *model, CGifPacket *pp) {
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = cmd->m_size;
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->m_pos);
+    ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    ee_copy_qword((s32 *)0x70000040, cmd->m_color);
+    if (p->m_depth > cmd->m_far * 0.9f) {
+        s32 *color = (s32 *)0x70000040;
+        color[3] = (s32)(color[3] * (cmd->m_far - p->m_depth) / (cmd->m_far * 0.1f));
+    }
+
+    s32 *rgba = (s32 *)0x70000040;
+    s32 valid = 0, visible = 0;
+    for (s32 i = 0; i < 2; i++) {
+        CGifPacket::CData *r = model->m_regs;
+        ee_copy_qword(&r[0], model->m_uv[i]);
+        ee_copy_qword(&r[1], rgba);
+        abVu0RotTransPers((s32 *)r[2].word, *(sceVu0FMATRIX *)0x70000080, model->m_point[i], 0);
+        model->m_regs[2].word[3] = 0;
+        s32 *v = (s32 *)model->m_regs[2].word;
+        valid |= model->Valid(v) << 1;
+        visible |= model->Visible(v) << 1;
+        s32 adc = valid != 3 || !visible;
+        model->m_regs[2].word[3] = (adc & 1) << 15;
+        valid >>= 1;
+        visible >>= 1;
+        model->m_regs += 3;
+    }
+    return true;
 }
 
-extern "C" CParticleHoushiA *func_00277670(ParticleStorage<CParticleHoushiA> *pool, CParticleHoushiA *top) {
-    ParticleStorage<CParticleHoushiA>::Cursor p;
-    p = top;
-    for (; p != pool->free && p->IsReserved(); p++) {
-    }
-    CParticleHoushiA *addr = p;
-    if (!(p != pool->free)) {
-        if (!(pool->free != pool->End())) {
-            return NULL;
-        }
-        pool->Extend();
-    }
-    *(u16 *)addr = 1;
-    return addr;
-}
-
-template CParticleHoushiA *CObjwork<CParticleHoushiA>::Next(CParticleHoushiA *);
-template void CObjwork<CParticleHoushiA>::CopyToSPAD(void *, CObjwork<CParticleHoushiA> *);
+extern "C" void func_002775A8(ParticleStorage<CParticleHoushiA> *pool, s32 n);
+extern "C" CParticleHoushiA *func_00277670(ParticleStorage<CParticleHoushiA> *pool, CParticleHoushiA *top);
 
 OBJWORK *CObjHoushiA::m_objw;
 
@@ -159,7 +252,6 @@ void CObjHoushiA::Initialize() {
 
 extern "C" {
 
-void func_00276110(s32 tex);
 void func_00277750(CObjHoushiA *, OBJWORK *);
 void func_00277960(OBJWORK *);
 void func_00277A18(CObjHoushiA *, OBJWORK *);
@@ -338,6 +430,39 @@ extern "C" void func_00276F98(CObjHoushiA *work, OBJWORK *objw, f32 x, f32 y, f3
     state->clip.Disable();
 }
 
+template <>
+CParticleHoushiA *CObjwork<CParticleHoushiA>::Next(CParticleHoushiA *);
+
+#include "abe/ab_particle_draw.h"
+
+struct HoushiADraw {
+    typedef CParticleHoushiA Particle;
+    typedef CHoushiAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBF30; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00276328(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00276C18(p, (HoushiCommand *)cmd, model, pp);
+    }
+};
+
+typedef ParticleUpdate<HoushiADraw, HoushiCommand> HoushiAUpdate;
+
+extern "C" void func_002772E0(void *work) {
+    HoushiAUpdate *update = (HoushiAUpdate *)work;
+    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
+        func_00276640(p, &update->cmd);
+    }
+}
+
 extern "C" {
 
 void func_00277400(CObjHoushiA *work, OBJWORK *objw) {
@@ -373,7 +498,52 @@ void func_00277450(f32 x, f32 y, f32 z, f32 w, f32 x1, s32 count, sceVu0IVECTOR 
 void func_002775A0() {
     func_00276F78();
 }
+}
 
+// Like 0x25FC30, this reset constructs two vector elements
+// in a 0x40-byte particle before allocating the pool.
+struct HoushiSlot : CObject {
+    f32 depth, time, dt;
+    sceVu0FVECTOR speed;
+    struct Point {
+        sceVu0FVECTOR v;
+        Point() {}
+    } positions[2];
+};
+
+extern "C" void func_002775A8(ParticleStorage<CParticleHoushiA> *pool, s32 n) {
+    ((ParticleStorage<HoushiSlot> *)pool)->Reset(n);
+}
+
+extern "C" CParticleHoushiA *func_00277670(ParticleStorage<CParticleHoushiA> *pool, CParticleHoushiA *top) {
+    ParticleStorage<CParticleHoushiA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleHoushiA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+template <>
+CParticleHoushiA *CObjwork<CParticleHoushiA>::Next(CParticleHoushiA *top) {
+    return ((ParticlePool<CParticleHoushiA> *)this)->Next(top);
+}
+
+extern "C" void func_00277750(CObjHoushiA *work, OBJWORK *objw) {
+    HoushiAUpdate *update = (HoushiAUpdate *)work;
+    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
+        func_00276A40(p, &update->cmd);
+    }
+}
+
+extern "C" {
 void func_00277870(void *ptr) {
     freemem(ptr);
 }
@@ -413,31 +583,21 @@ void func_002779C0(OBJWORK *objw) {
 }
 }
 
-#include "abe/ab_particle_draw.h"
-
-extern "C" {
-extern CHoushiAModel *D_3FBF30;
-bool func_00276C18(CParticleHoushiA *, HoushiCommand *, CHoushiAModel *, CGifPacket *);
+extern "C" void func_00277A18(CObjHoushiA *work, OBJWORK *objw) {
+    HoushiAUpdate *update = (HoushiAUpdate *)work;
+    s32 count = 0;
+    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
+        count += func_00276A40(p, &update->cmd);
+    }
+    if (!count) {
+        func_002779C0(objw);
+    }
 }
 
-struct HoushiADraw {
-    typedef CParticleHoushiA Particle;
-    typedef CHoushiAModel ModelType;
-    typedef CObjwork<Particle> Pool;
-
-    static void *Model() { return D_3FBF30; }
-    static Particle *Next(Pool *p, Particle *top) {
-        return p->Next(top);
-    }
-    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
-        ModelType *model = (ModelType *)addr;
-        func_00276328(pp, model);
-        return model;
-    }
-    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
-        return func_00276C18(p, (HoushiCommand *)cmd, model, pp);
-    }
-};
+template <>
+void CObjwork<CParticleHoushiA>::CopyToSPAD(void *addr, CObjwork<CParticleHoushiA> *dst) {
+    ((ParticlePool<CParticleHoushiA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleHoushiA> *)dst);
+}
 
 extern "C" s32 func_00277C48(CObjHoushiA *work, OBJWORK *objw) {
     ParticleDraw<HoushiADraw, 5, 6, 0x70000230, 0x70000250, 0x11A0, 0xB00, 0x412, 3, 0x256> draw;
@@ -469,33 +629,6 @@ void func_00278B70(CGifPacket *pp, void *buf) {
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
 
-}
-
-typedef ParticleUpdate<HoushiADraw, HoushiCommand> HoushiAUpdate;
-
-extern "C" void func_002772E0(void *work) {
-    HoushiAUpdate *update = (HoushiAUpdate *)work;
-    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
-        func_00276640(p, &update->cmd);
-    }
-}
-
-extern "C" void func_00277750(CObjHoushiA *work, OBJWORK *objw) {
-    HoushiAUpdate *update = (HoushiAUpdate *)work;
-    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
-        func_00276A40(p, &update->cmd);
-    }
-}
-
-extern "C" void func_00277A18(CObjHoushiA *work, OBJWORK *objw) {
-    HoushiAUpdate *update = (HoushiAUpdate *)work;
-    s32 count = 0;
-    for (CParticleHoushiA *p = update->Begin(); p; p = update->Next(p)) {
-        count += func_00276A40(p, &update->cmd);
-    }
-    if (!count) {
-        func_002779C0(objw);
-    }
 }
 
 extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);

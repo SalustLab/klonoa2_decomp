@@ -1,8 +1,6 @@
 #ifndef TAKA_EFF_BASE_H
 #define TAKA_EFF_BASE_H
 
-// Private to taka_eff.cc. Keep the declarations identical to taka_eff.h,
-// which is also used by the particle effects in tk_2de630.cc.
 #include "taka_spr.h"
 #include "taka_mem.h"
 
@@ -49,24 +47,11 @@ public:
     virtual void AddPrim(TakaOT *ot) = 0;
     virtual void Release();
 
-    // This TU supplies the out-of-line copies of the three inline methods.
-    // The virtual members above leave the base vtable external.
-#pragma interface
-    TakaEffectBase() {
-        // Retail clears the work area immediately before the vptr at +0x40.
-        memset(this, 0, 0x40);
-    }
-
-    s32 GetUid() { return uid; }
-    s32 IsDead() {
-        if (!type || uid <= 0) {
-            return 1;
-        }
-        return 0;
-    }
-
+    TakaEffectBase();
+    s32 IsDead();
     void SetUid(s32 value);
     void SetType(s32 value);
+    s32 GetUid();
     s32 GetType();
     TakaEffectBase *GetWork();
 };

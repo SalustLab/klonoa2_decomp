@@ -41,6 +41,7 @@ struct CParticleSmokeB {
     u16 alpha;
     u16 fade;
 
+    static void Initialize();
     s32 Func();
 
     void Delete() { m_stat0 = 0; }
@@ -72,6 +73,12 @@ struct SmokeTex0 {
 
 struct SmokeUV {
     f32 u, v, q, pad;
+
+    void Set(f32 x, f32 y) {
+        u = x;
+        v = y;
+        q = 1.0f;
+    }
 };
 
 struct SmokeModel {
@@ -81,6 +88,45 @@ struct SmokeModel {
     SmokeUV m_texel[2][2];
     u64 m_tex0[2];
     s16 m_texid[2];
+
+    void Init(s32 id0, s32 id1) {
+        s32 ids[2];
+        ids[0] = id0;
+        ids[1] = id1;
+        for (s32 i = 0; i < 2; i++) {
+            m_texid[i] = ids[i];
+            s32 id = ids[i];
+            CTexManager *manager = &CTexManager::m_instance;
+            TEXINFO *info = &texinfo[manager->Index(id)];
+            m_tex0[i] = info->tex0;
+            SmokeUVRect env;
+            SmokeTex0 *source = (SmokeTex0 *)&info->tex0;
+            env.tw = 1 << source->TW;
+            env.th = 1 << source->TH;
+            env.x = info->px / env.tw;
+            env.y = info->py / env.th;
+            env.w = Pw(manager->Index(id)) / env.tw;
+            env.h = Ph(manager->Index(id)) / env.th;
+            f32 w = env.w;
+            f32 h = env.h;
+            m_texel[i][0].Set(env.x + 0.0f, env.y + 0.0f);
+            m_texel[i][1].Set(env.x + w, env.y + h);
+            SmokeTex0 *tex = (SmokeTex0 *)&m_tex0[i];
+            tex->TCC = (1 >> i) & 1;
+            tex->TFX = 0;
+            tex->CSM = 0;
+            tex->CSA = 1;
+            tex->CLD = 1;
+        }
+        m_point[0][0] = -0.5f;
+        m_point[0][1] = -0.5f;
+        m_point[0][2] = 0;
+        m_point[0][3] = 1;
+        m_point[1][0] = 0.5f;
+        m_point[1][1] = 0.5f;
+        m_point[1][2] = 0;
+        m_point[1][3] = 1;
+    }
 
     bool MakePacket2(CGifPacket *, CGifPacket::CData *, sceVu0FMATRIX, s32 *, SmokeBVector *, unsigned long);
 
@@ -136,6 +182,11 @@ struct SmokeE : SmokeObject {
     f32 *offset;
     s16 timer;
 };
+
+void CParticleSmokeB::Initialize() {
+    D_3FC014 = (SmokeModel *)getBuff(1, sizeof(SmokeModel), NULL, NULL);
+    D_3FC014->Init(20, 19);
+}
 
 s32 CParticleSmokeB::Func() {
     ee_add_xyz(pos, pos, speed);
@@ -736,6 +787,13 @@ extern "C" void func_002C8C28(OBJWORK *objw) {
 
 extern "C" void func_002C8C38(OBJWORK *objw) {
     func_002C7020((SmokeObject *)objw->work, objw);
+}
+
+// 0x002C8C48 returns gp - 0x18B8. Only the address is known.
+extern "C" u8 D_3FC7B8;
+
+extern "C" void *func_002C8C48() {
+    return &D_3FC7B8;
 }
 
 extern "C" void func_002C8C58(CGifPacket *pp) {

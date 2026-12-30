@@ -3298,6 +3298,7 @@ address	symbol	source	size
 0x001B1BF8	InitHitPoly	src/nakano/raycrs.c	80
 0x001B1C48	InitHitPolyIndex	src/nakano/raycrs.c	8
 0x001B1C50	SetVu0MemImage	src/nakano/raycrs.c	104
+0x001B1D20	TestHitPoly	src/nakano/raycrs.c	184
 0x001B1DD8	read_file	src/nakano/readfile.c	164
 0x001B1E80	read_file128	src/nakano/readfile.c	176
 0x001B1F30	InitMichi	src/nakano/route.c	144
@@ -5494,10 +5495,13 @@ address	symbol	source	size
 0x002760F8	func_002760F8	src/abe/ab_hanabitama_a.cc	8
 0x00276100	func_00276100	src/abe/ab_hanabitama_a.cc	8
 0x00276108	func_00276108	src/abe/ab_hanabitama_a.cc	8
+0x00276110	func_00276110	src/abe/ab_houshi_a.cc	536
 0x00276328	func_00276328	src/abe/ab_houshi_a.cc	788
 0x00276640	func_00276640	src/abe/ab_houshi_a.cc	288
 0x00276760	func_00276760	src/abe/ab_houshi_a.cc	376
+0x002768D8	func_002768D8	src/abe/ab_houshi_a.cc	356
 0x00276A40	func_00276A40	src/abe/ab_houshi_a.cc	468
+0x00276C18	func_00276C18	src/abe/ab_houshi_a.cc	852
 0x00276F70	Initialize__11CObjHoushiA	src/abe/ab_houshi_a.cc	8
 0x00276F78	func_00276F78	src/abe/ab_houshi_a.cc	28
 0x00276F98	func_00276F98	src/abe/ab_houshi_a.cc	836
@@ -5682,6 +5686,7 @@ address	symbol	source	size
 0x002896B8	func_002896B8	src/abe/ab_kazedama_c.cc	224
 0x00289798	func_00289798	src/abe/ab_kazedama_c.cc	64
 0x002897D8	func_002897D8	src/abe/ab_kazedama_c.cc	144
+0x00289868	func_00289868	src/abe/ab_kazedama_c.cc	540
 0x00289A88	func_00289A88	src/abe/ab_kazedama_c.cc	156
 0x00289B28	func_00289B28	src/abe/ab_kazedama_c.cc	8
 0x00289B30	func_00289B30	src/abe/ab_kazedama_c.cc	524
@@ -6054,11 +6059,13 @@ address	symbol	source	size
 0x0029F370	func_0029F370	src/abe/ab_objfunc.cc	68
 0x0029F3B8	func_0029F3B8	src/abe/ab_objfunc.cc	68
 0x0029F400	func_0029F400	src/abe/ab_objfunc.cc	8
+0x0029F730	func_0029F730	src/abe/ab_ougu_a.cc	596
 0x0029F988	func_0029F988	src/abe/ab_ougu_a.cc	800
 0x0029FCA8	func_0029FCA8	src/abe/ab_ougu_a.cc	268
 0x0029FDB8	func_0029FDB8	src/abe/ab_ougu_a.cc	20
 0x0029FDD0	func_0029FDD0	src/abe/ab_ougu_a.cc	416
 0x0029FF70	func_0029FF70	src/abe/ab_ougu_a.cc	1172
+0x002A0408	Initialize__9CObjOuguA	src/abe/ab_ougu_a.cc	8
 0x002A0410	func_002A0410	src/abe/ab_ougu_a.cc	792
 0x002A0728	func_002A0728	src/abe/ab_ougu_a.cc	104
 0x002A0790	func_002A0790	src/abe/ab_ougu_a.cc	72
@@ -6417,6 +6424,7 @@ address	symbol	source	size
 0x002C5A18	Delete__H1Z11CWorkSmokeA_4HeapPX01_v	src/abe/ab_smoke.cc	8
 0x002C5A20	deallocate__Q23ntlt9allocator1Z9CParticleP9CParticle	src/abe/ab_smoke.cc	8
 0x002C5A28	SendFromSPAD__15CGifPacketMfifo	src/abe/ab_smoke.cc	108
+0x002C5B68	Initialize__15CParticleSmokeB	src/abe/ab_smoke_b.cc	852
 0x002C5EC0	Func__15CParticleSmokeB	src/abe/ab_smoke_b.cc	388
 0x002C6048	func_002C6048	src/abe/ab_smoke_b.cc	2836
 0x002C6B60	func_002C6B60	src/abe/ab_smoke_b.cc	60
@@ -6453,6 +6461,7 @@ address	symbol	source	size
 0x002C8C18	func_002C8C18	src/abe/ab_smoke_b.cc	12
 0x002C8C28	func_002C8C28	src/abe/ab_smoke_b.cc	12
 0x002C8C38	func_002C8C38	src/abe/ab_smoke_b.cc	12
+0x002C8C48	func_002C8C48	src/abe/ab_smoke_b.cc	12
 0x002C8C58	func_002C8C58	src/abe/ab_smoke_b.cc	156
 0x002C8CF8	func_002C8CF8	src/abe/ab_smoke_b.cc	28
 0x002C8D18	func_002C8D18	src/abe/ab_smoke_b.cc	8
@@ -6681,6 +6690,7 @@ address	symbol	source	size
 0x002DC438	Main__13TakaEffSphere	src/taka/taka_eff.cc	1092
 0x002DC880	AddPrim__13TakaEffSphereP6TakaOT	src/taka/taka_eff.cc	108
 0x002DC8F0	__11TakaEffRing	src/taka/taka_eff.cc	80
+0x002DC940	func_002DC940	src/taka/taka_eff.cc	316
 0x002DCA80	Main__11TakaEffRing	src/taka/taka_eff.cc	100
 0x002DCAE8	func_002DCAE8	src/taka/taka_eff.cc	16
 0x002DCAF8	__12TakaEffBachi	src/taka/taka_eff.cc	132
@@ -6752,13 +6762,18 @@ address	symbol	source	size
 0x002DE9D0	func_002DE9D0	src/taka/tk_2de630.cc	92
 0x002DEA30	__14TakaEffElement	src/taka/tk_2de630.cc	176
 0x002DEAE0	func_002DEAE0	src/taka/tk_2de630.cc	468
+0x002DECB8	func_002DECB8	src/taka/tk_2de630.cc	1060
 0x002DF0E0	func_002DF0E0	src/taka/tk_2de630.cc	60
 0x002DF120	__11TakaEffVeil	src/taka/tk_2de630.cc	132
 0x002DF568	func_002DF568	src/taka/tk_2de630.cc	108
+0x002DF5D8	func_002DF5D8	src/taka/tk_2de630.cc	248
 0x002DF6D0	func_002DF6D0	src/taka/tk_2de630.cc	92
 0x002DF730	__13TakaEffElmCol	src/taka/tk_2de630.cc	176
+0x002DF7E0	func_002DF7E0	src/taka/tk_2de630.cc	584
+0x002DFA28	func_002DFA28	src/taka/tk_2de630.cc	452
 0x002DFBF0	func_002DFBF0	src/taka/tk_2de630.cc	84
 0x002DFC48	__18TakaEffEngineSmoke	src/taka/tk_2de630.cc	132
+0x002DFCD0	func_002DFCD0	src/taka/tk_2de630.cc	708
 0x002DFF98	func_002DFF98	src/taka/tk_2de630.cc	740
 0x002E0280	func_002E0280	src/taka/tk_2de630.cc	108
 0x002E0340	func_002E0340	src/taka/tk_2de630.cc	32
@@ -6793,6 +6808,7 @@ address	symbol	source	size
 0x002E2A38	__9TakaSmoke	src/taka/taka_spr.cc	160
 0x002E2AD8	func_002E2AD8	src/taka/taka_spr.cc	1200
 0x002E30A8	func_002E30A8	src/taka/taka_spr.cc	216
+0x002E3340	func_002E3340	src/taka/taka_spr.cc	1020
 0x002E3740	func_002E3740	src/taka/taka_spr.cc	328
 0x002E3888	func_002E3888	src/taka/taka_spr.cc	152
 0x002E3920	func_002E3920	src/taka/taka_spr.cc	152
@@ -7033,6 +7049,7 @@ address	symbol	source	size
 0x002F2B88	func_002F2B88	src/taka/tk_partman.cc	136
 0x002F2C10	func_002F2C10	src/taka/tk_partman.cc	128
 0x002F2C90	func_002F2C90	src/taka/tk_partman.cc	276
+0x002F2DA8	__8CPartMan	src/taka/tk_partman.cc	84
 0x002F2E00	func_002F2E00	src/taka/tk_partman.cc	76
 0x002F2E50	func_002F2E50	src/taka/tk_partman.cc	52
 0x002F2E88	func_002F2E88	src/taka/tk_partman.cc	8
@@ -7040,6 +7057,7 @@ address	symbol	source	size
 0x002F2F20	func_002F2F20	src/taka/tk_partman.cc	8
 0x002F2F28	func_002F2F28	src/taka/tk_partman.cc	8
 0x002F2F30	func_002F2F30	src/taka/tk_partman.cc	12
+0x002F2F40	__5CPart	src/taka/tk_partman.cc	32
 0x002F2F60	func_002F2F60	src/taka/tk_partman.cc	60
 0x002F2FA0	func_002F2FA0	src/taka/tk_partman.cc	8
 0x002F2FA8	func_002F2FA8	src/taka/tk_partman.cc	8
