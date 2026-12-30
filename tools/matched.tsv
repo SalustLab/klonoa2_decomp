@@ -3451,6 +3451,7 @@ address	symbol	source	size
 0x001BDF58	BossManMain	src/okanoyo/okbman.c	528
 0x001BE168	B_Man00	src/okanoyo/okbman.c	28
 0x001BE2C8	OkfMoveSetPos	src/okanoyo/okcam.c	44
+0x001BE320	oktest	src/okanoyo/okcam.c	40
 0x001BE348	OkCamDisp2	src/okanoyo/okcam.c	36
 0x001BE370	OkCamDisp	src/okanoyo/okcam.c	36
 0x001BE398	OkCamDispI	src/okanoyo/okcam.c	8
