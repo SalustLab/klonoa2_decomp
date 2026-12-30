@@ -900,6 +900,30 @@ def shared_string(retail, unit, part, high, low, target):
     return False
 
 
+def private_gp_load(retail, owner, part, target, word):
+    """A retained LW reads the exact private word loaded and stored by the owner."""
+    if (part.section != ".sbss" or part.selector != ".sbss" or target % 4
+            or not part.start <= target <= part.start+part.size-4 or word & 0xffe00000 != 0x8f800000
+            or not word & 0x1f0000 or retail.gp + stage6.signed(word) != target):
+        return False
+    slots = [s for s in owner.symbols if s.section == ".sbss"
+             and s.address < target+4 and target < s.address+max(1, s.size)]
+    if len(slots) != 1:
+        return False
+    slot, = slots
+    item = binary.Symbol(slot.name, target, False, 4)
+    if (not slot.local or slot.kind != "STT_NOTYPE" or slot.size or slot.address != target
+            or retail.by_name.get(slot.name) != [item] or overlaps_map(retail, target, 4) != [item]):
+        return False
+    accesses = set()
+    for pc, kind, name, addr in owner.relocations:
+        if (kind, name, addr) == (R_MIPS_GPREL16, ".sbss", target) and owner.start <= pc < owner.start+owner.size:
+            op = retail.word(pc)
+            if op & 0x1f0000 and retail.gp + stage6.signed(op) == target:
+                accesses.add(op & 0xffe00000)
+    return {0x8f800000, 0xaf800000} <= accesses
+
+
 def private_block(retail, part, symbols, rels):
     """Prove an entire private NOBITS contribution using the original section RELs."""
     members = [s for s in symbols if s.obj == part.obj and s.section == part.section]
@@ -1007,7 +1031,11 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
         if target in owned:
             check(target, word >> 26 not in (8, 24, 25), f"unsupported GP instruction at {pc:#x}")
             if word >> 26 == 9 or ownership.instruction(word, pc).doesDereference():
-                redirect(pc, R_MIPS_GPREL16, target)
+                local = False
+                if proof and target not in exports and owned[target].section == ".sbss":
+                    owner = next(u for u in units if u.obj == owned[target].obj)
+                    local = private_gp_load(proof.retail, owner, owned[target], target, word)
+                redirect(pc, R_MIPS_GPREL16, target, private=local)
     pairs = list(hilo(code, owned))
     private = {p for u in units for p in u.data if proof and p.section == ".bss"
                and private_block(proof.retail, p, u.symbols, u.relocations)}
@@ -1198,6 +1226,10 @@ def redirect_instruction(line, pc, ref, targets, layout):
     name, kind, addend = (ref, R_MIPS_GPREL16, 0) if isinstance(ref, str) else ref
     if name in ("base_bss", "base_sbss", "base_sdata"):
         sec = next(s for s in layout if "base_" + s.name[1:] == name)
+        if name == "base_sbss" and kind == R_MIPS_GPREL16:
+            require(type(addend) is int and 0 <= addend <= sec.size-4
+                    and line.count(f"%gp_rel({name}+{addend:#x})") == 1, f"wrong GP reference at {pc:#x}")
+            return line
         require(kind in (R_MIPS_HI16, R_MIPS_LO16) and type(addend) is int and 0 <= addend < sec.size,
                 "invalid section-relative reference")
         expr = f"{name}+{addend}"

@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 19A](#stage-19a) (2026-12-30).** Both experimental Gold links
+> reproduced retail with 405 providers and 1,584,764 compiled text bytes
+> (69.3450%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 18A](#stage-18a) (2026-12-30).** Both experimental Gold links
 > reproduced retail with 398 providers and 1,557,312 compiled text bytes
 > (68.1438%). Phase 3A BFD remains the sole operational build.
@@ -3911,3 +3915,61 @@ reproduced all 67 files from `7567d23` and remains the only operational build.
 
 Private manifest SHA-256 for 398 providers
 `6b08a096c64558bf0466615dcf6e5bb97d8963f6edd29f27b1cc128efabf4103`
+
+## Stage 19A
+
+At `cf9db63`, seven whole objects added 94 verified functions and 27,452
+bytes to the experimental Gold `--reader` link. Both maps attribute
+**1,584,764 of 2,285,332 text bytes (69.3450%)** to 404 non-empty inputs.
+The 405th provider, `ht_gblpara.c`, supplies only small data. The link now
+includes 6,145 functions. The ledger is unchanged.
+
+| New provider | Text base | Functions | Mapped bytes | Input `.text` bytes | Relocations |
+|---|---:|---:|---:|---:|---:|
+| `src/abe/ab_rikristone.cc` | 0x002AFA00 | 29 | 11,480 | 11,480 | 138 |
+| `src/abe/ab_hanabitama_a.cc` | 0x00275198 | 15 | 3,960 | 3,960 | 53 |
+| `src/abe/ab_kazedama.cc` | 0x00287968 | 22 | 2,712 | 2,712 | 70 |
+| `src/nakano/sinit.c` | 0x001B44C8 | 7 | 2,440 | 2,440 | 182 |
+| `src/taka/tk_pp2700.cc` | 0x002F4B10 | 8 | 2,440 | 2,436 | 53 |
+| `src/taka/tk_pp1306.cc` | 0x002F3A10 | 8 | 2,320 | 2,316 | 51 |
+| `src/take/sfxdraw.c` | 0x00214790 | 5 | 2,112 | 2,108 | 84 |
+| **Total** | | **94** | **27,464** | **27,452** | **631** |
+
+Both maps leave four zero bytes each at 0x002F5494, 0x002F431C and
+0x00214FCC in `retained.o`. The compiled total includes 180 bytes of
+internal padding.
+
+### Retained loads of a private Kazedama pointer
+
+Retail `lw` instructions at 0x00286F5C and 0x002870C4 read 0x003FC698
+through GP. The second word of the Kazedama `.sbss` input has a local
+label and no export. The object's section relocations identify a load
+at 0x002880F8 and a store at 0x00288228 to that same word. The preceding
+store at 0x00288224 writes the neighbouring word at 0x003FC694.
+
+[`batch.private_gp_load`](../tools/kl2lib/batch.py) requires one aligned,
+bounded local word with an unambiguous map entry. The owner's relocated
+`lw` and `sw` must independently resolve to that address in retail.
+[Retained validation](../tools/kl2lib/batch_validate.py) repeats the proof
+and checks the undefined `base_sbss` symbol, GP relocation and exact
+addend. [Synthetic tests](../tools/tests/test_batch_stage19a.py) cover
+missing or conflicting evidence and altered operands.
+
+All 398 earlier providers kept their placements, 46,389 relocations and
+8,712 import targets. New providers took over 18 imports from `retained.o`.
+389 objects kept their hashes. Nine required requalification. Only
+`.mdebug` changed in `tk_effectman.cc` and `tk_mirror.cc`. Local symbol
+suffixes also changed in `.strtab` for `okmmis00.c`, `okzbios.c`,
+`ab_hahen_a.cc`, `ab_hanabicnt_a.cc`, `ab_itemptcl_a.cc`, `ab_smoke.cc`
+and `ab_sparc_a.cc`.
+
+Two separate compiler caches and pinned reader builds produced identical
+manifests, maps, edge lists, ELFs and packages. Both packages matched
+retail byte for byte with 0/14 reserved TUs. Omitting each of the 16 new
+or requalified objects broke the link as expected. Each one-byte source
+change altered only the predicted byte in the linked ELF and package.
+Phase 3A BFD reproduced all 67 reference files and remains the only
+operational build.
+
+Private manifest SHA-256 for 405 providers
+`cbb23331ae97a97cb9ec3556edb1791f0fa6f7b5272f4db6ee71691283c1673c`

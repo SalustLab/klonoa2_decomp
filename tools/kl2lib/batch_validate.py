@@ -244,6 +244,15 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
             if pc in pairs or pc in references:
                 require(pc in pairs or jump or gp, f"unexpected redirect at {pc:#x}")
                 kind, target = pairs.get(pc, (R_MIPS_GPREL16 if gp else R_MIPS_26, target))
+                if gp and references.get(pc, (None,))[0] == "base_sbss":
+                    part = _part(owned, target)
+                    owners = [u for u in units if u.obj == part.obj and part in u.data]
+                    require(proof and len(owners) == 1
+                            and batch.private_gp_load(proof.retail, owners[0], part, target, final),
+                            f"unproven private GP load at {pc:#x}")
+                    sec = proof.retail.section(".sbss")
+                    section_refs[pc] = {"base_sbss": batch.Symbol(
+                        "base_sbss", sec.address, sec.size, sec.name, part.obj, "STT_OBJECT", False)}
                 addend = _redirect(pc, kind, target, section_refs.get(pc, exports), fields, references, symbols)
                 if kind == R_MIPS_HI16:
                     require(final & 0xffff == (target + 0x8000) >> 16, f"wrong HI16 carry at {pc:#x}")
