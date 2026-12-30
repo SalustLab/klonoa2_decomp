@@ -8953,6 +8953,7 @@ gamdat__ok_data = 0x003507E0; // type:symbol size:0x120
 gamdat__hr_data = 0x00350900; // type:symbol size:0x20
 kz_normal_light = 0x00350920; // type:symbol size:0x40
 kz_light_color = 0x00350960; // type:symbol size:0x40
+D_3509A0 = 0x003509A0; // type:symbol size:0x4C
 D_350A20 = 0x00350A20; // type:symbol size:0x28
 kzFuncTbl = 0x00350A48; // type:symbol size:0x8
 D_350AD0 = 0x00350AD0; // type:symbol size:0x1CA0

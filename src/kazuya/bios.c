@@ -13,7 +13,7 @@ static u64 kz_tex0;
 GAMEDATA gamdat = {}; // TODO: where does this go?
 sceVu0FMATRIX kz_normal_light = {};
 sceVu0FMATRIX kz_light_color = {};
-u8 *D_3509A0[18] = {};
+u8 *D_3509A0[19] = {};
 
 // TODO: ???
 SE_INFO SeInfo_Mono    = { 0, 0xC80C80DA0E702, 0, 1.0f, 1.0f };
