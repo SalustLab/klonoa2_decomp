@@ -2568,6 +2568,7 @@ hBgmChangeID = 0x0016E940; // type:func
 hPptWorkClear = 0x0016E958; // type:func
 hPptStop = 0x0016EA00; // type:func
 hPptReset = 0x0016EA48; // type:func
+hPptSetVol = 0x0016EA98; // type:func
 hPptPause = 0x0016EAA8; // type:func
 hPptReq = 0x0016EAC0; // type:func
 hPptKick = 0x0016EB08; // type:func
