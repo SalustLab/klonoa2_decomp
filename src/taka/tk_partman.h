@@ -15,11 +15,7 @@ struct CPart {
     u8 unk24[0xC];
     f32 unk30;
 
-    CPart() {
-        active = 0;
-        age = 0;
-        life = 0;
-    }
+    CPart();
 
     virtual s32 Execute(s32 tick);
     virtual void Draw();
@@ -29,14 +25,25 @@ struct CPartMan : CTkEffect {
     s32 unk800;
     s32 unk804;
 
-    CPartMan() {
-        unk800 = 8;
-        unk804 = 0;
-    }
+    CPartMan();
 
     virtual void Init(s32 id);
     virtual CPart *GetPart(s32 index) = 0;
     virtual s32 GetCount() = 0;
 };
+
+// Keep construction inline for derived particles. Only tk_partman.cc
+// supplies the standalone copies, with both vtables external.
+#pragma interface
+inline CPart::CPart() {
+    active = 0;
+    age = 0;
+    life = 0;
+}
+
+inline CPartMan::CPartMan() {
+    unk800 = 8;
+    unk804 = 0;
+}
 
 #endif
