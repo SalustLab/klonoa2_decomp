@@ -23,11 +23,11 @@ need, hit a blocker or give up on a function. Keep it short:
 | [Stage 17A mixed link](phase3b-plan.md#stage-17a) | 394 TUs, 1,510,092 of 2,285,332 text bytes (66.0776%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
-**18B** checked 28 gaps across 13 TUs at `7567d23`. Closing 15 gaps
-completed eight TUs and added 12,432 mapped bytes to the ledger,
-including 28 bytes of alignment. The game range before
-`sceGsResetGraph` (0x002FF760) covers 7,338 of 7,795 functions (94.14%)
-and 1,887,264 of 2,094,936 mapped bytes (90.09%).
+**18B** checked 28 gaps across 13 TUs at `7567d23`. The 15 new matches
+closed all mapped function gaps in eight TUs and added 12,432 bytes
+to the ledger, including 28 bytes of alignment. In the game range before
+`sceGsResetGraph` (0x002FF760), the ledger covers 7,338 of 7,795 functions
+(94.14%) and 1,887,264 of 2,094,936 mapped bytes (90.09%).
 
 `kl2.py compare` found 13 new bodies, `SfxPacketMakeLight` down from 46
 differing words to zero and `nkStageInit1` clear of its asm flag. All 15
@@ -63,7 +63,7 @@ the two DMA routines in `sfxdraw.c` resolved their base conflicts.
 Stage 18B stopped at preflight. No Gold link or admission ran.
 
 `tk_line.cc` accounts for the other three matches and 1,232 mapped
-bytes. Both checks rejected the complete object (29 functions, 4,024
+bytes. Both checks rejected this layout (29 functions, 4,024
 mapped bytes, 4,020 text bytes). GCC emits the standalone `CLineMan`
 and `CLine` constructors at +0xF40 and +0xF90 instead of +0xDA8 and
 +0xEE8, leaving five bases. Reversing the inline order moved the tail

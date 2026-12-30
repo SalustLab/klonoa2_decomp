@@ -225,7 +225,7 @@ extern "C" void func_002AFEF0(CParticleRikriStoneA *p, RikriCommand *cmd) {
     ee_copy_qword(p->pos, cmd->pos);
     f32 angles[3] = { abFRand() * -2.6179934f, 0, abFRand() * 2.6179934f };
     RikriVertex *v = p->vertex;
-    for (int i = 0; i < 3; i++, v++) {
+    for (s32 i = 0; i < 3; i++, v++) {
         f32 c = _cos(angles[i]);
         f32 s = _sin(angles[i]);
         v->v[0] = c;
@@ -235,7 +235,7 @@ extern "C" void func_002AFEF0(CParticleRikriStoneA *p, RikriCommand *cmd) {
     }
     ee_copy_qword(p->speed, cmd->speed);
     p->scale = abFRand() + 2.0f;
-    for (int i = 0; i < 2; i++) {
+    for (s32 i = 0; i < 2; i++) {
         f32 base = -M_PIf;
         p->rot[i] = abFRand() * M_TWOPIf + base;
         f32 offset = 0.1f;
@@ -248,7 +248,7 @@ extern "C" void func_002AFEF0(CParticleRikriStoneA *p, RikriCommand *cmd) {
 extern "C" bool func_002B01A8(CParticleRikriStoneA *p, RikriCommand *cmd) {
     ee_add_xyzw(p->pos, p->pos, p->speed);
     p->speed[1] += 0.06f;
-    for (int i = 0; i < 2; i++) {
+    for (s32 i = 0; i < 2; i++) {
         p->rot[i] += p->spin[i];
         if (p->rot[i] > M_PIf) p->rot[i] -= M_TWOPIf;
         else if (p->rot[i] < -M_PIf) p->rot[i] += M_TWOPIf;
