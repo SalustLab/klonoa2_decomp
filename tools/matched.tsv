@@ -5495,10 +5495,13 @@ address	symbol	source	size
 0x002760F8	func_002760F8	src/abe/ab_hanabitama_a.cc	8
 0x00276100	func_00276100	src/abe/ab_hanabitama_a.cc	8
 0x00276108	func_00276108	src/abe/ab_hanabitama_a.cc	8
+0x00276110	func_00276110	src/abe/ab_houshi_a.cc	536
 0x00276328	func_00276328	src/abe/ab_houshi_a.cc	788
 0x00276640	func_00276640	src/abe/ab_houshi_a.cc	288
 0x00276760	func_00276760	src/abe/ab_houshi_a.cc	376
+0x002768D8	func_002768D8	src/abe/ab_houshi_a.cc	356
 0x00276A40	func_00276A40	src/abe/ab_houshi_a.cc	468
+0x00276C18	func_00276C18	src/abe/ab_houshi_a.cc	852
 0x00276F70	Initialize__11CObjHoushiA	src/abe/ab_houshi_a.cc	8
 0x00276F78	func_00276F78	src/abe/ab_houshi_a.cc	28
 0x00276F98	func_00276F98	src/abe/ab_houshi_a.cc	836
