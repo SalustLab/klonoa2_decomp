@@ -1,7 +1,7 @@
 #include "abe/ab_particle_env.h"
 #include "abe/ab_random.h"
 #include "abe/ab_heap.h"
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 
 extern "C" {
 #include "nakano/objfunc.h"
@@ -417,13 +417,39 @@ extern "C" void func_0027C5E0(f32 *vf, f32 area, s32 count) {
     }
 }
 
-extern "C" void func_0027D8B0(WorkList::Node *node);
+extern "C" void func_0027D8B0(WorkList::Node *node) {
+    typedef ParticleStorage<CParticleItemptclA> Slots;
+    Slots *pool = (Slots *)node;
+    for (Slots::Cursor it(pool->data); it != pool->End(); it++) {
+        it->Delete();
+    }
+}
 
 extern "C" void func_0027C780() {
     WorkList *instance = (WorkList *)func_0027BAF8();
     for (WorkList::iterator it = instance->begin(); it != instance->end(); it++) {
         func_0027D8B0(it);
     }
+}
+
+extern "C" void func_0027C7D8(ItemWork *pool, s32 n) {
+    ((ParticleStorage<CParticleItemptclA> *)pool)->Reset(n);
+}
+
+extern "C" CParticleItemptclA *func_0027C878(ParticleStorage<CParticleItemptclA> *pool, CParticleItemptclA *top) {
+    ParticleStorage<CParticleItemptclA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleItemptclA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 template CParticleItemptclA *CObjwork<CParticleItemptclA>::Next(CParticleItemptclA *);
@@ -481,4 +507,19 @@ extern "C" void func_0027D9B8(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+typedef ParticleUpdate<ItemptclADraw, ItemCommand> ItemptclAUpdate;
+
+extern "C" void func_0027C038(CObjItemptclA *work, OBJWORK *objw) {
+    ItemptclAUpdate *update = (ItemptclAUpdate *)work;
+    for (CParticleItemptclA *p = update->Begin(); p; p = update->Next(p)) {
+        p->Func(&update->cmd);
+    }
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_0027D9D8(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
 }

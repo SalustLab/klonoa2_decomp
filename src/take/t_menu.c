@@ -5,6 +5,17 @@
 static s32 tkMenuInit();
 static s32 tkMenuMain();
 
+static struct {
+    u8 *str0;
+    u8 *str1;
+    s32 fmode;
+    s32 smode;
+} MenuCont[3] = {
+    { "VIEWER", "_VIEWER", 0, 0 },
+    { "EFFECT", "_EFFECT", 1, 0 },
+    { "TITLE",  "_TITLE",  2, 0 }
+};
+
 s32 (*tkMenuFuncTbl[])() = {
     tkMenuInit,
     tkMenuMain
@@ -26,16 +37,6 @@ static s32 tkMenuInit() {
 }
 
 static s32 tkMenuMain() {
-    static struct {
-		u8 *str0;
-		u8 *str1;
-		s32 fmode;
-		s32 smode;
-	} MenuCont[3] = {
-        { "VIEWER", "_VIEWER", 0, 0 },
-        { "EFFECT", "_EFFECT", 1, 0 },
-        { "TITLE",  "_TITLE",  2, 0 }
-    };
 	s32 lp1;
 	s32 sy;
 	kPadDATA *kpd;

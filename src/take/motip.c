@@ -503,11 +503,11 @@ f32 __sin(f32 rad) {
 
 f32 __cos(f32 rad) {
     static sceVu0FVECTOR CTBL = { 1.0f / 2, 1.0f / 12, 1.0f / 30, 1.0f / 56 };
-    register f32 result __asm__("$f0");
+
+    f32 cosine;
 
     ee_cosine_angle(rad);
     ee_cosine_seed(CTBL);
-    result = ee_trig_series();
-    ee_export_vf8();
-    return result;
+    cosine = ee_trig_series();
+    return ee_export_cosine(cosine);
 }

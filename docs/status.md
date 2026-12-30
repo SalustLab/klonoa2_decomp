@@ -9,19 +9,47 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Front B and Front C over Stage 11)
+### Now (Stage 12.25)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 471 of 471 |
-| Compared functions | 6,995 |
-| EXACT | 6,883, including 29 flagged for inline assembly |
-| DIFFER / ERROR | 107 / 5 |
-| Verified ledger | 6,854 of 6,854 in 466 TUs (345 C, 121 C++) |
-| Functions | 6,854 of 8,637 (79.36%) |
-| Mapped bytes | 1,748,336 of 2,285,324 (76.50%) |
-| [Stage 11.12 mixed link](phase3b-plan.md#stage-11) | 304 TUs, 1,042,908 of 2,285,332 text bytes (45.6349%) |
+| Compiling TUs | 472 of 472 |
+| Compared functions | 7,299 |
+| EXACT | 7,193, including 24 flagged for inline assembly |
+| DIFFER / ERROR | 101 / 5 |
+| Verified ledger | 7,169 of 7,169 in 467 TUs (345 C, 122 C++) |
+| Functions | 7,169 of 8,725 (82.17%) |
+| Mapped bytes | 1,776,912 of 2,285,324 (77.75%) |
+| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 351 TUs, 1,147,772 of 2,285,332 text bytes (50.2234%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 12 added 315 verified functions and 28,576 mapped bytes to
+`2fb81d5`. The full comparison found 304 new functions, six DIFFER
+results that became EXACT and five exact functions cleared of assembly
+flags. No link diagnostics or new flags appeared. Two map batches
+separated 88 starts without changing the byte denominator.
+
+The [25 checkpoints](phase3b-plan.md#stage-12) document every admission
+and near miss. The first link retained 301 of the previous 304 providers.
+Object returned in 12.4. No later checkpoint lost a provider. The final
+link gained 104,864 text bytes over Stage 11.12. Both runs matched retail
+and all 1,016 tests passed without skips.
+
+**Next candidates for Stage 13**
+
+- Recover the remaining 544 bytes at 0x289868 in `ab_kazedama_c.cc`
+  and 4,888 at 0x2D8570 in `ab_util.cc` to restore their single bases.
+  The closest Kazedama C draft differed by 15 words. Check C++ STABS
+  locations on the VU0 blend before counting any exact result.
+- `abJigenDraw` at 0x280EE8 spans 10,800 bytes. The projection tail
+  and callee now match. `abScreenFlush` at 0x253688 still differs by
+  15 words. PP1306 has a 768-byte gap at 0x2F3F60.
+- For the C link, inspect the stored words in Boss02, Okzwk02 and MapV,
+  the ambiguous address formation in MFIFO and the HI/LO pair at
+  0x22A954 in VtWaveMain. The route and flag proofs in 12.23 cover
+  Obcon2 only where the required instructions and relocations exist.
+
+**Integration history**
 
 Front B and B2 contributed 153 verified functions beyond Stage 11 and
 Front C contributed 108. After removing 100 duplicates, `verify` confirmed
@@ -37,21 +65,11 @@ six and 21 words respectively. Both sources retain their Stage 11 versions.
 The ledger excludes both functions. `sbHeroKabeCheck` still matches through
 flagged assembly, and `nkKuLightObj` remains unrecovered.
 
-All 44 Stage 11 closures retain a single text base. The Aura A, Bubble A
-and EB Mono A objects now start at their particle initialisers. Of 31 newly
-single-base sources, 28 passed the individual provider checks. `h_sound.c`,
-`sample.c` and `td_job.c` still have COMMON, data placement and SCOMMON
-blockers respectively. Front B also extended three earlier objects across
-unmatched spans in `ab_kazedama_c.cc`, `ab_object.cc` and `ab_util.cc`.
-Their functions verify individually but each object now implies two bases.
-The mixed link above records the Stage 11 checkpoint.
-
-Stage 11 closed 44 sources and linked 40 of them. The 22 eligible sources
-in the second pass could add at most 21,584 bytes to the 11.9 ledger.
-The jump at 0x2841A8 in `ab_jigen_a.cc` resolves to 0x2D9998, one of twelve
-entries named `abRotTransPers`. Without that source's 10,808 bytes, the
-second pass could reach at most 1,688,208 mapped bytes (73.8717%).
-Stage 11 ended 7,124 bytes short of 74%.
+At integration, 27 of the 29 candidate rows marked PASS joined the
+12.1 link. The exceptions were `klohit2.c` and `vtwavemain.c`.
+`sample.c` qualified in 12.13. COMMON in `h_sound.c` and SCOMMON in
+`td_job.c` remain unresolved. The map now distinguishes the eleven
+projection tails from the shared implementation in `ab_vu0.cc`.
 
 ### Checker history
 

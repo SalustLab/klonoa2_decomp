@@ -1,3 +1,4 @@
+#include "abe/ab_packet.h"
 #include "abe/ab_object.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
@@ -314,4 +315,26 @@ extern "C" void func_002B3768(OBJWORK *objw) {
 
 extern "C" void func_002B3778(CObjShabonA *work) {
     freemem(work);
+}
+
+extern "C" void func_002B3780(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_002B3820(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002B3840(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
 }

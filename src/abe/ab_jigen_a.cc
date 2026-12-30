@@ -217,6 +217,12 @@ extern "C" void func_00284108(CGifPacket *pp) {
     }
 }
 
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002841A8(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
 // The tail jump at 0x002841B0 targets 0x00304B78. The demo gives three vector arguments.
 extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 extern "C" void func_002841B0(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {

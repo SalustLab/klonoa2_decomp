@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 12](#stage-12) (2026-12-29).** Both experimental Gold links
+> reproduced retail with 351 providers and 1,147,772 compiled text bytes
+> (50.2234%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 10B](#stage-10b) (2026-12-28).** Both 264-object links
 > reproduced retail with 722,960 compiled text bytes (31.6348%).
 > The ten checkpoints added 62 providers. BFD remains operational.
@@ -3102,3 +3106,558 @@ Private `local/phase3b-research/README.md` indexes the environment and exact rer
 cover all TUs. `detail.py`, `extra.py` and `samples/` capture actual objects, callers
 and addends. `sweep.py` produces `bfd.tsv` and `modern.tsv`. `probes.sh`, `variants.sh`
 and `ascompare.sh` retain diagnostic maps and ELF reports in `bench/`. See `one-label.log` for the single-line control. None is a build dependency.
+
+## Stage 12
+
+Each checkpoint uses the [private driver](../tools/tests/stage12.py)
+at its own commit. It pins both the preceding manifest and the complete
+new checker inputs. An object whose digest changes must appear in the
+explicit change set, keep its path and qualify again. Only unchanged
+providers supply prior evidence for data imports. Reservations apply to
+both sets. The default rule for earlier checkpoints still rejects changes.
+
+The 25 checkpoints completed 105 omissions and 105 causal trials,
+including requalification of changed objects. Gold gained 47 providers
+over 11.12. All 25 BFD runs reproduced the retail executable. The two
+boundary batches changed only `text.s`, `text.o` and `linked.elf` in the
+67-file BFD inventory. Each new inventory was reproduced independently
+before use. The original reference remains unchanged. The final two
+runs of Gold and the BFD package each have SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+
+### 12.1 — 27 additions and 18 replacements
+
+Replaying 11.12 with its original source and object snapshot reproduced
+the 304-provider manifest in both runs. The integrated checkout retains
+283 identical objects. Of the other 21, all except `ab_kazedama_c`,
+`ab_object` and `ab_util` qualified again, including `taka_mem` and
+`tk_moviesound`. The three exceptions each imply two text bases. Of 29
+rows marked PASS in the candidate list, `klohit2` lacks an unflagged ledger
+entry for `sbHeroKabeCheck` and `vtwavemain` lacks a unique HI/LO proof at
+0x22A954. The other 27 joined the link.
+
+Both Gold reader runs matched retail and each other. The independent ELF
+audit found 328 providers, 34,780 input relocations, 656 compiler markers
+and 1,057,548 linked text bytes (46.2755%). All 45 omissions failed without
+an ELF. Each private source intervention first reproduced the checker
+triple and then changed only the predicted word in both ELF and package.
+39 changed one byte, six changed multiple bytes within one word, including
+the empty functions. All maps were stable and both comparisons rejected
+each mutant. BFD reproduced 67/67 files and 1,014 tests passed without skips.
+
+Private run `stage12/w1`, snapshot `baseline`, manifest SHA-256
+`ec610567bf1f96a614a0f48c9817511c3f584845e0b69bca9463d0180b4c54f5`.
+
+### 12.2 — 4 additions and 2 replacements
+
+All eleven 8-byte copies of `abRotTransPers` encode 080B6666 00000000.
+Only their common target at 0x2D9998 contains the 160-byte projection
+body. Both maps now give the tails address names. The 58 Taka type
+initialisers load their descriptor, pass a length-prefixed name and,
+for single inheritance, call the matching base initialiser. Stores at
+0x31DB98 and 0x31DBB8 establish 12 and 8 bytes respectively. The full
+map gained 54 descriptors and 58 NUL-terminated names. The Taka RTTI
+header follows these stores. The call at 0x2FB798 supplies four row
+pointers and an index to CWave. All three isolated comparisons against
+the previous input set preserved the 6,854 matches and all other results.
+
+Eight detached worktrees supplied ten new ledger entries (768 mapped
+bytes). The four new providers are Blur, Flash, MoveGim and Screen.
+The two replacements are Bezier and TkEffect. PartMan and PP1306
+still imply multiple text bases. All six source trials changed a single
+byte of a type name.
+
+The independent audit counted 332 providers and 1,066,052 text bytes (46.6476%).
+Both Gold runs matched retail. All 6 omissions and 6 source trials passed.
+The checker verified 6,864 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w2`, snapshot `snap2`, manifest SHA-256
+`83ddea4e23b2e2295cf2b2e50739626bfd2030dec39e813a596795e519bd4c13`.
+
+### 12.3 — 0 additions and 2 replacements
+
+Each tail jumps to 0x2D9998 with a nop delay slot. The callee loads
+the matrix through a1 and the source through a2 and stores the result
+through a0. Bubble A and Flaer gained their final jumps. The other six
+objects still have gaps or an unmatched body. Moving the outer product
+in Tool after packet setup restores its order but leaves earlier gaps.
+Both interventions changed one byte. BFD reproduced 67/67 files.
+
+The independent audit counted 332 providers and 1,066,076 text bytes (46.6486%).
+Both Gold runs matched retail. All 2 omissions and 2 source trials passed.
+The checker verified 6,872 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w3`, snapshot `snap3`, manifest SHA-256
+`f731eaa509e503e394ea626158595eea4ce1a0fe6188e8216d3512e2c5dd4e9b`.
+
+### 12.4 — 1 additions and 1 replacements
+
+At 0x2967A4 the packet send returns and restores the stack. After a
+padding word, 0x2967B0 starts the same pointer setup as 0x249AB8.
+Separating those routines and recovering the 0x2967D0 projection tail
+closed Object. The other 36 splits likewise follow returns or tail
+jumps with their delay slots. No conditional branch crosses a split.
+The full map now has 8,674 functions.
+
+Pool clears, loads and stores the word at gp-0x20B4 (0x2A2368,
+0x2A2DF8 and 0x2A2E14). Jetimo loads gp-0x2128 at 0x2800D4 and
+0x2800F0. The Laser setup and both draws form 0x64F800 from 0x65
+and -0x800 at 0x28E7C8, 0x28EA6C and 0x29012C. The map records the
+address without assuming the full size of that object.
+
+The Phase 3A splitter gained exactly 37 labels. Relative to 12.3,
+only text.s, text.o and the unpackaged linked.elf changed. Two fresh
+BFD runs reproduced all 67 files and the original retail SHA-1.
+The Stage 12 driver pins the resulting control object from 12.4.
+Earlier drivers retain the prior hash. Both source trials changed
+one byte in the linked image.
+
+The independent audit counted 333 providers and 1,073,096 text bytes (46.9558%).
+Both Gold runs matched retail. All 2 omissions and 2 source trials passed.
+The checker verified 6,884 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w4`, snapshot `snap4`, manifest SHA-256
+`bd8128c5df500df2c7c653e6b5476a7e48eb8850ba29d7c7a9608ad4f6f44526`.
+
+### 12.5 — 0 additions and 3 replacements
+
+The first TakaEff, 2DE630 and PP2700 trials placed RTTI strings at
+incompatible offsets relative to their switch tables. Radio emitted
+the additional name `10RadioState`. References to the independently
+mapped names restored every previous result. The map supplies only
+the addresses. The retained assembly still supplies those strings.
+Flame, PP2601 and LoadPlate each expanded their linked range. All three
+one-byte controls passed and BFD repeated all 67 post-split outputs.
+
+The independent audit counted 333 providers and 1,073,492 text bytes (46.9731%).
+Both Gold runs matched retail. All 3 omissions and 3 source trials passed.
+The checker verified 6,906 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w5`, snapshot `snap5`, manifest SHA-256
+`77cb9f9989f4b1231eac6f2afbd9263666888cb3b93a85d69c02f0dd668b6201`.
+
+### 12.6 — 0 additions and 4 replacements
+
+The first global checks exposed C++ linkage on sceVu0UnitMatrix
+in PP0105 and Ssmk. Both now include the existing libvu0 declarations
+with C linkage, as Radio does. The final check emitted no diagnostics.
+All four expanded providers passed single-byte string controls.
+BFD reproduced the 67 pinned outputs.
+
+The independent audit counted 333 providers and 1,074,112 text bytes (47.0003%).
+Both Gold runs matched retail. All 4 omissions and 4 source trials passed.
+The checker verified 6,930 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w6`, snapshot `snap6`, manifest SHA-256
+`1b12949577d6a5d67a8f0403d8189ff47e1bc1c6c871f35a1618d474fcfe4f88`.
+
+### 12.7 — 3 additions and 0 replacements
+
+Radio's update uses a particle array at +0x810 and passes the vector
+at +0x2040. A local view of the fields avoids introducing a second
+polymorphic class and its spurious name. Two direct array casts
+changed the update loop. The field view and original names gave
+one text base and one string placement. The seven units added 27
+exact functions. Single-byte controls passed on all three admissions.
+
+Of twelve further single-base inputs, LensFlaer and Mcard passed.
+KitWaveMain referenced .reginfo. Obcon2, Okzwk02, Boss02 and MapV
+had stored values without complete relocation evidence. Object,
+Tatto, MFIFO, Vu1Dump and GimTest2 had ambiguous address formation
+or targets. The manifest retains each first failure. BFD matched
+all 67 files.
+
+The independent audit counted 336 providers and 1,079,864 text bytes (47.2520%).
+Both Gold runs matched retail. All 3 omissions and 3 source trials passed.
+The checker verified 6,957 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w7`, snapshot `snap7`, manifest SHA-256
+`351d6e600865866e3cf539850cd4ea8d2f13c6e2fdfedb406c3c1c7d2010aef9`.
+
+### 12.8 — 2 additions and 3 replacements
+
+The isolated table check matched the entire 12.7 result set. The
+twenty hr_init_obcon loads at 0x10E710 through 0x10EB94 select the
+arrays in hr_obcon2.c. Each count, command pointer, scene and flag
+agreed with retail. The first entry at 0x335B08 is hr_psw_0100.
+The earlier sizes omitted the count word. The front C recovery
+supplied the scene data and external declarations in hr_obcon.c.
+
+The rows at 0x350A20 and 0x3760C8 select the menu or sample pairs
+at 0x3547B0, 0x3553F0 and 0x395020. The slot at 0x375BB8 actually
+points at attack data, as mfunc.c already records. No htFuncTbl
+alias was added. The 16 halfword writes in 0x22C028 identify the
+32-byte palette at 0x3BC2A0. At 0x22AA74 the end address 0x3EA3D0
+and 0x3E9C00 determine the particle transfer size. Three vtInitFire
+attempts still lacked the nop at +0x1F4 before the second epilogue.
+The affected branch and shifted words remain private in r8b/d/f.
+
+All five linked changes passed individual omission and source trials.
+The two dispatch controls changed two bytes each, the particle control
+four, and the remaining two controls one each.
+
+The independent audit counted 338 providers and 1,086,080 text bytes (47.5239%).
+Both Gold runs matched retail. All 5 omissions and 5 source trials passed.
+The checker verified 6,965 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w8`, snapshot `snap8`, manifest SHA-256
+`411a4087ae85f706a87fe9e9cdadd38e4d1a0d2ebc6c3346e73ed9bfd5ed596f`.
+
+### 12.9 — 1 addition and 0 replacements
+
+The isolated SDK addition changed no results. The four matrices
+load into vf16 through vf31 at 0x111F70. At 0x111FB8 the vertex
+blend ends with three VU cycles and the output store. Both C
+operations passed the STABS origin check. The camera object passed
+its omission and one-byte source control. BFD matched all 67 files.
+
+The separate C++ xyz blend at 0x2898FC and 0x289928 preserved w
+but the compiler reported the closing line of its multiline block.
+The closest private draft differed at 15 words. OkfGetDis ends
+with the first half of the constant load for oktest in its return
+delay slot. The TakiB wrapper matched alone but lacked its C++
+method provider in the full check. None of these drafts was admitted.
+
+The independent audit counted 339 providers and 1,090,748 text bytes (47.7282%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 6,971 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w9`, snapshot `snap9`, manifest SHA-256
+`bf2e368192a1777a29b85934a075e89de4285a542fff99a5420258189d95b229`.
+
+### 12.10 — 1 addition and 2 replacements
+
+For each of 51 newly separated helpers the preceding return or
+tail transfer has a complete delay slot. No local branch crosses
+the cut. The isolated snapshot retained all 6,971 ledger entries
+and the entire 12.9 result set. The Abe switch initialisers also
+establish nine descriptors and their nine length-prefixed names,
+including the parent at 0x3FC8B8. These additions use the full map.
+
+The only changes to Phase 3A assembly were those 51 labels. The
+updated text object and linked ELF carry the extra symbols. Two
+independent builds agreed on all 67 files and the retail image.
+The driver pins the new text object starting at 12.10. Earlier
+controls remain under their original digests.
+
+The eight detached trials recovered 30 packet, projection, sound
+and deallocation functions. All three linked changes passed source
+and omission trials. The five other units retain internal gaps.
+
+The independent audit counted 340 providers and 1,098,608 text bytes (48.0721%).
+Both Gold runs matched retail. All 3 omissions and 3 source trials passed.
+The checker verified 7,001 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w10`, snapshot `snap10`, manifest SHA-256
+`dad3359b4902fa13369061d37402776fbd4ef390b9bdd9fd04a039bf32658656`.
+
+### 12.11 — 1 addition and 0 replacements
+
+Retail repeats the particle-storage reset and reservation loops.
+The slot increments and allocation sizes distinguish the layouts.
+ElvilD has the same vector construction as its ElvilC counterpart.
+The two KiryuA elements match the construction in the 0x40-byte
+PoolA monitor. The tool object passed its omission and one-byte
+source control. All 67 BFD outputs agreed with the post-split build.
+
+HamonA reached eight differing words in the creator at 0x270530.
+The halfword assignments, packet callback and scale stores still
+schedule differently. This draft remains private.
+
+The independent audit counted 341 providers and 1,105,600 text bytes (48.3781%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 7,022 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w11`, snapshot `snap11`, manifest SHA-256
+`56d62cb127fb63bb2718629a5bc195bd397c57d2e0c00ae59b43c730c2c220a9`.
+
+### 12.12 — 0 additions and 0 replacements
+
+The retail copies use different increments for AuraC, BosshitA,
+BuppyB, BuppyStoneA, HanabiB, HoushiA and KazeA. The Init unit
+has two 0x30-byte variants and one 0x40-byte variant. Each matched
+from source, including construction of the two Houshi elements.
+No provider changed, so there were no new omissions or source
+mutations. Both Gold images matched and BFD reproduced all 67 files.
+
+The independent audit counted 341 providers and 1,105,600 text bytes (48.3781%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,042 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w12`, snapshot `snap12`, manifest SHA-256
+`ced0d69b895a0f2e6f0cb1f084826af87252435efd8cfe845640cdef6116a040`.
+
+### 12.13 — 2 additions and 3 replacements
+
+The six words at 0x3BCF80 pair the same member-pointer prefix
+with the three recovered container handlers. The return at
+0x2CFB58 uses gp minus 0x1880, identifying 0x3FC7F0 without
+assuming the size of that object. Both labels passed an isolated
+comparison before use. Four leading float arguments to the Houshi
+effect reproduce all three event call schedules. The menu's
+function table was identified in the earlier C table batch.
+
+All five omissions and single-byte controls passed. The dispatch
+control changes the initial state in one handler. BFD reproduced
+all 67 files.
+
+The independent audit counted 343 providers and 1,108,064 text bytes (48.4859%).
+Both Gold runs matched retail. All 5 omissions and 5 source trials passed.
+The checker verified 7,090 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w13`, snapshot `snap13`, manifest SHA-256
+`72a08d60fe52de752e6d840cd5e0c7af5db4a399dcb0dd9d2fbaada561b2af3a`.
+
+### 12.14 — 0 additions and 1 replacement
+
+The hit lookup selects a column using the XZ grid and then a Y
+cell. The adjacent diagnostic at 0x102F10 still differs in address
+calculation. The Houshi definition and all four calls agree with
+five leading floats before the count and colour. The ShibukiC
+emitter computes the three random offsets before writing scratchpad
+memory. The cursor copy preserves the sequence of stack stores.
+
+The two Hato functions reproduce the target rotation and Myu
+deletion loop. The gate update and empty constructor match in
+ab_effect.cc. The closest screen flush draft differs by 15 words.
+Two BossMan functions matched instructions but their literal and
+read-only bases conflict with the rest of the unit. Both drafts
+remain private. BFD reproduced 67 of 67 files.
+
+The independent audit counted 343 providers and 1,108,064 text bytes (48.4859%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 7,096 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w14`, snapshot `snap14`, manifest SHA-256
+`120fc942f60820e63dcc68b08ba627c5ea58cb9865c182e5e00dd6e8656cbf81`.
+
+### 12.15 — 6 additions and 0 replacements
+
+Explicit specialisations place the ElvilA and ShibukiC particle
+helpers in retail order. ShibukiC also puts creation, initialisation
+and emission before drawing. The camera table at 0x366348 holds
+six 32-byte records including the terminal flag 128. The viewer
+table at 0x3BAD40 begins with 0, 10 and 20. All 48 floats agree.
+
+MainFuncTbl at 0x3BA090 includes Tornado and Title before the
+dispatcher. The three menu records at 0x3BA0B8 precede the two
+callbacks at 0x3BA0E8. Their six pointers select the short strings
+at 0x3FBD48 through 0x3FBD70. All six omissions and six one-byte
+controls passed. BFD reproduced all 67 outputs.
+
+The independent audit counted 349 providers and 1,144,056 text bytes (50.0608%).
+Both Gold runs matched retail. All 6 omissions and 6 source trials passed.
+The checker verified 7,096 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w15`, snapshot `snap15`, manifest SHA-256
+`c77dc758595d122d25e61647eea6a7b66efb1b8d354cc383c30b210b68c73b24`.
+
+### 12.16 — 0 additions and 0 replacements
+
+The shared declaration passed its own full comparison before use.
+The loops at 0x242418 and 0x248820 reset the count at +0x28,
+traverse the list from +0x18 and pass the command at +0x30.
+The stride of each first step and both calls to Next agree with
+the existing draw types. Three Houshi callbacks, the Ougu pool
+helpers and seven more callbacks matched. Gold A and B matched
+retail. No admissions or replacements needed controls. BFD
+reproduced all 67 outputs.
+
+The independent audit counted 349 providers and 1,144,056 text bytes (50.0608%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,108 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w16`, snapshot `snap16`, manifest SHA-256
+`4265aac1fc58a59335bb48e11380c51f35650c8db638b10997cce29c8e2a2985`.
+
+### 12.17 — 0 additions and 0 replacements
+
+The SDK declarations passed a separate comparison with unchanged
+function results. The ray projection at 0x1AFB70 uses vftoi4.xyz
+followed by vftoi0.zw. The state and matrix loads at 0x214520,
+0x214558 and 0x214570 use vf7 through vf31. The four-matrix load
+reuses the envelope helper. The checker still rejected the eleven
+older flagged functions in those files at record time.
+
+The clip mask at 0x101858 moved into the return delay slot. The
+random seed at 0x1B4DD8 used v0 in place of a2. The particle draw
+at 0x2F1880 kept two constants in saved FP registers, with 196
+different words in the last three checks. Removing the existing
+fixed register from __cos reversed the two exports at 0x20ABF0
+and 0x20ABF4. These trials stayed private. BFD reproduced all
+67 files and both experimental images matched retail.
+
+The independent audit counted 349 providers and 1,144,056 text bytes (50.0608%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,112 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w17`, snapshot `snap17`, manifest SHA-256
+`111944ef748b9aeba7efa699d4f37e114ec9aa034e1dd8d1e7ce0a0ca62ca643`.
+
+### 12.18 — 0 additions and 4 replacements
+
+The accessors at 0x2DE2C0, 0x2DE2C8, 0x2DE2D8 and 0x2DE2E0
+confirm the UID, type and work fields. The header comparison
+preserved all existing results. In the private smoke B trial the
+0.1 argument forced a call with a saved return address instead
+of a tail jump at 0x2C87E8. The first cosine helper restored
+export order but produced a redundant scalar transfer. Both
+trials stayed out of the ledger.
+
+The independent audit counted 349 providers and 1,144,056 text bytes (50.0608%).
+Both Gold runs matched retail. All 4 omissions and 4 source trials passed.
+The checker verified 7,122 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w18`, snapshot `snap18`, manifest SHA-256
+`dd2c6c6d2810b208641236e0c7ebb76e20934c7db4f3ad6a9ec09d1f9376d2c9`.
+
+### 12.19 — 0 additions and 7 replacements
+
+The 104-byte __cos at 0x20AB98 still matches. A tied operand
+gave the right bytes but the compiler attributed the final VU0
+transfer to the caller. After a separate header comparison, the
+SDK helper consumes the FP value and releases the a2 temporary.
+STABS now attributes that transfer to the helper. No flag was
+added. The existing LinerInterPolateMatrixBuff flag still blocks
+that function at record time.
+
+The seven jumps at 0x23DD68, 0x252480, 0x25AC88, 0x26F890,
+0x27F228, 0x2ACBE0 and 0x2AEE70 target 0x2D9998 and have
+empty delay slots. All seven placements stayed single-base.
+
+The independent audit counted 349 providers and 1,144,140 text bytes (50.0645%).
+Both Gold runs matched retail. All 7 omissions and 7 source trials passed.
+The checker verified 7,129 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w19`, snapshot `snap19`, manifest SHA-256
+`baed4f59900926fb660bf6ef9fe36e85ed91e000935d8207977522feb24d62c0`.
+
+### 12.20 — 0 additions and 5 replacements
+
+The eight rotation wrappers target 0x2D9998. BossHit A also
+calls sceVu0OuterProduct at 0x304B78. All nine have a single jump
+and an empty delay slot. The Shibuki A and C, Shougrd A, Sonic A
+and Tsumuji A ranges now include these calls. Aura C, BossHit A
+and BuppyStone A still need intervening functions or ordering
+work. BFD repeated all 67 files.
+
+The independent audit counted 349 providers and 1,144,200 text bytes (50.0671%).
+Both Gold runs matched retail. All 5 omissions and 5 source trials passed.
+The checker verified 7,138 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w20`, snapshot `snap20`, manifest SHA-256
+`cb72a1fcd13ebfb5efb8cd9f9385b4221dd2c2e5b4afb9ceee9c0196681ac0da`.
+
+### 12.21 — 0 additions and 0 replacements
+
+The Kaze reserve loop at 0x285508 needs a separate boolean
+before the first list test. The compiler can then reuse the first
+iterator slot and keep the 0x60-byte stack frame. All 208 bytes
+match. Three Itemptcl zoom expressions assigned the 0.75 and 0.25
+constants to opposite registers. The initialiser stayed private.
+
+Eight calls now reach 0x2D9998. None of the eight translation
+units passed the whole-object checks. BFD repeated all 67 files.
+
+The independent audit counted 349 providers and 1,144,200 text bytes (50.0671%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,147 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w21`, snapshot `snap21`, manifest SHA-256
+`9805d61792a62680dbc5c0b1f9b4f853f1a02afbfe0edfab006b4254cb699e30`.
+
+### 12.22 — 0 additions and 0 replacements
+
+Shibuki B uses the same cursor lifetime as Kaze. Creation, both
+setters and the 0xE0-stride search now match. The object flag
+is at +0xB0. The shadow copy at 0x2B4368 stopped after three
+identical results with a store and address calculation reversed.
+Pool A already has an outer product at 0x2A6898. Ownership of
+the second copy at 0x2A7A88 remains open.
+
+The first detached Reflection results were exact individually.
+The provisional link lost 1,352 bytes. The repeated gates without
+those two changes preserved all 349 inputs and the BFD baseline.
+
+The independent audit counted 349 providers and 1,144,200 text bytes (50.0671%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,156 functions and 1,014 tests passed without skips.
+
+Private run `stage12/w22`, snapshot `snap22`, manifest SHA-256
+`4703588be32d7909cb0ed6fb91d58f0474997da9acc7297a114fc4f649670bd8`.
+
+### 12.23 — 1 addition and 0 replacements
+
+The command at 0x335C80 has a 32-bit relocation from the
+counted scene descriptor. Its +8 distance equals a code address.
+The compiler objects now have to prove the scene pair, factory
+case, object setter and callback dispatch before the route proof
+can classify this word in compiled data. At 0x3FA518 the two
+signed flag IDs occupy one word. The GP-relative reference, array
+extent, call count, signed load and two-byte stride prove their
+use. A private run with only the first proof stopped at this pair.
+The two synthetic tests also reject missing relocations, altered
+reads, counts, bounds and conflicting pointer fields.
+
+The Bachi loop exits after the fourth copy. The plate waits when
+its delay is zero and line allocation returns a second GetLine
+result. Hamon stopped at six different words on three repeats.
+The barrier alpha and Elmes setup still conflict with the
+surrounding literal placements. Those drafts stayed private.
+
+The independent audit counted 350 providers and 1,147,300 text bytes (50.2028%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 7,159 functions and 1,016 tests passed without skips.
+
+Private run `stage12/w23`, snapshot `snap23`, manifest SHA-256
+`6facf9fa72a0ca5e753ab9e092708ee66974abe1f151e7983504b03dad32bed4`.
+
+### 12.24 — 1 addition and 0 replacements
+
+The demo names ab_vu0.cc for both 0x2D9998 and 0x2D9A38. In retail
+the matrix product and perspective divide also occur at 0x2D9AD0.
+The stores distinguish fixed, floating and dual output. All three
+use the original map identities. EE-word operands preserve the
+constant order. EE g++ attributes a multiline asm statement to its
+closing line, so each SDK statement occupies one physical line.
+The paired load keeps both operands live. The first byte-equal draft
+was flagged and rejected. The final checker sees no flags on these
+functions. Full snapshots projection24, reserve24, stabs24 and pair24
+preserved all 7,159 previous ledger results.
+
+Buppy B and Shizuku A use the same storage search as Kaze A. Both
+new emission paths match but the two objects still span gaps. The
+Pool A setter requires the missing C++ InitByPosiNormal at 0x2A2500.
+The Shibuki B thunk target at 0x2B8620 is ambiguous. In Rikristone
+the colour literal conflicts by four bytes with another placement
+and the scratchpad pass differs by 26 words. These drafts stayed private.
+
+The independent audit counted 351 providers and 1,147,772 text bytes (50.2234%).
+Both Gold runs matched retail. The omission and source trial both passed.
+The checker verified 7,164 functions and 1,016 tests passed without skips.
+
+Private run `stage12/w24`, snapshot `snap24`, manifest SHA-256
+`c5ff964d42f03cff536a0200923c660e7db12ca6eb3fc57e9d109856d7693342`.
+
+### 12.25 — 0 additions and 0 replacements
+
+The retail loop at 0x24AEB0 stops when the search fails. Its
+lifetime adjustment uses the original random count. Elvil D instead
+decrements life only after a successful spawn at 0x25B900. Hanabi A
+sums the update results at 0x273920. The Shibuki B traversals at
+0x2B8F48 and 0x2B9060 use a local packet. The latter copies the
+position at +0x50 before passing it to the Shibuki A routine.
+Kaze A reused the shared reservation loop without changing its bytes.
+
+All five inputs failed the single-base check. The rejected BossLight
+draft at 0x243C48 still differs by nine words. Its literal base at
+0x3F973C conflicts with 0x3F9718 in the existing initialiser and
+update. Recover the nine intervening float literals from the packet
+and setup code before retrying. No padding or substitute data was added.
+
+The independent audit counted 351 providers and 1,147,772 text bytes (50.2234%).
+Both Gold runs matched retail. No new provider needed an omission or source trial.
+The checker verified 7,169 functions and 1,016 tests passed without skips.
+
+Private run `stage12/w25`, snapshot `snap25`, manifest SHA-256
+`ab9b9e86c06f8ac95696e11fbcaf9223cc9793d8ad6747a30ddcc513cf7b7768`.

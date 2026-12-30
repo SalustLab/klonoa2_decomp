@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effect_pool.h"
 #include "tk_gif.h"
 #include "tk_tkeffect.h"
@@ -205,6 +206,13 @@ void *func_002E73C0(u32 bytes) {
     }
     bytes = (bytes + 2047) / 2048;
     return D_3C0620.Alloc(bytes);
+}
+
+TypeInfo *func_002E74F8() {
+    if (!D_3FC8D0.name) {
+        __rtti_user(&D_3FC8D0, "9CTkEffect");
+    }
+    return &D_3FC8D0;
 }
 
 }

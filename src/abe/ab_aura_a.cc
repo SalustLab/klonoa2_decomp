@@ -905,3 +905,9 @@ void CGifPacket::Init(void *buf) {
     m_end = m_buf + 2;
     m_giftag1 = m_giftag0 = m_buf + 1;
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src, s32 mode) {
+    abRotTransPers(dst, matrix, src);
+}

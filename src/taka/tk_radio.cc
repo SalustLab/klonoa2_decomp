@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 extern "C" {
 #include <libvu0.h>
 }
@@ -31,18 +32,6 @@ s32 rand();
 void func_002F55B0(CRadioMan *man, s32 id) {
     func_002F1BD0(man, id);
     man->emitting = 1;
-}
-
-s32 func_002F5A68(CRadioMan *man) {
-    return 64;
-}
-
-CPart *func_002F5A70(CRadioMan *man, s32 index) {
-    return &man->parts[index];
-}
-
-void func_002F5A88(CRadioMan *man) {
-    man->emitting = 0;
 }
 
 }
@@ -86,7 +75,10 @@ struct RadioParticle {
     void Disable() { active = 0; }
 };
 
-struct RadioState : CPartMan {
+// The first active flag at +0x812 follows the CPartMan fields
+// and the alignment of the particle array (0x002F58F4).
+struct RadioState {
+    u8 manager[0x810];
     RadioParticle parts[64];
     s32 emitting;
     s32 fadeOut;
@@ -97,7 +89,7 @@ struct RadioState : CPartMan {
     SmokeVector origin;
 };
 
-extern "C" void func_002F55E0(RadioState *man, const SmokeVector &origin) {
+extern "C" void func_002F55E0(CRadioMan *man, const SmokeVector &origin) {
     SmokeVector pos = origin;
     sceVu0FVECTOR delta;
     if (man->spread) {
@@ -134,9 +126,9 @@ extern "C" s32 func_002F5898(RadioState *man, s32 tick) {
         return 1;
     }
 
-    func_002F1C48(man, tick);
+    func_002F1C48((CRadioMan *)man, tick);
     if (man->emitting) {
-        func_002F55E0(man, man->origin);
+        func_002F55E0((CRadioMan *)man, man->origin);
     }
     s32 count = 0;
     for (s32 i = 0; i < 64; i++) {
@@ -162,4 +154,40 @@ extern "C" s32 func_002F5898(RadioState *man, s32 tick) {
         return 0;
     }
     return 1;
+}
+
+extern "C" {
+
+s32 func_002F5A68(CRadioMan *man) {
+    return 64;
+}
+
+CPart *func_002F5A70(CRadioMan *man, s32 index) {
+    return &man->parts[index];
+}
+
+void func_002F5A88(CRadioMan *man) {
+    man->emitting = 0;
+}
+
+extern DerivedTypeInfo D_665898;
+
+TypeInfo *func_002F5A90() {
+    if (!D_665898.name) {
+        func_002F2E00();
+        __rtti_si(&D_665898, "9CRadioMan", &D_665838);
+    }
+    return &D_665898;
+}
+
+extern DerivedTypeInfo D_665888;
+
+TypeInfo *func_002F5AE0() {
+    if (!D_665888.name) {
+        func_002F2F60();
+        __rtti_si(&D_665888, "10CRadioPart", &D_3FC8E0);
+    }
+    return &D_665888;
+}
+
 }

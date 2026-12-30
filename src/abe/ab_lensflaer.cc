@@ -1,3 +1,4 @@
+#include "abe/ab_packet.h"
 #include "abe.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_drawenv.h"
@@ -142,4 +143,26 @@ extern "C" void abLensFlaer(sceVu0FVECTOR pos, f32 light) {
 extern "C" void abInitLensFlaer() {
     flareModel = flareModelData = (FlareModel *)getBuff(1, sizeof(FlareModel), NULL, NULL);
     flareModel->Init();
+}
+
+extern "C" void func_00291D40(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_00291DE0(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00291E00(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
 }

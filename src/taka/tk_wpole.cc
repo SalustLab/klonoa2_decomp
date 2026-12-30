@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "gbl.h"
 #include "sdk/ee_qword.h"
@@ -51,4 +52,36 @@ extern "C" s32 func_002FC9E8(CWpoleMan *man) {
 
 extern "C" CLine *func_002FC9F0(CWpoleMan *man, s32 index) {
     return &man->lines[index];
+}
+
+extern "C" {
+
+extern DerivedTypeInfo D_6657F8;
+TypeInfo *func_002EDC80();
+extern DerivedTypeInfo D_665938;
+
+TypeInfo *func_002FCA90() {
+    if (!D_665938.name) {
+        func_002EDC80();
+        __rtti_si(&D_665938, "9CWpoleMan", &D_6657F8);
+    }
+    return &D_665938;
+}
+
+extern DerivedTypeInfo D_665948;
+
+TypeInfo *func_002FCAE0() {
+    if (!D_665948.name) {
+        func_002EDD98();
+        __rtti_si(&D_665948, "7CWpline", &D_3FC8D8);
+    }
+    return &D_665948;
+}
+
+void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+void func_002FCB30(sceVu0FVECTOR dest, sceVu0FVECTOR src) {
+    sceVu0CopyVector(dest, src);
+}
+
 }

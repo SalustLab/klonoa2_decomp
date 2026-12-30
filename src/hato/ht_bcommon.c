@@ -49,6 +49,7 @@ extern OBJWORK *OkGetOBJWORKS(s16 stat0, s32 start, s32 *next);
 extern void OkInitBalloonHitDead(OBJWORK *objw, ZAKO_COMMON *work);
 extern void OkInitBalloonHitDead2(OBJWORK *objw, ZAKO_COMMON *work, OBJWORK *bln);
 extern s32 htZakoBalloonDead(OBJWORK *objw);
+extern void htBMyuDelete(OBJWORK *objw);
 extern void htDeleteItem(OBJWORK *objw);
 extern void htRotTrans(sceVu0FVECTOR dst, sceVu0FMATRIX mat, sceVu0FVECTOR src);
 extern void _abSetSmokeC2(sceVu0FVECTOR pos, sceVu0FVECTOR spd, f32 scale, s32 num,
@@ -1333,6 +1334,20 @@ void htCalcRotTargetBoss00(sceVu0FVECTOR me_pos, sceVu0FVECTOR tar, sceVu0FVECTO
     me_rot[0] = htRotateRot(rot, 0.0f);
 }
 
+void func_00126F18(sceVu0FVECTOR me_pos, sceVu0FVECTOR tar, sceVu0FVECTOR me_rot, f32 angle) {
+    // The rotated target is at sp+0x10. Retail leaves the first vector unused.
+    sceVu0FVECTOR target[2];
+    sceVu0FVECTOR delta;
+    sceVu0FMATRIX rot;
+
+    sceVu0SubVector(delta, tar, me_pos);
+    sceVu0UnitMatrix(rot);
+    sceVu0RotMatrixY(rot, rot, -angle);
+    sceVu0ApplyMatrix(delta, rot, delta);
+    sceVu0AddVector(target[1], me_pos, delta);
+    htCalcRotTarget(me_pos, target[1], me_rot);
+}
+
 f32 htCalcRotYKlonoaMuki(OBJWORK *objw) {
     sceVu0FVECTOR v0, v1;
     f32 r0, r1;
@@ -1927,6 +1942,15 @@ s32 htDeleteOkZako(void) {
         if (teki->stat1 < 0x2000)
             OkInitBalloonHitDead2(teki, teki->work, NULL);
     }
+    return 0;
+}
+
+s32 func_00128F08(void) {
+    s32 num = 0;
+    OBJWORK *objw;
+
+    while ((objw = OkGetOBJWORKD(7, 13, num, &num)) != NULL)
+        htBMyuDelete(objw);
     return 0;
 }
 

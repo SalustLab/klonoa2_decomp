@@ -1,3 +1,5 @@
+#include "sdk/ee_vu0_blend.h"
+#include "sdk/ee_vu0_geometry.h"
 #include "take/sfxcalc.h"
 #include "take/object.h"
 #include "take/sfxdraw.h"
@@ -390,49 +392,15 @@ void SfxMimeCalc(SFXOBJ *pObj, PARTS *pParts, u128 *pVertexI, u128 *pColorI, u12
 }
 
 static void Vu0RegisterInit(sceVu0FMATRIX lc, sceVu0FVECTOR *c, sceVu0FVECTOR *sc, sceVu0FVECTOR *clip, sceVu0FVECTOR *vmin, sceVu0FVECTOR *vmax, u16 adc, u16 mac) {
-    __asm__ volatile(
-        "lqc2        $vf12, 0x0(%0)\n"
-        "lqc2        $vf13, 0x10(%0)\n"
-        "lqc2        $vf14, 0x20(%0)\n"
-        "lqc2        $vf15, 0x30(%0)\n"
-        "lqc2        $vf11, 0x0(%1)\n"
-        "lqc2        $vf10, 0x0(%2)\n"
-        "lqc2        $vf9, 0x0(%3)\n"
-        "lqc2        $vf7, 0x0(%4)\n"
-        "lqc2        $vf8, 0x0(%5)\n"
-        "ctc2        %6, $vi4\n"
-        "ctc2        %7, $vi5\n"
-    : : "r" (lc), "r" (c), "r" (sc), "r" (clip), "r" (vmin), "r" (vmax), "r" (adc), "r" (mac));
+    ee_load_draw_state(lc, c, sc, clip, vmin, vmax, adc, mac);
 }
 
 static void SetMatrix(sceVu0FMATRIX m0) {
-    __asm__ volatile(
-        "lqc2        $vf16, 0x0(%0)\n"
-        "lqc2        $vf17, 0x10(%0)\n"
-        "lqc2        $vf18, 0x20(%0)\n"
-        "lqc2        $vf19, 0x30(%0)\n"
-    : : "r" (m0));
+    ee_load_matrix_vf16(m0);
 }
 
 static void SetMatrix4(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2, sceVu0FMATRIX m3) {
-    __asm__ volatile(
-        "lqc2        $vf16, 0x0(%0)\n"
-        "lqc2        $vf17, 0x10(%0)\n"
-        "lqc2        $vf18, 0x20(%0)\n"
-        "lqc2        $vf19, 0x30(%0)\n"
-        "lqc2        $vf20, 0x0(%1)\n"
-        "lqc2        $vf21, 0x10(%1)\n"
-        "lqc2        $vf22, 0x20(%1)\n"
-        "lqc2        $vf23, 0x30(%1)\n"
-        "lqc2        $vf24, 0x0(%2)\n"
-        "lqc2        $vf25, 0x10(%2)\n"
-        "lqc2        $vf26, 0x20(%2)\n"
-        "lqc2        $vf27, 0x30(%2)\n"
-        "lqc2        $vf28, 0x0(%3)\n"
-        "lqc2        $vf29, 0x10(%3)\n"
-        "lqc2        $vf30, 0x20(%3)\n"
-        "lqc2        $vf31, 0x30(%3)\n"
-    : : "r" (m0), "r" (m1), "r" (m2), "r" (m3));
+    ee_load_envelope_matrices(m0, m1, m2, m3);
 }
 
 static void RotTransPersWeight(u128 *v0, s32 vt, s32 wt, s32 num) {

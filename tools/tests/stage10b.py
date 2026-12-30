@@ -19,18 +19,20 @@ ADDITIONS = {
 }
 
 
-def select(rows, core, pins, additions, reserved):
+def select(rows, core, pins, additions, reserved, *, changed=frozenset()):
     sources = {r["source"] for r in rows}
     wanted = core.keys() | additions
     require(len(sources) == len(rows) and wanted <= sources and not additions.intersection(core)
-            and wanted.isdisjoint(reserved), "invalid or reserved wave membership")
+            and changed <= core.keys() and wanted.isdisjoint(reserved), "invalid or reserved wave membership")
     selected = []
     for row in rows:
         source, obj = row["source"], row["object"]
         if source in core:
-            require(core[source] == (obj, pins[Path(obj)]), f"changed core provider: {source}")
+            path, digest = core[source]
+            require(obj == path and (pins[Path(obj)] != digest) == (source in changed),
+                    f"unexpected core provider: {source}")
         if source in wanted:
-            selected.append(dict(row, optional=source not in core))
+            selected.append(dict(row, optional=source not in core or source in changed))
     return selected
 
 
@@ -39,8 +41,8 @@ def inputs(report, wave):
     return checkpoint_inputs(report, check=CHECK, index_pin=INDEX, prior=PRIOR, core_pin=CORE, additions=ADDITIONS)
 
 
-def checkpoint_inputs(report, *, check, index_pin, prior, core_pin, additions):
-    """Authenticate the snapshot and preserve every provider in the preceding manifest."""
+def checkpoint_inputs(report, *, check, index_pin, prior, core_pin, additions, changed=frozenset()):
+    """Authenticate the snapshot and require requalification of explicitly changed providers."""
     rows = json.loads(original(report, check))
     index = report.with_name("intermediates.sha256")
     pins = stage9a.intermediate_pins(rows, index, index_pin)
@@ -50,8 +52,9 @@ def checkpoint_inputs(report, *, check, index_pin, prior, core_pin, additions):
     core = {u["source"]: (u["obj"], u["sha256"]) for u in units}
     census = stage9a.RESEARCH / "stage8-census/summary.json"
     reserved = json.loads(original(census, RESERVATIONS))["reserved"]
-    selected = select(rows, core, pins, additions, reserved)
-    consumers = {(s["name"], s["address"], s["size"]) for u in units for s in u["imports"]
+    selected = select(rows, core, pins, additions, reserved, changed=changed)
+    consumers = {(s["name"], s["address"], s["size"]) for u in units if u["source"] not in changed
+                 for s in u["imports"]
                  if s["section"] in (".sdata", ".bss") and s["size"] > 0
                  and any(t[2:] == [s["name"], s["address"]] for t in u["relocations"])}
     for row in selected:

@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "sdk/ee_qword.h"
 
@@ -166,6 +167,16 @@ s32 func_002E60D8(CBezierMan *man) {
 
 CPart *func_002E60E0(CBezierMan *man, s32 index) {
     return &man->parts[index].part;
+}
+
+extern DerivedTypeInfo D_665768;
+
+TypeInfo *func_002E60F0() {
+    if (!D_665768.name) {
+        func_002F2E00();
+        __rtti_si(&D_665768, "10CBezierMan", &D_665838);
+    }
+    return &D_665768;
 }
 
 }

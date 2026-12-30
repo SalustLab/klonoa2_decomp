@@ -1,4 +1,4 @@
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_random.h"
 #include <ee_qword.h>
 #include <ee_vu0.h>
@@ -170,6 +170,26 @@ extern "C" bool func_0029FF70(CParticleOuguA *p, OuguMotion *work, COuguAModel *
     return visible;
 }
 
+extern "C" void func_002A0B98(ParticleStorage<CParticleOuguA> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleOuguA *func_002A0C38(ParticleStorage<CParticleOuguA> *pool, CParticleOuguA *top) {
+    ParticleStorage<CParticleOuguA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleOuguA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 extern "C" CParticleOuguA *func_002A0CC8(ParticlePool<CParticleOuguA> *work, CParticleOuguA *top) {
     return work->Next(top);
 }
@@ -298,4 +318,29 @@ extern "C" void func_002A1F88(CGifPacket *pack, void *buf) {
     pack->m_buf = (CGifPacket::CData *)buf;
     pack->m_end = pack->m_buf + 2;
     pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
+}
+
+typedef ParticleUpdate<OuguADraw, OuguMotion> OuguAUpdate;
+
+extern "C" void func_002A0E60(OuguWork *work, OBJWORK *objw) {
+    OuguAUpdate *update = (OuguAUpdate *)work;
+    s32 count = 0;
+    for (CParticleOuguA *p = update->Begin(); p; p = update->Next(p)) {
+        count += func_0029FDD0(p, &update->cmd);
+    }
+    if (!count) {
+        func_002A0E08(objw);
+    }
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002A1FA8(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_002A1FB0(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }

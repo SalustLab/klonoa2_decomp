@@ -804,3 +804,9 @@ extern "C" void func_00252460(CGifPacket *pack, void *buf) {
     pack->m_end = pack->m_buf + 2;
     pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00252480(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}

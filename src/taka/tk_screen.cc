@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "tk_gif.h"
 #include "taka_spr.h"
@@ -115,6 +116,16 @@ GifAD *func_002F5F68(GifPacket *packet) {
 GifAD *func_002F6000(GifPacket *packet, u16 prim, s32 vertices) {
     func_002E3C18(packet)->data = prim | 0x6;
     return packet->Begin<24, 0x3400000000008000UL, 0x551>(vertices);
+}
+
+extern DerivedTypeInfo D_6658A8;
+
+TypeInfo *func_002F60C0() {
+    if (!D_6658A8.name) {
+        func_002E74F8();
+        __rtti_si(&D_6658A8, "7CScreen", &D_3FC8D0);
+    }
+    return &D_6658A8;
 }
 
 void func_002F6110(GifPacket *packet, sceDmaChan *channel) {

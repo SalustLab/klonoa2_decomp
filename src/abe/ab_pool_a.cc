@@ -3,7 +3,7 @@ extern "C" {
 #include <ee_qword.h>
 }
 
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_packet.h"
 #include "sfx.h"
 #include "abe/ab_heap.h"
@@ -640,6 +640,12 @@ extern "C" void func_002A6888(s64 split, f32 *pos, s32 reserve) {
     hSeKeyOn(split, pos, reserve);
 }
 
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002A6890(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
 extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_002A6898(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
@@ -717,4 +723,15 @@ extern "C" void func_002A69F0(HamonBWork *work) {
 
 extern "C" void func_002A6C08(void *ptr) {
     freemem(ptr);
+}
+
+extern "C" bool func_002A2A78(CParticlePoolA *, PoolCommand *);
+
+typedef ParticleUpdate<PoolADraw, PoolCommand> PoolAUpdate;
+
+extern "C" void func_002A5728(CObjPoolA *work, OBJWORK *objw) {
+    PoolAUpdate *update = (PoolAUpdate *)work;
+    for (CParticlePoolA *p = update->Begin(); p; p = update->Next(p)) {
+        func_002A2A78(p, &update->cmd);
+    }
 }

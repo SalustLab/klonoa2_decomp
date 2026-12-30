@@ -14,6 +14,26 @@ struct CObjHanabicntA {
     s32 time;
     s32 count;
     u8 unk18[8];
+
+    static bool Create(OBJWORK *&objw, CObjHanabicntA *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjHanabicntA *)getmem(sizeof(CObjHanabicntA));
+        objw->stat0 = 6;
+        objw->stat1 = 24;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 void func_00275190(CObjHanabicntA *work);
@@ -46,6 +66,29 @@ void func_00275050(CObjHanabicntA *work, OBJWORK *objw) {
 }
 
 void func_00275078(CObjHanabicntA *, OBJWORK *) {}
+
+void func_00275180(OBJWORK *objw);
+
+void func_00275080(f32 *pos) {
+    for (s32 i = 0; i < 1; i++) {
+        OBJWORK *objw;
+        CObjHanabicntA *work;
+        if (!CObjHanabicntA::Create(objw, work, pos)) {
+            return;
+        }
+        objw->dreff = func_00275180;
+        objw->drmiref = func_00275180;
+        objw->reg0 = 180;
+    }
+}
+
+void func_00275178(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+void func_00275180(OBJWORK *objw) {
+    func_00275078((CObjHanabicntA *)objw->work, objw);
+}
 
 void func_00275190(CObjHanabicntA *work) {
     freemem(work);

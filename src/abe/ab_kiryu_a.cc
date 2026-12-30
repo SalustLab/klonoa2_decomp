@@ -1,3 +1,4 @@
+#include "abe/ab_packet.h"
 #include "abe/ab_worklist.h"
 extern "C" {
 #include "nakano/k_math.h"
@@ -178,6 +179,35 @@ extern "C" void abDeleteKiryuA() {
     CObjKiryuA::Delete();
 }
 
+// The 0x40-byte slot reset at 0x28CB78 constructs a pair of vectors.
+struct KiryuSlot : CObject {
+    struct Point {
+        sceVu0FVECTOR v;
+        Point() {}
+    } positions[2];
+    sceVu0FVECTOR previous;
+};
+
+extern "C" void func_0028CB78(ParticleStorage<CParticleKiryuA> *pool, s32 n) {
+    ((ParticleStorage<KiryuSlot> *)pool)->Reset(n);
+}
+
+extern "C" CParticleKiryuA *func_0028CC40(ParticleStorage<CParticleKiryuA> *pool, CParticleKiryuA *top) {
+    ParticleStorage<CParticleKiryuA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleKiryuA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleKiryuA *CObjwork<CParticleKiryuA>::Next(CParticleKiryuA *);
 template void CObjwork<CParticleKiryuA>::CopyToSPAD(void *, CObjwork<CParticleKiryuA> *);
 
@@ -332,4 +362,36 @@ extern "C" void func_0028CCD0(KiryuPool *pool) {
         for (int j = 0; j < 50 && it != KiryuPool::iterator(pool->end); j++, it++) {
         }
     }
+}
+
+extern "C" void func_0028DC88(void *ptr) {
+    freemem(ptr);
+}
+
+extern "C" void func_0028DC90(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_0028DD30(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_0028DD50(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_0028DD58(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }

@@ -88,6 +88,7 @@ extern Action D_3BCF20[3];
 extern Action D_3BCF38[3];
 extern Action D_3BCF50[3];
 extern Action D_3BCF68[3];
+extern Action D_3BCF80[3];
 
 extern "C" {
 void func_00298630(void *);
@@ -1652,4 +1653,12 @@ extern "C" void func_0029F228(UpdateWork<Particle40, func_0028A0C8> *work, OBJWO
 
 extern "C" void func_0029F370(OBJWORK *objw) {
     UpdateObject<D_3BCF68>(objw);
+}
+
+extern "C" void func_0029F3B8(OBJWORK *objw) {
+    UpdateObject<D_3BCF80>(objw);
+}
+
+extern "C" void func_0029F400(void *ptr) {
+    freemem(ptr);
 }

@@ -6,7 +6,6 @@ extern void abSetKiryuA(void);
 extern void abDeleteKiryuA(void);
 extern void CamCCD(OBJWORK *objw);
 extern void CamAngFollow(OBJWORK *objw);
-extern void OkCamDispI(void);
 
 f32 OkfMoveSetPos(s32 mcn0, s32 mcn1, s32 now) {
     return (f32)(now - mcn0) / (mcn1 - mcn0);
@@ -26,6 +25,9 @@ void OkCamDisp(void) {
     sceVu0FVECTOR COdiv;
 
     CamGetPrm(COpos, COang, COdiv);
+}
+
+void OkCamDispI(void) {
 }
 
 f32 OkGetViewAngY(sceVu0FVECTOR pos) {

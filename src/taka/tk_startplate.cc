@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 
 struct QuadColor {
@@ -138,6 +139,37 @@ void func_002F7590(CStartPlate *plate, GifPacket *packet) {
     frame->Set(func_002E68F8(plate));
 }
 
+s32 func_002F7670(CStartPlate *plate, s32 tick) {
+    plate->CWave::Execute(tick);
+    plate->duration += tick;
+    if (plate->state == 0) {
+        if (plate->timing->life < plate->age) {
+            plate->duration = 0;
+            plate->state = 1;
+            plate->opacity = 0;
+        } else {
+            s32 remaining = plate->timing->life - plate->age;
+            plate->opacity = remaining < 20 ? remaining * 128 / 20 : 128;
+        }
+    } else if (plate->state == 1) {
+        if (plate->duration >= plate->timing->unk18[3] && plate->timing->unk18[3]) {
+            plate->duration = 0;
+            plate->opacity = 0;
+            plate->state = 2;
+            plate->AddWave(plate->origin[0], plate->origin[1], plate->params->radius);
+        }
+    } else if (plate->duration > plate->timing->unk18[4]) {
+        s32 alpha = 128 - (plate->duration - plate->timing->unk18[4]) * 4;
+        plate->opacity = alpha < 0 ? 0 : alpha;
+        if (!plate->opacity)
+            return 0;
+    } else {
+        s32 alpha = plate->duration * 4;
+        plate->opacity = alpha > 128 ? 128 : alpha;
+    }
+    return 1;
+}
+
 void func_002F7A78(CStartPlate *plate, s32 i, s32 j, f32 phase) {
     if (phase <= 0.0f) {
         phase = 0.0f;
@@ -206,6 +238,26 @@ GifAD *func_002F8280(GifPacket *packet) {
 
 GifAD *func_002F8318(GifPacket *packet) {
     return packet->Add(SCE_GS_ALPHA_1);
+}
+
+extern DerivedTypeInfo D_665928;
+TypeInfo *func_002FC338();
+extern DerivedTypeInfo D_6658E8;
+
+TypeInfo *func_002F83F8() {
+    if (!D_6658E8.name) {
+        func_002FC338();
+        __rtti_si(&D_6658E8, "11CStartPlate", &D_665928);
+    }
+    return &D_6658E8;
+}
+
+void func_002F8448(GifPacket *packet, sceDmaChan *channel) {
+    u32 addr = (u32)packet->base;
+    if (addr >= 0x70000000) {
+        addr = (addr & 0x0FFFFFFF) | 0x80000000;
+    }
+    sceDmaSend(channel, (void *)addr);
 }
 
 }

@@ -4,7 +4,7 @@ extern "C" {
 #include "nakano/k_math.h"
 }
 
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 
@@ -271,6 +271,26 @@ extern "C" void func_00241E10(CObjBosshitA *work, OBJWORK *objw) {
     }
 }
 
+extern "C" void func_00242150(BosshitWork *pool, s32 n) {
+    ((ParticleStorage<CParticleBosshitA> *)pool)->Reset(n);
+}
+
+extern "C" CParticleBosshitA *func_002421F0(ParticleStorage<CParticleBosshitA> *pool, CParticleBosshitA *top) {
+    ParticleStorage<CParticleBosshitA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleBosshitA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleBosshitA *CObjwork<CParticleBosshitA>::Next(CParticleBosshitA *);
 
 extern "C" void func_002422D0(void *node) {
@@ -352,4 +372,29 @@ extern "C" void func_002434E0(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+typedef ParticleUpdate<BosshitADraw, BosshitCommand> BosshitAUpdate;
+
+extern "C" void func_00242418(CObjBosshitA *work, OBJWORK *objw) {
+    BosshitAUpdate *update = (BosshitAUpdate *)work;
+    s32 count = 0;
+    for (CParticleBosshitA *p = update->Begin(); p; p = update->Next(p)) {
+        count += func_00240FF8(p, &update->cmd);
+    }
+    if (!count) {
+        func_002423C0(objw);
+    }
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00243500(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_00243508(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }

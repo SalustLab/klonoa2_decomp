@@ -211,3 +211,9 @@ extern "C" void func_002C9C70(CGifPacket *pack, void *buf) {
     pack->m_end = pack->m_buf + 2;
     pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002C9C90(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}

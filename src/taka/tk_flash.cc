@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "tk_gif.h"
 #include "taka_spr.h"
@@ -118,6 +119,16 @@ void func_002EC9E0(CFlash *effect, s32 r, s32 g, s32 b, s32 a, s32 fadeIn, s32 h
     effect->fadeIn = fadeIn;
     effect->hold = hold;
     effect->fadeOut = fadeOut;
+}
+
+extern DerivedTypeInfo D_6657E8;
+
+TypeInfo *func_002ECA00() {
+    if (!D_6657E8.name) {
+        func_002E74F8();
+        __rtti_si(&D_6657E8, "6CFlash", &D_3FC8D0);
+    }
+    return &D_6657E8;
 }
 
 void func_002ECA50(GifPacket *packet, sceDmaChan *channel) {

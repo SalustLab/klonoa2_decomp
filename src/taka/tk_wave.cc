@@ -1,3 +1,7 @@
+#include "tk_rtti.h"
+extern "C" {
+#include <libvu0.h>
+}
 #include "tk_wave.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
@@ -396,6 +400,45 @@ s32 func_002FC300(CWave *wave) {
         }
     }
     return 0;
+}
+
+extern DerivedTypeInfo D_665928;
+
+TypeInfo *func_002FC338() {
+    if (!D_665928.name) {
+        func_002E74F8();
+        __rtti_si(&D_665928, "5CWave", &D_3FC8D0);
+    }
+    return &D_665928;
+}
+
+void func_002FC388(sceVu0FMATRIX m) {
+    sceVu0UnitMatrix(m);
+}
+
+void func_002FC390(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+    ee_copy_matrix_gpr(dst, src);
+}
+
+void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+
+void func_002FC3B8(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+    func_002EDDD8(dst, src);
+}
+
+void func_002FC3C0(sceVu0FVECTOR vec, f32 x, f32 y, f32 z, f32 w) {
+    vec[0] = x;
+    vec[1] = y;
+    vec[2] = z;
+    vec[3] = w;
+}
+
+void func_002FC3D8(GifPacket *packet, sceDmaChan *channel) {
+    u32 addr = (u32)packet->base;
+    if (addr >= 0x70000000) {
+        addr = (addr & 0x0FFFFFFF) | 0x80000000;
+    }
+    sceDmaSend(channel, (void *)addr);
 }
 
 }

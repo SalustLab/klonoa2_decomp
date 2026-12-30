@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "taka.h"
 #include "objwork.h"
 #include "gbl.h"
@@ -294,6 +295,25 @@ extern "C" void func_002DCB80(TakaEffBachi *effect, s32 id) {
     }
     effect->finished = 0;
     effect->frame = 0;
+}
+
+extern "C" void func_002DCBE0(TakaEffBachi *effect) {
+    if (effect->finished) {
+        effect->type = 0;
+        return;
+    }
+    if (effect->frame & 1) {
+        for (s32 i = 0; i < 4; i++)
+            func_002E1E88(&effect->sprites[i]);
+    }
+    s32 i = 0;
+    for (;;) {
+        sceVu0CopyVector(effect->sprites[i].pos, effect->pos);
+        sceVu0CopyVector(effect->sprites[i].direction, effect->param.direction);
+        if (++i >= 4)
+            break;
+    }
+    effect->frame++;
 }
 
 extern "C" void func_002DCCB0(TakaEffBachi *effect, TakaOT *ot) {
@@ -660,6 +680,89 @@ void taka_LocatePtEffect(OBJWORK *objw, sceVu0FVECTOR pos) {
     if (effect) {
         sceVu0CopyVector(effect->pos, pos);
     }
+}
+
+extern DerivedTypeInfo D_665668;
+extern const char D_3F1CC0[]; // "13TakaEffHitBit"
+
+TypeInfo *func_002DE0C8() {
+    if (!D_665668.name) {
+        func_002DE2E8();
+        __rtti_si(&D_665668, D_3F1CC0, &D_3FC8C0);
+    }
+    return &D_665668;
+}
+
+extern DerivedTypeInfo D_665658;
+extern const char D_3F1CD0[]; // "12TakaEffBachi"
+
+TypeInfo *func_002DE118() {
+    if (!D_665658.name) {
+        func_002DE2E8();
+        __rtti_si(&D_665658, D_3F1CD0, &D_3FC8C0);
+    }
+    return &D_665658;
+}
+
+extern DerivedTypeInfo D_665628;
+extern const char D_3F1CE0[]; // "11TakaEffRing"
+
+TypeInfo *func_002DE168() {
+    if (!D_665628.name) {
+        func_002DE2E8();
+        __rtti_si(&D_665628, D_3F1CE0, &D_3FC8C0);
+    }
+    return &D_665628;
+}
+
+extern DerivedTypeInfo D_665648;
+extern const char D_3F1CF0[]; // "13TakaEffSphere"
+
+TypeInfo *func_002DE1B8() {
+    if (!D_665648.name) {
+        func_002DE2E8();
+        __rtti_si(&D_665648, D_3F1CF0, &D_3FC8C0);
+    }
+    return &D_665648;
+}
+
+extern DerivedTypeInfo D_665638;
+extern const char D_3F1D00[]; // "14TakaEffJishin2"
+
+TypeInfo *func_002DE208() {
+    if (!D_665638.name) {
+        func_002DE2E8();
+        __rtti_si(&D_665638, D_3F1D00, &D_3FC8C0);
+    }
+    return &D_665638;
+}
+
+}
+
+void TakaEffectBase::SetUid(s32 value) {
+    uid = value;
+}
+
+void TakaEffectBase::SetType(s32 value) {
+    type = value;
+}
+
+s32 TakaEffectBase::GetType() {
+    return type;
+}
+
+TakaEffectBase *TakaEffectBase::GetWork() {
+    return this;
+}
+
+extern "C" {
+extern const char D_3F1D18[]; // "14TakaEffectBase"
+
+TypeInfo *func_002DE2E8() {
+    if (!D_3FC8C0.name) {
+        __rtti_user(&D_3FC8C0, D_3F1D18);
+    }
+    return &D_3FC8C0;
 }
 
 }

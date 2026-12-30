@@ -160,7 +160,8 @@ struct AuraCWork {
     struct Cursor {
         CParticleAuraC *ptr;
         Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
+        Cursor(const Cursor &i) { *this = i; }
+        operator CParticleAuraC *() { return ptr; }
         Cursor operator=(CParticleAuraC *p) { ptr = p; return *this; }
     };
     Cursor data;
@@ -195,6 +196,13 @@ struct AuraCList {
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
         iterator operator--(int) {
             iterator old = *this;
             ptr = ptr->prev;
@@ -262,7 +270,31 @@ struct AuraCList {
     }
 };
 
+extern "C" CParticleAuraC *func_0023F8B8(ParticleStorage<CParticleAuraC> *, CParticleAuraC *);
+
 struct CObjAuraC {
+    CParticleAuraC *Reserve() {
+        m_cursor = m_list.begin();
+        AuraCWork::Cursor start = m_cursor->work.data;
+        CParticleAuraC *top = start;
+        CParticleAuraC *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_0023F8B8((ParticleStorage<CParticleAuraC> *)&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
     AuraCList m_list;
     AuraCList::iterator m_cursor;
     u8 unk28[8];
@@ -324,6 +356,33 @@ void abDeleteAuraC(OBJWORK *objw) {
 void abSetAuraCScale(OBJWORK *objw, f32 scale) {
     ((CObjAuraC *)objw->work)->SetScale(scale);
 }
+}
+
+extern "C" void func_0023F810(AuraCWork *pool, s32 n) {
+    ((ParticleStorage<CParticleAuraC> *)pool)->Reset(n);
+}
+
+extern "C" void func_0023EFC8(CObjAuraC *work) {
+    CParticleAuraC *p = work->Reserve();
+    if (p) {
+        func_0023E4A8(p, &work->m_cmd);
+    }
+}
+
+extern "C" CParticleAuraC *func_0023F8B8(ParticleStorage<CParticleAuraC> *pool, CParticleAuraC *top) {
+    ParticleStorage<CParticleAuraC>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleAuraC *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" CParticleAuraC *func_0023F948(ParticlePool<CParticleAuraC> *pool, CParticleAuraC *top) {
@@ -398,4 +457,10 @@ extern "C" void func_00240938(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00240958(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
 }

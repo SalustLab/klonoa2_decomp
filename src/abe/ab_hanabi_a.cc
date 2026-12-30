@@ -1,3 +1,4 @@
+#include "abe/ab_particle_update.h"
 #include "abe/ab_worklist.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
@@ -324,6 +325,26 @@ extern "C" void func_00273A70(f32 *pos) {
     work->Se(pos);
 }
 
+extern "C" void func_00273CA8(HanabiWork *pool, s32 n) {
+    ((ParticleStorage<CParticleHanabiB> *)pool)->Reset(n);
+}
+
+extern "C" CParticleHanabiB *func_00273D50(ParticleStorage<CParticleHanabiB> *pool, CParticleHanabiB *top) {
+    ParticleStorage<CParticleHanabiB>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleHanabiB *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleHanabiB *CObjwork<CParticleHanabiB>::Next(CParticleHanabiB *);
 template void CObjwork<CParticleHanabiB>::CopyToSPAD(void *, CObjwork<CParticleHanabiB> *);
 
@@ -385,4 +406,23 @@ extern "C" void func_00274E58(CGifPacket *pp, void *buf) {
 
 extern "C" void func_00274E78(s64 split, f32 *pos, s32 reserve) {
     hSeKeyOn(split, pos, reserve);
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00274E80(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+typedef ParticleUpdate<HanabiADraw, HanabiCommand> HanabiAUpdate;
+
+extern "C" void func_00273920(CObjHanabiA *work, OBJWORK *objw) {
+    HanabiAUpdate *update = (HanabiAUpdate *)work;
+    s32 active = 0;
+    for (CParticleHanabiB *p = update->Begin(); p; p = update->Next(p)) {
+        active += func_00272B68(p, &update->cmd);
+    }
+    if (!active && objw) {
+        objw->bun0 = 2;
+    }
 }

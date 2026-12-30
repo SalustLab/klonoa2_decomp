@@ -1,4 +1,6 @@
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_reserve.h"
+#include "abe/ab_random.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
@@ -259,6 +261,26 @@ extern "C" void func_0024ABB0(CObjBuppyStoneA *work, f32 *pos, f32 size, sceVu0I
     work->m_clip.Enable();
 }
 
+extern "C" void func_0024B110(StoneWork *pool, s32 n) {
+    ((ParticleStorage<CParticleBuppyStoneA> *)pool)->Reset(n);
+}
+
+extern "C" CParticleBuppyStoneA *func_0024B1B0(ParticleStorage<CParticleBuppyStoneA> *pool, CParticleBuppyStoneA *top) {
+    ParticleStorage<CParticleBuppyStoneA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleBuppyStoneA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleBuppyStoneA *CObjwork<CParticleBuppyStoneA>::Next(CParticleBuppyStoneA *);
 template void CObjwork<CParticleBuppyStoneA>::CopyToSPAD(void *, CObjwork<CParticleBuppyStoneA> *);
 
@@ -320,4 +342,38 @@ extern "C" void func_0024C330(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+typedef ParticleUpdate<BuppyStoneADraw, StoneCommand> BuppyStoneAUpdate;
+
+extern "C" void func_0024B290(CObjBuppyStoneA *work, OBJWORK *objw) {
+    BuppyStoneAUpdate *update = (BuppyStoneAUpdate *)work;
+    for (CParticleBuppyStoneA *p = update->Begin(); p; p = update->Next(p)) {
+        func_0024A708(p, &update->cmd);
+    }
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_0024C350(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+typedef ParticleReserve<CParticleBuppyStoneA, ParticleStorage<CParticleBuppyStoneA>, func_0024B1B0> StoneEmission;
+
+extern "C" void func_0024A498(CParticleBuppyStoneA *, StoneCommand *);
+
+extern "C" void func_0024AEB0(CObjBuppyStoneA *work, OBJWORK *objw) {
+    s32 count = abRand() % 4;
+    for (s32 i = 0; i < count; i++) {
+        CParticleBuppyStoneA *p = ((StoneEmission *)work)->Reserve();
+        if (!p)
+            break;
+        func_0024A498(p, &work->m_cmd);
+    }
+    work->m_life -= count;
+    if (work->m_life < 0 && objw) {
+        objw->bun0 = 2;
+    }
+    func_0024B290(work, objw);
 }

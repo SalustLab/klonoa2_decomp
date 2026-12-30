@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 
 CPp2700Man::CPp2700Man() {
@@ -43,4 +44,30 @@ extern "C" s32 func_002F53D8(CPp2700Man *man) {
 
 extern "C" CPart *func_002F53E0(CPp2700Man *man, s32 index) {
     return &man->parts[index];
+}
+
+extern "C" {
+
+extern DerivedTypeInfo D_665878;
+extern const char D_3F2780[]; // "10CPp2700Man"
+
+TypeInfo *func_002F53F8() {
+    if (!D_665878.name) {
+        func_002F2E00();
+        __rtti_si(&D_665878, D_3F2780, &D_665838);
+    }
+    return &D_665878;
+}
+
+extern DerivedTypeInfo D_6657B8;
+extern const char D_3F2790[]; // "11CPp2700Part"
+
+TypeInfo *func_002F5448() {
+    if (!D_6657B8.name) {
+        func_002F2F60();
+        __rtti_si(&D_6657B8, D_3F2790, &D_3FC8E0);
+    }
+    return &D_6657B8;
+}
+
 }

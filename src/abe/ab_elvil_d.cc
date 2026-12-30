@@ -1,3 +1,6 @@
+#include "abe/ab_particle_reserve.h"
+#include "abe/ab_particle_update.h"
+#include "abe/ab_packet.h"
 #include "abe/ab_worklist.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_heap.h"
@@ -219,6 +222,43 @@ extern "C" {
 bool func_0025B2F0(CParticleElvilD *, CParticleElvilD::CCommand *, CLightningModel *, CGifPacket *);
 }
 
+// The retail Reset constructs 2 and 17 vectors in a 0x170-byte slot.
+// This view of CParticleElvilD gives the two CParam arrays constructors.
+struct ElvilDSlot : CObject {
+    struct Point {
+        sceVu0FVECTOR v;
+        Point() {}
+    };
+    struct Param {
+        Point posi[2];
+        Point puru[17];
+        f32 width[3], rotx, scale;
+        s8 begin, end;
+    } param;
+    s16 life;
+    f32 dscale;
+};
+
+extern "C" void func_0025BB20(ElvilDWork *pool, s32 n) {
+    ((ParticleStorage<ElvilDSlot> *)pool)->Reset(n);
+}
+
+extern "C" CParticleElvilD *func_0025BC08(ParticleStorage<CParticleElvilD> *pool, CParticleElvilD *top) {
+    ParticleStorage<CParticleElvilD>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleElvilD *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 struct ElvilDDraw {
     typedef CParticleElvilD Particle;
     typedef CLightningModel ModelType;
@@ -245,4 +285,54 @@ extern "C" s32 func_0025BDE8(CObjElvilD *work, OBJWORK *objw) {
 
 extern "C" void func_0025CBC0(void *ptr) {
     freemem(ptr);
+}
+
+extern "C" void func_0025CBC8(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_0025CC68(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_0025CC88(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_0025CC90(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
+}
+
+typedef ParticleReserve<CParticleElvilD, ParticleStorage<CParticleElvilD>, func_0025BC08> ElvilDEmission;
+typedef ParticleUpdate<ElvilDDraw, CParticleElvilD::CCommand> ElvilDUpdate;
+
+extern "C" void func_0025B178(CParticleElvilD *, CParticleElvilD::CCommand *);
+
+extern "C" void func_0025B900(CObjElvilD *work, OBJWORK *objw) {
+    work->m_cmd.m_len += 3.5f;
+    if (abRand() % 256 < work->m_create) {
+        CParticleElvilD *p = ((ElvilDEmission *)work)->Reserve();
+        if (p) {
+            p->Init(&work->m_cmd);
+            if (--work->m_life < 0 && objw) {
+                objw->bun0 = 2;
+            }
+        }
+    }
+    ElvilDUpdate *update = (ElvilDUpdate *)work;
+    for (CParticleElvilD *p = update->Begin(); p; p = update->Next(p)) {
+        func_0025B178(p, &update->cmd);
+    }
 }

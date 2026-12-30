@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_effects.h"
 #include "gbl.h"
 
@@ -28,6 +29,28 @@ s32 func_002FD450(CWsmkMan *man) {
 
 CLine *func_002FD458(CWsmkMan *man, s32 index) {
     return &man->lines[index];
+}
+
+extern DerivedTypeInfo D_6657F8;
+TypeInfo *func_002EDC80();
+extern DerivedTypeInfo D_665958;
+
+TypeInfo *func_002FD470() {
+    if (!D_665958.name) {
+        func_002EDC80();
+        __rtti_si(&D_665958, "8CWsmkMan", &D_6657F8);
+    }
+    return &D_665958;
+}
+
+extern DerivedTypeInfo D_665968;
+
+TypeInfo *func_002FD4C0() {
+    if (!D_665968.name) {
+        func_002EDD98();
+        __rtti_si(&D_665968, "6CWline", &D_3FC8D8);
+    }
+    return &D_665968;
 }
 
 }

@@ -205,3 +205,79 @@ def test_route_distance_requires_a_referenced_command_and_numeric_comparison():
         bad = bytearray(data)
         bad[i] ^= 1
         assert not hits(code, bad)
+
+
+def test_compiled_route_requires_command_ownership_and_the_complete_dispatch_chain():
+    # Synthetic case 2 selects an object whose first command is a PT96A.
+    text = bytearray(0x300)
+    def emit(offset, *ops):
+        text[offset:offset+4*len(ops)] = words(*ops)
+
+    emit(0, 0x24040002, 0x3c050030, 0x0c040010, 0x24a50010)
+    emit(0x40, 0x00a0982d, 0x3c020032, 0x24420000, 0x00101880, 0x621821, 0x8c620000, 0x00400008, 0)
+    emit(0x80, 0x8782c66e, 0x1040001d, 0x0220202d, 0x0c040040, 0x0260282d)
+    emit(0x100, 0x8ca20000, 0xac820090, 0x24a50004, 0xac800094, 0x03e00008, 0xac850018)
+    emit(0x120, 0x3c030030, 0x24630020, 0x84820024, 0x21080, 0x431021, 0x8c420000, 0x40f809, 0)
+    emit(0x180, 0x0080882d, 0x8e300018, 0x24120001, 0x8e220090, 0x24170307,
+         0x8622001e, 0x54560006, 0x8e130000)
+    emit(0x1b0, 0x96630000, 0x10770002, 0, 0, 0x0260202d, 0x8fa50004, 0x8fa60000, 0x0c040080, 0x2610000c)
+    emit(0x200, 0x8c820008, 0x00c2102b)
+    data = words(0x307, 0x10002, 0x100014, 0, 1, 0x300000, 0, 0, 0x100180, 0, 0, 0, 0)
+    symbols = [binary.Symbol(name, BASE+offset, True) for name, offset in (
+        ("hr_init_obcon", 0), ("hr_init_obconM", 0x40), ("hr_gpt_getset", 0x100),
+        ("hr_game_puppet", 0x120), ("hr_gipt_check", 0x180), ("hr_strt_check", 0x200))]
+    factory = batch.Unit("factory.c", "/b.o", "sha", ".text", BASE, 256, 0, 0, (), (), (
+        (BASE+4, 5, "scene", 0x300010), (BASE+8, 4, ".text", 0x100040), (BASE+12, 6, "scene", 0x300010),
+        (BASE+0x44, 5, ".rodata", 0x320000), (BASE+0x48, 6, ".rodata", 0x320000),
+        (0x320008, 2, ".text", 0x100080), (BASE+0x8c, 4, "hr_gpt_getset", 0x100100)))
+    objects = tuple(batch.Symbol(name, addr, size, ".data", A.obj, "STT_OBJECT", local)
+                    for name, addr, size, local in (("cmd", 0x300000, 12, True), ("scene", 0x300010, 16, False),
+                                                    ("handlers", 0x300020, 20, True)))
+    owner = batch.Unit("owner.c", A.obj, "sha", ".text", BASE+256, 256, 0, 0, objects, (), (
+        (0x300014, 2, ".data", 0x300000), (0x300020, 2, ".text", 0x100180),
+        (BASE+0x120, 5, ".data", 0x300020), (BASE+0x124, 6, ".data", 0x300020),
+        (BASE+0x1cc, 4, "hr_strt_check", 0x100200)), (batch.Piece(".data", DATA.addr, 52, A.obj, ".data"),))
+
+    def proven(units, code=text):
+        retail = binary.Retail([section(".text", BASE, bytes(code)), section(".data", DATA.addr, data),
+                                section(".rodata", 0x320000, words(0, 0, 0x100080))], symbols)
+        return scalars.compiled_route_distance(retail, units, 0x300008)
+
+    assert proven([factory, owner])
+    for subject, other in ((owner, factory), (factory, owner)):
+        for rel in subject.relocations:
+            assert not proven([other, replace(subject, relocations=tuple(r for r in subject.relocations if r != rel))])
+    assert not proven([factory, replace(owner, data=())])
+    assert not proven([factory, replace(owner, symbols=objects[1:])])
+    assert not proven([factory, replace(owner, relocations=owner.relocations+((0x300008, 2, ".text", BASE),))])
+    for offset in (4, 0x4c, 0x90, 0x114, 0x128, 0x184, 0x19c, 0x1d0, 0x204):
+        bad = bytearray(text)
+        bad[offset] ^= 1
+        assert not proven([factory, owner], bad)
+
+
+def test_puppet_flags_need_a_local_short_array_and_a_counted_signed_load():
+    payload = words(0x2785ff90, 0x10000002, 0x0040202d, 0, 0x0c040008, 0x24060002, 0, 0,
+                    0x00a0882d, 0x1240000f, 0x00c0982d, 0x24140001, 0x1a60000c, 0x802d,
+                    0x0c040020, 0x86240000, 0x10400004, 0x26100001, 0x8e420094, 0x2821025,
+                    0xae420094, 0x14a040, 0x213102a, 0x1440fff6, 0x26310002, *([0]*8))
+    array = batch.Symbol("ids", 0x3fe000, 4, ".sdata", A.obj, "STT_OBJECT", True)
+    caller = batch.Unit("init.c", A.obj, "sha", ".text", BASE, 32, 0, 0, (array,), (),
+                        ((BASE, 7, ".sdata", array.address), (BASE+16, 4, "hr_gpt_resReg1", BASE+32)),
+                        (batch.Piece(".sdata", array.address, 4, A.obj, ".sdata"),))
+    callee = batch.Unit("flags.c", "/b.o", "sha", ".text", BASE+32, 96, 0, 0, (), (),
+                        ((BASE+56, 4, "hr_pflag_check", BASE+128),))
+
+    def hits(code=payload, owner=caller):
+        symbols = [binary.Symbol("hr_gpt_resReg1", BASE+32, True), binary.Symbol("hr_pflag_check", BASE+128, True)]
+        retail = binary.Retail([section(".text", BASE, code)], symbols)
+        return scalars.puppet_flags(retail, [owner, callee])
+
+    assert hits() == {0x3fe000}
+    for offset in (0, 4, 8, 16, 20, 32, 56, 60, 92, 96):
+        bad = bytearray(payload)
+        bad[offset] ^= 1
+        assert not hits(bad)
+    assert not hits(owner=replace(caller, symbols=(replace(array, size=2),)))
+    assert not hits(owner=replace(caller, relocations=caller.relocations[:1]))
+    assert not hits(owner=replace(caller, relocations=caller.relocations+((array.address, 2, ".text", BASE),)))

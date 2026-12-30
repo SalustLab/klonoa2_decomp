@@ -1,5 +1,6 @@
+#include "abe/ab_particle_reserve.h"
 #include "abe/ab_packet.h"
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_objwork.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_random.h"
@@ -185,6 +186,26 @@ extern "C" bool func_00284AB8(CParticleKazeA *p, CParticleKazeA::CCommand *cmd) 
     return true;
 }
 
+extern "C" void func_00285790(ParticleStorage<CParticleKazeA> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleKazeA *func_00285830(ParticleStorage<CParticleKazeA> *pool, CParticleKazeA *top) {
+    ParticleStorage<CParticleKazeA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleKazeA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 template CParticleKazeA *CObjwork<CParticleKazeA>::Next(CParticleKazeA *);
 template void CObjwork<CParticleKazeA>::CopyToSPAD(void *, CObjwork<CParticleKazeA> *);
 
@@ -239,6 +260,26 @@ struct KazeWork {
 };
 
 extern "C" s32 func_00285B18(KazeWork *, OBJWORK *);
+
+extern "C" void func_00285910(KazeWork *, OBJWORK *);
+
+struct KazeEmission {
+    ParticleReserve<CParticleKazeA, ParticleStorage<CParticleKazeA>, func_00285830> storage;
+    s32 count;
+    CParticleKazeA::CCommand cmd __attribute__((aligned(16)));
+};
+
+extern "C" void func_00285508(KazeWork *work, OBJWORK *objw) {
+    KazeEmission *emit = (KazeEmission *)work;
+    if (abRand() % 256 < 128) {
+        CParticleKazeA *p = emit->storage.Reserve();
+        if (p) {
+            emit->cmd.m_offset = 0.0f;
+            func_00284848(p, &emit->cmd);
+        }
+    }
+    func_00285910(work, objw);
+}
 
 extern "C" void func_002855D8(KazeWork *work, OBJWORK *objw) {
     D_3FBF58 = D_3BC870[work->type];
@@ -320,4 +361,19 @@ extern "C" void func_00286A60(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+typedef ParticleUpdate<KazeADraw, CParticleKazeA::CCommand> KazeAUpdate;
+
+extern "C" void func_00285910(KazeWork *work, OBJWORK *objw) {
+    KazeAUpdate *update = (KazeAUpdate *)work;
+    for (CParticleKazeA *p = update->Begin(); p; p = update->Next(p)) {
+        func_00284AB8(p, &update->cmd);
+    }
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00286A80(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
 }

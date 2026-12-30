@@ -1,14 +1,14 @@
 """Structural evidence for non-pointer words in the pinned NTSC-U image.
 
-Only light arrays and packed messages with same-object REL consumers have a
-compiled-data proof. No witness applies to a reference into text padding.
+Light arrays, packed messages and route commands require additional
+REL evidence in compiled data. No witness applies to a reference into text padding.
 """
 import re
 import struct
 from itertools import pairwise
 
 from . import binary, compare, format_fields, message_fields, rebuild
-from .compare import R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16
+from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
 from .ownership import instruction, require
 
 
@@ -242,6 +242,125 @@ def route_distances(retail):
                 continue
             if word(cmd) == 0x307 and word(cmd+4) >> 16 in (1, 65535):
                 result.add(cmd+8)
+    return result
+
+
+def compiled_route_distance(retail, units, site):
+    """Require the live descriptor, setter and dispatch RELs for a compiled PT96A."""
+    if site not in route_distances(retail):
+        return False
+    command = site-8
+    init = retail.lookup("hr_init_obcon")
+    factory = retail.lookup("hr_init_obconM")
+    setter = retail.lookup("hr_gpt_getset")
+    dispatch = retail.lookup("hr_game_puppet")
+    handler = retail.lookup("hr_gipt_check")
+    check = retail.lookup("hr_strt_check")
+
+    def sequence(pc, *ops):
+        return retail.read(pc, 4*len(ops)) == struct.pack(f"<{len(ops)}I", *ops)
+
+    def contains(fn, *ops):
+        pattern = struct.pack(f"<{len(ops)}I", *ops)
+        body = retail.read(fn.address, fn.span)
+        return any(body[i:i+len(pattern)] == pattern for i in range(0, len(body)-len(pattern)+1, 4))
+
+    # The setter saves the count and advances the work pointer by one word.
+    # The non-mini path loads the command through the first word of each triple.
+    if not (sequence(setter.address, 0x8ca20000, 0xac820090, 0x24a50004, 0xac800094, 0x03e00008, 0xac850018)
+            and contains(handler, 0x0080882d) and contains(handler, 0x8e300018, 0x24120001, 0x8e220090)
+            and contains(handler, 0x8622001e, 0x54560006, 0x8e130000) and contains(handler, 0x2610000c)):
+        return False
+
+    owners = [u for u in units if any(p.obj == u.obj and p.section == ".data"
+              and p.start <= command and command+12 <= p.start+p.size for p in u.data)]
+    if len(owners) != 1:
+        return False
+    owner, = owners
+    objects = {s.address: s for s in owner.symbols if s.obj == owner.obj
+               and s.section == ".data" and s.kind == "STT_OBJECT"}
+    rels = {(p, kind, target) for p, kind, _, target in owner.relocations}
+    if (command not in objects or objects[command].size != 12
+            or any(command <= p < command+12 for p, _, _ in rels)
+            or not any(handler.address <= p < handler.address+handler.span and kind == R_MIPS_26
+                       and dest == check.address for p, kind, dest in rels)):
+        return False
+
+    # The initial state indexes entry zero of the relocated handler array.
+    if not any((table, R_MIPS_32, handler.address) in rels
+               and (p+4, R_MIPS_LO16, table) in rels
+               and sequence(p, *address_pair(table, 3), 0x84820024, 0x21080, 0x431021, 0x8c420000, 0x40f809, 0)
+               for p, k, table in rels if k == R_MIPS_HI16 and dispatch.address <= p < dispatch.address+dispatch.span):
+        return False
+
+    for u in units:
+        # A relocated case-2 jump must forward the saved table to this setter.
+        refs = {p: (k, dest) for p, k, _, dest in u.relocations}
+        for p, (kind, switch) in refs.items():
+            if kind != R_MIPS_HI16 or not factory.address <= p < factory.address+factory.span:
+                continue
+            jump, case = refs.get(switch+8, (None, None))
+            if (refs.get(p+4) == (R_MIPS_LO16, switch) and jump == R_MIPS_32
+                    and factory.address <= case < factory.address+factory.span
+                    and sequence(p, *address_pair(switch, 2), 0x101880, 0x621821, 0x8c620000, 0x400008, 0)
+                    and contains(factory, 0x00a0982d) and refs.get(case+12) == (R_MIPS_26, setter.address)
+                    and sequence(case+8, 0x220202d, 0x0c000000 | setter.address >> 2, 0x260282d)):
+                break
+        else:
+            continue
+        for high, kind, name, table in u.relocations:
+            if (kind != R_MIPS_HI16 or not init.address <= high < init.address+init.span
+                    or table not in objects or objects[table].name != name
+                    or refs.get(high+4) != (R_MIPS_26, factory.address)
+                    or (high+8, R_MIPS_LO16, name, table) not in u.relocations):
+                continue
+            hi, lo = address_pair(table, 5)
+            count = retail.word(table)
+            if (0 < count and objects[table].size == 4+12*count
+                    and sequence(high-4, 0x24040002, hi, 0x0c000000 | factory.address >> 2, lo)
+                    and any(piece.section == ".data" and piece.obj == owner.obj and piece.start <= table
+                            and table+objects[table].size <= piece.start+piece.size for piece in owner.data)
+                    and any((table+4+12*i, R_MIPS_32, command) in rels
+                            and retail.word(table+4+12*i) == command for i in range(count))):
+                return True
+    return False
+
+
+def puppet_flags(retail, units):
+    """Identify pairs of signed halfwords read by a counted flag loop."""
+    getter = retail.lookup("hr_pflag_check").address
+    reset = retail.lookup("hr_gpt_resReg1")
+    loop = struct.pack("<17I", 0x00a0882d, 0x1240000f, 0x00c0982d, 0x24140001, 0x1a60000c, 0x802d,
+                       0x0c000000 | getter >> 2, 0x86240000, 0x10400004, 0x26100001, 0x8e420094,
+                       0x2821025, 0xae420094, 0x14a040, 0x213102a, 0x1440fff6, 0x26310002)
+    if not any(reset.address <= pc-24 and pc-24+len(loop) <= reset.address+reset.span
+               and retail.read(pc-24, len(loop)) == loop for u in units for pc, kind, _, target in u.relocations
+               if kind == R_MIPS_26 and target == getter):
+        return set()
+    result = set()
+    for u in units:
+        for pc, kind, name, addr in u.relocations:
+            if kind != R_MIPS_GPREL16 or name != ".sdata" or addr % 4 or not u.start <= pc < u.start+u.size-8:
+                continue
+            offset = addr-retail.gp
+            if not -32768 <= offset < 32768 or retail.word(pc) != (0x27850000 | (offset & 65535)):
+                continue
+            # The branch delay slot moves the created object to a0, preserving a1.
+            branch = retail.word(pc+4)
+            call = pc+8+4*((branch & 65535) - (branch & 32768)*2)
+            if (branch >> 16 != 0x1000 or retail.word(pc+8) != 0x0040202d or not u.start <= call <= u.start+u.size-8
+                    or (call, R_MIPS_26, reset.name, reset.address) not in u.relocations
+                    or retail.word(call) != (0x0c000000 | reset.address >> 2)):
+                continue
+            count = retail.word(call+4)
+            size = 2*(count & 65535)
+            if (count >> 16 == 0x2406 and 4 <= size < 65536
+                    and any(s.address == addr and s.section == name and s.size == size and s.obj == u.obj
+                            and s.local and s.kind == "STT_OBJECT" for s in u.symbols)
+                    and any(p.obj == u.obj and p.section == name and p.start <= addr and addr+size <= p.start+p.size
+                            for p in u.data)
+                    and not any(addr <= site < addr+size for site, *_ in u.relocations)):
+                result.update(range(addr, addr+size-3, 4))
     return result
 
 
@@ -544,6 +663,7 @@ def evidence(image, retail, units):
         "font dimensions and codes": glyphs(retail, font, languages),
         "point event ids": point_events(retail, points, points_rel),
         "route distance": route_distances(retail),
+        "puppet flags": puppet_flags(retail, units),
         "DMA image": dma_images(retail, fields),
         "light colours": light_colours(retail, units),
         "window message fields": message_fields.sites(retail, units),

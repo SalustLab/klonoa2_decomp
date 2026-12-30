@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "taka_eff.h"
 
 extern "C" void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
@@ -184,4 +185,63 @@ extern "C" void func_002E0360(BarrierEffect *effect) {
 
 extern "C" void func_002E03D8(BarrierEffect *effect, TakaOT *ot) {
     ot->AddPrim(0, (TakaPrim *)&effect->sprite);
+}
+
+extern "C" {
+
+extern DerivedTypeInfo D_6656B8;
+extern const char D_3F1E28[]; // "14TakaEffBarrier"
+
+TypeInfo *func_002E03E8() {
+    if (!D_6656B8.name) {
+        func_002DE2E8();
+        __rtti_si(&D_6656B8, D_3F1E28, &D_3FC8C0);
+    }
+    return &D_6656B8;
+}
+
+extern DerivedTypeInfo D_665678;
+extern const char D_3F1E40[]; // "18TakaEffEngineSmoke"
+
+TypeInfo *func_002E0438() {
+    if (!D_665678.name) {
+        func_002DE2E8();
+        __rtti_si(&D_665678, D_3F1E40, &D_3FC8C0);
+    }
+    return &D_665678;
+}
+
+extern DerivedTypeInfo D_6656A8;
+extern const char D_3F1E58[]; // "13TakaEffElmCol"
+
+TypeInfo *func_002E0488() {
+    if (!D_6656A8.name) {
+        func_002DE2E8();
+        __rtti_si(&D_6656A8, D_3F1E58, &D_3FC8C0);
+    }
+    return &D_6656A8;
+}
+
+extern DerivedTypeInfo D_665698;
+extern const char D_3F1E68[]; // "11TakaEffVeil"
+
+TypeInfo *func_002E04D8() {
+    if (!D_665698.name) {
+        func_002DE2E8();
+        __rtti_si(&D_665698, D_3F1E68, &D_3FC8C0);
+    }
+    return &D_665698;
+}
+
+extern DerivedTypeInfo D_665688;
+extern const char D_3F1E78[]; // "14TakaEffElement"
+
+TypeInfo *func_002E0528() {
+    if (!D_665688.name) {
+        func_002DE2E8();
+        __rtti_si(&D_665688, D_3F1E78, &D_3FC8C0);
+    }
+    return &D_665688;
+}
+
 }

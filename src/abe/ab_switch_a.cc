@@ -643,6 +643,12 @@ extern "C" void func_002CEF68(CGifPacket *pack, void *buf) {
     pack->m_giftag1 = pack->m_giftag0 = pack->m_buf + 1;
 }
 
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002CEF88(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
 void CSwitchManager::Update() {
     s32 change = 0;
     for (s32 i = 0; i < 1; i++) {

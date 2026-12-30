@@ -1,3 +1,4 @@
+#include "tk_rtti.h"
 #include "tk_line.h"
 #include "tk_gif.h"
 #include "sdk/ee_qword.h"
@@ -94,9 +95,35 @@ s32 func_002EDAE0(CLineMan *man) {
     return -1;
 }
 
+CLine *func_002EDB60(CLineMan *man, sceVu0FVECTOR start, sceVu0FVECTOR end, s32 mode) {
+    s32 index = func_002EDAE0(man);
+    if (index != -1) {
+        CLine *line = man->GetLine(index);
+        ee_copy_qword_t6(line->start, start);
+        ee_copy_qword_t6(line->end, end);
+        line->age = 0;
+        line->active = 1;
+        line->unk03 = mode;
+        line->end[3] = 1.0f;
+        line->start[3] = 1.0f;
+        return man->GetLine(index);
+    }
+    return NULL;
+}
+
 }
 
 extern "C" {
+
+extern DerivedTypeInfo D_6657F8;
+
+TypeInfo *func_002EDC80() {
+    if (!D_6657F8.name) {
+        func_002E74F8();
+        __rtti_si(&D_6657F8, "8CLineMan", &D_3FC8D0);
+    }
+    return &D_6657F8;
+}
 
 s32 func_002EDCD0(CLine *line, s32 tick) {
     line->age += tick;
@@ -134,6 +161,13 @@ s32 func_002EDD60(CLine *line) {
 }
 
 // CLine::Draw calls these adjacent copies at 0x002ECAF4 and 0x002ECB00.
+TypeInfo *func_002EDD98() {
+    if (!D_3FC8D8.name) {
+        __rtti_user(&D_3FC8D8, "5CLine");
+    }
+    return &D_3FC8D8;
+}
+
 void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
     ee_copy_matrix_gpr(dst, src);
 }

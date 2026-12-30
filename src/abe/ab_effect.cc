@@ -107,6 +107,42 @@ void abMirrorEnd() {
     sceDmaSync(DmaChGIF, 0, 0);
 }
 
+}
+
+struct abe_sys {
+    static kPadDATA *kpd0;
+    static kPadDATA *kpd1;
+};
+
+struct AbSys {
+    static void Update();
+};
+
+struct CGateManager {
+    WorkList::Node gates;
+    void Update();
+};
+
+class CSwitchManager {
+public:
+    static CSwitchManager m_instance;
+    void Update();
+};
+
+extern "C" {
+extern s32 game_count;
+extern CGateManager D_3BC7A0;
+
+void abEffectMain(kPadDATA *pad0, kPadDATA *pad1) {
+    AbSys::Update();
+    abe_sys::kpd0 = pad0;
+    abe_sys::kpd1 = pad1;
+    if (game_count >= 3) {
+        D_3BC7A0.Update();
+        CSwitchManager::m_instance.Update();
+    }
+}
+
 void abAlphaFill(int alpha) {
     CGifPacket pack;
     pack.Init((void *)0x70000000);
@@ -145,8 +181,48 @@ void abEff2End() {
 typedef ParticleSlot<0x30> EffectSlot;
 typedef ParticlePool<EffectSlot> EffectPool;
 
+extern "C" void func_00253828(ParticleStorage<EffectSlot> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" EffectSlot *func_002538D0(ParticleStorage<EffectSlot> *pool, EffectSlot *top) {
+    ParticleStorage<EffectSlot>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    EffectSlot *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 extern "C" EffectSlot *func_00253960(EffectPool *pool, EffectSlot *top) {
     return pool->Next(top);
+}
+
+extern "C" void func_002539B0(ParticleStorage<EffectSlot> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" EffectSlot *func_00253A58(ParticleStorage<EffectSlot> *pool, EffectSlot *top) {
+    ParticleStorage<EffectSlot>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    EffectSlot *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 extern "C" void func_00253AE8(EffectPool *pool, void *addr, EffectPool *dst) {
@@ -175,6 +251,29 @@ extern "C" void func_002551D8(WorkList *list) {
     ClearWork<func_002551C8, func_002551D0>(list);
 }
 
+extern "C" void func_002552B0(ParticleStorage<ParticleSlot<0x40> > *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" ParticleSlot<0x40> *func_00255350(ParticleStorage<ParticleSlot<0x40> > *pool, ParticleSlot<0x40> *top) {
+    ParticleStorage<ParticleSlot<0x40> >::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    ParticleSlot<0x40> *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+extern "C" void __unk_ctor0() {
+}
+
 extern "C" void func_002553E8(CGifPacket *pp) {
     pp->m_buf->quad = 0;
     pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
@@ -189,6 +288,12 @@ extern "C" void func_00255488(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002554A8(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
 }
 
 extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);

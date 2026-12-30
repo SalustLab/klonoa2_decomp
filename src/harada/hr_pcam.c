@@ -1,3 +1,4 @@
+#include "sdk/ee_vu0_blend.h"
 #include "harada/hr_pcam.h"
 #include "harada/hr_pall.h"
 #include "harada/hr_obcon1.h"
@@ -125,51 +126,11 @@ void hr_pcam_vhold(PCAMSC *pcc, PCAMSM *pcm, sceVu0FVECTOR *v, s32 fg) {
 }
 
 void hr_setEnvelopeMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2[4], sceVu0FMATRIX m3) {
-    __asm__ volatile(
-        "lqc2 $vf16,0x00(%0)\n"
-        "lqc2 $vf17,0x10(%0)\n"
-        "lqc2 $vf18,0x20(%0)\n"
-        "lqc2 $vf19,0x30(%0)\n"
-        "lqc2 $vf20,0x00(%1)\n"
-        "lqc2 $vf21,0x10(%1)\n"
-        "lqc2 $vf22,0x20(%1)\n"
-        "lqc2 $vf23,0x30(%1)\n"
-        "lqc2 $vf24,0x00(%2)\n"
-        "lqc2 $vf25,0x10(%2)\n"
-        "lqc2 $vf26,0x20(%2)\n"
-        "lqc2 $vf27,0x30(%2)\n"
-        "lqc2 $vf28,0x00(%3)\n"
-        "lqc2 $vf29,0x10(%3)\n"
-        "lqc2 $vf30,0x20(%3)\n"
-        "lqc2 $vf31,0x30(%3)\n"
-    : : "r" (m0), "r" (m1), "r" (m2), "r" (m3));
+    ee_load_envelope_matrices(m0, m1, *m2, m3);
 }
 
 void hr_Envelope1vert(sceVu0FVECTOR *v, sceVu0FVECTOR *w, sceVu0FVECTOR *vo) {
-    __asm__ volatile(
-        "lqc2         $vf1,0x00(%1)\n"
-        "lqc2         $vf2,0x00(%2)\n"
-        "vmulax.xyzw  ACC,$vf16,$vf1x\n"
-        "vmadday.xyzw ACC,$vf17,$vf1y\n"
-        "vmaddaz.xyzw ACC,$vf18,$vf1z\n"
-        "vmaddw.xyzw  $vf4,$vf19,$vf1w\n"
-        "vmulax.xyzw  ACC,$vf20,$vf1x\n"
-        "vmadday.xyzw ACC,$vf21,$vf1y\n"
-        "vmaddaz.xyzw ACC,$vf22,$vf1z\n"
-        "vmaddw.xyzw  $vf5,$vf23,$vf1w\n"
-        "vmulax.xyzw  ACC,$vf24,$vf1x\n"
-        "vmadday.xyzw ACC,$vf25,$vf1y\n"
-        "vmaddaz.xyzw ACC,$vf26,$vf1z\n"
-        "vmaddw.xyzw  $vf6,$vf27,$vf1w\n"
-        "vmulax.xyzw  ACC,$vf28,$vf1x\n"
-        "vmadday.xyzw ACC,$vf29,$vf1y\n"
-        "vmaddaz.xyzw ACC,$vf30,$vf1z\n"
-        "vmaddw.xyzw  $vf7,$vf31,$vf1w\n"
-        "vmulax.xyzw  ACC,$vf4,$vf2x\n"
-        "vmadday.xyzw ACC,$vf5,$vf2y\n"
-        "vmaddaz.xyzw ACC,$vf6,$vf2z\n"
-        "vmaddw.xyzw  $vf1,$vf7,$vf2w\n"
-    : "=r" (vo) : "r" (v), "r" (w));
+    ee_blend_vertex(*vo, *v, *w);
 }
 
 void hr_pcam_spdacc(PCAMSC *pcc) {

@@ -1,4 +1,5 @@
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_reserve.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 #include <ee_vu0.h>
@@ -29,6 +30,28 @@ extern "C" void func_00247578(CGifPacket *pp, CBuppyBModel *model) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
+
+struct BuppyBWork;
+
+extern "C" void func_002486A0(BuppyBWork *pool, s32 n) {
+    ((ParticleStorage<CParticleBuppyB> *)pool)->Reset(n);
+}
+
+extern "C" CParticleBuppyB *func_00248740(ParticleStorage<CParticleBuppyB> *pool, CParticleBuppyB *top) {
+    ParticleStorage<CParticleBuppyB>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleBuppyB *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
 }
 
 template CParticleBuppyB *CObjwork<CParticleBuppyB>::Next(CParticleBuppyB *);
@@ -366,8 +389,40 @@ extern "C" void func_00249AB8(CGifPacket *pp, void *buf) {
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
 
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_00249AD8(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
 extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_00249AE0(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
     sceVu0OuterProduct(dst, a, b);
+}
+
+typedef ParticleUpdate<BuppyBDraw, BuppyCommand> BuppyBUpdate;
+
+extern "C" void func_00248820(CObjBuppyB *work, OBJWORK *objw) {
+    BuppyBUpdate *update = (BuppyBUpdate *)work;
+    for (CParticleBuppyB *p = update->Begin(); p; p = update->Next(p)) {
+        func_002479D8(p, &update->cmd);
+    }
+}
+
+typedef ParticleReserve<CParticleBuppyB, ParticleStorage<CParticleBuppyB>, func_00248740> BuppyEmission;
+
+extern "C" void func_00247820(CParticleBuppyB *, BuppyCommand *);
+
+extern "C" void func_00248200(CObjBuppyB *work, OBJWORK *objw) {
+    if (--work->m_timer < 0) {
+        work->m_timer = 8;
+        for (s32 i = 0; i < work->m_count; i++) {
+            CParticleBuppyB *p = ((BuppyEmission *)work)->Reserve();
+            if (!p)
+                break;
+            func_00247820(p, &work->m_cmd);
+        }
+    }
+    func_00248820(work, objw);
 }

@@ -40,3 +40,9 @@ void CBasicModel::MakeDrawEnv(CGifPacket *pp) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002ACBE0(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
