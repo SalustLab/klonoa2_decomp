@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 16A](#stage-16a) (2026-12-30).** Both experimental Gold links
+> reproduced retail with 386 providers and 1,446,868 compiled text bytes
+> (63.3111%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 15A](#stage-15a) (2026-12-30).** Both experimental Gold links
 > reproduced retail with 377 providers and 1,354,504 compiled text bytes
 > (59.2695%). Phase 3A BFD remains the sole operational build.
@@ -3729,3 +3733,49 @@ the expected missing contributions (9/9). Each one-byte control changed
 only the predicted output byte (9/9). All 1,054 tests passed without
 skips and `verify` confirmed all 7,255 ledger entries. Phase 3A BFD
 remains operational with all 67 files matching retail.
+
+## Stage 16A
+
+Starting from `92847fa`, both experimental Gold `--reader` links retained all
+377 Stage 15A providers and excluded all 14 reserved TUs. Nine whole objects
+brought 246 already verified functions into the link, adding 92,364 bytes.
+The Gold maps show 385 non-empty `.text` contributions totalling 1,446,868
+of 2,285,332 bytes (63.3111%). `ht_gblpara.c` still supplies only four bytes
+of `.sdata`.
+
+| New provider | Text base | Functions | Input `.text` bytes |
+|---|---:|---:|---:|
+| `src/abe/ab_bosshit_a.cc` | 0x00240BB8 | 27 | 10,584 |
+| `src/abe/ab_buppystone_a.cc` | 0x0024A180 | 19 | 8,664 |
+| `src/abe/ab_kiryu_a.cc` | 0x0028B3F8 | 26 | 10,600 |
+| `src/abe/ab_elvil_d.cc` | 0x0025AC90 | 18 | 8,200 |
+| `src/abe/ab_kaze_a.cc` | 0x002841B8 | 23 | 10,448 |
+| `src/abe/ab_hanabi_a.cc` | 0x00272720 | 21 | 10,088 |
+| `src/okanoyo/okbman.c` | 0x001BBAD0 | 34 | 9,908 |
+| `src/abe/ab_bosslight_a.cc` | 0x00243518 | 22 | 4,368 |
+| `src/abe/ab_pool_a.cc` | 0x002A1FE0 | 56 | 19,504 |
+
+The first eight cover 72,864 mapped bytes. Their objects supply 72,860
+bytes because the four bytes at 0x001BE184 after `okbman.c` stay in
+`retained.o`. The intermediate link reached 385 providers and 1,427,364
+compiled text bytes (62.4576%).
+
+In Pool A, subtracting each ELF function offset from its ledger address
+initially gave 11 bases. Explicit instantiation still left `Next` and
+`CopyToSPAD` at the end of the object. Local specialisations placed them
+at 0x002A53D8 and 0x002A5848, on either side of `func_002A5728`.
+The monitor loop at 0x002A35E0 inlines the position update, while both
+`Init` overloads call and then tail-call `Update` at 0x002A68A0. Sharing
+the inline step with that method preserved both forms. All 56 functions
+remained unflagged EXACT and now imply the same base, 0x002A1FE0.
+
+Four earlier objects needed requalification after Stage 15B/C.
+`ab_hahen_a.cc`, `ab_hanabicnt_a.cc`, `ab_smoke.cc` and `ab_sparc_a.cc`
+kept their allocated bytes and relocations. Both runs produced identical
+manifests, ELFs, maps, edge lists and packages. Both packages matched
+`SLUS_201.51` byte for byte. Each of the nine additions and four requalified
+objects passed an omission and a one-byte control. Phase 3A BFD reproduced
+all 67 reference files and remains the only operational build.
+
+Private manifest SHA-256
+`61bccdb291ce5ec6a8a7f7384a241c7fb94c93c4d6f768f48fe96d0b06f107ff`.

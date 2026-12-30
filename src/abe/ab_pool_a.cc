@@ -100,6 +100,7 @@ public:
         void Init(OBJWORK *objw, f32 offset, f32 power);
         void Init(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power);
         void Update();
+        void UpdatePosition();
         bool IsReserved() { return m_stat0 != 0; }
         s32 Type() { return m_type; }
         f32 *Position(s32 i) { return m_posi[i].v; }
@@ -111,6 +112,9 @@ public:
         void Reserve() { m_stat0 = 1; }
     };
 };
+
+template <>
+CParticlePoolA::CMonitor *CObjwork<CParticlePoolA::CMonitor>::Next(CParticlePoolA::CMonitor *);
 
 extern "C" void func_002A5428(CObjwork<CParticlePoolA::CMonitor> *, s32);
 extern "C" void func_002551C8(void *);
@@ -580,26 +584,8 @@ void CObjPoolA::Detach(OBJWORK *objw) {
     }
 }
 
-void CParticlePoolA::CMonitor::Init(OBJWORK *objw, f32 offset, f32 power) {
-    m_type = 1;
-    m_objw = objw;
-    m_offset = offset;
-    m_power = power;
-    Update();
-    Update();
-}
-
-void CParticlePoolA::CMonitor::Init(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power) {
-    m_type = 0;
-    m_sfxobj = sfxobj;
-    m_number = num;
-    m_offset = offset;
-    m_power = power;
-    Update();
-    Update();
-}
-
-inline void CParticlePoolA::CMonitor::Update() {
+// The loop at 0x2A35E0 inlines this step. Both Init overloads call Update at 0x2A68A0 twice.
+inline void CParticlePoolA::CMonitor::UpdatePosition() {
     f32 *pos = m_posi[0].v;
     ee_copy_qword(m_posi[1].v, pos);
     switch (m_type) {
@@ -643,7 +629,7 @@ extern "C" void func_002A5728(CObjPoolA *, OBJWORK *);
 extern "C" void func_002A35E0(CObjPoolA *work, OBJWORK *objw) {
     CObjwork<CParticlePoolA::CMonitor> &monitor = work->m_command.m_monitor;
     for (CParticlePoolA::CMonitor *p = monitor.Begin(); p; p = monitor.Next(p)) {
-        p->Update();
+        p->UpdatePosition();
     }
     func_002A5728(work, objw);
 }
@@ -775,6 +761,11 @@ extern "C" void func_002A5300(PoolList *list) {
     FreeNodes(list);
 }
 
+template <>
+CParticlePoolA::CMonitor *CObjwork<CParticlePoolA::CMonitor>::Next(CParticlePoolA::CMonitor *top) {
+    return ((ParticlePool<CParticlePoolA::CMonitor> *)this)->Next(top);
+}
+
 extern "C" void func_002A5428(CObjwork<CParticlePoolA::CMonitor> *pool, s32 n) {
     ((MonitorStorage *)pool)->Reset(n);
 }
@@ -822,8 +813,6 @@ extern "C" Particle70 *func_002A56D8(ParticlePool<Particle70> *work, Particle70 
     return work->Next(top);
 }
 
-template void CObjwork<CParticlePoolA>::CopyToSPAD(void *, CObjwork<CParticlePoolA> *);
-
 #include "abe/ab_particle_draw.h"
 
 extern "C" {
@@ -849,6 +838,20 @@ struct PoolADraw {
     }
 };
 
+typedef ParticleUpdate<PoolADraw, PoolCommand> PoolAUpdate;
+
+extern "C" void func_002A5728(CObjPoolA *work, OBJWORK *objw) {
+    PoolAUpdate *update = (PoolAUpdate *)work;
+    for (CParticlePoolA *p = update->Begin(); p; p = update->Next(p)) {
+        func_002A2A78(p, &update->cmd);
+    }
+}
+
+template <>
+void CObjwork<CParticlePoolA>::CopyToSPAD(void *addr, CObjwork<CParticlePoolA> *dst) {
+    ((ParticlePool<CParticlePoolA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticlePoolA> *)dst);
+}
+
 extern "C" s32 func_002A5948(CObjPoolA *work, OBJWORK *objw) {
     ParticleDraw<PoolADraw, 11, 43, 0x700004E0, 0x70000500, 0x17C0, 0x3F0> draw;
     return draw.Draw(work, objw);
@@ -860,6 +863,25 @@ extern "C" void func_002A6728(void *ptr) {
 
 extern "C" void func_002A6730(OBJWORK *objw) {
     ((CObjPoolA *)objw->work)->OnDrEff(objw);
+}
+
+void CParticlePoolA::CMonitor::Init(OBJWORK *objw, f32 offset, f32 power) {
+    m_type = 1;
+    m_objw = objw;
+    m_offset = offset;
+    m_power = power;
+    Update();
+    Update();
+}
+
+void CParticlePoolA::CMonitor::Init(SFXOBJ *sfxobj, s32 num, f32 offset, f32 power) {
+    m_type = 0;
+    m_sfxobj = sfxobj;
+    m_number = num;
+    m_offset = offset;
+    m_power = power;
+    Update();
+    Update();
 }
 
 void CObjHamonB::Enable() {
@@ -896,6 +918,10 @@ extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
 
 extern "C" void func_002A6898(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
     sceVu0OuterProduct(dst, a, b);
+}
+
+void CParticlePoolA::CMonitor::Update() {
+    UpdatePosition();
 }
 
 struct HamonBWork {
@@ -969,13 +995,4 @@ extern "C" void func_002A69F0(HamonBWork *work) {
 
 extern "C" void func_002A6C08(void *ptr) {
     freemem(ptr);
-}
-
-typedef ParticleUpdate<PoolADraw, PoolCommand> PoolAUpdate;
-
-extern "C" void func_002A5728(CObjPoolA *work, OBJWORK *objw) {
-    PoolAUpdate *update = (PoolAUpdate *)work;
-    for (CParticlePoolA *p = update->Begin(); p; p = update->Next(p)) {
-        func_002A2A78(p, &update->cmd);
-    }
 }
