@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 17B)
+### Now (Stages 17A and 17B)
 
 | Measure | Current |
 |---|---|
@@ -20,10 +20,22 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,323 of 7,323 in 476 TUs (353 C, 123 C++) |
 | Functions | 7,323 of 8,725 (83.93%) |
 | Mapped bytes | 1,874,832 of 2,285,324 (82.04%) |
-| [Stage 16A mixed link](phase3b-plan.md#stage-16a) | 386 TUs, 1,446,868 of 2,285,332 text bytes (63.3111%) |
+| [Stage 17A mixed link](phase3b-plan.md#stage-17a) | 394 TUs, 1,510,092 of 2,285,332 text bytes (66.0776%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
-Against `20659ea`, `kl2.py compare` found 12 new unflagged EXACT results.
+**17A** retained all 386 providers from 16A. The five TUs closed in 16B
+added 50,916 compiled text bytes. The sweep added `ab_switch_a.cc`,
+`rtdoor1.c` and `tk_objfunc.c` for another 12,308 bytes. All 229 functions
+were already verified. The ledger and all 7,439 checker results stayed
+unchanged against `20659ea`.
+
+Both experimental Gold links matched retail with 0/14 reserved TUs.
+All eight additions and 58 requalified objects passed both omission and
+one-byte controls. Phase 3A BFD reproduced all 67 reference files.
+The [Stage 17A plan](phase3b-plan.md#stage-17a) lists the contributions,
+retained padding and remaining single-base blockers.
+
+**17B** added 12 unflagged EXACT results against `20659ea` (`kl2.py compare`).
 Nine target functions added 8,704 mapped bytes. Three direct callees of
 `abAreaInit` in the same batch added 2,192 more. The total gain of 10,896
 bytes includes 16 bytes of alignment. All 7,439 earlier results were
@@ -69,20 +81,7 @@ were unchanged. `check --all --json` reported no link diagnostics or new
 assembly flags. CI passed with and without the base ledger. All 1,054
 tests passed without skips.
 
-Five new **Stage 17A Gold candidates** have one text base and no gaps.
-For each object, `ownership.text_base` and `batch.provider` checked the
-ledger, layout, padding, data and relocations. Gold admission and linking
-remain separate work.
-
-| TU | Text base | Verified functions | Mapped bytes | Object `.text` |
-|---|---:|---:|---:|---:|
-| `ab_houshi_a.cc` | 0x00276110 | 34 | 10,888 | 10,888 |
-| `ab_kazedama_c.cc` | 0x002896B0 | 22 | 6,896 | 6,896 |
-| `ab_ougu_a.cc` | 0x0029F730 | 31 | 10,376 | 10,376 |
-| `ab_smoke_b.cc` | 0x002C5B68 | 41 | 12,728 | 12,728 |
-| `taka_eff.cc` | 0x002DBBF8 | 64 | 10,032 | 10,028 |
-| **Total** | | **192** | **50,920** | **50,916** |
-
+The five single-base candidates from 16B cover 50,920 mapped bytes.
 The last four bytes of the `taka_eff.cc` span are retail zero padding.
 `tk_partman.cc` has all 42 matches but five implied bases. The standalone
 constructors at 0x002F2DA8 and 0x002F2F40 follow the wrappers in the object.
