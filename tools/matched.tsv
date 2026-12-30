@@ -6231,6 +6231,10 @@ address	symbol	source	size
 0x002AF048	func_002AF048	src/abe/ab_reflection.cc	888
 0x002AFA00	Initialize__20CParticleRikriStoneA	src/abe/ab_rikristone.cc	8
 0x002AFA08	func_002AFA08	src/abe/ab_rikristone.cc	232
+0x002AFAF0	func_002AFAF0	src/abe/ab_rikristone.cc	1024
+0x002AFEF0	func_002AFEF0	src/abe/ab_rikristone.cc	696
+0x002B01A8	func_002B01A8	src/abe/ab_rikristone.cc	148
+0x002B0240	func_002B0240	src/abe/ab_rikristone.cc	1684
 0x002B08D8	Initialize__15CObjRikriStoneA	src/abe/ab_rikristone.cc	72
 0x002B0920	func_002B0920	src/abe/ab_rikristone.cc	876
 0x002B0C90	func_002B0C90	src/abe/ab_rikristone.cc	1020

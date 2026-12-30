@@ -43,4 +43,8 @@ static inline void ee_copy_basis_rows(float (*dst)[4], const void *x, const void
 /* abSetPtEffect 0x002A7F78..0x002A7F84 copies the last two basis vectors through a2. */
 static inline void ee_copy_qword_pair(void *dst0, const void *src0, void *dst1, const void *src1) { __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\nlq $6, 0(%3)\nsq $6, 0(%2)\n" : : "r" (dst0), "r" (src0), "r" (dst1), "r" (src1) : "$6", "memory"); }
 
+/* 0x002B07F0..0x002B07F4 sends a converted RGBA quadword to the DMA
+ * packet. The packet cursor stays in a1 across the write. */
+static inline void ee_emit_rgba(volatile int *dst, const int *src) { __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst), "r" (src), "m" (*(const u128 *)src) : "$6"); }
+
 #endif
