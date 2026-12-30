@@ -275,11 +275,124 @@ void OkGet_gim_wh(u32 *addr, TEXINFODEB *deb) {
     deb->py = 0;
 }
 
-// OkLoad_tim at 0x001D27C0 loads the TIM pixel formats from 0x003EDCC8.
-// Its four entries precede the width multipliers used by OkGet_tim_wh.
-static const s32 tim_psm[4] = { 20, 19, 2, 1 };
+// The call at 0x001D2870 corresponds to calloc in the demo.
+extern void *func_0031EFB8(size_t count, size_t size);
 
-extern s16 OkLoad_tim(u32 *addr, TEXINFO *info);
+s16 OkLoad_tim(u32 *addr, TEXINFO *info) {
+    sceGsLoadImage lp;
+    TIM_DATA *tim;
+    TIM_RECT *crect;
+    TIM_RECT *brect;
+    s32 tim_mode;
+    s32 w;
+    s32 y, x;
+    u16 *cp0, *cp1;
+    u128 *buff = NULL;
+    s32 buff_size = 0;
+    char divid[5] = { 32, 24, 16, 8, 4 };
+    s32 ofs;
+    s16 tbp;
+    s32 tim_psm[4] = { SCE_GS_PSMT4, SCE_GS_PSMT8, SCE_GS_PSMCT16, SCE_GS_PSMCT24 };
+    s32 tim_w[4] = { 4, 2, 1, 1 };
+    s32 wx = 0;
+    s32 hx = 0;
+    s32 i;
+    s16 psm, pw, ph, tbw;
+    s16 cpsm;
+    s32 mode;
+
+    cpsm = SCE_GS_PSMCT16;
+    tbp = info->pbp;
+    info->flag = 1;
+    sceGsSyncPath(0, 0);
+    tim = (TIM_DATA *)addr;
+    if (tim->flag & 8) {
+        crect = (TIM_RECT *)tim->data;
+        brect = (TIM_RECT *)((u8 *)crect + crect->bnum);
+        if (buff_size < brect->bnum) {
+            buff_size = brect->bnum;
+        }
+        buff_size -= sizeof(TIM_RECT);
+        buff = func_0031EFB8((buff_size + 15) / 16, 16);
+        cp0 = (u16 *)(crect + 1);
+        cp1 = (u16 *)buff;
+        for (y = 0; y < 8; y++) {
+            for (x = 0; x < 8; x++) {
+                *cp1++ = *cp0++;
+            }
+            cp0 += 8;
+            for (x = 0; x < 8; x++) {
+                *cp1++ = *cp0++;
+            }
+            cp0 -= 16;
+            for (x = 0; x < 8; x++) {
+                *cp1++ = *cp0++;
+            }
+            cp0 += 8;
+            for (x = 0; x < 8; x++) {
+                *cp1++ = *cp0++;
+            }
+        }
+        sceGsSetDefLoadImage(&lp, tbp, 1, cpsm, 0, 0, 16, 16);
+        FlushCache(0);
+        sceGsSyncPath(0, 0);
+        sceGsExecLoadImage(&lp, buff);
+        info->cbp = tbp;
+        {
+            // A zero-width CLUT row ends at bit -1. Count full 128-bit transfers.
+            s32 bit_offset = -1;
+            s32 last_bit;
+
+            ofs = crect->h;
+            last_bit = bit_offset + crect->w * divid[SCE_GS_PSMCT16];
+            ofs *= (last_bit + 128) / 128;
+        }
+        tbp += ofs;
+    } else {
+        brect = (TIM_RECT *)tim->data;
+    }
+    tim_mode = tim->flag & 7;
+    mode = tim_psm[tim_mode];
+    w = brect->w * tim_w[tim_mode];
+    sceGsSetDefLoadImage(&lp, tbp, w / 64, mode, 0, 0, w, brect->h);
+    FlushCache(0);
+    sceGsSyncPath(0, 0);
+    sceGsExecLoadImage(&lp, (u128 *)(brect + 1));
+    free(buff);
+    info->pbp = tbp;
+    psm = mode;
+    tbw = w / 64;
+    pw = brect->w * tim_w[tim_mode];
+    ph = brect->h;
+
+    for (i = 10; i > 0; i--) {
+        if ((pw >> i) & 1) {
+            if (wx != 0) {
+                wx++;
+                break;
+            }
+            wx = i;
+        }
+    }
+    for (i = 10; i > 0; i--) {
+        if ((ph >> i) & 1) {
+            if (hx != 0) {
+                hx++;
+                break;
+            }
+            hx = i;
+        }
+    }
+
+    info->tex0 = SCE_GS_SET_TEX0(info->pbp, tbw, psm, wx, hx, 0, 1, info->cbp, cpsm, 0, 0, 1);
+    ofs = ph * ((pw * divid[psm & 7] + 127) / 128);
+    ofs += info->pbp;
+    texinfocnt++;
+    info++;
+    info->pbp = ofs;
+    sceGsSyncPath(0, 0);
+    return ofs;
+}
 
 s16 OkGet_tim_wh(u32 *addr, TEXINFODEB *deb) {
     TIM_DATA *tim = (TIM_DATA *)addr;

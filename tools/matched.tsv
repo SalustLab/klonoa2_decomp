@@ -3629,6 +3629,7 @@ address	symbol	source	size
 0x001D1DA0	OkClrTex	src/okanoyo/okio.c	1080
 0x001D21D8	OkLoad_gim	src/okanoyo/okio.c	1392
 0x001D2748	OkGet_gim_wh	src/okanoyo/okio.c	32
+0x001D2768	OkLoad_tim	src/okanoyo/okio.c	1112
 0x001D2BC0	OkGet_tim_wh	src/okanoyo/okio.c	124
 0x001D2C40	OkTexAllocInit	src/okanoyo/okio.c	68
 0x001D2C88	OkTexAllocInit2	src/okanoyo/okio.c	56
