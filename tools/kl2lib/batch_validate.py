@@ -8,7 +8,7 @@ from operator import attrgetter
 
 from elftools.elf.elffile import ELFFile
 
-from . import batch, binary, ownership, rebuild, stage6
+from . import batch, binary, ownership, rebuild, scalars, stage6
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
 from .mixed import BASE, PC16
 from .ownership import require, section
@@ -143,8 +143,9 @@ def _redirect(pc, kind, target, exports, fields, references, symbols):
 
 
 def _data(elf, parts, image, layout, owned, exports, fields, references, symbols, *,
-          definitions=(), proof=None, literals=(), compiled=()):
+          definitions=(), proof=None, literals=(), compiled=(), units=()):
     """Only aligned pointers into provider data may differ from the original bytes."""
+    numeric = None
     recorded = {r[0]: r for r in literals}
     require(len(recorded) == len(literals), "duplicate literal witness")
     storage = {a: p for p in owned for a in range(p.start, p.start+p.size)} if recorded else {}
@@ -160,7 +161,15 @@ def _data(elf, parts, image, layout, owned, exports, fields, references, symbols
                 if _find(owned, target):
                     pc = p.start+i
                     if pc in recorded:
-                        witness = batch.literal_proof(proof, pc, p.section, target, storage, compiled, definitions)
+                        dest = next((s for s in exports.values() if s.address <= target < s.address+s.size), None)
+                        if dest and proof:
+                            if numeric is None and dest.section == ".data":
+                                numeric = scalars.evidence(image, proof.retail, units)
+                            witness = batch.export_literal(proof, pc, p.section, target, storage, compiled,
+                                                           dest, numeric)
+                        else:
+                            witness = batch.literal_proof(proof, pc, p.section, target, storage, compiled,
+                                                          definitions, units=units)
                         require(witness and recorded.pop(pc) == witness and pc not in fields and pc not in references,
                                 f"unproven or relocated literal at {pc:#x}")
                         continue
@@ -211,7 +220,7 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
                 dest = next((s for s in exports.values() if s.address <= target < s.address+s.size), None)
                 witness = proof and proof(high, low, target, dest)
                 require(witness, f"ambiguous HI/LO at {high:#x}")
-                if witness == "literal":
+                if witness in ("literal", "call result"):
                     require(high not in references and low not in references, "relocated scalar")
                     continue
             for pc, kind in ((high, R_MIPS_HI16), (low, R_MIPS_LO16)):
@@ -314,7 +323,7 @@ def retained(data, image, pieces, definitions, references, labels, *, proof=None
     compiled = {a for p in pieces if p.obj != KEEP and p.section == ".text"
                 for a in range(p.start, p.start+p.size, 4)} if literals else set()
     _data(elf, parts, image, layout, owned, exports, fields, pending, symbols,
-          definitions=definitions, proof=proof, literals=literals, compiled=compiled)
+          definitions=definitions, proof=proof, literals=literals, compiled=compiled, units=units)
     s = layout[".text"]
     _text(elf, parts, image[s.offset:s.offset+s.size], small, owned, exports, fields, pending, symbols, proof, units)
 

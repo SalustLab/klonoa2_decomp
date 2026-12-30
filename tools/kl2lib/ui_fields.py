@@ -70,6 +70,48 @@ def vector(retail, obj, asm, item, pc, offset, name, draw, count):
             and retail.word(pc+16) >> 16 == 0x2407 and retail.word(pc+16) & 65535 < count)
 
 
+def prompt_size(retail, fields, sizes):
+    """Recover the unused prompt extent between the two string drawing paths."""
+    # Demo/title origins, base extent and RGBA, then best-time string and digits.
+    # The first five four-byte objects each have four bytes of alignment padding.
+    block = struct.pack("<hh4xhh4xhh4x4B4xhh4xhh", 270, 402, 60, 292, 148, 20, 0, 0, 0, 32, 49, 54, 120, 75)
+    small = retail.section(".sdata")
+    off = small.data.find(block)
+    start = small.address+off
+    if off < 0 or start % 8 or small.data.rfind(block) != off:
+        return set()
+    site = start+16
+    if (sum(retail.word(a) == retail.word(site) for a in sizes) != 1
+            or any(a < site+16 and site < a+max(s.size, 1) for a, group in retail.at.items() for s in group)):
+        return set()
+    # Bind the two positions selected by MOVZ and the two following positions
+    # to distinct mapped GP objects in the same compiled renderer.
+    anchors = []
+    for delta in (0, 8, 32, 40):
+        addr = start+delta
+        items = retail.at.get(addr, ())
+        if len(items) != 1 or items[0].is_func or items[0].size != 4:
+            return set()
+        loads = [pc for pc, k, name, dest in fields if k == R_MIPS_GPREL16 and name == items[0].name
+                 and dest == addr]
+        if len(loads) != 1 or not -32768 <= addr-binary.GP < 32768:
+            return set()
+        anchors.append(loads[0])
+    demo, title, best, time = anchors
+    calls = {(pc, dest) for pc, k, name, dest in fields if k == R_MIPS_26 and name == "kzSTR_Draw"}
+    gp = (start-binary.GP) & 65535
+    for pc, draw in calls:
+        jump = 0x0c000000 | draw >> 2
+        if (demo == title+4 and pc == title+20 and best > pc+4 and time == best+20 and (best+12, draw) in calls
+                and sequence(retail, title, 0x27820000 | (gp+8) & 65535, 0x27840000 | gp,
+                             0x0050200a, 0x3405ffff, 0x03a0302d, jump, 0x24070021)
+                and retail.word(best) == 0x27840000 | (gp+32) & 65535
+                and retail.word(best+4) == 0x3405ffff and retail.word(best+8) >> 16 == 0x2786
+                and sequence(retail, best+12, jump, 0x24070112, 0x27840000 | (gp+40) & 65535)):
+            return {site}
+    return set()
+
+
 def sprite_fields(retail, fields, draw, proof):
     # The renderer takes a texture and two DVECTORs at offsets 12 and 8.
     high = draw+36
@@ -95,6 +137,7 @@ def sprite_fields(retail, fields, draw, proof):
     result = {a+off for a in items for off in (8, 12)}
     # The caller may still be retained. Bind both its listing and object through the checker index.
     if proof:
+        result.update(prompt_size(retail, fields, (a+12 for a in items)))
         text = retail.section(".text")
         jump = struct.pack("<I", 0x0c000000 | draw >> 2)
         pos = text.data.find(jump, 12)

@@ -2187,6 +2187,19 @@ void htDrawModelPt2(OBJWORK *objw, SFXOBJ *obj, sceVu0FVECTOR pos, sceVu0FVECTOR
     ModelDraw(obj);
 }
 
+void htCallabDrawShadow(SFXOBJ *sfx, sceVu0FVECTOR pos, f32 v0_yoff, f32 v1_yoff) {
+    sceVu0FVECTOR v0, v1;
+
+    v0[0] = pos[0];
+    v0_yoff += pos[1];
+    v0[1] = v0_yoff;
+    v0[2] = pos[2];
+    v1[0] = v0[0];
+    v0_yoff += v1_yoff;
+    v1[1] = v0_yoff;
+    v1[2] = v0[2];
+}
+
 void htCallAbEffectSmokeC2(OBJWORK *objw, sceVu0FVECTOR npos, s32 num, f32 yspd, f32 scale, s32 life) {
     sceVu0FVECTOR spd;
     sceVu0IVECTOR col;

@@ -1004,6 +1004,7 @@ address	symbol	source	size
 0x001294C0	htDrawModelRtLt	src/hato/ht_bcommon.c	208
 0x00129590	htDrawModelPt	src/hato/ht_bcommon.c	212
 0x00129668	htDrawModelPt2	src/hato/ht_bcommon.c	152
+0x00129700	htCallabDrawShadow	src/hato/ht_bcommon.c	56
 0x00129738	htCallAbEffectSmokeC2	src/hato/ht_bcommon.c	84
 0x00129790	htCallAbEffectSmokeE2	src/hato/ht_bcommon.c	80
 0x001297E0	htCallAbEffectSmokeCirc	src/hato/ht_bcommon.c	388
