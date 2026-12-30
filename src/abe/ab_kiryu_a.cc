@@ -11,6 +11,7 @@ extern "C" {
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "abe/ab_access.h"
 }
 
 struct CKiryuAModel {
@@ -46,10 +47,192 @@ public:
     }
 } __attribute__((aligned(16)));
 
-class CObjKiryuA {
-    u8 m_data[0xC0] __attribute__((aligned(16)));
+struct KiryuParam {
+    u8 unk[0x10];
+    sceVu0IVECTOR color;
+    sceVu0FVECTOR previous;
+    sceVu0FVECTOR delta;
+    f32 alpha;
+};
 
+extern "C" void func_0028DC88(void *);
+
+struct KiryuWork : ParticleStorage<CParticleKiryuA> {
+    KiryuWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_0028DC88(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+static inline KiryuWork::Cursor operator-(const KiryuWork::Cursor &it, s32 n) {
+    return it.ptr - n;
+}
+
+extern "C" void func_0028CB78(ParticleStorage<CParticleKiryuA> *, s32);
+
+struct KiryuList {
+    struct Node {
+        KiryuWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const KiryuWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const KiryuWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                KiryuWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_0028CB78(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+template <>
+CParticleKiryuA *CObjwork<CParticleKiryuA>::Next(CParticleKiryuA *top);
+
+extern "C" CParticleKiryuA *func_0028CC40(ParticleStorage<CParticleKiryuA> *, CParticleKiryuA *);
+
+class CObjKiryuA {
 public:
+    KiryuList m_list;
+    KiryuList::iterator m_cursor;
+    s32 m_count;
+    u8 unk2C[4];
+    KiryuParam m_cmd;
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } m_clip;
+
+    CParticleKiryuA *Reserve(CParticleKiryuA *top) {
+        CParticleKiryuA *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_0028CC40(&m_cursor->work, top);
+                bool found = p != NULL;
+                if (found) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
+    CParticleKiryuA *Reserve() {
+        m_cursor = m_list.begin();
+        KiryuWork::Cursor start = m_cursor->work.data;
+        return Reserve(start);
+    }
+
+    CParticleKiryuA *Next(CParticleKiryuA *top) {
+        CParticleKiryuA *p = NULL;
+        while (m_cursor != m_list.end()) {
+            p = ((CObjwork<CParticleKiryuA> *)&m_cursor->work)->Next(top);
+            if (p) {
+                break;
+            }
+            m_cursor++;
+            top = KiryuWork::Cursor(m_cursor->work.data) - 1;
+        }
+        return p;
+    }
+
+    CParticleKiryuA *Begin() {
+        m_count = 0;
+        m_cursor = m_list.begin();
+        return Next(KiryuWork::Cursor(m_cursor->work.data) - 1);
+    }
+
+    f32 Length() {
+        sceVu0FVECTOR sq;
+        ee_mul_xyzw(sq, m_cmd.delta, m_cmd.delta);
+        return _sqrt(sq[0] + sq[1] + sq[2]);
+    }
+
     static OBJWORK *m_instance;
     static void Initialize();
     static void Delete();
@@ -102,13 +285,11 @@ extern "C" void func_0028B968(CParticleKiryuA *particle, f32 *pos) {
     particle->SetPosition(pos);
 }
 
-struct KiryuParam {
-    u8 unk[0x10];
-    sceVu0IVECTOR color;
-    u8 unk20[0x10];
-    sceVu0FVECTOR delta;
-    f32 alpha;
-};
+extern "C" void func_00243508(f32 *, f32 *, f32 *);
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+extern "C" bool func_0028BAB0() {
+    return false;
+}
 
 extern "C" bool func_0028BAB8(CParticleKiryuA *particle, KiryuParam *param) {
     f32 *pos = (f32 *)0x70000000;
@@ -145,113 +326,6 @@ extern "C" bool func_0028BAB8(CParticleKiryuA *particle, KiryuParam *param) {
         ee_copy_qword(local, (f32 *)0x70000000);
     }
     return true;
-}
-
-void CObjKiryuA::Initialize() {
-    m_instance = NULL;
-}
-
-void CObjKiryuA::Delete() {
-    if (m_instance) {
-        m_instance->bun0 = 2;
-        m_instance = NULL;
-    }
-}
-
-extern "C" void func_0028DC78(OBJWORK *objw);
-extern "C" void func_0028C570(CObjKiryuA *work, OBJWORK *objw, CAM_WORK *cam, sceVu0IVECTOR color);
-
-extern "C" void abSetKiryuA() {
-    OBJWORK *objw;
-    CObjKiryuA *work;
-
-    if (!CObjKiryuA::m_instance && CObjKiryuA::Create(objw, work)) {
-        sceVu0IVECTOR color;
-        objw->dreff = func_0028DC78;
-        objw->drmiref = func_0028DC78;
-        color[2] = color[1] = color[0] = 96;
-        color[3] = 128;
-        func_0028C570(work, objw, &GameGbl.cam, color);
-    }
-}
-
-extern "C" void abDeleteKiryuA() {
-    CObjKiryuA::Delete();
-}
-
-// The 0x40-byte slot reset at 0x28CB78 constructs a pair of vectors.
-struct KiryuSlot : CObject {
-    struct Point {
-        sceVu0FVECTOR v;
-        Point() {}
-    } positions[2];
-    sceVu0FVECTOR previous;
-};
-
-extern "C" void func_0028CB78(ParticleStorage<CParticleKiryuA> *pool, s32 n) {
-    ((ParticleStorage<KiryuSlot> *)pool)->Reset(n);
-}
-
-extern "C" CParticleKiryuA *func_0028CC40(ParticleStorage<CParticleKiryuA> *pool, CParticleKiryuA *top) {
-    ParticleStorage<CParticleKiryuA>::Cursor p;
-    p = top;
-    for (; p != pool->free && p->IsReserved(); p++) {
-    }
-    CParticleKiryuA *addr = p;
-    if (!(p != pool->free)) {
-        if (!(pool->free != pool->End())) {
-            return NULL;
-        }
-        pool->Extend();
-    }
-    *(u16 *)addr = 1;
-    return addr;
-}
-
-template CParticleKiryuA *CObjwork<CParticleKiryuA>::Next(CParticleKiryuA *);
-template void CObjwork<CParticleKiryuA>::CopyToSPAD(void *, CObjwork<CParticleKiryuA> *);
-
-extern "C" s32 func_0028CE98(CObjKiryuA *work, OBJWORK *objw);
-
-#include "abe/ab_particle_draw.h"
-
-extern "C" {
-bool func_0028BC68(CParticleKiryuA *, KiryuParam *, CKiryuAModel *, CGifPacket *);
-extern CKiryuAModel *D_3FBF94;
-}
-
-struct KiryuADraw {
-    typedef CParticleKiryuA Particle;
-    typedef CKiryuAModel ModelType;
-    typedef CObjwork<Particle> Pool;
-
-    static void *Model() { return D_3FBF94; }
-    static Particle *Next(Pool *p, Particle *top) {
-        return p->Next(top);
-    }
-    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
-        ModelType *model = (ModelType *)addr;
-        func_0028B3F8(pp, model);
-        return model;
-    }
-    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
-        return func_0028BC68(p, (KiryuParam *)cmd, model, pp);
-    }
-};
-
-extern "C" s32 func_0028CE98(CObjKiryuA *work, OBJWORK *objw) {
-    ParticleDraw<KiryuADraw, 5, 11, 0x70000280, 0x700002A0, 0x16E0, 0x700> draw;
-    return draw.Draw(work, objw);
-}
-
-extern "C" void func_0028DC78(OBJWORK *objw) {
-    func_0028CE98((CObjKiryuA *)objw->work, objw);
-}
-
-extern "C" void func_00243508(f32 *, f32 *, f32 *);
-extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
-extern "C" bool func_0028BAB0() {
-    return false;
 }
 
 extern "C" bool func_0028BC68(CParticleKiryuA *p, KiryuParam *param, CKiryuAModel *model, CGifPacket *pp) {
@@ -353,15 +427,168 @@ extern "C" bool func_0028C0C8(CParticleKiryuA *p, KiryuParam *param, CKiryuAMode
     return visible;
 }
 
+void CObjKiryuA::Initialize() {
+    m_instance = NULL;
+}
+
+void CObjKiryuA::Delete() {
+    if (m_instance) {
+        m_instance->bun0 = 2;
+        m_instance = NULL;
+    }
+}
+
+extern "C" void func_0028DC78(OBJWORK *objw);
+
 typedef ParticlePool<CParticleKiryuA> KiryuPool;
 
-extern "C" void func_0028CCD0(KiryuPool *pool) {
+extern "C" void func_0028CCD0(KiryuPool *pool, s32, s32);
+
+extern "C" void func_0028C570(CObjKiryuA *work, OBJWORK *objw, CAM_WORK *cam, sceVu0IVECTOR color) {
+    CObjKiryuA::m_instance = objw;
+    f32 *previous = work->m_cmd.previous;
+    OBJWORK *player = abGetKlonoa(0);
+    ee_copy_qword(previous, player->posi);
+    work->m_cmd.delta[0] = 0.0f;
+    work->m_cmd.delta[1] = 0.0f;
+    work->m_cmd.delta[2] = 0.0f;
+    work->m_cmd.delta[3] = 0.0f;
+    ee_copy_qword(work->m_cmd.color, color);
+    work->m_list.Reset(28, 28);
+    s32 i = 0;
+    CParticleKiryuA *p = work->Reserve();
+    for (; p; i++) {
+        func_0028B718(p, &work->m_cmd, &work->m_cursor);
+        if (i >= 28) {
+            break;
+        }
+        CParticleKiryuA *next = work->Reserve(p);
+        if (!next) {
+            break;
+        }
+        p = next;
+    }
+    work->m_clip.Disable();
+}
+
+static inline void VisitKiryuPool(CObjKiryuA *work) {
+    func_0028CCD0((KiryuPool *)&work->m_list.begin()->work, 2, 8);
+}
+
+extern "C" void func_0028C898(CObjKiryuA *work) {
+    VisitKiryuPool(work);
+    OBJWORK *player = abGetKlonoa(0);
+    ee_copy_qword((f32 *)0x70000000, player->posi);
+    f32 *delta = work->m_cmd.delta;
+    f32 *previous = work->m_cmd.previous;
+    ee_sub_xyzw(delta, (f32 *)0x70000000, previous);
+    ee_copy_qword(previous, (f32 *)0x70000000);
+    f32 speed = work->Length() < 3.0f ? 3.0f : work->Length();
+    work->m_cmd.alpha = (speed - 3.0f) * 2.7f;
+    if (work->m_cmd.alpha > 40.0f) {
+        work->m_cmd.alpha = 40.0f;
+    }
+    for (CParticleKiryuA *p = work->Begin(); p; p = work->Next(p)) {
+        func_0028BAB8(p, &work->m_cmd);
+    }
+}
+
+extern "C" void abSetKiryuA() {
+    OBJWORK *objw;
+    CObjKiryuA *work;
+
+    if (!CObjKiryuA::m_instance && CObjKiryuA::Create(objw, work)) {
+        sceVu0IVECTOR color;
+        objw->dreff = func_0028DC78;
+        objw->drmiref = func_0028DC78;
+        color[2] = color[1] = color[0] = 96;
+        color[3] = 128;
+        func_0028C570(work, objw, &GameGbl.cam, color);
+    }
+}
+
+extern "C" void abDeleteKiryuA() {
+    CObjKiryuA::Delete();
+}
+
+// The 0x40-byte slot reset at 0x28CB78 constructs a pair of vectors.
+struct KiryuSlot : CObject {
+    struct Point {
+        sceVu0FVECTOR v;
+        Point() {}
+    } positions[2];
+    sceVu0FVECTOR previous;
+};
+
+extern "C" void func_0028CB78(ParticleStorage<CParticleKiryuA> *pool, s32 n) {
+    ((ParticleStorage<KiryuSlot> *)pool)->Reset(n);
+}
+
+extern "C" CParticleKiryuA *func_0028CC40(ParticleStorage<CParticleKiryuA> *pool, CParticleKiryuA *top) {
+    ParticleStorage<CParticleKiryuA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleKiryuA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+extern "C" void func_0028CCD0(KiryuPool *pool, s32, s32) {
     KiryuPool::iterator it = pool->begin;
     for (int i = 0; i < 5 && it != KiryuPool::iterator(pool->end); i++) {
         // Retail walks up to five batches of 50 without accessing the particles.
         for (int j = 0; j < 50 && it != KiryuPool::iterator(pool->end); j++, it++) {
         }
     }
+}
+
+template <>
+CParticleKiryuA *CObjwork<CParticleKiryuA>::Next(CParticleKiryuA *top) {
+    return ((ParticlePool<CParticleKiryuA> *)this)->Next(top);
+}
+
+template <>
+void CObjwork<CParticleKiryuA>::CopyToSPAD(void *addr, CObjwork<CParticleKiryuA> *dst) {
+    ((ParticlePool<CParticleKiryuA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleKiryuA> *)dst);
+}
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" CKiryuAModel *D_3FBF94;
+
+struct KiryuADraw {
+    typedef CParticleKiryuA Particle;
+    typedef CKiryuAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBF94; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_0028B3F8(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_0028BC68(p, (KiryuParam *)cmd, model, pp);
+    }
+};
+
+extern "C" s32 func_0028CE98(CObjKiryuA *work, OBJWORK *objw) {
+    ParticleDraw<KiryuADraw, 5, 11, 0x70000280, 0x700002A0, 0x16E0, 0x700> draw;
+    return draw.Draw(work, objw);
+}
+
+extern "C" void func_0028DC78(OBJWORK *objw) {
+    func_0028CE98((CObjKiryuA *)objw->work, objw);
 }
 
 extern "C" void func_0028DC88(void *ptr) {

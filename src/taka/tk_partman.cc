@@ -4,6 +4,8 @@ extern "C" {
 }
 
 #include "tk_partman.h"
+#include "gbl.h"
+#include "sdk/ee_vu0_geometry.h"
 #include "sdk/ee_qword.h"
 #include "tk_gif.h"
 #include <libdma.h>
@@ -25,12 +27,18 @@ GifAD *func_002E3CB0(GifPacket *packet, u16 prim, s32 vertices);
 struct ParticlePoint {
     s32 x, y, z, w;
 
+    ParticlePoint() {}
+
     SpriteXYZ XYZ() const {
         SpriteXYZ xyz;
         xyz.Set(x, y, z);
         return xyz;
     }
 };
+
+struct ParticleVector {
+    f32 x, y, z, w;
+} __attribute__((aligned(16)));
 
 // The dispatcher at 0x002F1880 selects a draw routine using the particle mode at +4.
 struct ParticleDraw {
@@ -39,8 +47,10 @@ struct ParticleDraw {
     u8 phase;
     u8 mode;
     u8 flags;
-    u8 unk06[0x1A];
+    u8 unk06[0xA];
+    ParticleVector pos;
     SpriteColor colors[2];
+    f32 size;
 };
 
 extern "C" void func_002EFF00(ParticleDraw *part, GifPacket *packet, const ParticlePoint &p0, const ParticlePoint &p1) {
@@ -275,6 +285,74 @@ extern "C" void func_002F10E0(ParticleDraw *part, GifPacket *packet, const Parti
     }
 }
 
+extern "C" {
+void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+void thunk_FUN_002eddd8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+void func_002F2FE0(sceVu0FVECTOR vec, f32 x, f32 y, f32 z, f32 w);
+}
+
+struct ParticleCorner {
+    sceVu0FVECTOR vec;
+    ParticleCorner(f32 x, f32 y) {
+        func_002F2FE0(vec, x, y, 0.0f, 1.0f);
+    }
+};
+
+struct ParticleMatrix {
+    sceVu0FMATRIX matrix;
+    ParticleMatrix(sceVu0FMATRIX m) { func_002EDDD8(matrix, m); }
+};
+
+static inline s32 TestParticle(ParticlePoint *p) {
+    s32 mask = 0;
+    for (s32 i = 0; i < 2; i++) {
+        if (p[i].w >= D_3FC110) mask |= 1;
+        if (p[i].x >= 0x6C00) mask |= 2;
+        if (p[i].x <= 0x9400) mask |= 4;
+        if (p[i].y >= 0x7900) mask |= 8;
+        if (p[i].y <= 0x8700) mask |= 16;
+    }
+    return mask == 31;
+}
+
+extern "C" void func_002F1880(ParticleDraw *part, GifPacket *packet, sceVu0FMATRIX matrix) {
+    sceVu0FMATRIX projection;
+    ParticlePoint corners[2];
+    ParticleCorner p0(-part->size, -part->size);
+    ParticleCorner p1(part->size, part->size);
+    ParticleVector pos = part->pos;
+    matrix[3][0] = pos.x;
+    matrix[3][1] = pos.y;
+    matrix[3][2] = pos.z;
+    ParticleMatrix world(GameGbl.wsm);
+    thunk_FUN_002eddd8(projection, world.matrix);
+    ee_apply_columns(projection, matrix);
+    ee_project_corner(&corners[0].x, projection, p0.vec);
+    ee_project_corner(&corners[1].x, projection, p1.vec);
+    if (!TestParticle(corners)) {
+        return;
+    }
+    if (part->flags >= 2) {
+        corners[0].z += (corners[0].z >> 9) * part->flags;
+        corners[1].z += (corners[1].z >> 9) * part->flags;
+    }
+    switch (part->mode) {
+        case 0:
+            func_002EFF00(part, packet, corners[0], corners[1]);
+            break;
+        case 1:
+        case 2:
+            func_002F0478(part, packet, corners[0], corners[1], part->mode);
+            break;
+        case 3:
+            func_002F0C18(part, packet, corners[0], corners[1]);
+            break;
+        case 4:
+            func_002F10E0(part, packet, corners[0], corners[1]);
+            break;
+    }
+}
+
 extern "C" void func_002E6860(CTkEffect *effect, s32 id);
 
 extern "C" void func_002F1BD0(CPartMan *man, s32 id) {
@@ -302,6 +380,146 @@ s32 func_002F1C48(CPartMan *man, s32 tick) {
     return active;
 }
 
+struct ParticleBuffers;
+void func_002F6688(ParticleBuffers *buffers);
+void func_002F66D8(ParticleBuffers *buffers);
+void func_002F2FA8(sceVu0FMATRIX matrix);
+GifAD *func_002E65E8(GifPacket *packet);
+GifAD *func_002ED6D0(GifPacket *packet);
+GifAD *func_002ED768(GifPacket *packet);
+GifAD *func_002ED800(GifPacket *packet);
+GifAD *func_002E6B28(GifPacket *packet);
+GifAD *func_002E6BC0(GifPacket *packet);
+u32 func_002E68F8(CTkEffect *effect);
+void func_002E4488(GifPacket *packet, sceDmaChan *channel);
+void func_002E6938(CTkEffect *effect);
+
+struct ParticleBuffers {
+    GifAD *buffers[16];
+    s32 count, current, first, last;
+    void *cursor;
+
+    ParticleBuffers() { func_002F6688(this); }
+
+    GifAD *Next() {
+        if (++current > last) current = first;
+        return buffers[current];
+    }
+};
+
+struct ParticlePacket {
+    GifAD *base;
+    s32 size;
+    s32 pos;
+    u64 *dma;
+    u64 *tagAddr;
+    u64 value;
+    s32 loops;
+
+    void Begin(GifAD *buffer) {
+        size = 0;
+        base = buffer;
+        tagAddr = 0;
+        loops = 0;
+        pos = 1;
+        dma = (u64 *)base;
+    }
+
+    void End(s32 flags) {
+        if (tagAddr) {
+            u64 n = loops;
+            *tagAddr = value | (n | flags);
+            tagAddr = 0;
+        }
+        *dma = (u32)(size | 0x70000000);
+    }
+};
+
+struct ParticleScissor {
+    u16 x0, x1, y0, y1;
+
+    void Set() {
+        x0 = 0;
+        x1 = 639;
+        y0 = 0;
+        y1 = 223;
+    }
+};
+
+struct ParticleBillboard {
+    sceVu0FMATRIX matrix;
+    void Rotate(ParticleVector ang) {
+        sceVu0RotMatrixX(matrix, matrix, ang.x);
+        sceVu0RotMatrixY(matrix, matrix, ang.y);
+        sceVu0RotMatrixZ(matrix, matrix, ang.z);
+    }
+};
+
+// The draw entry at vtable +0x14 receives the packet and billboard at 0x2F2048.
+struct DrawParticle {
+    u8 data[0x34];
+    virtual s32 Execute(s32 tick);
+    virtual void Draw(GifPacket *packet, ParticleBillboard *billboard);
+};
+
+void func_002F1D40(CPartMan *man) {
+    ParticleBuffers buffers;
+    ParticleVector ang;
+    ParticleBillboard billboard;
+    ee_copy_qword_t6(&ang, SmokeVector(GameGbl.cam.ang).vec);
+    sceVu0ScaleVector(&ang.x, &ang.x, -1.0f);
+    func_002F2FA8(billboard.matrix);
+    billboard.Rotate(ang);
+    sceGsSyncPath(0, 0);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_fromSPR), 0, 0);
+    func_002F66D8(&buffers);
+
+    ((ParticlePacket *)&man->packet)->Begin(buffers.Next());
+    GifPacket *packet = &man->packet;
+    if (!man->unk804) {
+        func_002E6420(&man->packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    } else {
+        func_002E6420(&man->packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 2);
+    }
+    func_002E65E8(packet)->data = SCE_GS_SET_TEX1_1(1, 0, 1, 1, 0, 0, 0);
+    func_002E6CF0(packet)->data = 0;
+    func_002ED6D0(packet)->data = 0;
+    func_002ED768(packet)->data = 0;
+    func_002ED800(packet)->data = SCE_GS_SET_TEXA(0, 0, 255);
+    EffectFrame *frame = (EffectFrame *)func_002E6B28(packet);
+    frame->Set(func_002E68F8(man));
+    ((ParticleScissor *)func_002E6BC0(packet))->Set();
+    ((ParticlePacket *)&man->packet)->End(0x8000);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+    func_002E4488(&man->packet, sceDmaGetChan(SCE_DMA_GIF));
+
+    s32 i = 0;
+    while (i < man->GetCount()) {
+        ((ParticlePacket *)&man->packet)->Begin(buffers.Next());
+        u32 count = 0;
+        for (s32 j = i; j < man->GetCount() && count < man->unk800; j++) {
+            i++;
+            if (man->GetPart(j)->active) {
+                ((DrawParticle *)man->GetPart(j))->Draw(packet, &billboard);
+                count++;
+            }
+        }
+        if (count) {
+            ((ParticlePacket *)&man->packet)->End(0x8000);
+            sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+            func_002E4488(&man->packet, sceDmaGetChan(SCE_DMA_GIF));
+        } else {
+            sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+            break;
+        }
+    }
+    ((ParticlePacket *)&man->packet)->Begin(buffers.Next());
+    func_002E6938(man);
+    ((ParticlePacket *)&man->packet)->End(0x8000);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+    func_002E4488(&man->packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+}
 
 GifAD *func_002F2258(GifPacket *packet) {
     return packet->Add(SCE_GS_TEXFLUSH);
@@ -413,10 +631,12 @@ CPart *func_002F2C90(CPartMan *man, SmokeVector pos, s32 mode, f32 size) {
     return 0;
 }
 
+extern const char D_3F25A8[]; // "8CPartMan"
+
 TypeInfo *func_002F2E00() {
     if (!D_665838.name) {
         func_002E74F8();
-        __rtti_si(&D_665838, "8CPartMan", &D_3FC8D0);
+        __rtti_si(&D_665838, D_3F25A8, &D_3FC8D0);
     }
     return &D_665838;
 }
@@ -470,8 +690,6 @@ void func_002F2FA8(sceVu0FMATRIX matrix) {
 void func_002F2FB0(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
     ee_copy_matrix_gpr(dst, src);
 }
-
-void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
 
 void func_002F2FD8(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
     func_002EDDD8(dst, src);

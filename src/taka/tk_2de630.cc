@@ -1,12 +1,73 @@
 #include "tk_rtti.h"
 #include "taka_eff.h"
+#include "abe/ab_packet.h"
 
 extern "C" void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+struct ElementTex0 {
+    u64 : 34;
+    u64 tcc : 1;
+    u64 tfx : 2;
+};
+
+extern sceVu0FVECTOR D_3C03D0[2];
+extern TakaSprUV D_3FC100[2];
+
+extern "C" void func_002DE630(ElementParticles *particles) {
+    s32 i;
+    IENV env;
+    Get(&env, 17);
+    ElementTex0 tex = *(ElementTex0 *)&texinfo[CTexManager::m_instance.Index(17)].tex0;
+    tex.tcc = 1;
+    tex.tfx = 0;
+    s32 y = env.y & 0xFFFF;
+    s32 x = env.x & 0xFFFF;
+    for (i = 0; i < 2; i++) {
+        D_3FC100[i].u = (x << 4) + 8;
+        D_3FC100[i].v = (y << 4) + 8;
+        y = env.h - 1 + y;
+        x = env.w - 1 + x;
+    }
+    for (i = 0; i < 32; i++) {
+        particles->sprites[i].alpha.Set(0, 2, 0, 1, 128);
+        particles->sprites[i].points = D_3C03D0;
+        *(ElementTex0 *)&particles->sprites[i].tex = tex;
+        particles->sprites[i].uv = D_3FC100;
+        particles->age[i] = -1;
+    }
+}
 
 extern "C" void func_002DE7C8(ElementParticles *particles, TakaOT *ot) {
     for (s32 i = 0; i < 32; i++) {
         if (particles->age[i] >= 0)
             ot->AddPrim(1, (TakaPrim *)&particles->sprites[i]);
+    }
+}
+
+extern sceVu0FVECTOR D_3C03F0[3][2];
+extern TakaSprUV D_3FC0F8[2];
+
+extern "C" void func_002DE838(TakaBillSprite *sprites) {
+    s32 i;
+    IENV env;
+    Get(&env, 16);
+    ElementTex0 tex = *(ElementTex0 *)&texinfo[CTexManager::m_instance.Index(16)].tex0;
+    tex.tcc = 1;
+    tex.tfx = 0;
+    s32 y = env.y & 0xFFFF;
+    s32 x = env.x & 0xFFFF;
+    for (i = 0; i < 2; i++) {
+        D_3FC0F8[i].u = (x << 4) + 8;
+        D_3FC0F8[i].v = (y << 4) + 8;
+        y = env.h - 1 + y;
+        x = env.w - 1 + x;
+    }
+    for (i = 0; i < 3; i++) {
+        sprites[i].alpha.Set(0, 2, 0, 1, 128);
+        sprites[i].points = D_3C03F0[i];
+        sprites[i].uv = D_3FC0F8;
+        *(ElementTex0 *)&sprites[i].tex = tex;
+        sprites[i].test = (sprites[i].test & ~0x60000UL) | 0x20000;
     }
 }
 
@@ -17,9 +78,6 @@ extern "C" void func_002DE9D0(TakaBillSprite *sprites, TakaOT *ot) {
 
 TakaEffElement::TakaEffElement() {
 }
-
-extern "C" void func_002DE630(ElementParticles *);
-extern "C" void func_002DE838(TakaBillSprite *);
 
 extern "C" void func_002DEAE0(TakaEffElement *effect, s32 id) {
     func_002DE630(&effect->particles);

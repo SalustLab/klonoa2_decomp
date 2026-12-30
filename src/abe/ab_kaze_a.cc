@@ -1,4 +1,3 @@
-#include "abe/ab_particle_reserve.h"
 #include "abe/ab_packet.h"
 #include "abe/ab_particle_update.h"
 #include "abe/ab_objwork.h"
@@ -9,8 +8,14 @@
 
 extern "C" {
 #include "nakano/k_math.h"
+#include "nakano/objfunc.h"
+#include "abe/ab_access.h"
 #include "okanoyo/okzbios.h"
 #include "okanoyo/okio.h"
+}
+
+static inline f32 abFRand(f32 min, f32 max) {
+    return min + (max - min) * abFRand();
 }
 
 struct CKazeAModel {
@@ -186,29 +191,6 @@ extern "C" bool func_00284AB8(CParticleKazeA *p, CParticleKazeA::CCommand *cmd) 
     return true;
 }
 
-extern "C" void func_00285790(ParticleStorage<CParticleKazeA> *pool, s32 n) {
-    pool->Reset(n);
-}
-
-extern "C" CParticleKazeA *func_00285830(ParticleStorage<CParticleKazeA> *pool, CParticleKazeA *top) {
-    ParticleStorage<CParticleKazeA>::Cursor p;
-    p = top;
-    for (; p != pool->free && p->IsReserved(); p++) {
-    }
-    CParticleKazeA *addr = p;
-    if (!(p != pool->free)) {
-        if (!(pool->free != pool->End())) {
-            return NULL;
-        }
-        pool->Extend();
-    }
-    *(u16 *)addr = 1;
-    return addr;
-}
-
-template CParticleKazeA *CObjwork<CParticleKazeA>::Next(CParticleKazeA *);
-template void CObjwork<CParticleKazeA>::CopyToSPAD(void *, CObjwork<CParticleKazeA> *);
-
 extern "C" sceVu0FMATRIX camrev;
 extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 
@@ -251,31 +233,254 @@ extern "C" bool func_00284B48(CParticleKazeA *p, CParticleKazeA::CCommand *cmd, 
     return visible;
 }
 
-// The draw callback reads the model index at +0xB8. The owner lookup uses +0xB0.
+extern "C" void func_002869B8(void *);
+
+struct KazeSlots : ParticleStorage<CParticleKazeA> {
+    KazeSlots() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_002869B8(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_00285790(ParticleStorage<CParticleKazeA> *, s32);
+
+struct KazeList {
+    struct Node {
+        KazeSlots work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const KazeSlots &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const KazeSlots &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                KazeSlots x;
+                push_back(x);
+                x.Free();
+            }
+            func_00285790(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+extern "C" CParticleKazeA *func_00285830(ParticleStorage<CParticleKazeA> *, CParticleKazeA *);
+
+extern "C" void func_002869A8(OBJWORK *);
+
 struct KazeWork {
-    u8 unk[0xB0];
+    KazeList m_list;
+    KazeList::iterator m_cursor;
+    s32 m_count;
+    u8 unk2C[4];
+    CParticleKazeA::CCommand cmd;
+    sceVu0FMATRIX matrix;
     OBJWORK *owner;
     OBJWORK *klonoa;
     s16 type;
+    struct {
+        sceVu0FVECTOR min, max;
+        s16 enabled, mode;
+        sceVu0FVECTOR *transform;
+        u8 unk28[0x18];
+        void SetMatrix(sceVu0FMATRIX m) {
+            transform = m;
+            mode = 3;
+        }
+        void Enable() {
+            enabled = 1;
+        }
+    } clip;
+
+    void SetColor(s32 r, s32 g, s32 b, s32 a) {
+        cmd.m_color[0] = r;
+        cmd.m_color[1] = g;
+        cmd.m_color[2] = b;
+        cmd.m_color[3] = a;
+    }
+
+    CParticleKazeA *Reserve(CParticleKazeA *top) {
+        CParticleKazeA *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_00285830(&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
+    CParticleKazeA *Reserve() {
+        m_cursor = m_list.begin();
+        KazeSlots::Cursor start = m_cursor->work.data;
+        return Reserve(start);
+    }
+
+    static void SetPosition(OBJWORK *objw, f32 *pos) {
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+    }
+    static void SetDrEff(OBJWORK *objw) {
+        objw->dreff = func_002869A8;
+        objw->drmiref = func_002869A8;
+    }
+    static void SetWork(OBJWORK *objw, KazeWork *work) {
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = 51;
+        objw->bun0 = 0;
+    }
+    static bool Create(OBJWORK *&objw, KazeWork *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (KazeWork *)getmem(sizeof(KazeWork));
+        SetWork(objw, work);
+        SetPosition(objw, pos);
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
+
+extern "C" void func_00285028(KazeWork *work, f32 *pos, f32 width, f32 height, s32 index) {
+    work->klonoa = abGetKlonoa(0);
+    ee_copy_qword(work->cmd.m_posi, pos);
+    work->cmd.m_posi[1] += 60.0f;
+    work->cmd.m_radius = width * 0.5f;
+    work->cmd.m_height = height + 120.0f;
+    sceVu0FVECTOR center;
+    center[0] = pos[0];
+    center[1] = pos[1] - height * 0.5f;
+    center[2] = pos[2];
+    center[3] = 1.0f;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = work->cmd.m_radius;
+    (*(sceVu0FMATRIX *)0x70000080)[1][1] = work->cmd.m_height;
+    (*(sceVu0FMATRIX *)0x70000080)[2][2] = work->cmd.m_radius;
+    ee_translate_matrix(work->matrix, *(sceVu0FMATRIX *)0x70000080, center);
+    u8 *color = D_3BC888[index];
+    work->SetColor(color[0], color[1], color[2], color[3]);
+    work->type = index;
+    work->m_list.Reset(12, 25);
+    work->clip.min[0] = -1.0f;
+    work->clip.min[1] = -0.5f;
+    work->clip.min[2] = -1.0f;
+    work->clip.min[3] = 1.0f;
+    work->clip.max[0] = 1.0f;
+    work->clip.max[1] = 0.5f;
+    work->clip.max[2] = 1.0f;
+    work->clip.max[3] = 1.0f;
+    work->clip.SetMatrix(work->matrix);
+    work->clip.Enable();
+    CParticleKazeA *p = work->Reserve();
+    while (p) {
+        work->cmd.m_offset = abFRand(0.0f, work->cmd.m_height);
+        func_00284848(p, &work->cmd);
+        CParticleKazeA *next = work->Reserve(p);
+        if (!next) {
+            break;
+        }
+        p = next;
+    }
+}
 
 extern "C" s32 func_00285B18(KazeWork *, OBJWORK *);
 
 extern "C" void func_00285910(KazeWork *, OBJWORK *);
 
-struct KazeEmission {
-    ParticleReserve<CParticleKazeA, ParticleStorage<CParticleKazeA>, func_00285830> storage;
-    s32 count;
-    CParticleKazeA::CCommand cmd __attribute__((aligned(16)));
-};
-
 extern "C" void func_00285508(KazeWork *work, OBJWORK *objw) {
-    KazeEmission *emit = (KazeEmission *)work;
     if (abRand() % 256 < 128) {
-        CParticleKazeA *p = emit->storage.Reserve();
+        CParticleKazeA *p = work->Reserve();
         if (p) {
-            emit->cmd.m_offset = 0.0f;
-            func_00284848(p, &emit->cmd);
+            work->cmd.m_offset = 0.0f;
+            func_00284848(p, &work->cmd);
         }
     }
     func_00285910(work, objw);
@@ -285,6 +490,55 @@ extern "C" void func_002855D8(KazeWork *work, OBJWORK *objw) {
     D_3FBF58 = D_3BC870[work->type];
     D_3FBF64 = &D_3FBF60[work->type];
     func_00285B18(work, objw);
+}
+
+extern "C" void func_00285610(sceVu0FVECTOR pos, f32 width, f32 height) {
+    OBJWORK *objw;
+    KazeWork *work;
+    pos[3] = 1.0f;
+    if (height < 0.0f) {
+        height = -height;
+    }
+    for (s32 i = 0; i < 3; i++) {
+        if (KazeWork::Create(objw, work, pos)) {
+            KazeWork::SetDrEff(objw);
+            func_00285028(work, pos, width, height, i);
+        }
+    }
+}
+
+extern "C" bool func_00286988(OBJWORK **, KazeWork **, OBJWORK **);
+
+extern "C" void func_00285750(OBJWORK *owner) {
+    OBJWORK *objw;
+    KazeWork *work;
+    if (func_00286988(&objw, &work, &owner) && objw)
+        objw->bun0 = 2;
+}
+
+extern "C" void func_00285790(ParticleStorage<CParticleKazeA> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+extern "C" CParticleKazeA *func_00285830(ParticleStorage<CParticleKazeA> *pool, CParticleKazeA *top) {
+    ParticleStorage<CParticleKazeA>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleKazeA *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+template <>
+CParticleKazeA *CObjwork<CParticleKazeA>::Next(CParticleKazeA *top) {
+    return ((ParticlePool<CParticleKazeA> *)this)->Next(top);
 }
 
 #include "abe/ab_particle_draw.h"
@@ -308,6 +562,20 @@ struct KazeADraw {
     }
 };
 
+typedef ParticleUpdate<KazeADraw, CParticleKazeA::CCommand> KazeAUpdate;
+
+extern "C" void func_00285910(KazeWork *work, OBJWORK *objw) {
+    KazeAUpdate *update = (KazeAUpdate *)work;
+    for (CParticleKazeA *p = update->Begin(); p; p = update->Next(p)) {
+        func_00284AB8(p, &update->cmd);
+    }
+}
+
+template <>
+void CObjwork<CParticleKazeA>::CopyToSPAD(void *addr, CObjwork<CParticleKazeA> *dst) {
+    ((ParticlePool<CParticleKazeA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleKazeA> *)dst);
+}
+
 extern "C" s32 func_00285B18(KazeWork *work, OBJWORK *objw) {
     ParticleDraw<KazeADraw, 9, 11, 0x700002C0, 0x700002E0, 0x1470, 0x640> draw;
     return draw.Draw(work, objw);
@@ -325,26 +593,17 @@ extern "C" bool func_002868F8(OBJWORK **objw, KazeWork **work, OBJWORK **owner, 
     return false;
 }
 
-extern "C" void func_002869B8(void *data) {
-    freemem(data);
-}
-
-extern "C" {
-void func_002869A8(OBJWORK *objw) {
-    func_002855D8((KazeWork *)objw->work, objw);
-}
-
-bool func_00286988(OBJWORK **objw, KazeWork **work, OBJWORK **owner) {
+extern "C" bool func_00286988(OBJWORK **objw, KazeWork **work, OBJWORK **owner) {
     s32 index = 0;
     return func_002868F8(objw, work, owner, &index);
 }
 
-void func_00285750(OBJWORK *owner) {
-    OBJWORK *objw;
-    KazeWork *work;
-    if (func_00286988(&objw, &work, &owner) && objw)
-        objw->bun0 = 2;
+extern "C" void func_002869A8(OBJWORK *objw) {
+    func_002855D8((KazeWork *)objw->work, objw);
 }
+
+extern "C" void func_002869B8(void *data) {
+    freemem(data);
 }
 
 extern "C" void func_002869C0(CGifPacket *pp) {
@@ -361,15 +620,6 @@ extern "C" void func_00286A60(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
-}
-
-typedef ParticleUpdate<KazeADraw, CParticleKazeA::CCommand> KazeAUpdate;
-
-extern "C" void func_00285910(KazeWork *work, OBJWORK *objw) {
-    KazeAUpdate *update = (KazeAUpdate *)work;
-    for (CParticleKazeA *p = update->Begin(); p; p = update->Next(p)) {
-        func_00284AB8(p, &update->cmd);
-    }
 }
 
 extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);

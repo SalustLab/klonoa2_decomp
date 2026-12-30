@@ -20,6 +20,32 @@ struct HanabiCommand {
     sceVu0IVECTOR m_color;
     sceVu0FVECTOR m_pos;
     sceVu0FVECTOR m_speed;
+
+    void RotateX(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *axis = rot;
+        f32 angle = abFRand() * M_TWOPIf + -M_PIf;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_x(axis, cs, -sn, sn);
+        ee_mul_matrix(dst, axis, src);
+    }
+
+    void RotateY(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_y(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+
+    void RotateZ(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
 };
 
 struct CHanabiAModel {
@@ -55,6 +81,20 @@ extern "C" void func_00272720(CGifPacket *pp, CHanabiAModel *model) {
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
+
+static inline f32 abFRand(f32 min, f32 max) {
+    return min + (max - min) * abFRand();
+}
+
+extern "C" void func_00272A38(CParticleHanabiB *p, HanabiCommand *cmd) {
+    ee_copy_qword(p->m_pos, cmd->m_pos);
+    ((CFVector *)p->m_speed)->x = ((CFVector *)cmd->m_speed)->x * abFRand(1.0f, 1.02f);
+    ((CFVector *)p->m_speed)->y = ((CFVector *)cmd->m_speed)->y * abFRand(1.0f, 1.02f);
+    ((CFVector *)p->m_speed)->z = ((CFVector *)cmd->m_speed)->z * abFRand(1.0f, 1.02f);
+    ((CFVector *)p->m_speed)->w = 0.0f;
+    p->m_alpha = ((CIVector *)cmd->m_color)->a << 8;
+    p->m_fade = (abRand() % 256) + 256;
 }
 
 extern "C" bool func_00272B68(CParticleHanabiB *p, HanabiCommand *cmd) {
@@ -101,26 +141,33 @@ extern "C" bool func_00272BD8(CParticleHanabiB *p, HanabiCommand *cmd, CHanabiAM
 extern "C" void func_00274DB0(void *);
 
 struct HanabiWork {
-    struct Cursor {
-        CParticleHanabiB *ptr;
-        Cursor() {}
-        Cursor(const Cursor &i) : ptr(i.ptr) {}
-        Cursor operator=(CParticleHanabiB *p) { ptr = p; return *this; }
+    template <class T>
+    struct iterator {
+        T *ptr;
+        iterator() {}
+        iterator(T *p) : ptr(p) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(T *p) { ptr = p; return *this; }
     };
+
+    typedef iterator<void> Cursor;
     Cursor data;
-    Cursor end;
+    iterator<CParticleHanabiB> end;
     s32 capacity;
     u8 unk0C[4];
 
     HanabiWork() {
-        data = end = NULL;
+        end.ptr = NULL;
+        data = Cursor(NULL);
         capacity = 0;
     }
+
     void Free() {
         if (data.ptr) {
             func_00274DB0(data.ptr);
         }
-        data = end = NULL;
+        end = NULL;
+        data = NULL;
         capacity = 0;
     }
 };
@@ -130,18 +177,24 @@ extern "C" void func_00273CA8(HanabiWork *, s32);
 struct HanabiList {
     struct Node {
         HanabiWork work;
-        Node *prev;
-        Node *next;
+        void *prev;
+        void *next;
     };
     struct iterator {
-        Node *ptr;
+        void *ptr;
         iterator() {}
         iterator(Node *n) : ptr(n) {}
         iterator(const iterator &i) : ptr(i.ptr) {}
         iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ((Node *)ptr)->next;
+            return old;
+        }
         iterator operator--(int) {
             iterator old = *this;
-            ptr = ptr->prev;
+            ptr = ((Node *)ptr)->prev;
             return old;
         }
         iterator operator-(s32 n) {
@@ -151,8 +204,8 @@ struct HanabiList {
             }
             return it;
         }
-        operator Node *() { return ptr; }
-        Node *operator->() { return ptr; }
+        operator Node *() { return (Node *)ptr; }
+        Node *operator->() { return (Node *)ptr; }
     };
 
     Node root;
@@ -174,8 +227,8 @@ struct HanabiList {
         Node *prev = position;
         it->prev = prev;
         it->next = position->next;
-        it->prev->next = it;
-        it->next->prev = it;
+        ((Node *)it->prev)->next = it;
+        ((Node *)it->next)->prev = it;
         capacity++;
     }
 
@@ -187,7 +240,7 @@ struct HanabiList {
             it->work = x;
             it->prev = NULL;
             it->next = end();
-            it->next->prev = it;
+            ((Node *)it->next)->prev = it;
             first = it;
             capacity++;
         }
@@ -205,6 +258,9 @@ struct HanabiList {
         }
     }
 };
+
+typedef ParticleStorage<CParticleHanabiB> HanabiSlots;
+extern "C" CParticleHanabiB *func_00273D50(HanabiSlots *, CParticleHanabiB *);
 
 class CObjHanabiA {
 public:
@@ -228,6 +284,28 @@ public:
     f32 m_speed;
     static sceVu0FVECTOR *modelData;
     static void Initialize();
+
+    CParticleHanabiB *Reserve(CParticleHanabiB *top) {
+        CParticleHanabiB *p = NULL;
+        while (!p && m_current != m_list.end()) {
+            p = func_00273D50((HanabiSlots *)&m_current->work, top);
+            if (!p) {
+                m_current++;
+                if (m_current == m_list.end()) {
+                    break;
+                }
+                top = (CParticleHanabiB *)m_current->work.data.ptr;
+            }
+        }
+        return p;
+    }
+
+    CParticleHanabiB *Reserve() {
+        m_current = m_list.begin();
+        HanabiList::Node *node = m_current;
+        HanabiWork::Cursor top(node->work.data);
+        return Reserve((CParticleHanabiB *)top.ptr);
+    }
 
     void Se(f32 *pos);
     static bool Create(OBJWORK *&objw, CObjHanabiA *&work, f32 *pos) {
@@ -301,6 +379,68 @@ void CObjHanabiA::Se(f32 *pos) {
     }
 }
 
+extern "C" void func_00273328(CObjHanabiA *work, OBJWORK *objw) {
+    CParticleHanabiB *p = work->Reserve();
+    sceVu0FVECTOR *point = CObjHanabiA::modelData;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = work->m_speed;
+    work->m_cmd.RotateX(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080);
+    work->m_cmd.RotateY(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, abFRand() * M_TWOPIf + -M_PIf);
+    work->m_cmd.RotateZ(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, abFRand() * M_TWOPIf + -M_PIf);
+    for (s32 i = 0; i < 106; i++, point++) {
+        if (p) {
+            ee_apply_matrix(work->m_cmd.m_speed, *(sceVu0FMATRIX *)0x70000080, *point);
+            func_00272A38(p, &work->m_cmd);
+            p = work->Reserve(p);
+        }
+    }
+    objw->bun0 = 1;
+}
+
+template <>
+CParticleHanabiB *CObjwork<CParticleHanabiB>::Next(CParticleHanabiB *top);
+
+extern "C" s32 func_00273F30(CObjHanabiA *, OBJWORK *);
+
+#include "abe/ab_particle_draw.h"
+
+extern "C" {
+extern CHanabiAModel *D_3FBF24;
+}
+
+struct HanabiADraw {
+    typedef CParticleHanabiB Particle;
+    typedef CHanabiAModel ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return D_3FBF24; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_00272720(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return func_00272BD8(p, (HanabiCommand *)cmd, model, pp);
+    }
+};
+
+typedef ParticleUpdate<HanabiADraw, HanabiCommand> HanabiAUpdate;
+
+extern "C" void func_00273920(CObjHanabiA *work, OBJWORK *objw) {
+    HanabiAUpdate *update = (HanabiAUpdate *)work;
+    s32 active = 0;
+    for (CParticleHanabiB *p = update->Begin(); p; p = update->Next(p)) {
+        active += func_00272B68(p, &update->cmd);
+    }
+    if (!active && objw) {
+        objw->bun0 = 2;
+    }
+}
+
 extern "C" void func_00274DA0(OBJWORK *);
 
 extern "C" void func_00273A70(f32 *pos) {
@@ -345,35 +485,15 @@ extern "C" CParticleHanabiB *func_00273D50(ParticleStorage<CParticleHanabiB> *po
     return addr;
 }
 
-template CParticleHanabiB *CObjwork<CParticleHanabiB>::Next(CParticleHanabiB *);
-template void CObjwork<CParticleHanabiB>::CopyToSPAD(void *, CObjwork<CParticleHanabiB> *);
-
-extern "C" s32 func_00273F30(CObjHanabiA *, OBJWORK *);
-
-#include "abe/ab_particle_draw.h"
-
-extern "C" {
-extern CHanabiAModel *D_3FBF24;
+template <>
+CParticleHanabiB *CObjwork<CParticleHanabiB>::Next(CParticleHanabiB *top) {
+    return ((ParticlePool<CParticleHanabiB> *)this)->Next(top);
 }
 
-struct HanabiADraw {
-    typedef CParticleHanabiB Particle;
-    typedef CHanabiAModel ModelType;
-    typedef CObjwork<Particle> Pool;
-
-    static void *Model() { return D_3FBF24; }
-    static Particle *Next(Pool *p, Particle *top) {
-        return p->Next(top);
-    }
-    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
-        ModelType *model = (ModelType *)addr;
-        func_00272720(pp, model);
-        return model;
-    }
-    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
-        return func_00272BD8(p, (HanabiCommand *)cmd, model, pp);
-    }
-};
+template <>
+void CObjwork<CParticleHanabiB>::CopyToSPAD(void *addr, CObjwork<CParticleHanabiB> *dst) {
+    ((ParticlePool<CParticleHanabiB> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleHanabiB> *)dst);
+}
 
 extern "C" s32 func_00273F30(CObjHanabiA *work, OBJWORK *objw) {
     ParticleDraw<HanabiADraw, 4, 6, 0x70000220, 0x70000240, 0x1320, 0x900, 0x412, 3, 0x256> draw;
@@ -412,17 +532,4 @@ extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
 
 extern "C" void func_00274E80(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
     abRotTransPers(dst, matrix, src);
-}
-
-typedef ParticleUpdate<HanabiADraw, HanabiCommand> HanabiAUpdate;
-
-extern "C" void func_00273920(CObjHanabiA *work, OBJWORK *objw) {
-    HanabiAUpdate *update = (HanabiAUpdate *)work;
-    s32 active = 0;
-    for (CParticleHanabiB *p = update->Begin(); p; p = update->Next(p)) {
-        active += func_00272B68(p, &update->cmd);
-    }
-    if (!active && objw) {
-        objw->bun0 = 2;
-    }
 }

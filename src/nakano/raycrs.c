@@ -669,9 +669,9 @@ f32 ChkHitPol(sceVu0FVECTOR vec, sceVu0FVECTOR muki, u32 *prim) {
     return near;
 }
 
-// TODO: not matching
 f32 ChkHitPol2(sceVu0FVECTOR vec, sceVu0FMATRIX mat, u32 *prim, u32 *hitcolor, sceVu0FVECTOR rnor) {
     s32 *p_pd;
+    s64 command;
     sceVu0FVECTOR trans;
     s32 nloop;
     s32 lp0;
@@ -707,7 +707,7 @@ f32 ChkHitPol2(sceVu0FVECTOR vec, sceVu0FMATRIX mat, u32 *prim, u32 *hitcolor, s
     ((s32 *)trans)[2] = *p_pd++;
     trans[3] = 1.0f;
 
-    while (1) {
+    do {
         s32 buf = *p_pd;
         if (((buf >> 24) & 0xFF) != 0x69) {
             break;
@@ -721,7 +721,7 @@ f32 ChkHitPol2(sceVu0FVECTOR vec, sceVu0FMATRIX mat, u32 *prim, u32 *hitcolor, s
             vi[0] = *vp++;
             vi[1] = *vp++;
             vi[2] = *vp++;
-            vu0_ITOF4Vector(vf, vi);
+            ee_itof4(vf, vi);
             vf[3] = 1.0f;
             vf[0] += trans[0];
             vf[1] += trans[1];
@@ -734,7 +734,7 @@ f32 ChkHitPol2(sceVu0FVECTOR vec, sceVu0FMATRIX mat, u32 *prim, u32 *hitcolor, s
             vi[0] = *vp++;
             vi[1] = *vp++;
             vi[2] = *vp++;
-            vu0_ITOF4Vector(vf, vi);
+            ee_itof4(vf, vi);
             vf[3] = 1.0f;
             vf[0] += trans[0];
             vf[1] += trans[1];
@@ -788,11 +788,8 @@ f32 ChkHitPol2(sceVu0FVECTOR vec, sceVu0FMATRIX mat, u32 *prim, u32 *hitcolor, s
             col_idx = *p_pd;
         }
         p_pd += 3;
-
-        if (*p_pd >> 24 != 0x69) {
-            break;
-        }
-    }
+        command = ((s8 *)p_pd)[3];
+    } while (command == 0x69);
 
     if (near != 65535.0f) {
         HITMAPINFO *hmi = &HitMapInfo;

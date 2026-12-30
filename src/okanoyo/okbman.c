@@ -2,6 +2,7 @@
 #include "harada/hr_pall.h"
 #include "hoshino/h_gamesnd.h"
 #include "nakano/klmot.h"
+#include "nakano/raycrs.h"
 #include "nakano/route.h"
 #include "okanoyo/init.h"
 #include "okanoyo/okio.h"
@@ -52,9 +53,10 @@ typedef struct {
     u8 unkA0[0x40];
 } TEKI_DATA;
 
-extern void func_001BBDA0(OBJWORK *objw);
-extern void BossMan0801DrEff(OBJWORK *objw);
-extern void func_001BCBA0(OBJWORK *objw);
+typedef struct {
+    u8 unk0[0xD8];
+    s32 michinori;
+} BOSS_GIMM_WORK;
 
 extern TEKI_DATA tekidata;
 extern s32 okRestart;
@@ -68,6 +70,7 @@ extern s32 OkSeOffReq(OBJWORK *objw, s32 se_no);
 extern s32 OkSeRequset(s64 spt, f32 *pos, s32 pad, s32 type, s32 *rq);
 extern s32 OkGetKlorno(void);
 extern s32 OkGetKlomcn(void);
+extern void func_0028EA10(sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0IVECTOR color, f32 width, f32 len);
 extern void func_0028EA20(sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0IVECTOR color, f32 width, f32 len, s32 mode);
 // Retail passes 22 at 0x001BD64C. The callee in okisw00.c ignores it.
 extern s32 OkGetSwitchID();
@@ -75,6 +78,9 @@ extern s32 OkGetSwitchFlag2(s32 type, s32 id);
 extern s32 OkgetSwitchFlag(s32 id);
 extern void OkSwSwitchID(s32 id);
 extern f32 OkGetDistanceXZ(sceVu0FVECTOR p0, sceVu0FVECTOR p1);
+extern s32 OkVFireSet(sceVu0FVECTOR pos, s32 type);
+extern void OkVFireRePos(sceVu0FVECTOR pos, s32 type, s32 index);
+extern s32 htHitCheckPntLine(sceVu0FVECTOR pnt, sceVu0FVECTOR lpnt1, sceVu0FVECTOR line_vec, f32 line_len, f32 hit_wid);
 
 static void (*BossManSub1400[])(OBJWORK *);
 static void (*BossManSub0505[])(OBJWORK *);
@@ -155,6 +161,30 @@ static void func_001BBCC8(OBJWORK *objw) {
         }
         objw->reg0++;
     }
+}
+
+static void func_001BBDA0(OBJWORK *objw) {
+    s32 next = 0;
+    OBJWORK *boss = OkGetOBJWORKD(3, 0x2010, next, &next);
+    OBJWORK *obj;
+
+    if (hr_pt_check() == 1) {
+        ((BOSS_GIMM_WORK *)boss->work)->michinori = 0;
+        boss->freg0 = 0.0f;
+        boss->freg4 = 0.0f;
+        boss->rot[1] = 3.141592f;
+        objw->bun0++;
+    }
+    if (boss != NULL) {
+        next = 0;
+        while ((obj = OkGetOBJWORKD(3, 0x1000, next, &next)) != NULL) {
+            if (obj->htblid == 0) {
+                OkSetZRest(obj);
+                break;
+            }
+        }
+    }
+    objw->reg0 = 0;
 }
 
 static void func_001BBE60(OBJWORK *objw) {
@@ -382,6 +412,17 @@ static void func_001BC5C8(OBJWORK *objw) {
     }
 }
 
+static void BossMan0801DrEff(OBJWORK *objw) {
+    OBJWORK *boss = (OBJWORK *)objw->reg2;
+    sceVu0FVECTOR dir = { 0.0f, 1.0f, 0.0f, 1.0f };
+    sceVu0IVECTOR color = { 0, 0, 255, 128 };
+    f32 width = 5.0f;
+    f32 len = objw->freg1;
+    sceVu0FVECTOR pos = { boss->posi[0], boss->posi[1] + 100.0f, boss->posi[2], 1.0f };
+
+    func_0028EA10(pos, dir, color, width, len);
+}
+
 static s32 func_001BC6E8(s16 tbl, s16 ntbl, s16 res0, OBJWORK *objw, HERO_ROOT_HANI *hani) {
     OBJWORK *klo = GameGbl.klonoa;
     s32 result = -1;
@@ -485,6 +526,173 @@ static void BossMan0801Init(OBJWORK *objw) {
         case 1:
             klo->hitram |= 1;
             break;
+    }
+}
+
+static void func_001BCBA0(OBJWORK *objw) {
+    GIMM_GRND00 *grnd = tekidata.gimm_grnd00;
+    HERO_ROOT_HANI *hani = tekidata.hero_root_hani;
+    OBJWORK *boss = (OBJWORK *)objw->reg2;
+    OBJWORK *klo = GameGbl.klonoa;
+    OKB_08 *wk = objw->prim;
+    RT_WRK rtw;
+    s32 rno[2];
+    sceVu0FVECTOR offset;
+    sceVu0FVECTOR pos;
+    sceVu0FVECTOR start;
+    sceVu0FVECTOR end;
+    sceVu0FVECTOR normal;
+    sceVu0IVECTOR yellow = { 255, 255, 0, 127 };
+    sceVu0IVECTOR white = { 255, 255, 255, 127 };
+    f32 width = 32.0f;
+    sceVu0FVECTOR up = { 0.0f, -width * 2.0f, 0.0f, 1.0f };
+    sceVu0FVECTOR left = { -width, 0.0f, 0.0f, 1.0f };
+    sceVu0FVECTOR right = { width, 0.0f, 0.0f, 1.0f };
+    f32 dist;
+    HERO_ROOT_HANI *area;
+    s32 sign;
+    s32 i;
+
+    rno[0] = wk->rno[0];
+    rno[1] = wk->rno[1];
+
+    switch (func_001BC6E8(grnd->tbl2, grnd->ntbl2, -1, objw, hani)) {
+        case 0:
+            klo->hitram |= 0x100;
+            break;
+        case 1:
+            klo->hitram |= 1;
+            break;
+    }
+
+    if (boss->stat1 != 0x80B) {
+        wk->wspd = 0;
+        wk->mcn = GetMichinori(&klo->rtw);
+        OkSeOffReq(objw, 32);
+        objw->freg1 = 0.0f;
+    }
+
+    SETVECTOR(offset, 0.0f, 128.0f, 0.0f, 1.0f);
+    objw->spd[0] = boss->posi[0];
+    objw->spd[2] = boss->posi[2];
+    objw->spd[3] = 1.0f;
+    SETVECTOR(start, objw->spd[0], objw->spd[1], objw->spd[2], 1.0f);
+    SETVECTOR(end, objw->spd[0], objw->spd[1] + offset[1], objw->spd[2], 1.0f);
+    if (boss->stat1 == 0x80B) {
+        u32 hitcolor;
+
+        dist = RayCrsJudgzNLcol(start, end, &hitcolor, normal);
+        if (dist != 65535.0f) {
+            s32 route;
+
+            SETVECTOR(pos, objw->spd[0], objw->spd[0], objw->spd[0], 1.0f);
+            SETVECTOR(objw->muki, objw->spd[0], objw->spd[1] + dist, objw->spd[2], 1.0f);
+            route = MichiBunki(&wk->rtw, objw->muki);
+            wk->rtw.rtp = GetMichiAdrs(route);
+            objw->spd[1] = boss->posi[1];
+            objw->freg1 = fabs(boss->posi[1] + 50.0f - objw->muki[1]);
+            if (hitcolor == 0xFFFFFF) {
+                for (i = 0; i < 2; i++) {
+                    area = &wk->area[i];
+
+                    if (wk->rno[i] == route) {
+                        s32 mcn;
+
+                        objw->reg0 = route;
+                        mcn = GetMichinori(&wk->rtw);
+                        wk->wspd = mcn - wk->mcn;
+                        wk->mcn = mcn;
+                        if (wk->wspd < 0) {
+                            area->root1 = mcn >> 12;
+                        } else {
+                            area->root2 = mcn >> 12;
+                        }
+                    }
+                }
+            }
+        } else {
+            objw->spd[1] += 64.0f;
+            if (objw->reg3 > 60) {
+                objw->reg3 = 0;
+                objw->spd[1] = boss->posi[1];
+            } else {
+                objw->reg3++;
+            }
+        }
+    }
+
+    switch (func_001BC6E8(grnd->tbl2, grnd->ntbl2, -1, objw, wk->area)) {
+        case 0:
+            klo->hitram |= 0x100;
+            break;
+        case 1:
+            klo->hitram |= 1;
+            break;
+    }
+
+    if (boss->stat1 == 0x80B && dist != 65535.0f) {
+        for (i = 0; i < 2; i++) {
+            area = &wk->area[i];
+            sign = wk->wspd >= 0 ? 1 : -1;
+
+            if (objw->reg0 != area->rootno0) {
+                continue;
+            }
+            if ((sign > 0 && area->root2 > wk->mcnbak[i] + 64 * sign) ||
+                (sign < 0 && area->root1 < wk->mcnbak[i] + 64 * sign)) {
+                sceVu0FVECTOR fire;
+                s32 type;
+                s32 delta;
+
+                SETVECTOR(fire, objw->muki[0], objw->muki[1] - 15.0f, objw->muki[2], 1.0f);
+                if (sign > 0) {
+                    wk->mcnbak[i] = area->root2;
+                } else {
+                    wk->mcnbak[i] = area->root1;
+                }
+                type = 0;
+                delta = sign * 64 * 4096;
+                MichiMove(&wk->rtw, delta);
+                MichiPosi(&wk->rtw, pos);
+                if (fabs(pos[1] - objw->muki[1]) < 16.0) {
+                    type = 1;
+                    wk->mcnbak[i] += delta / 16384;
+                    delta = sign * 64 * 4096;
+                    MichiMove(&wk->rtw, delta);
+                    MichiPosi(&wk->rtw, pos);
+                    if (fabs(pos[1] - objw->muki[1]) < 16.0) {
+                        wk->mcnbak[i] += delta / 16384;
+                        type = 2;
+                        delta = sign * 128 * 4096;
+                        MichiMove(&wk->rtw, delta);
+                        MichiPosi(&wk->rtw, pos);
+                        if (fabs(pos[1] - objw->muki[1]) < 16.0) {
+                            type = 2;
+                            wk->mcnbak[i] += delta / 16384;
+                        }
+                    }
+                }
+                if (objw->reg4 < 32) {
+                    wk->idx[objw->reg4] = OkVFireSet(fire, type);
+                    objw->reg4++;
+                    objw->reg5++;
+                } else {
+                    OkVFireRePos(fire, type, wk->idx[objw->reg5]);
+                    objw->reg5 = (objw->reg5 + 1) % 32;
+                }
+            }
+        }
+    }
+    start[0] = boss->posi[0];
+    start[1] = boss->posi[1] + 100.0f;
+    start[2] = boss->posi[2];
+    SETVECTOR(normal, 0.0f, 1.0f, 0.0f, 1.0f);
+    if (htHitCheckPntLine(klo->posi, start, normal, objw->freg1, 5.0f)) {
+        klo->hitram |= 0x200;
+    }
+    sceVu0CopyVector(objw->posi, boss->posi);
+    if (objw->freg1 != 0.0f) {
+        OkSeOnReqOnly(objw, 32);
     }
 }
 
