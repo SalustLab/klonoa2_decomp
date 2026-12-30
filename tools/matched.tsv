@@ -7048,6 +7048,7 @@ address	symbol	source	size
 0x002F2B88	func_002F2B88	src/taka/tk_partman.cc	136
 0x002F2C10	func_002F2C10	src/taka/tk_partman.cc	128
 0x002F2C90	func_002F2C90	src/taka/tk_partman.cc	276
+0x002F2DA8	__8CPartMan	src/taka/tk_partman.cc	84
 0x002F2E00	func_002F2E00	src/taka/tk_partman.cc	76
 0x002F2E50	func_002F2E50	src/taka/tk_partman.cc	52
 0x002F2E88	func_002F2E88	src/taka/tk_partman.cc	8
@@ -7055,6 +7056,7 @@ address	symbol	source	size
 0x002F2F20	func_002F2F20	src/taka/tk_partman.cc	8
 0x002F2F28	func_002F2F28	src/taka/tk_partman.cc	8
 0x002F2F30	func_002F2F30	src/taka/tk_partman.cc	12
+0x002F2F40	__5CPart	src/taka/tk_partman.cc	32
 0x002F2F60	func_002F2F60	src/taka/tk_partman.cc	60
 0x002F2FA0	func_002F2FA0	src/taka/tk_partman.cc	8
 0x002F2FA8	func_002F2FA8	src/taka/tk_partman.cc	8
