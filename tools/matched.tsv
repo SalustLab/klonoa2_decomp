@@ -3451,6 +3451,7 @@ address	symbol	source	size
 0x001BDF58	BossManMain	src/okanoyo/okbman.c	528
 0x001BE168	B_Man00	src/okanoyo/okbman.c	28
 0x001BE2C8	OkfMoveSetPos	src/okanoyo/okcam.c	44
+0x001BE320	oktest	src/okanoyo/okcam.c	40
 0x001BE348	OkCamDisp2	src/okanoyo/okcam.c	36
 0x001BE370	OkCamDisp	src/okanoyo/okcam.c	36
 0x001BE398	OkCamDispI	src/okanoyo/okcam.c	8
@@ -3628,6 +3629,7 @@ address	symbol	source	size
 0x001D1DA0	OkClrTex	src/okanoyo/okio.c	1080
 0x001D21D8	OkLoad_gim	src/okanoyo/okio.c	1392
 0x001D2748	OkGet_gim_wh	src/okanoyo/okio.c	32
+0x001D2768	OkLoad_tim	src/okanoyo/okio.c	1112
 0x001D2BC0	OkGet_tim_wh	src/okanoyo/okio.c	124
 0x001D2C40	OkTexAllocInit	src/okanoyo/okio.c	68
 0x001D2C88	OkTexAllocInit2	src/okanoyo/okio.c	56
@@ -4715,6 +4717,7 @@ address	symbol	source	size
 0x0022FD38	func_0022FD38	src/vtusr/kit/kitfiremain.c	88
 0x0022FD90	kitExecFireMovieSend	src/vtusr/kit/kitfiremain.c	120
 0x0022FE08	func_0022FE08	src/vtusr/kit/kitfiremain.c	1968
+0x002305B8	func_002305B8	src/vtusr/kit/kitfiremain.c	1396
 0x00230B30	func_00230B30	src/vtusr/kit/kitfiremain.c	1588
 0x00231168	func_00231168	src/vtusr/kit/kitfiremain.c	1840
 0x00231898	func_00231898	src/vtusr/kit/kitfiremain.c	2520
@@ -4722,6 +4725,7 @@ address	symbol	source	size
 0x002322D8	func_002322D8	src/vtusr/kit/kitfiremain.c	540
 0x002324F8	kitSetBaseVec	src/vtusr/kit/kitfiremain.c	268
 0x00232608	kitSetInversBaseVec	src/vtusr/kit/kitfiremain.c	372
+0x00232780	kitCalcInnerVal	src/vtusr/kit/kitfiremain.c	184
 0x00232838	kitVu0ViewClipMatrix	src/vtusr/kit/kitfiremain.c	204
 0x00232908	func_00232908	src/vtusr/kit/kitfiremain.c	940
 0x00232CB8	func_00232CB8	src/vtusr/kit/kitfiremain.c	288
@@ -5250,9 +5254,11 @@ address	symbol	source	size
 0x0025E1D0	func_0025E1D0	src/abe/ab_energyforge_a.cc	108
 0x0025E240	abSetEnergyForgeA	src/abe/ab_energyforge_a.cc	236
 0x0025E330	abSetEnergyForge0706	src/abe/ab_energyforge_a.cc	244
+0x0025E448	func_0025E448	src/abe/ab_exp00.cc	852
 0x0025E7A0	func_0025E7A0	src/abe/ab_exp00.cc	8
 0x0025E7A8	func_0025E7A8	src/abe/ab_exp00.cc	628
 0x0025EA20	func_0025EA20	src/abe/ab_exp00.cc	296
+0x0025EB48	func_0025EB48	src/abe/ab_exp00.cc	3040
 0x0025F728	func_0025F728	src/abe/ab_exp00.cc	680
 0x0025F9D0	func_0025F9D0	src/abe/ab_exp00.cc	272
 0x0025FAE0	func_0025FAE0	src/abe/ab_exp00.cc	20
@@ -5292,10 +5298,12 @@ address	symbol	source	size
 0x00263A48	func_00263A48	src/abe/ab_exp01.cc	28
 0x00263A68	func_00263A68	src/abe/ab_exp01.cc	8
 0x00263A70	ObjInit__9AbExpcntAP7OBJWORK	src/abe/ab_expcnt_a.cc	8
+0x00263A78	ObjMain__9AbExpcntAP7OBJWORK	src/abe/ab_expcnt_a.cc	584
 0x00263CC0	ObjDelete__9AbExpcntAP7OBJWORK	src/abe/ab_expcnt_a.cc	8
 0x00263CC8	abObjExpcntA	src/abe/ab_expcnt_a.cc	52
 0x00263D00	abSetExpcntA__FPfP8EXP_DATA	src/abe/ab_expcnt_a.cc	184
 0x00263DB8	abSetExplosion	src/abe/ab_expcnt_a.cc	5548
+0x00265368	func_00265368	src/abe/ab_expcnt_a.cc	1576
 0x00265990	func_00265990	src/abe/ab_expcnt_a.cc	8
 0x00265998	func_00265998	src/abe/ab_expcnt_a.cc	8
 0x002659A0	On__6CSoundxPfi	src/abe/ab_expcnt_a.cc	8
@@ -5545,13 +5553,17 @@ address	symbol	source	size
 0x0027ABC0	func_0027ABC0	src/abe/ab_init.cc	212
 0x0027AC98	func_0027AC98	src/abe/ab_init.cc	160
 0x0027AD38	func_0027AD38	src/abe/ab_init.cc	140
+0x0027ADC8	Initialize__12CGateManager	src/abe/ab_init.cc	52
 0x0027AE10	Instance__11CTexManager	src/abe/ab_tex.cc	12
+0x0027AEF0	Initialize__18CParticleItemptclA	src/abe/ab_itemptcl_a.cc	1280
 0x0027B3F0	MakeDrawEnv__18CParticleItemptclAP10CGifPacketP16CBillBoardSprite	src/abe/ab_itemptcl_a.cc	652
+0x0027B680	Init__18CParticleItemptclAP11ItemCommand	src/abe/ab_itemptcl_a.cc	192
 0x0027B740	Func__18CParticleItemptclAP11ItemCommand	src/abe/ab_itemptcl_a.cc	104
 0x0027B7A8	MakePacket__18CParticleItemptclAP11ItemCommandP16CBillBoardSpriteP10CGifPacket	src/abe/ab_itemptcl_a.cc	844
 0x0027BAF8	func_0027BAF8	src/abe/ab_itemptcl_a.cc	240
 0x0027BBE8	Initialize__13CObjItemptclA	src/abe/ab_itemptcl_a.cc	8
 0x0027BBF0	Init__13CObjItemptclAif	src/abe/ab_itemptcl_a.cc	516
+0x0027BDF8	func_0027BDF8	src/abe/ab_itemptcl_a.cc	572
 0x0027C038	func_0027C038	src/abe/ab_itemptcl_a.cc	288
 0x0027C158	func_0027C158	src/abe/ab_itemptcl_a.cc	28
 0x0027C178	func_0027C178	src/abe/ab_itemptcl_a.cc	240

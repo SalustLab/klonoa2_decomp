@@ -11,6 +11,12 @@ f32 OkfMoveSetPos(s32 mcn0, s32 mcn1, s32 now) {
     return (f32)(now - mcn0) / (mcn1 - mcn0);
 }
 
+f32 oktest(void) {
+    f32 xdis = 10.0f;
+    xdis = ee_sqrt_a2(xdis);
+    return xdis;
+}
+
 void OkCamDisp2(void) {
     sceVu0FVECTOR pos;
     sceVu0FVECTOR ang;

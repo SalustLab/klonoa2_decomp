@@ -2,6 +2,7 @@
 #include "abe/ab_random.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_update.h"
+#include "abe/ab_particle_reserve.h"
 
 extern "C" {
 #include "nakano/objfunc.h"
@@ -21,6 +22,34 @@ struct ItemCommand {
     f32 m_gravity;
 };
 
+struct ItemTex0 {
+    unsigned long : 26;
+    unsigned long TW : 4;
+    unsigned long TH : 4;
+    unsigned long TCC : 1;
+    unsigned long TFX : 2;
+    unsigned long : 18;
+    unsigned long CSM : 1;
+    unsigned long CSA : 5;
+    unsigned long CLD : 3;
+};
+
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    ItemTex0 *tex = (ItemTex0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
 class CBillBoardSprite {
 protected:
     friend class CParticleItemptclA;
@@ -38,6 +67,38 @@ public:
     sceVu0FVECTOR m_texel[2];
     u64 m_tex0;
     s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_texel[0][0] = x;
+            m_texel[0][1] = y;
+            m_texel[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_texel[1][0] = x;
+            m_texel[1][1] = y;
+            m_texel[1][2] = 1.0f;
+        }
+        m_point[0][0] = -0.5f;
+        m_point[0][1] = -0.5f;
+        m_point[0][2] = 0;
+        m_point[0][3] = 1;
+        m_point[1][0] = 0.5f;
+        m_point[1][1] = 0.5f;
+        m_point[1][2] = 0;
+        m_point[1][3] = 1;
+    }
 };
 
 class CParticleItemptclA : public CObject {
@@ -49,6 +110,8 @@ class CParticleItemptclA : public CObject {
 public:
     static CBillBoardSprite *ptclModelData;
     static CBillBoardSprite *ptclModelTable;
+    static void Initialize();
+    void Init(ItemCommand *cmd);
     s32 Func(ItemCommand *cmd);
     bool MakePacket(ItemCommand *cmd, CBillBoardSprite *model, CGifPacket *pp);
     static void MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model);
@@ -56,6 +119,56 @@ public:
 
 extern "C" sceVu0FMATRIX camrev;
 extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+void CParticleItemptclA::Initialize() {
+    ptclModelData = ptclModelTable = (CBillBoardSprite *)getBuff(1, sizeof(CBillBoardSprite) * 2, NULL, NULL);
+    CBillBoardSprite *model = &ptclModelData[0];
+    model->Init(17);
+    ItemTex0 *tex = (ItemTex0 *)&model->m_tex0;
+    tex->TCC = 0;
+    tex->TFX = 0;
+    tex->CSM = 0;
+    tex->CSA = 1;
+    tex->CLD = 1;
+    model = &ptclModelData[1];
+    model->Init(0);
+    tex = (ItemTex0 *)&model->m_tex0;
+    tex->TCC = 1;
+    tex->TFX = 0;
+    tex->CSM = 0;
+    tex->CSA = 1;
+    tex->CLD = 1;
+}
+
+void CParticleItemptclA::MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model) {
+    pp->Add(SCE_GS_ALPHA_2, SCE_GS_SET_ALPHA(0, 2, 0, 1, 0));
+    pp->Add(SCE_GS_ZBUF_2, SCE_GS_SET_ZBUF(140, 10, 1));
+    pp->Add(SCE_GS_TEST_2, SCE_GS_SET_TEST(1, 0, 0, 3, 0, 0, 1, 3));
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, model->m_tex0);
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+}
+
+void CParticleItemptclA::Init(ItemCommand *cmd) {
+    ee_copy_qword(m_posi, cmd->m_posi);
+    ee_copy_qword(m_speed, cmd->m_speed);
+    ee_copy_qword(m_color, cmd->m_color);
+    ((CIVector *)m_color)->a -= abRand() % 32;
+    m_zoom = cmd->m_zoom * (abFRand() * 0.75f + 0.25f);
+}
+
+s32 CParticleItemptclA::Func(ItemCommand *cmd) {
+    ee_add_xyzw(m_posi, m_posi, m_speed);
+    m_speed[1] += cmd->m_gravity * gravity;
+    ee_scale_xyzw(m_speed, m_speed, 0.99f);
+    m_color[3] -= 2;
+    if (m_color[3] < 2) {
+        Delete();
+    }
+    return 1;
+}
 
 bool CParticleItemptclA::MakePacket(ItemCommand *cmd, CBillBoardSprite *model, CGifPacket *pp) {
     s32 *color = (s32 *)0x70000040;
@@ -208,7 +321,11 @@ struct ItemList {
     }
 };
 
+class CObjItemptclA;
+extern "C" void func_0027BDF8(CObjItemptclA *work, f32 *vf, f32 area, s32 *color, f32 *speed, f32 zoom);
+
 class CObjItemptclA {
+    friend void func_0027BDF8(CObjItemptclA *, f32 *, f32, s32 *, f32 *, f32);
     ItemList m_list;
     u8 unk24[0xC];
     ItemCommand m_command;
@@ -256,28 +373,6 @@ CObjItemptclA *CObjItemptclA::m_instance = NULL;
 CBillBoardSprite *CParticleItemptclA::ptclModelData = NULL;
 CBillBoardSprite *CParticleItemptclA::ptclModelTable = NULL;
 
-void CParticleItemptclA::MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model) {
-    pp->Add(SCE_GS_ALPHA_2, SCE_GS_SET_ALPHA(0, 2, 0, 1, 0));
-    pp->Add(SCE_GS_ZBUF_2, SCE_GS_SET_ZBUF(140, 10, 1));
-    pp->Add(SCE_GS_TEST_2, SCE_GS_SET_TEST(1, 0, 0, 3, 0, 0, 1, 3));
-    pp->Add(SCE_GS_TEXFLUSH, 0);
-    pp->Add(SCE_GS_TEX0_2, model->m_tex0);
-    pp->Add(SCE_GS_TEX1_2, 0x60);
-    pp->Add(SCE_GS_CLAMP_2, ParticleClamp(model->m_texid));
-    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
-}
-
-s32 CParticleItemptclA::Func(ItemCommand *cmd) {
-    ee_add_xyzw(m_posi, m_posi, m_speed);
-    m_speed[1] += cmd->m_gravity * gravity;
-    ee_scale_xyzw(m_speed, m_speed, 0.99f);
-    m_color[3] -= 2;
-    if (m_color[3] < 2) {
-        Delete();
-    }
-    return 1;
-}
-
 extern "C" void func_0027D908(OBJWORK *objw);
 
 extern "C" CObjItemptclA *func_0027BAF8() {
@@ -307,6 +402,63 @@ void CObjItemptclA::Init(s32 texture, f32 gravity) {
     m_texture = texture;
     m_list.Reset(308, 44);
     m_clip.Disable();
+}
+
+extern "C" CParticleItemptclA *func_0027C878(ParticleStorage<CParticleItemptclA> *, CParticleItemptclA *);
+typedef ParticleReserve<CParticleItemptclA, ParticleStorage<CParticleItemptclA>, func_0027C878> ItemEmission;
+
+static inline f32 abFRand(f32 min, f32 max) {
+    return min + (max - min) * abFRand();
+}
+
+extern "C" void func_0027BDF8(CObjItemptclA *work, f32 *vf, f32 area, s32 *color, f32 *speed, f32 zoom) {
+    CParticleItemptclA *p = ((ItemEmission *)work)->Reserve();
+    area *= 0.5f;
+    f32 x = abFRand(-area, area);
+    f32 y = abFRand(-area, area);
+    f32 z = abFRand(-area, area);
+    SETVEC(((f32 *)SPR_MEM), x, y, z, 0.0f);
+    ee_add_xyzw(work->m_command.m_posi, vf, (f32 *)SPR_MEM);
+    ee_copy_qword(work->m_command.m_color, color);
+    ee_copy_qword(work->m_command.m_speed, speed);
+    work->m_command.m_speed[1] *= gravity;
+    work->m_command.m_zoom = zoom;
+    if (p) {
+        p->Init(&work->m_command);
+    }
+}
+
+template <>
+CParticleItemptclA *CObjwork<CParticleItemptclA>::Next(CParticleItemptclA *);
+
+#include "abe/ab_particle_draw.h"
+
+struct ItemptclADraw {
+    typedef CParticleItemptclA Particle;
+    typedef CBillBoardSprite ModelType;
+    typedef CObjwork<Particle> Pool;
+
+    static void *Model() { return Particle::ptclModelData; }
+    static Particle *Next(Pool *p, Particle *top) {
+        return p->Next(top);
+    }
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        Particle::MakeDrawEnv(pp, model);
+        return model;
+    }
+    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
+        return p->MakePacket((ItemCommand *)cmd, model, pp);
+    }
+};
+
+typedef ParticleUpdate<ItemptclADraw, ItemCommand> ItemptclAUpdate;
+
+extern "C" void func_0027C038(CObjItemptclA *work, OBJWORK *objw) {
+    ItemptclAUpdate *update = (ItemptclAUpdate *)work;
+    for (CParticleItemptclA *p = update->Begin(); p; p = update->Next(p)) {
+        p->Func(&update->cmd);
+    }
 }
 
 extern "C" s32 func_0027CA40(CObjItemptclA *work, OBJWORK *objw);
@@ -359,8 +511,6 @@ extern "C" s32 *abGetColor(s32 color) {
     }
     return color_tbl[color_id[abRand() % n_color]];
 }
-
-extern "C" void func_0027BDF8(CObjItemptclA *work, f32 *vf, f32 area, s32 *color, f32 *speed, f32 zoom);
 
 extern "C" void abSetItemptclA(f32 *vf, f32 area, s32 color, s32 count) {
     CObjItemptclA *instance = func_0027BAF8();
@@ -417,13 +567,7 @@ extern "C" void func_0027C5E0(f32 *vf, f32 area, s32 count) {
     }
 }
 
-extern "C" void func_0027D8B0(WorkList::Node *node) {
-    typedef ParticleStorage<CParticleItemptclA> Slots;
-    Slots *pool = (Slots *)node;
-    for (Slots::Cursor it(pool->data); it != pool->End(); it++) {
-        it->Delete();
-    }
-}
+extern "C" void func_0027D8B0(WorkList::Node *node);
 
 extern "C" void func_0027C780() {
     WorkList *instance = (WorkList *)func_0027BAF8();
@@ -452,33 +596,27 @@ extern "C" CParticleItemptclA *func_0027C878(ParticleStorage<CParticleItemptclA>
     return addr;
 }
 
-template CParticleItemptclA *CObjwork<CParticleItemptclA>::Next(CParticleItemptclA *);
-template void CObjwork<CParticleItemptclA>::CopyToSPAD(void *, CObjwork<CParticleItemptclA> *);
+template <>
+CParticleItemptclA *CObjwork<CParticleItemptclA>::Next(CParticleItemptclA *top) {
+    return ((ParticlePool<CParticleItemptclA> *)this)->Next(top);
+}
 
-#include "abe/ab_particle_draw.h"
-
-struct ItemptclADraw {
-    typedef CParticleItemptclA Particle;
-    typedef CBillBoardSprite ModelType;
-    typedef CObjwork<Particle> Pool;
-
-    static void *Model() { return Particle::ptclModelData; }
-    static Particle *Next(Pool *p, Particle *top) {
-        return p->Next(top);
-    }
-    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
-        ModelType *model = (ModelType *)addr;
-        Particle::MakeDrawEnv(pp, model);
-        return model;
-    }
-    static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
-        return p->MakePacket((ItemCommand *)cmd, model, pp);
-    }
-};
+template <>
+void CObjwork<CParticleItemptclA>::CopyToSPAD(void *addr, CObjwork<CParticleItemptclA> *dst) {
+    ((ParticlePool<CParticleItemptclA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleItemptclA> *)dst);
+}
 
 extern "C" s32 func_0027CA40(CObjItemptclA *work, OBJWORK *objw) {
     ParticleDraw<ItemptclADraw, 5, 6, 0x70000230, 0x70000250, 0x11A0, 0xB00, 0x412, 3, 0x256> draw;
     return draw.Draw(work, objw);
+}
+
+extern "C" void func_0027D8B0(WorkList::Node *node) {
+    typedef ParticleStorage<CParticleItemptclA> Slots;
+    Slots *pool = (Slots *)node;
+    for (Slots::Cursor it(pool->data); it != pool->End(); it++) {
+        it->Delete();
+    }
 }
 
 extern "C" void func_0027D8F0(OBJWORK *objw) {
@@ -507,15 +645,6 @@ extern "C" void func_0027D9B8(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
-}
-
-typedef ParticleUpdate<ItemptclADraw, ItemCommand> ItemptclAUpdate;
-
-extern "C" void func_0027C038(CObjItemptclA *work, OBJWORK *objw) {
-    ItemptclAUpdate *update = (ItemptclAUpdate *)work;
-    for (CParticleItemptclA *p = update->Begin(); p; p = update->Next(p)) {
-        p->Func(&update->cmd);
-    }
 }
 
 extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);

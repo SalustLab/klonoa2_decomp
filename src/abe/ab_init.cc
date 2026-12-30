@@ -134,3 +134,22 @@ extern "C" ParticleSlot<0x40> *func_0027AD38(ParticleStorage<ParticleSlot<0x40> 
     *(u16 *)addr = 1;
     return addr;
 }
+
+struct CGateManager {
+    ParticleStorage<ParticleSlot<0x40> > gates;
+    sceVu0FVECTOR previous;
+    s32 first;
+    void Initialize();
+};
+
+extern "C" CGateManager D_3BC7A0;
+extern "C" void func_002552B0(ParticleStorage<ParticleSlot<0x40> > *, s32);
+
+void CGateManager::Initialize() {
+    first = 1;
+    previous[0] = 0.0f;
+    previous[1] = 0.0f;
+    previous[2] = 0.0f;
+    previous[3] = 1.0f;
+    func_002552B0(&D_3BC7A0.gates, 64);
+}
