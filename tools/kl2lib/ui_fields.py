@@ -219,3 +219,42 @@ def sites(retail, units, proof):
         result.update(window_fields(retail, fields, ground, window))
         result.update(selector_fields(retail, fields, selector, plate))
     return result
+
+
+def compiled_vector(retail, units, addr):
+    """A mapped pair of halfwords copied to the stack with a horizontal offset."""
+    offset = addr - retail.gp
+    mapped = retail.at.get(addr, ())
+    if (addr % 4 or not -32768 <= offset <= 32765 or len(mapped) != 1
+            or mapped[0].is_func or mapped[0].size != 4):
+        return False
+    owners = [u for u in units if any(p.obj == u.obj and p.section == ".sdata"
+              and p.start <= addr and addr+4 <= p.start+p.size for p in u.data)]
+    if len(owners) != 1:
+        return False
+    owner, = owners
+    if not any(s.obj == owner.obj and s.section == ".sdata" and s.address == addr and s.size == 4
+               and s.kind == "STT_OBJECT" and not s.local and s.name == mapped[0].name for s in owner.symbols):
+        return False
+    uses = set()
+    for u in units:
+        for pc, kind, name, target in u.relocations:
+            if addr <= pc < addr+4:
+                return False
+            if addr <= target < addr+4:
+                if u is not owner or kind != R_MIPS_GPREL16 or name != ".sdata":
+                    return False
+                uses.add((pc, target))
+    starts = {pc for pc, target in uses if target == addr}
+    if not starts or uses != {(pc+d, addr+i) for pc in starts for d, i in ((0, 0), (12, 2))}:
+        return False
+    for pc in starts:
+        if not any(s.kind == "STT_FUNC" and s.obj == owner.obj and s.section == ".text"
+                   and s.address <= pc and pc+20 <= s.address+s.size for s in owner.symbols):
+            return False
+        add = retail.word(pc+4)
+        if (add & ~0x1f0000 != 0x00401021 or not add & 0x1f0000
+                or not sequence(retail, pc, 0x97820000 | (offset & 65535), add, 0xa7a20000,
+                                0x97820000 | ((offset+2) & 65535), 0xa7a20002)):
+            return False
+    return True

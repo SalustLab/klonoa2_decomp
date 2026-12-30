@@ -184,7 +184,9 @@ def section_pair(retail, units, part, references, high, low, target, indirect):
     owners = [u for u in units if u.obj == part.obj and part in u.data]
     require(len(owners) == 1, "unbound section owner")
     unit, = owners
-    if part.section == ".sbss":
+    if part.section == ".sdata":
+        require(not indirect and batch.shared_string(retail, unit, part, high, low, target), "private string pair")
+    elif part.section == ".sbss":
         require(not indirect and batch.startup_clear(retail, high, low, target), "invalid startup clear")
     else:
         require(batch.private_block(retail, part, unit.symbols, unit.relocations)
@@ -209,7 +211,7 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
         a, b = _find(parts, high), _find(parts, low)
         require(a == b, f"split HI/LO at {high:#x}")
         if a:
-            if references.get(high, (None,))[0] in ("base_sbss", "base_bss"):
+            if references.get(high, (None,))[0] in ("base_sbss", "base_bss", "base_sdata"):
                 require(proof, "missing section proof")
                 part = _part(owned, target)
                 name = section_pair(proof.retail, units, part, references, high, low, target, indirect)

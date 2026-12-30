@@ -207,49 +207,53 @@ def test_route_distance_requires_a_referenced_command_and_numeric_comparison():
         assert not hits(code, bad)
 
 
-def test_compiled_route_requires_command_ownership_and_the_complete_dispatch_chain():
+@pytest.mark.parametrize("data_base, header", [(0x300000, 0x307), (0x300008, 0x10307)])
+def test_compiled_route_requires_command_ownership_and_the_complete_dispatch_chain(data_base, header):
     # Synthetic case 2 selects an object whose first command is a PT96A.
     text = bytearray(0x300)
     def emit(offset, *ops):
         text[offset:offset+4*len(ops)] = words(*ops)
 
-    emit(0, 0x24040002, 0x3c050030, 0x0c040010, 0x24a50010)
+    emit(0, 0x24040002, 0x3c050030, 0x0c040010, 0x24a50010 + data_base - DATA.addr)
     emit(0x40, 0x00a0982d, 0x3c020032, 0x24420000, 0x00101880, 0x621821, 0x8c620000, 0x00400008, 0)
     emit(0x80, 0x8782c66e, 0x1040001d, 0x0220202d, 0x0c040040, 0x0260282d)
     emit(0x100, 0x8ca20000, 0xac820090, 0x24a50004, 0xac800094, 0x03e00008, 0xac850018)
-    emit(0x120, 0x3c030030, 0x24630020, 0x84820024, 0x21080, 0x431021, 0x8c420000, 0x40f809, 0)
+    emit(0x120, 0x3c030030, 0x24630020 + data_base - DATA.addr, 0x84820024, 0x21080, 0x431021, 0x8c420000, 0x40f809, 0)
     emit(0x180, 0x0080882d, 0x8e300018, 0x24120001, 0x8e220090, 0x24170307,
          0x8622001e, 0x54560006, 0x8e130000)
     emit(0x1b0, 0x96630000, 0x10770002, 0, 0, 0x0260202d, 0x8fa50004, 0x8fa60000, 0x0c040080, 0x2610000c)
     emit(0x200, 0x8c820008, 0x00c2102b)
-    data = words(0x307, 0x10002, 0x100014, 0, 1, 0x300000, 0, 0, 0x100180, 0, 0, 0, 0)
+    data = words(header, 0x10002, 0x100014, 0, 1, data_base, 0, 0, 0x100180, 0, 0, 0, 0)
     symbols = [binary.Symbol(name, BASE+offset, True) for name, offset in (
         ("hr_init_obcon", 0), ("hr_init_obconM", 0x40), ("hr_gpt_getset", 0x100),
         ("hr_game_puppet", 0x120), ("hr_gipt_check", 0x180), ("hr_strt_check", 0x200))]
     factory = batch.Unit("factory.c", "/b.o", "sha", ".text", BASE, 256, 0, 0, (), (), (
-        (BASE+4, 5, "scene", 0x300010), (BASE+8, 4, ".text", 0x100040), (BASE+12, 6, "scene", 0x300010),
+        (BASE+4, 5, "scene", data_base+16), (BASE+8, 4, ".text", 0x100040), (BASE+12, 6, "scene", data_base+16),
         (BASE+0x44, 5, ".rodata", 0x320000), (BASE+0x48, 6, ".rodata", 0x320000),
         (0x320008, 2, ".text", 0x100080), (BASE+0x8c, 4, "hr_gpt_getset", 0x100100)))
     objects = tuple(batch.Symbol(name, addr, size, ".data", A.obj, "STT_OBJECT", local)
-                    for name, addr, size, local in (("cmd", 0x300000, 12, True), ("scene", 0x300010, 16, False),
-                                                    ("handlers", 0x300020, 20, True)))
+                    for name, addr, size, local in (("cmd", data_base, 12, True), ("scene", data_base+16, 16, False),
+                                                    ("handlers", data_base+32, 20, True)))
     owner = batch.Unit("owner.c", A.obj, "sha", ".text", BASE+256, 256, 0, 0, objects, (), (
-        (0x300014, 2, ".data", 0x300000), (0x300020, 2, ".text", 0x100180),
-        (BASE+0x120, 5, ".data", 0x300020), (BASE+0x124, 6, ".data", 0x300020),
-        (BASE+0x1cc, 4, "hr_strt_check", 0x100200)), (batch.Piece(".data", DATA.addr, 52, A.obj, ".data"),))
+        (data_base+20, 2, ".data", data_base), (data_base+32, 2, ".text", 0x100180),
+        (BASE+0x120, 5, ".data", data_base+32), (BASE+0x124, 6, ".data", data_base+32),
+        (BASE+0x1cc, 4, "hr_strt_check", 0x100200)), (batch.Piece(".data", data_base, 52, A.obj, ".data"),))
 
-    def proven(units, code=text):
-        retail = binary.Retail([section(".text", BASE, bytes(code)), section(".data", DATA.addr, data),
+    def proven(units, code=text, payload=data):
+        retail = binary.Retail([section(".text", BASE, bytes(code)), section(".data", data_base, payload),
                                 section(".rodata", 0x320000, words(0, 0, 0x100080))], symbols)
-        return scalars.compiled_route_distance(retail, units, 0x300008)
+        return scalars.compiled_route_distance(retail, units, data_base+8)
 
     assert proven([factory, owner])
+    for invalid in (0x10308, 0x20307):
+        assert not proven([factory, owner], payload=words(invalid)+data[4:])
+    assert not proven([factory, owner], payload=data[:16]+words(2)+data[20:])
     for subject, other in ((owner, factory), (factory, owner)):
         for rel in subject.relocations:
             assert not proven([other, replace(subject, relocations=tuple(r for r in subject.relocations if r != rel))])
     assert not proven([factory, replace(owner, data=())])
     assert not proven([factory, replace(owner, symbols=objects[1:])])
-    assert not proven([factory, replace(owner, relocations=owner.relocations+((0x300008, 2, ".text", BASE),))])
+    assert not proven([factory, replace(owner, relocations=owner.relocations+((data_base+8, 2, ".text", BASE),))])
     for offset in (4, 0x4c, 0x90, 0x114, 0x128, 0x184, 0x19c, 0x1d0, 0x204):
         bad = bytearray(text)
         bad[offset] ^= 1
@@ -281,3 +285,31 @@ def test_puppet_flags_need_a_local_short_array_and_a_counted_signed_load():
     assert not hits(owner=replace(caller, symbols=(replace(array, size=2),)))
     assert not hits(owner=replace(caller, relocations=caller.relocations[:1]))
     assert not hits(owner=replace(caller, relocations=caller.relocations+((array.address, 2, ".text", BASE),)))
+
+
+def test_compiled_vector_requires_both_gp_loads_and_halfword_stores():
+    from kl2lib import ui_fields
+
+    address = 0x3fe000
+    vector = batch.Symbol("pos", address, 4, ".sdata", A.obj, "STT_OBJECT", False)
+    fn = replace(ALPHA, address=BASE, size=20)
+    owner = batch.Unit("draw.c", A.obj, "sha", ".text", BASE, 20, 0, 0, (vector, fn), (),
+                       ((BASE, 7, ".sdata", address), (BASE+12, 7, ".sdata", address+2)),
+                       (batch.Piece(".sdata", address, 4, A.obj, ".sdata"),))
+    body = words(0x9782ff90, 0x00431021, 0xa7a20000, 0x9782ff92, 0xa7a20002)
+
+    def proven(unit, code=body):
+        retail = binary.Retail([section(".text", BASE, code), section(".sdata", address, words(0x100014))],
+                               [binary.Symbol("pos", address, False, 4)])
+        return ui_fields.compiled_vector(retail, [unit], address)
+
+    assert proven(owner)
+    for offset in range(0, 20, 4):
+        assert not proven(owner, body[:offset]+words(0)+body[offset+4:])
+    for rel in owner.relocations:
+        assert not proven(replace(owner, relocations=(rel,)))
+    for rel in ((address, 2, ".text", BASE), (BASE+8, 7, ".sdata", address)):
+        assert not proven(replace(owner, relocations=owner.relocations+(rel,)))
+    assert not proven(replace(owner, data=()))
+    assert not proven(replace(owner, symbols=(vector, replace(fn, size=16))))
+    assert not proven(replace(owner, symbols=(replace(vector, size=8), fn)))
