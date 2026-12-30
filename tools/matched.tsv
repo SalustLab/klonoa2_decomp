@@ -7267,6 +7267,7 @@ address	symbol	source	size
 0x002FC558	func_002FC558	src/taka/tk_wpole.cc	196
 0x002FC9E8	func_002FC9E8	src/taka/tk_wpole.cc	8
 0x002FC9F0	func_002FC9F0	src/taka/tk_wpole.cc	20
+0x002FCA08	__9CWpoleMan	src/taka/tk_wpole.cc	136
 0x002FCA90	func_002FCA90	src/taka/tk_wpole.cc	80
 0x002FCAE0	func_002FCAE0	src/taka/tk_wpole.cc	76
 0x002FCB30	func_002FCB30	src/taka/tk_wpole.cc	8
