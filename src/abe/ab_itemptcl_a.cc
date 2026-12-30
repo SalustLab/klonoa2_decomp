@@ -22,6 +22,34 @@ struct ItemCommand {
     f32 m_gravity;
 };
 
+struct ItemTex0 {
+    unsigned long : 26;
+    unsigned long TW : 4;
+    unsigned long TH : 4;
+    unsigned long TCC : 1;
+    unsigned long TFX : 2;
+    unsigned long : 18;
+    unsigned long CSM : 1;
+    unsigned long CSA : 5;
+    unsigned long CLD : 3;
+};
+
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    ItemTex0 *tex = (ItemTex0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
 class CBillBoardSprite {
 protected:
     friend class CParticleItemptclA;
@@ -39,6 +67,38 @@ public:
     sceVu0FVECTOR m_texel[2];
     u64 m_tex0;
     s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_texel[0][0] = x;
+            m_texel[0][1] = y;
+            m_texel[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_texel[1][0] = x;
+            m_texel[1][1] = y;
+            m_texel[1][2] = 1.0f;
+        }
+        m_point[0][0] = -0.5f;
+        m_point[0][1] = -0.5f;
+        m_point[0][2] = 0;
+        m_point[0][3] = 1;
+        m_point[1][0] = 0.5f;
+        m_point[1][1] = 0.5f;
+        m_point[1][2] = 0;
+        m_point[1][3] = 1;
+    }
 };
 
 class CParticleItemptclA : public CObject {
@@ -50,6 +110,7 @@ class CParticleItemptclA : public CObject {
 public:
     static CBillBoardSprite *ptclModelData;
     static CBillBoardSprite *ptclModelTable;
+    static void Initialize();
     void Init(ItemCommand *cmd);
     s32 Func(ItemCommand *cmd);
     bool MakePacket(ItemCommand *cmd, CBillBoardSprite *model, CGifPacket *pp);
@@ -58,6 +119,26 @@ public:
 
 extern "C" sceVu0FMATRIX camrev;
 extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+void CParticleItemptclA::Initialize() {
+    ptclModelData = ptclModelTable = (CBillBoardSprite *)getBuff(1, sizeof(CBillBoardSprite) * 2, NULL, NULL);
+    CBillBoardSprite *model = &ptclModelData[0];
+    model->Init(17);
+    ItemTex0 *tex = (ItemTex0 *)&model->m_tex0;
+    tex->TCC = 0;
+    tex->TFX = 0;
+    tex->CSM = 0;
+    tex->CSA = 1;
+    tex->CLD = 1;
+    model = &ptclModelData[1];
+    model->Init(0);
+    tex = (ItemTex0 *)&model->m_tex0;
+    tex->TCC = 1;
+    tex->TFX = 0;
+    tex->CSM = 0;
+    tex->CSA = 1;
+    tex->CLD = 1;
+}
 
 void CParticleItemptclA::MakeDrawEnv(CGifPacket *pp, CBillBoardSprite *model) {
     pp->Add(SCE_GS_ALPHA_2, SCE_GS_SET_ALPHA(0, 2, 0, 1, 0));
