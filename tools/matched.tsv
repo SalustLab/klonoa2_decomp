@@ -7120,6 +7120,7 @@ address	symbol	source	size
 0x002F4B10	__10CPp2700Man	src/taka/tk_pp2700.cc	148
 0x002F4BA8	func_002F4BA8	src/taka/tk_pp2700.cc	540
 0x002F4DC8	func_002F4DC8	src/taka/tk_pp2700.cc	356
+0x002F4F30	func_002F4F30	src/taka/tk_pp2700.cc	1188
 0x002F53D8	func_002F53D8	src/taka/tk_pp2700.cc	8
 0x002F53E0	func_002F53E0	src/taka/tk_pp2700.cc	20
 0x002F53F8	func_002F53F8	src/taka/tk_pp2700.cc	80
