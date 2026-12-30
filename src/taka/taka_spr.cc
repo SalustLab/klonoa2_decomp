@@ -387,7 +387,73 @@ extern "C" void func_002E30A8(TakaBarrier *spr) {
 extern "C" f32 _sin(f32 angle);
 extern "C" f32 _cos(f32 angle);
 
-extern "C" void func_002E3340(TakaBarrier *spr, GifPacket *packet, f32 r0, f32 r1, f32 y0, f32 y1, f32 a0, f32 a1);
+extern "C" void func_002E3180(TakaBarrier *spr, sceVu0FVECTOR pos, SpriteColor *color);
+extern "C" u8 func_002E32D0(TakaBarrier *spr, f32 angle);
+
+static inline f32 &GetX(sceVu0FVECTOR point) {
+    return point[0];
+}
+
+static inline f32 &GetZ(sceVu0FVECTOR point) {
+    return point[2];
+}
+
+extern "C" void func_002E3340(TakaBarrier *spr, GifPacket *packet, f32 r0, f32 r1, f32 y0, f32 y1, f32 a0, f32 a1) {
+    sceVu0FVECTOR points[2];
+    sceVu0IVECTOR p;
+    f32 c, s;
+    func_002E30A8(spr);
+    u8 alpha0 = func_002E32D0(spr, a0);
+    u8 alpha1 = func_002E32D0(spr, a1);
+    BeginPacket(packet);
+    func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
+    func_002E39B8(packet)->data = SCE_GS_SET_TEST_2(1, 6, 0, 0, 0, 0, 1, 3);
+    ((SpriteAlpha *)func_002E3A50(packet))->Set(0, 2, 0, 1, 128);
+    SpriteVertex *v = (SpriteVertex *)func_002E3F78(packet, 0x240, 66);
+    points[0][1] = y0;
+    points[1][1] = y1;
+    points[0][3] = points[1][3] = 1.0f;
+    for (s32 i = 0; i < 32; i++) {
+        f32 angle = (i - 16) * 3.14159274f / 16.0f;
+        c = _cos(angle);
+        s = _sin(angle);
+        GetX(points[0]) = r0 * c;
+        GetZ(points[0]) = r0 * s;
+        GetX(points[1]) = r1 * c;
+        GetZ(points[1]) = r1 * s;
+        sceVu0RotTransPers(p, spr->wsm, points[0], 1);
+        v->xyz.Set(p[0], p[1], p[2]);
+        func_002E3180(spr, points[0], &v->color);
+        v->color.a = alpha0;
+        v++;
+        sceVu0RotTransPers(p, spr->wsm, points[1], 1);
+        v->xyz.Set(p[0], p[1], p[2]);
+        func_002E3180(spr, points[1], &v->color);
+        v->color.a = alpha1;
+        v++;
+    }
+    f32 angle = -3.14159274f;
+    c = _cos(angle);
+    s = _sin(angle);
+    GetX(points[0]) = r0 * c;
+    GetZ(points[0]) = r0 * s;
+    GetX(points[1]) = r1 * c;
+    GetZ(points[1]) = r1 * s;
+    sceVu0RotTransPers(p, spr->wsm, points[0], 1);
+    v->xyz.Set(p[0], p[1], p[2]);
+    func_002E3180(spr, points[0], &v->color);
+    v->color.a = alpha0;
+    v++;
+    sceVu0RotTransPers(p, spr->wsm, points[1], 1);
+    v->xyz.Set(p[0], p[1], p[2]);
+    func_002E3180(spr, points[1], &v->color);
+    v->color.a = alpha1;
+
+    EndPacket(packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceGsSyncPath(0, 0);
+}
 
 extern "C" void func_002E3740(TakaBarrier *spr, GifPacket *packet) {
     if (spr->angle == 0.0f) {

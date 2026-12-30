@@ -6808,6 +6808,7 @@ address	symbol	source	size
 0x002E2A38	__9TakaSmoke	src/taka/taka_spr.cc	160
 0x002E2AD8	func_002E2AD8	src/taka/taka_spr.cc	1200
 0x002E30A8	func_002E30A8	src/taka/taka_spr.cc	216
+0x002E3340	func_002E3340	src/taka/taka_spr.cc	1020
 0x002E3740	func_002E3740	src/taka/taka_spr.cc	328
 0x002E3888	func_002E3888	src/taka/taka_spr.cc	152
 0x002E3920	func_002E3920	src/taka/taka_spr.cc	152
