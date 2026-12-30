@@ -5551,6 +5551,7 @@ address	symbol	source	size
 0x0027ABC0	func_0027ABC0	src/abe/ab_init.cc	212
 0x0027AC98	func_0027AC98	src/abe/ab_init.cc	160
 0x0027AD38	func_0027AD38	src/abe/ab_init.cc	140
+0x0027ADC8	Initialize__12CGateManager	src/abe/ab_init.cc	52
 0x0027AE10	Instance__11CTexManager	src/abe/ab_tex.cc	12
 0x0027AEF0	Initialize__18CParticleItemptclA	src/abe/ab_itemptcl_a.cc	1280
 0x0027B3F0	MakeDrawEnv__18CParticleItemptclAP10CGifPacketP16CBillBoardSprite	src/abe/ab_itemptcl_a.cc	652
