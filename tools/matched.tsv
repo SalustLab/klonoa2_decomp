@@ -5246,11 +5246,15 @@ address	symbol	source	size
 0x0025CC98	Initialize__11CObjEbWaveA	src/abe/ab_enemywave_a.cc	488
 0x0025CE80	Init__11CObjEbWaveAPA3_fT1fPifi	src/abe/ab_enemywave_a.cc	96
 0x0025CEE0	OnMain__11CObjEbWaveAP7OBJWORK	src/abe/ab_enemywave_a.cc	76
+0x0025CF30	OnDrEff__11CObjEbWaveAP7OBJWORK	src/abe/ab_enemywave_a.cc	2368
 0x0025D870	Init__11CObjEcWaveAPA3_ff	src/abe/ab_enemywave_a.cc	124
+0x0025D8F0	OnMain__11CObjEcWaveAP7OBJWORK	src/abe/ab_enemywave_a.cc	172
 0x0025D9A0	abSetEbWaveA	src/abe/ab_enemywave_a.cc	24
 0x0025D9B8	abSetEbWaveA2	src/abe/ab_enemywave_a.cc	268
 0x0025DAC8	abSetEcWaveA	src/abe/ab_enemywave_a.cc	216
 0x0025DBA0	abSetShabonWave	src/abe/ab_enemywave_a.cc	232
+0x0025DCC8	func_0025DCC8	src/abe/ab_enemywave_a.cc	12
+0x0025DCD8	func_0025DCD8	src/abe/ab_enemywave_a.cc	12
 0x0025DCE8	MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii	src/abe/ab_enemywave_a.cc	812
 0x0025E018	func_0025E018	src/abe/ab_enemywave_a.cc	156
 0x0025E0B8	func_0025E0B8	src/abe/ab_enemywave_a.cc	28
