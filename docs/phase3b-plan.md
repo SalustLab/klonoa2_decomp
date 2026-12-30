@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 15A](#stage-15a) (2026-12-30).** Both experimental Gold links
+> reproduced retail with 377 providers and 1,354,504 compiled text bytes
+> (59.2695%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 14A](#stage-14a) (2026-12-30).** Both integrated Gold links
 > reproduced retail with 368 providers and 1,292,412 compiled text bytes
 > (56.5525%). Phase 3A BFD remains the sole operational build.
@@ -3711,3 +3715,17 @@ operational build.
 
 Private integrated manifest SHA-256
 `4224bdac699ddeef21cd20fcacb46d268ba5990f81f70cf2307893b0b18e4703`.
+
+## Stage 15A
+
+Nine providers joined the experimental Gold link on the Stage 14 baseline
+(`ae22fbf`): `ab_aura_c`, `ab_buppy_b`, `ab_core_a`, `ab_effect`, `ab_laser_a`,
+`cpad`, `tatto`, `tk_mirror` and `vu1dump`. The provider count rose from 368
+to 377. Compiled `.text` grew from 1,292,412 to 1,354,504 bytes (+62,092),
+or 59.2695% of 2,285,332 bytes. All 14 reserved TUs stayed out.
+
+Both links reproduced retail. Omitting each new provider in turn exposed
+the expected missing contributions (9/9). Each one-byte control changed
+only the predicted output byte (9/9). All 1,054 tests passed without
+skips and `verify` confirmed all 7,255 ledger entries. Phase 3A BFD
+remains operational with all 67 files matching retail.

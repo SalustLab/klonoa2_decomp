@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 14A, 14B and 14C)
+### Now (Stage 15A)
 
 | Measure | Current |
 |---|---|
@@ -20,8 +20,16 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,255 of 7,255 in 476 TUs (353 C, 123 C++) |
 | Functions | 7,255 of 8,725 (83.15%) |
 | Mapped bytes | 1,827,056 of 2,285,324 (79.95%) |
-| [Stage 14A mixed link](phase3b-plan.md#stage-14a) after integration | 368 TUs, 1,292,412 of 2,285,332 text bytes (56.5525%) |
+| [Stage 15A mixed link](phase3b-plan.md#stage-15a) | 377 TUs, 1,354,504 of 2,285,332 text bytes (59.2695%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+**15A** added nine providers (368 to 377) and 62,092 bytes of compiled
+`.text` (1,292,412 to 1,354,504). Both experimental Gold links matched
+retail with 0/14 reserved TUs. All nine omission and nine one-byte
+controls passed. Pytest passed 1,054/1,054 without skips. The operational
+Phase 3A BFD build matched all 67 files.
+
+### Stage 14
 
 Against Stage 13 (`e001704`), `compare` found exactly 28 new unflagged EXACT
 results and no regressions or new flags. The full checker reported no link
@@ -36,15 +44,6 @@ diagnostics. All 1,046 tests passed without skips. BFD reproduced all 67 files.
 - **14C** added 25 matches across ten TUs (+22,848 mapped bytes). The
   final missile handler extended an existing Gold provider, `okmmis00.c`,
   by 2,700 text bytes including alignment.
-
-**Stage 15A candidates**
-
-Six TUs now have zero internal gaps and a single text base. Stage 14B
-closed `ab_effect.cc` and `ab_laser_a.cc`. Stage 14C closed `ab_aura_c.cc`,
-`ab_buppy_b.cc`, `ab_core_a.cc` and `tk_mirror.cc`. The extended
-`okmmis00.c` also retains a single base with no gaps. Both dependencies
-of `abSetPtEffect` at 0x002A7CC0 now match. Retry the dispatcher with
-`AbFunc::abSetAuraC` and `CXsiManager::Instance`.
 
 Stage 13A added ten Gold providers. Both integrated links reproduced
 retail and excluded all 14 reserved TUs. Stage 13B added six matches

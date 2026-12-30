@@ -262,14 +262,27 @@ def overlaps_map(retail, base, length):
 
 
 def private_slots(retail, part, symbols, anchors):
-    """A named whole block with code anchors at both ends can contain unused private slots."""
-    mapped = retail.at.get(part.start, [])
-    return (part.section == ".sbss" and part.size >= 12 and not part.size % 4
-            and len(mapped) == 1 and not mapped[0].is_func and mapped[0].size == part.size
-            and overlaps_map(retail, part.start, part.size) == mapped
-            and {part.start, part.start+part.size-4} <= anchors
-            and all(s.local and s.kind == "notype" and not s.size for s in symbols)
-            and sorted(s.value for s in symbols) == list(range(0, part.size, 4)))
+    """Dense private words have either a whole-block map or a bounded unused prefix."""
+    start, end = part.start, part.start+part.size
+    if (part.section != ".sbss" or part.size < 12 or part.size % 4
+            or not all(s.local and s.kind == "notype" and not s.size for s in symbols)
+            or sorted(s.value for s in symbols) != list(range(0, part.size, 4))):
+        return False
+    mapped = overlaps_map(retail, start, part.size)
+    if len(mapped) != 1 or mapped[0].is_func:
+        return False
+    item, = mapped
+    if item.address == start and item.size == part.size:
+        return {start, end-4} <= anchors
+    # The only named slot is the last word. Its REL fixes the whole input
+    # between two consecutive mapped neighbours with no room for padding.
+    tail = next(s for s in symbols if s.value == part.size-4)
+    if anchors != {end-4} or item != binary.Symbol(tail.name, end-4, False, 4):
+        return False
+    sec = retail.section(".sbss")
+    return (sec.data is None and sec.address <= start-4 and end+4 <= sec.address+sec.size
+            and all(len(items) == 1 and not items[0].is_func and items[0].size == 4 and items[0].address == a
+                    for a in (start-4, end) for items in [overlaps_map(retail, a, 4)]))
 
 
 def imported_object(part, symbols, consumers):
@@ -412,6 +425,77 @@ def pointed_export(retail, item, symbols, rels):
                and retail.word(s.address) == item.address for s in symbols)
 
 
+def static_member(retail, item, rels, declarations):
+    """A raw static member declared by a peer, placed by a section-relative GP load."""
+    _, sep, field = item.name.partition("$")
+    if (not sep or item.name.startswith("_vt$") or item.section != ".sdata" or item.size != 4 or item.address % 4
+            or (item.name, item.size) not in declarations or item.name in retail.by_name):
+        return False
+    expected = [binary.Symbol(field, item.address, False, 4)]
+    offset = item.address - retail.gp
+    return (retail.by_name.get(field) == expected and overlaps_map(retail, item.address, 4) == expected
+            and -32768 <= offset < 32768
+            and any(kind == R_MIPS_GPREL16 and name == item.section and target == item.address
+                    and retail.word(pc) & 0xffe0ffff == 0x8f800000 | (offset & 65535)
+                    and retail.word(pc) & 0x1f0000 for pc, kind, name, target in rels))
+
+
+def forwarded_arrays(code, start, relocations):
+    """A peer loads the receiver into s0, calls init and tail-calls a second method."""
+    fields = {pc: (k, name, addr) for pc, k, name, addr in relocations}
+    for pc, (kind, name, addr) in fields.items():
+        if kind != R_MIPS_HI16 or fields.get(pc+8) != (R_MIPS_LO16, name, addr):
+            continue
+        init, tail = fields.get(pc+12), fields.get(pc+32)
+        if not (init and tail and init[0] == tail[0] == R_MIPS_26 and start <= pc <= start+len(code)-40):
+            continue
+        hi, lo = scalars.address_pair(addr, 16)
+        if struct.unpack_from("<10I", code, pc-start) == (
+                hi, 0xffbf0010, lo, 0x0c000000 | init[2] >> 2, 0x0200202d, 0x0200202d,
+                0xdfbf0010, 0xdfb00000, 0x08000000 | tail[2] >> 2, 0x27bd0020):
+            yield name, addr, tail[1], tail[2]
+
+
+def paired_array(retail, item, parts, symbols, rels, callers):
+    """A peer passes the array to a method advancing this and a local buffer twice."""
+    def bounded(name, start, size):
+        mapped = retail.by_name.get(name, ())
+        after = retail.at.get(start+size, ())
+        return (len(mapped) == 1 and mapped[0].address == start and not mapped[0].is_func
+                and 0 < mapped[0].size < size and overlaps_map(retail, start, size) == mapped
+                and len(after) == 1 and not after[0].is_func and after[0].size > 0)
+
+    blocks = [p for p in parts if p.obj == item.obj and p.section == ".bss"]
+    locals_ = [s for s in symbols if s.obj == item.obj and s.section == ".bss"]
+    if (item.section != ".data" or len(blocks) != 1 or len(locals_) != 1
+            or not any(p.section == item.section and p.obj == item.obj and p.start <= item.address
+                       and item.address+item.size == p.start+p.size for p in parts)
+            or not bounded(item.name, item.address, item.size)):
+        return False
+    buf, local = blocks[0], locals_[0]
+    if (not local.local or local.address != buf.start or local.size or not bounded(local.name, buf.start, buf.size)
+            or retail.by_name[local.name][0].size*2 != buf.size
+            or any(n % 2 or not 0 < n < 65536 for n in (buf.size, item.size))):
+        return False
+    for fn in symbols:
+        pc = fn.address
+        if (fn.kind != "STT_FUNC" or fn.local or fn.size < 76 or fn.obj != item.obj
+                or (item.name, item.address, item.size, fn.name, pc) not in callers
+                or (pc+4, R_MIPS_HI16, ".bss", buf.start) not in rels
+                or (pc+24, R_MIPS_LO16, ".bss", buf.start) not in rels):
+            continue
+        for site, kind, name, target in rels:
+            if site != pc+52 or kind != R_MIPS_26 or name != ".text":
+                continue
+            if ui_fields.sequence(retail, pc, 0x27bdffb0, 0x3c020000 | (buf.start+32768) >> 16,
+                                  0xffb30030, 0xffb20020, 0x80982d, 0xffb10010, 0x24520000 | (buf.start & 65535),
+                                  0xffb00000, 0x24110001, 0xffbf0040, 0x260802d, 0, 0x200202d,
+                                  0x0c000000 | target >> 2, 0x240282d, 0x26520000 | buf.size//2,
+                                  0x2631ffff, 0x621fffa, 0x26100000 | item.size//2):
+                return True
+    return False
+
+
 def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=True, assisted=False):
     source, path = row["source"], Path(row["object"])
     require(path.is_file() and gold.unredirected(path), f"missing or redirected provider: {path}")
@@ -462,7 +546,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
                 "gp0 without small data")
     data_indices = {elf.get_section_index(p.section): p for p in data_pieces}
     symbols, imports, markers = [], [], []
-    unmapped = []
+    unmapped, resized = [], []
     common = []
     unused, globals_seen = [], set()
     for i, sym in enumerate(table.iter_symbols()):
@@ -509,8 +593,10 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
                     unmapped.append(n)
                 elif cpp:
                     mapped = cpp_symbol(retail, n, ledger)
-                    require(not mapped.is_func and mapped.address == p.start + value
-                            and (not mapped.size or mapped.size == length), f"unproven data export {n}")
+                    require(not mapped.is_func and mapped.address == p.start + value, f"unproven data export {n}")
+                    if mapped.size and mapped.size != length:
+                        require(assisted, f"unproven data export {n}")
+                        resized.append(n)
             symbols.append(Symbol(n, p.start + value, length, p.section, str(path), kind, local))
         elif kind == "STT_NOTYPE":
             require(local and sh == idx and not value and not length, f"invalid marker {n}")
@@ -545,7 +631,12 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
                             consumers=row.get("consumers", ()), common=common)
         for sym in symbols:
             if not sym.local and sym.name in unmapped:
-                require(pointed_export(retail, sym, symbols, relocations), f"unproven data export {sym.name}")
+                require(pointed_export(retail, sym, symbols, relocations)
+                        or static_member(retail, sym, relocations, row.get("declarations", ())),
+                        f"unproven data export {sym.name}")
+            if not sym.local and sym.name in resized:
+                require(paired_array(retail, sym, data_pieces, symbols, relocations, row.get("callers", ())),
+                        f"unproven data extent {sym.name}")
         data_pieces += tuple(Piece(".bss", s.address, s.size, s.obj, "COMMON") for s in common)
     return Unit(source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports),
                 relocations, data_pieces, gp0, tuple(unused))
@@ -774,6 +865,41 @@ def literal_proof(proof, pc, section, target, owned, compiled, definitions, *, p
     return None
 
 
+def shared_string(retail, unit, part, high, low, target):
+    """Prove a merged short printf literal through compiled and retained argument loads."""
+    if (part.section != ".sdata" or part.selector != ".sdata" or part.obj != unit.obj
+            or target != part.start or not 2 <= part.size <= 8 or overlaps_map(retail, target, part.size)
+            or any(s.section == part.section for s in unit.symbols)
+            or any(target <= pc < target+part.size for pc, *_ in unit.relocations)):
+        return False
+    data = retail.read(target, part.size)
+    if not data or data[-1] or any(c not in (9, 10) and not 32 <= c <= 126 for c in data[:-1]) or b"%" in data:
+        return False
+    functions = retail.by_name.get("printf", ())
+    if len(functions) != 1 or not functions[0].is_func or functions[0].address not in retail.function_at:
+        return False
+    dest = functions[0].address
+    hi, lo = scalars.address_pair(target, 4)
+    call = 0x0c000000 | dest >> 2
+    fields = set(unit.relocations)
+    if not any(unit.start <= pc and pc+12 <= unit.start+unit.size
+               and (pc+4, R_MIPS_26, "printf", dest) in fields
+               and (pc+8, R_MIPS_LO16, part.section, target) in fields
+               and ui_fields.sequence(retail, pc, hi, call, lo)
+               for pc, kind, name, addr in fields if (kind, name, addr) == (R_MIPS_HI16, part.section, target)):
+        return False
+    if low == high+8:
+        return ui_fields.sequence(retail, high, hi, call, lo)
+    if low != high+4 or not ui_fields.sequence(retail, high, hi, lo):
+        return False
+    # A tail call restores ra and zero or more saved registers before j printf.
+    for n in range(9):
+        restore = [0xdfbf0000 | n*16] + [0xdfb00000 | i << 16 | i*16 for i in reversed(range(n))]
+        if ui_fields.sequence(retail, low+4, *restore, 0x08000000 | dest >> 2, 0x27bd0000 | (n+1)*16):
+            return True
+    return False
+
+
 def private_block(retail, part, symbols, rels):
     """Prove an entire private NOBITS contribution using the original section RELs."""
     members = [s for s in symbols if s.obj == part.obj and s.section == part.section]
@@ -898,6 +1024,11 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
         if (proof and owned[target].section == ".sbss" and not indirect
                 and startup_clear(proof.retail, high, low, target)):
             local = True
+        elif proof and owned[target].section == ".sdata" and not indirect and target not in exports:
+            part = owned[target]
+            owner = next(u for u in units if u.obj == part.obj)
+            local = (not any(pc in labels for pc in range(high+4, low+4, 4))
+                     and shared_string(proof.retail, owner, part, high, low, target))
         elif local:
             if (indirect and word >> 26 == 43 and high not in refs and low not in refs
                     and not any(pc in labels for pc in range(high+4, low+4, 4))
@@ -990,8 +1121,14 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
                         if fields.get(pc) == addr:
                             continue
                         kind = numeric.get(pc)
-                        proven = (kind in ("light colours", "window message fields", "puppet flags")
-                                  or kind == "route distance" and scalars.compiled_route_distance(retail, units, pc))
+                        proven = kind in ("light colours", "window message fields", "puppet flags")
+                        if retail is not None and evidence is not None and kind in (None, "route distance"):
+                            if kind is None and ui_fields.compiled_vector(retail, units, pc):
+                                numeric[pc] = "vector halfwords"
+                                proven = True
+                            elif scalars.compiled_route_distance(retail, units, pc):
+                                numeric[pc] = "route distance"
+                                proven = True
                         if pc in fields or addr in starts or not proven:
                             raise UnprovenReference(data[pc], f"unrelocated table at {pc:#x}")
                     if addr not in starts:
@@ -1059,10 +1196,10 @@ def redirect_instruction(line, pc, ref, targets, layout):
         require(line.split() in (["jal", old], ["j", old]), f"wrong jump at {pc:#x}")
         return line.replace(old, identifier(ref))
     name, kind, addend = (ref, R_MIPS_GPREL16, 0) if isinstance(ref, str) else ref
-    if name in ("base_bss", "base_sbss"):
+    if name in ("base_bss", "base_sbss", "base_sdata"):
         sec = next(s for s in layout if "base_" + s.name[1:] == name)
         require(kind in (R_MIPS_HI16, R_MIPS_LO16) and type(addend) is int and 0 <= addend < sec.size,
-                "invalid private BSS reference")
+                "invalid section-relative reference")
         expr = f"{name}+{addend}"
         value = sec.addr + addend
     else:

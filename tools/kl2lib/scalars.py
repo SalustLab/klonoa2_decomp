@@ -274,13 +274,17 @@ def dma_images(retail, fields):
     return result
 
 
-def route_distances(retail):
+def route_distances(retail, *, compiled=False):
     """PT96A commands reached through the counted game-puppet descriptor list."""
     init = retail.lookup("hr_init_obcon")
     factory = retail.lookup("hr_init_obconM")
     handler = retail.lookup("hr_gipt_check")
     check = retail.lookup("hr_strt_check")
     word = retail.word
+    # The dispatch loads a halfword. Only the full compiled REL proof can
+    # establish the eight-byte-aligned layout and the optional flag at +2.
+    alignment = 8 if compiled else 16
+    headers = (0x307, 0x10307) if compiled else (0x307,)
     # Command 0x307 dispatches to the comparison of mc with the u32 at +8.
     body = retail.read(handler.address, handler.span)
     compare = retail.read(check.address, check.span)
@@ -303,23 +307,23 @@ def route_distances(retail):
             continue
         high, low = word(pc+4), word(pc+12)
         addr = ((high & 65535) << 16) + ((low & 65535) ^ 32768) - 32768
-        if (high, low) != address_pair(addr, 5) or addr % 16 or retail.section_of(addr) != data:
+        if (high, low) != address_pair(addr, 5) or addr % alignment or retail.section_of(addr) != data:
             continue
         count = word(addr)
         if not count or addr+4+12*count > data.address+data.size:
             continue
         for i in range(count):
             cmd = word(addr+4+12*i)
-            if cmd % 16 or not data.address <= cmd < cmd+12 <= addr:
+            if cmd % alignment or not data.address <= cmd < cmd+12 <= addr:
                 continue
-            if word(cmd) == 0x307 and word(cmd+4) >> 16 in (1, 65535):
+            if word(cmd) in headers and word(cmd+4) >> 16 in (1, 65535):
                 result.add(cmd+8)
     return result
 
 
 def compiled_route_distance(retail, units, site):
     """Require the live descriptor, setter and dispatch RELs for a compiled PT96A."""
-    if site not in route_distances(retail):
+    if site not in route_distances(retail, compiled=True):
         return False
     command = site-8
     init = retail.lookup("hr_init_obcon")
