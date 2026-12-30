@@ -2780,6 +2780,7 @@ kzLoadExtraTime = 0x00175310; // type:func
 kzSaveExtraTime = 0x00175330; // type:func
 kzLoadCovYume = 0x00175388; // type:func
 kzSaveCovYume = 0x001753A8; // type:func
+func_001753B8 = 0x001753B8; // type:func
 kzSaveStgYume = 0x001753E0; // type:func
 kzLoadStgDolls = 0x00175410; // type:func
 kzSaveStgDolls = 0x00175428; // type:func
