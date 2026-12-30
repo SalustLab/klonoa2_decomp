@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stages 18A and 18B)
+### Now (Stage 19A)
 
 | Measure | Current |
 |---|---|
@@ -20,8 +20,24 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,338 of 7,338 in 476 TUs (353 C, 123 C++) |
 | Functions | 7,338 of 8,725 (84.10%) |
 | Mapped bytes | 1,887,264 of 2,285,324 (82.58%) |
-| [Stage 18A mixed link](phase3b-plan.md#stage-18a) | 398 TUs, 1,557,312 of 2,285,332 text bytes (68.1438%) |
+| [Stage 19A mixed link](phase3b-plan.md#stage-19a) | 405 TUs, 1,584,764 of 2,285,332 text bytes (69.3450%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+**19A** admitted all seven whole objects closed for Gold in 18B.
+The two independent links reproduced retail with 0/14 reserved TUs.
+All 398 previous providers kept their placements and relocation targets.
+Nine required requalification after debug or local name changes. All 16
+new or requalified objects passed omission and one-byte controls.
+
+The [Kazedama proof](phase3b-plan.md#retained-loads-of-a-private-kazedama-pointer)
+checks two retained GP loads against the compiled load and store of the
+same private word. The seven objects added 27,452 text bytes. Both maps
+leave 12 bytes of trailing alignment in `retained.o`.
+
+Phase 3A BFD reproduced all 67 files. `kl2.py verify` confirmed all 7,338
+ledger entries. Against the `cf9db63` snapshot, `kl2.py compare` found all
+7,464 results unchanged. The full check reported no link diagnostics.
+Both CI checks and all 1,056 WSL tests passed without skips.
 
 **18A** retained all 394 Stage 17A objects with identical hashes. The
 four TUs closed in 17B added 47,220 compiled text bytes. Both Gold maps
@@ -54,8 +70,8 @@ PP2700. The Rikri Stone RGBA transfer at 0x002B07F0 writes only to a
 DMA packet. It declares no output to C memory and must not be used for
 copies the CPU reads back.
 
-Seven new **Stage 19A Gold candidates** passed both `ownership.text_base`
-and `batch.provider`. The last two columns cover each complete TU.
+The seven **Stage 19A Gold admissions** passed `ownership.text_base` and
+`batch.provider` in 18B. The last two columns cover each complete TU.
 
 | TU | Text base | New matches | Verified functions | Mapped bytes | Object `.text` |
 |---|---:|---:|---:|---:|---:|
@@ -72,7 +88,7 @@ The objects contain 27,272 function bytes and 180 bytes of internal
 padding. Three spans end in four more bytes each. Specialising the
 Rikri Stone scratchpad copy in place and restoring the retail order of
 the two DMA routines in `sfxdraw.c` resolved their base conflicts.
-Stage 18B stopped at preflight. No Gold link or admission ran.
+Stage 18B stopped at preflight. Stage 19A linked all seven objects.
 
 `tk_line.cc` accounts for the other three matches and 1,232 mapped
 bytes. Both checks rejected this layout (29 functions, 4,024
@@ -197,7 +213,7 @@ Object returned in 12.4. No later checkpoint lost a provider. The final
 link gained 104,864 text bytes over Stage 11.12. Both runs matched retail
 and all 1,016 tests passed without skips.
 
-**Open blockers after Stages 18A and 18B**
+**Open blockers after Stage 19A**
 
 - The [three single-base probes](phase3b-plan.md#three-single-base-probes)
   left 22 unproven HI/LO pairs in the graph for `game.c` and 12 for
