@@ -2,7 +2,7 @@
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
 #include "abe/ab_particle_draw.h"
-#include "abe/ab_packet.h"
+#include "abe/ab_particle_env.h"
 #include "sdk/ee_qword.h"
 
 extern "C" {
@@ -39,6 +39,140 @@ struct ExpCommand {
     f32 radius, speed;
     s16 enabled;
 };
+struct ExpUVRect {
+    f32 x, y, w, h, tw, th;
+};
+
+struct ExpTex0 {
+    unsigned long : 26;
+    unsigned long TW : 4;
+    unsigned long TH : 4;
+    unsigned long TCC : 1;
+    unsigned long TFX : 2;
+    unsigned long : 18;
+    unsigned long CSM : 1;
+    unsigned long CSA : 5;
+    unsigned long CLD : 3;
+};
+
+struct ExpUV {
+    f32 u, v, q, pad;
+};
+
+struct ExpModel {
+    u128 m_primitive;
+    sceVu0FVECTOR m_point[2];
+    ExpUV m_texel[2][2];
+    u64 m_tex0[2];
+    s16 m_texid[2];
+
+    bool MakePacket2(CGifPacket *, sceVu0FMATRIX, s32 *, ExpLayer *, unsigned long);
+
+    // The scrolling pass loads NREG before REGS at 0x0025F510.
+    static void FinishLayer(CGifPacket *pp, CGifPacket::CData *end, s32 nreg, unsigned long regs, long prim) {
+        pp->m_end = end;
+        pp->m_giftag1->dword[0] &= ~0x8000UL;
+        pp->m_giftag1 = pp->m_giftag0;
+        s32 count = pp->m_end - pp->m_giftag0 - 1;
+        if (nreg != 1) {
+            count /= nreg;
+        }
+        pp->m_giftag0->dword[0] = SCE_GIF_SET_TAG(count, 1, 1, prim, SCE_GIF_PACKED, nreg);
+        pp->m_giftag0->dword[1] = regs;
+        pp->m_giftag0 = pp->m_end++;
+        pp->Add(SCE_GS_TEST_2, 0x70000);
+        pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    }
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
+};
+
+extern "C" sceVu0FMATRIX camrev;
+
+inline bool ExpModel::MakePacket2(CGifPacket *pp, sceVu0FMATRIX matrix, s32 *rgba, ExpLayer *scroll, unsigned long alpha) {
+    pp->Add(SCE_GS_ALPHA_2, 0x4A);
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_TEST_2, 0x70000);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, m_tex0[0]);
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Add(SCE_GS_CLAMP_2, ParticleClamp(m_texid[0]));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    CGifPacket::CData *r = pp->m_end;
+    CGifPacket::CData *start = r;
+    s32 visible = 0;
+    for (s32 i = 0; i < 2; i++) {
+        ee_copy_qword(&r[0], &m_texel[0][i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, matrix, m_point[i], 0);
+        v[3] = 0;
+        if (!Valid(v)) {
+            return false;
+        }
+        visible |= Visible(v);
+        r += 3;
+    }
+    {
+        sceVu0IVECTOR corner;
+        ee_copy_qword(corner, &r[-4]);
+        corner[0] = r[-1].word[0];
+        // Retail tests 0x70000040 for this corner at 0x0025F12C.
+        visible |= Visible((s32 *)0x70000040);
+        corner[0] = r[-4].word[0];
+        corner[1] = r[-1].word[1];
+        visible |= Visible(corner);
+    }
+    if (!visible) {
+        return false;
+    }
+    ExpLayer *layer = scroll;
+    pp->m_end = r;
+    pp->Terminate(0x412, 3, 0x256);
+    pp->Add(SCE_GS_ALPHA_2, alpha);
+    pp->Add(SCE_GS_TEST_2, 0x73001);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, m_tex0[1]);
+    pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(m_texid[1]));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    ExpUVRect env;
+    s32 id = m_texid[1];
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(id)];
+    ExpTex0 *source = (ExpTex0 *)&info->tex0;
+    env.tw = 1 << source->TW;
+    env.th = 1 << source->TH;
+    env.x = info->px / env.tw;
+    env.y = info->py / env.th;
+    env.w = Pw(manager->Index(id)) / env.tw;
+    env.h = Ph(manager->Index(id)) / env.th;
+    for (s32 i = 0; i < 2; i++, layer++) {
+        f32 u = layer->u * env.w;
+        f32 v = layer->v * env.h;
+        r = pp->m_end;
+        ((ExpUV *)r)->u = u + m_texel[1][0].u;
+        ((ExpUV *)r)->v = v + m_texel[1][0].v;
+        ((ExpUV *)r)->q = 1.0f;
+        ee_copy_qword(&r[2], &start[2]);
+        r += 3;
+        ((ExpUV *)r)->u = u + m_texel[1][1].u;
+        ((ExpUV *)r)->v = v + m_texel[1][1].v;
+        ((ExpUV *)r)->q = 1.0f;
+        ee_copy_qword(&r[1], rgba);
+        r[1].word[3] = 0;
+        ee_copy_qword(&r[2], &start[5]);
+        r += 3;
+        FinishLayer(pp, r, 3, 0x412, 0x256);
+    }
+    return true;
+}
+
 extern "C" {
 void func_0025E7A0(CGifPacket *, void *) {
 }
@@ -81,6 +215,23 @@ s32 func_0025EA20(CParticle *p, ExpCommand *cmd) {
         else if (row->uv.v > 2.0f) row->uv.v -= 1.0f;
     }
     return 1;
+}
+
+bool func_0025EB48(CParticle *p, ExpCommand *cmd, ExpModel *model, CGifPacket *pp) {
+    ee_copy_qword((s32 *)0x70000040, cmd->color);
+    ((s32 *)0x70000040)[3] = p->alpha;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = p->scale;
+    if (cmd->enabled) {
+        ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, camrev, *(sceVu0FMATRIX *)0x70000080);
+        ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->pos);
+        ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    } else {
+        ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, p->pos);
+        ee_mul_matrix(*(sceVu0FMATRIX *)0x70000080, GameGbl.vsm, *(sceVu0FMATRIX *)0x70000080);
+    }
+    return model->MakePacket2(pp, *(sceVu0FMATRIX *)0x70000080, (s32 *)0x70000040, p->layers, 0x58);
 }
 
 }
@@ -318,7 +469,10 @@ extern "C" void func_0025FC30(ParticleStorage<CParticle> *pool, s32 n) {
     pool->Reset(n);
 }
 
-template CParticle *CObjwork<CParticle>::Next(CParticle *);
+template <>
+CParticle *CObjwork<CParticle>::Next(CParticle *top) {
+    return ((ParticlePool<CParticle> *)this)->Next(top);
+}
 
 typedef ParticleStorage<CParticle>::Cursor CParticleCursor;
 
@@ -362,16 +516,16 @@ extern "C" CParticle *func_0025FE68(ParticleStorage<CParticle> *pool, CParticle 
     return addr;
 }
 
-template void CObjwork<CParticle>::CopyToSPAD(void *, CObjwork<CParticle> *);
-
-extern "C" {
-extern void *D_3FBEB8;
-bool func_0025EB48(void *, void *, void *, CGifPacket *);
+template <>
+void CObjwork<CParticle>::CopyToSPAD(void *addr, CObjwork<CParticle> *dst) {
+    ((ParticlePool<CParticle> *)this)->CopyToSPAD(addr, (ParticlePool<CParticle> *)dst);
 }
+
+extern "C" void *D_3FBEB8;
 
 struct Exp00Draw {
     typedef CParticle Particle;
-    typedef void ModelType;
+    typedef ExpModel ModelType;
     typedef CObjwork<Particle> Pool;
 
     static void *Model() { return D_3FBEB8; }
@@ -384,7 +538,7 @@ struct Exp00Draw {
         return model;
     }
     static bool MakePacket(Particle *p, void *cmd, ModelType *model, CGifPacket *pp) {
-        return func_0025EB48(p, cmd, model, pp);
+        return func_0025EB48(p, (ExpCommand *)cmd, model, pp);
     }
 };
 

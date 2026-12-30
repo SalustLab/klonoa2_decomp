@@ -5256,6 +5256,7 @@ address	symbol	source	size
 0x0025E7A0	func_0025E7A0	src/abe/ab_exp00.cc	8
 0x0025E7A8	func_0025E7A8	src/abe/ab_exp00.cc	628
 0x0025EA20	func_0025EA20	src/abe/ab_exp00.cc	296
+0x0025EB48	func_0025EB48	src/abe/ab_exp00.cc	3040
 0x0025F728	func_0025F728	src/abe/ab_exp00.cc	680
 0x0025F9D0	func_0025F9D0	src/abe/ab_exp00.cc	272
 0x0025FAE0	func_0025FAE0	src/abe/ab_exp00.cc	20
