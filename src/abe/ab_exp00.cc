@@ -57,14 +57,60 @@ struct ExpTex0 {
 
 struct ExpUV {
     f32 u, v, q, pad;
+
+    void Set(f32 x, f32 y) {
+        u = x;
+        v = y;
+        q = 1.0f;
+    }
 };
 
 struct ExpModel {
     u128 m_primitive;
     sceVu0FVECTOR m_point[2];
+
     ExpUV m_texel[2][2];
     u64 m_tex0[2];
     s16 m_texid[2];
+
+    void Init(s32 id0, s32 id1) {
+        s32 ids[2];
+        ids[0] = id0;
+        ids[1] = id1;
+        for (s32 i = 0; i < 2; i++) {
+            m_texid[i] = ids[i];
+            s32 id = ids[i];
+            CTexManager *manager = &CTexManager::m_instance;
+            TEXINFO *info = &texinfo[manager->Index(id)];
+            m_tex0[i] = info->tex0;
+            ExpUVRect env;
+            ExpTex0 *source = (ExpTex0 *)&info->tex0;
+            env.tw = 1 << source->TW;
+            env.th = 1 << source->TH;
+            env.x = info->px / env.tw;
+            env.y = info->py / env.th;
+            env.w = Pw(manager->Index(id)) / env.tw;
+            env.h = Ph(manager->Index(id)) / env.th;
+            f32 w = env.w;
+            f32 h = env.h;
+            m_texel[i][0].Set(env.x + 0.0f, env.y + 0.0f);
+            m_texel[i][1].Set(env.x + w, env.y + h);
+            ExpTex0 *tex = (ExpTex0 *)&m_tex0[i];
+            tex->TCC = (1 >> i) & 1;
+            tex->TFX = 0;
+            tex->CSM = 0;
+            tex->CSA = 1;
+            tex->CLD = 1;
+        }
+        m_point[0][0] = -0.5f;
+        m_point[0][1] = -0.5f;
+        m_point[0][2] = 0;
+        m_point[0][3] = 1;
+        m_point[1][0] = 0.5f;
+        m_point[1][1] = 0.5f;
+        m_point[1][2] = 0;
+        m_point[1][3] = 1;
+    }
 
     bool MakePacket2(CGifPacket *, sceVu0FMATRIX, s32 *, ExpLayer *, unsigned long);
 
@@ -173,7 +219,14 @@ inline bool ExpModel::MakePacket2(CGifPacket *pp, sceVu0FMATRIX matrix, s32 *rgb
     return true;
 }
 
+extern "C" ExpModel *D_3FBEB8;
+
 extern "C" {
+void func_0025E448() {
+    D_3FBEB8 = (ExpModel *)getBuff(1, sizeof(ExpModel), NULL, NULL);
+    D_3FBEB8->Init(20, 19);
+}
+
 void func_0025E7A0(CGifPacket *, void *) {
 }
 
@@ -520,8 +573,6 @@ template <>
 void CObjwork<CParticle>::CopyToSPAD(void *addr, CObjwork<CParticle> *dst) {
     ((ParticlePool<CParticle> *)this)->CopyToSPAD(addr, (ParticlePool<CParticle> *)dst);
 }
-
-extern "C" void *D_3FBEB8;
 
 struct Exp00Draw {
     typedef CParticle Particle;

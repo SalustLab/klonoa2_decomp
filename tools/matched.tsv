@@ -5254,6 +5254,7 @@ address	symbol	source	size
 0x0025E1D0	func_0025E1D0	src/abe/ab_energyforge_a.cc	108
 0x0025E240	abSetEnergyForgeA	src/abe/ab_energyforge_a.cc	236
 0x0025E330	abSetEnergyForge0706	src/abe/ab_energyforge_a.cc	244
+0x0025E448	func_0025E448	src/abe/ab_exp00.cc	852
 0x0025E7A0	func_0025E7A0	src/abe/ab_exp00.cc	8
 0x0025E7A8	func_0025E7A8	src/abe/ab_exp00.cc	628
 0x0025EA20	func_0025EA20	src/abe/ab_exp00.cc	296
