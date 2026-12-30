@@ -178,7 +178,7 @@ OBJWORK *func_002CC420(f32 *, f32 *, s32, f32, f32, f32, s32 *);
 void func_0025FAF8(f32 *, f32, f32, s32, s32);
 OBJWORK *func_00257180(OBJWORK *, f32, s32, sceVu0FVECTOR, sceVu0IVECTOR, sceVu0IVECTOR, f32, s32);
 OBJWORK *func_00268EA0(f32 *, f32 *, f32, f32, s32 *);
-OBJWORK *func_00287F78(f32 *, s32 *, s32 *, s32 *, s16);
+OBJWORK *func_00287F78(f32 *, s32 *, s32 *, s32 *, s32);
 OBJWORK *taka_SetPtEffect(s32);
 OBJWORK *SetTitleKumo();
 

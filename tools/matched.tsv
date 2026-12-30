@@ -5665,6 +5665,8 @@ address	symbol	source	size
 0x00287A60	abObjKazedamaA	src/abe/ab_kazedama.cc	52
 0x00287A98	func_00287A98	src/abe/ab_kazedama.cc	36
 0x00287AC0	func_00287AC0	src/abe/ab_kazedama.cc	12
+0x00287AD0	abKazdSet	src/abe/ab_kazedama.cc	1192
+0x00287F78	func_00287F78	src/abe/ab_kazedama.cc	296
 0x002880A0	func_002880A0	src/abe/ab_kazedama.cc	32
 0x002880C0	abLocateKazedama	src/abe/ab_kazedama.cc	120
 0x00288138	abKazdKabeHit	src/abe/ab_kazedama.cc	68
