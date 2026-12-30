@@ -59,6 +59,7 @@ address	symbol	source	size
 0x00102A78	hr_hpmk_blk	src/harada/hr_main.c	260
 0x00102B80	hr_hpmk	src/harada/hr_main.c	420
 0x00102D28	hr_hpmk_deb	src/harada/hr_main.c	488
+0x00102F10	func_00102F10	src/harada/hr_main.c	704
 0x001031D0	hr_stage_no	src/harada/hr_main.c	396
 0x00103360	hr_check_dmy	src/harada/hr_main.c	52
 0x00103398	func_00103398	src/harada/hr_main.c	368
@@ -929,6 +930,7 @@ address	symbol	source	size
 0x00124CE8	htDrawSpriteTex2	src/hato/ht_bcommon.c	916
 0x00125080	htDrawSpriteTex3	src/hato/ht_bcommon.c	916
 0x00125418	htGetTWTH	src/hato/ht_bcommon.c	188
+0x001254D8	htDrawSpriteTexTest	src/hato/ht_bcommon.c	1472
 0x00125A98	htDrawLine	src/hato/ht_bcommon.c	780
 0x00125DA8	htSearchKlonoa	src/hato/ht_bcommon.c	128
 0x00125E28	htSearchKlonoa2	src/hato/ht_bcommon.c	84
@@ -4405,6 +4407,7 @@ address	symbol	source	size
 0x00217BB0	TitleLogoInit	src/take/title.c	284
 0x00217CD0	TitleKumoInit	src/take/title.c	488
 0x00217EB8	TitleBgDraw	src/take/title.c	648
+0x00218140	RegisterInit_EFF	src/take/title.c	48
 0x00218218	KumoInit	src/take/title.c	200
 0x002182E0	KumoDraw	src/take/title.c	84
 0x00218338	PopKumoDraw	src/take/title.c	44
@@ -4673,6 +4676,7 @@ address	symbol	source	size
 0x0022CAF8	func_0022CAF8	src/vtusr/kit/kitfirecpu.c	160
 0x0022CB98	func_0022CB98	src/vtusr/kit/kitfirecpu.c	36
 0x0022CBC0	func_0022CBC0	src/vtusr/kit/kitfirecpu.c	52
+0x0022CBF8	func_0022CBF8	src/vtusr/kit/kitfirecpu.c	68
 0x0022CC40	Init_CarSel_White	src/vtusr/kit/kitfirecpu.c	52
 0x0022CC78	func_0022CC78	src/vtusr/kit/kitfirecpu.c	596
 0x0022CED0	func_0022CED0	src/vtusr/kit/kitfirecpu.c	32
@@ -5688,9 +5692,13 @@ address	symbol	source	size
 0x0028DFE8	func_0028DFE8	src/abe/ab_laser1208.cc	20
 0x0028E000	abUpdateLaser1208	src/abe/ab_laser1208.cc	36
 0x0028E028	func_0028E028	src/abe/ab_laser1208.cc	12
+0x0028E708	func_0028E708	src/abe/ab_laser_a.cc	776
 0x0028EA10	func_0028EA10	src/abe/ab_laser_a.cc	12
 0x0028EA20	func_0028EA20	src/abe/ab_laser_a.cc	8
+0x0028EA28	abDrawLaserA3	src/abe/ab_laser_a.cc	5848
+0x00290100	func_00290100	src/abe/ab_laser_a.cc	4656
 0x00291330	func_00291330	src/abe/ab_laser_a.cc	28
+0x00291350	__unk_ctor2	src/abe/ab_laser_a.cc	76
 0x002913A0	func_002913A0	src/abe/ab_laser_a.cc	156
 0x00291440	func_00291440	src/abe/ab_laser_a.cc	28
 0x00291460	func_00291460	src/abe/ab_laser_a.cc	8
@@ -6032,9 +6040,12 @@ address	symbol	source	size
 0x002A1FA8	func_002A1FA8	src/abe/ab_ougu_a.cc	8
 0x002A1FB0	func_002A1FB0	src/abe/ab_ougu_a.cc	8
 0x002A1FB8	defaultGsRegsSub__ctor	src/abe/ab_packet.cc	36
+0x002A1FE0	Initialize__14CParticlePoolA	src/abe/ab_pool_a.cc	916
 0x002A2378	func_002A2378	src/abe/ab_pool_a.cc	148
 0x002A2410	func_002A2410	src/abe/ab_pool_a.cc	236
+0x002A2500	InitByPosiNormal__14CParticlePoolAP11PoolCommand	src/abe/ab_pool_a.cc	1168
 0x002A2990	func_002A2990	src/abe/ab_pool_a.cc	228
+0x002A2A78	func_002A2A78	src/abe/ab_pool_a.cc	1120
 0x002A2ED8	func_002A2ED8	src/abe/ab_pool_a.cc	116
 0x002A2F50	Instance__9CObjPoolA	src/abe/ab_pool_a.cc	164
 0x002A2FF8	Init__9CObjPoolA	src/abe/ab_pool_a.cc	548
@@ -6042,9 +6053,12 @@ address	symbol	source	size
 0x002A3298	Detach__9CObjPoolAP6SFXOBJi	src/abe/ab_pool_a.cc	156
 0x002A3338	Attach__9CObjPoolAP7OBJWORKff	src/abe/ab_pool_a.cc	100
 0x002A33A0	Detach__9CObjPoolAP7OBJWORK	src/abe/ab_pool_a.cc	136
+0x002A3428	abSetPoolA__9CObjPoolAPfT1fii	src/abe/ab_pool_a.cc	240
+0x002A3518	func_002A3518	src/abe/ab_pool_a.cc	196
 0x002A35E0	func_002A35E0	src/abe/ab_pool_a.cc	244
 0x002A36D8	OnDrEff__9CObjPoolAP7OBJWORK	src/abe/ab_pool_a.cc	120
 0x002A3750	func_002A3750	src/abe/ab_pool_a.cc	244
+0x002A3848	abSetPoolA	src/abe/ab_pool_a.cc	140
 0x002A38D8	abAttachPoolA_Sfxobj	src/abe/ab_pool_a.cc	132
 0x002A3960	abDetachPoolA_Sfxobj	src/abe/ab_pool_a.cc	92
 0x002A39C0	abAttachPoolA_Objwork	src/abe/ab_pool_a.cc	112
@@ -6284,6 +6298,7 @@ address	symbol	source	size
 0x002BB718	func_002BB718	src/abe/ab_shibuki_c.cc	8
 0x002BB978	func_002BB978	src/abe/ab_shizuku_a.cc	792
 0x002BBC90	func_002BBC90	src/abe/ab_shizuku_a.cc	88
+0x002BBCE8	func_002BBCE8	src/abe/ab_shizuku_a.cc	1404
 0x002BC268	func_002BC268	src/abe/ab_shizuku_a.cc	872
 0x002BC5D0	Initialize__12CObjShizukuA	src/abe/ab_shizuku_a.cc	8
 0x002BC5D8	Instance__12CObjShizukuA	src/abe/ab_shizuku_a.cc	156
@@ -6448,6 +6463,7 @@ address	symbol	source	size
 0x002CEEC8	func_002CEEC8	src/abe/ab_switch_a.cc	156
 0x002CEF68	func_002CEF68	src/abe/ab_switch_a.cc	28
 0x002CEF88	func_002CEF88	src/abe/ab_switch_a.cc	8
+0x002CEF90	Initialize__14CSwitchManager	src/abe/ab_switch_a.cc	788
 0x002CF2A8	Update__14CSwitchManager	src/abe/ab_switch_a.cc	580
 0x002CF4F0	func_002CF4F0	src/abe/ab_switch_a.cc	68
 0x002CF600	func_002CF600	src/abe/ab_switch_events.cc	16

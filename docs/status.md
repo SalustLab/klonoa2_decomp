@@ -9,19 +9,27 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Front D over Stage 12.25)
+### Now (Stage 13A, 13B and 13C)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 481 of 481 |
-| Compared functions | 7,341 |
-| EXACT | 7,235, including 24 flagged for inline assembly |
+| Compared functions | 7,357 |
+| EXACT | 7,251, including 24 flagged for inline assembly |
 | DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,211 of 7,211 in 476 TUs (353 C, 123 C++) |
-| Functions | 7,211 of 8,725 (82.65%) |
-| Mapped bytes | 1,782,344 of 2,285,324 (77.99%) |
-| [Stage 12 mixed link](phase3b-plan.md#stage-12) | 351 TUs, 1,147,772 of 2,285,332 text bytes (50.2234%) |
+| Verified ledger | 7,227 of 7,227 in 476 TUs (353 C, 123 C++) |
+| Functions | 7,227 of 8,725 (82.83%) |
+| Mapped bytes | 1,801,992 of 2,285,324 (78.85%) |
+| [Stage 13A mixed link](phase3b-plan.md#stage-13a) | 361 TUs, 1,173,720 of 2,285,332 text bytes (51.3588%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 13A added ten Gold providers. Both integrated links reproduced
+retail and excluded all 14 reserved TUs. Stage 13B added six matches
+and 4,496 mapped bytes, including two VU0 helpers used by Title and
+KitFireCPU. Stage 13C added ten matches and 15,152 mapped bytes in
+Laser A and Pool A. Against Front D (`9cabcd0`), the only changes were
+16 new unflagged EXACT results. The checker reported no link diagnostics.
+All 1,031 tests passed without skips.
 
 Stage 12 added 315 verified functions and 28,576 mapped bytes to
 `2fb81d5`. The full comparison found 304 new functions, six DIFFER
@@ -35,7 +43,7 @@ Object returned in 12.4. No later checkpoint lost a provider. The final
 link gained 104,864 text bytes over Stage 11.12. Both runs matched retail
 and all 1,016 tests passed without skips.
 
-**Next candidates for Stage 13**
+**Open blockers after Stage 13**
 
 - Recover the remaining 544 bytes at 0x289868 in `ab_kazedama_c.cc`
   and 4,888 at 0x2D8570 in `ab_util.cc` to restore their single bases.
@@ -44,10 +52,14 @@ and all 1,016 tests passed without skips.
 - `abJigenDraw` at 0x280EE8 spans 10,800 bytes. The projection tail
   and callee now match. `abScreenFlush` at 0x253688 still differs by
   15 words. PP1306 has a 768-byte gap at 0x2F3F60.
-- For the C link, inspect the stored words in Boss02, Okzwk02 and MapV,
-  the ambiguous address formation in MFIFO and the HI/LO pair at
-  0x22A954 in VtWaveMain. The route and flag proofs in 12.23 cover
-  Obcon2 only where the required instructions and relocations exist.
+- Gold rejects SCOMMON (`0xff03`) before layout in `td_job.c`.
+  The COMMON buffers in `h_sound.c` appear in reverse retail order.
+  Boss02 still has unclassified words and MFIFO needs a relocation
+  proof across the call at 0x226F44.
+- Both maps spell `htCallabDrawShadow?` with a trailing question mark.
+  Pinning 0x00129700 matched all 56 bytes, but normal lookup failed.
+  The function remains outside the ledger and the two text bases in
+  `ht_bcommon.c` still differ by 56 bytes.
 
 **Integration history**
 
@@ -3890,7 +3902,6 @@ Add one line per function you stopped working on:
 `name | address | best differing words | what you tried | best hypothesis | date`. Delete the line when
 the function matches.
 
-- `hr_main.c` | 0x00102D28 | missing boundary | a lookup with the optional table reproduces 488 bytes including its call to hr_hpmk_blk | the return at 0x102F08 precedes a separate 704-byte debug routine. No mapped entry at 0x102F10. The demo debug body is also 704 bytes | 2026-12-28
 - `kzStageInit1` | 0x0017B9E8 | 102 | stage comparisons and switch | no map entry for the 19 pointers through 0x3509E8, current bios declaration has 18 | 2026-12-28
 - `func_002724D0` | 0x002724D0 | 5 | CGifPacket initialisation | 28 bytes match, mapped span also covers two external tail jumps at 0x2724F0 and 0x2724F8 | 2026-12-28
 - `CObjItemptclB::Initialize` | 0x0027D9E0 | 10 | ItemUV and volatile TEX0 store, three identical 508-byte results | getBuff result moves before the texture 17 lookup | 2026-12-27
@@ -3951,7 +3962,6 @@ the function matches.
 - `ab_ougu_a` | 0x0029F730 / 0x002A0B98 / 0x002A0C38 / 0x002A0E60 | 10/25/20/76 | TEX0 addressing, pool loop and cursor stores | scheduling and register allocation | 2026-12-27
 - `mcard_deldir_kl2` | 0x00176590 | 15 | cached index and error returns | branch-likely placement at +0x90..D0 | 2026-12-27
 - `vtInitFire` | 0x0021D5B8 | 8 | alternate epilogue | nop placement | 2026-12-27
-- `Switch pool and manager` | 0x002CDA18 / 0x002CDB08 / 0x002CDC40 / 0x002CDCD0 / 0x002CEF90 | 17 / 72 / 20 / 62 / 148 | cursor and switch variants | pool temporaries and jump table differ | 2026-12-27
 - `func_001D8BF8` | 0x001D8BF8 | 32 | scoped blocks and explicit jumps | 0x230 frame places second HITTBL2 at +0x160 instead of +0x180 | 2026-12-27
 - `func_00265368`, `func_00265998` | 0x00265368, 0x00265998 | 166, 0 | explicit offset cursor and free handler | s3/s4 swap, mapped span includes a second return and sh zero at 0x265990 after the epilogue | 2026-12-28
 - `Bubble A initialisation` | 0x00244628 | 4 | texture ID and position variants | texture load order | 2026-12-27
@@ -3960,8 +3970,6 @@ the function matches.
 - `func_002D0F80` | 0x002D0F80 | 946 | eight-corner projection and dual SPAD queue | frame and DMA order differ | 2026-12-27
 - `Lightning allocation and search` | 0x00293050 / 0x00293110 / 0x002931F0 / 0x002935B0 / 0x00293698 / 0x002938C0 | 21 / 23 / 95 / 13 / 23 / 53 | cursor rotation, allocation and traversal | search spills and end reuse | 2026-12-27
 - `abSetLightningB` | 0x00293540 | 0 | local match | Create lacks a definition at link time | 2026-12-27
-- `CParticlePoolA::Initialize`, `CParticlePoolA::InitByPosiNormal` | 0x002A1FE0 / 0x002A2500 | 207 / 275 | texture environment pairs and SPAD basis | loop register allocation and rotation frame differ | 2026-12-27
-- `CObjPoolA::abSetPoolA`, `func_002A3518`, `func_002A5728` | 0x002A3428 / 0x002A3518 / 0x002A5728 | 52 / 37 / 34 | cursor copies, cached top and next | temporary stores differ across loop exits | 2026-12-27
 - `abSetJetimoA` | 0x0027F230 | 3 | varied pool allocation and iterator temporaries | cursor store scheduling | 2026-12-27
 - `Buppy B pool routines` | 0x00248200 / 0x002486A0 / 0x00248740 / 0x00248820 | 27 / 25 / 15 / 34 | allocation, search and update loops | cursor temporaries and loop scheduling | 2026-12-27
 - `CParticleExp01::Initialize`, `func_00263730`, `func_00263890` | 0x00260E98 / 0x00263730 / 0x00263890 | 363 / 4 / 15 | model texture loop, callback and allocation | TEX0 hoists, missing 0x110 frame and cursor spills | 2026-12-27
@@ -4006,7 +4014,6 @@ the function matches.
 - `SetSmokeE` | 0x00255500 | 3 | three unchanged results | scroll, life and alpha load order at +0x88, +0x90 and +0x9C | 2026-12-27
 - `SfxPacketMakeLight` | 0x00214B08 | 5 | test the input vertex, enter the first strip directly, use a separate strip count | saving the count through s1 before s4 shifts the loop test. Using the parameter instead swaps s1/s2 and s4/s5 in 22 words | 2026-12-28
 - `func_0026D5A8` | 0x0026D5A8 | ERROR | tail jump to 0x002D9998 | twelve abRotTransPers targets in the map | 2026-12-27
-- `func_002BBCE8` | 0x002BBCE8 | 44 | 1,404 instruction bytes | pool iterator temporaries enlarge the frame by 0x10 | 2026-12-27
 - `func_0028C570` | 0x0028C570 | 2 | Kiryu A | the Reserve branch skips a second test and fills the delay slot at +0x2A8 | 2026-12-28
 - `func_0028C898` | 0x0028C898 | 0 | copy before forming the previous position address | needs 0x0028C570 in the same TU | 2026-12-28
 - `func_0026EE48` | 0x0026EE48 | 84 | Hahen A | rndnum spills around ee_copy_qword | 2026-12-27
@@ -4079,8 +4086,6 @@ the function matches.
 - `func_002615A0` | 0x002615A0 | inspected | 288 VU operations | missing rotation sequence at 0x00261A20..0x00261A64 | 2026-12-27
 - `func_0028CE98` | 0x0028CE98 | inspected | calls to 0x0023DD68 | projection name resolved in Wave 41, Kiryu siblings matched in Wave 61 | 2026-12-27
 - `abSetHamonB` | 0x00270800 | 17 | four copies and random selection | iterator allocation at +0xC4..+0x124 | 2026-12-27
-- `abSetPoolA` | 0x002A3848 | 0 in isolation | omitted wrapper | missing method at 0x002A3428 depends on Search and InitByPosiNormal | 2026-12-27
-- `CParticlePoolA::Func` | 0x002A2A78 | 47 | 1,120 bytes, random splash loop | two gp-0x20B4 references remain unmapped | 2026-12-27
 - `func_002A3750` | 0x002A3750 | 55 | xyz sum preserving w | 220 of 248 bytes, scratchpad addressing | 2026-12-27
 - `func_002EE190`, `func_002EF0A8` | 0x002EE190, 0x002EF0A8 | 565, span | GIF and RTTI review | full map disambiguates the call at +0x5C, but RTTI lacks 0x665818 and 0x3F24C8 and the span includes three other bodies | 2026-12-28
 - `OkfGetDis`, `oktest` | 0x001BE2F8, 0x001BE324 | 4, 10 | ee_sqrt, both flagged | 10.0f starts in the preceding return delay slot. The second map start is not eight-byte aligned. Trial reverted.
@@ -4158,7 +4163,6 @@ the function matches.
 - `okzdraw.c` | 17 candidates (9,024 mapped bytes) | 0 | full scalar batch | missing VU paths leave .lit4 and .rodata gaps. Recheck `OkTObjScaleff` and `OkTObjScaleffo`, `OkModelSetBlnT`, `OkDrawGeneralFT`, `OkDrawHrVpo` and X/2/3, `OkModelSetV`, `GetMichiRotXYi`, `ItemDrawInitCoreT`, `ItemDrawTestCoreTestT` and its mirror, `OkZSubstDraw`, `OkZWalkSetRot` and 21/21a as a group | 2026-12-21
 - `Hero_Hakobare_OkSub` | 0x001EF0A0 | 394 | scalar conversion in C | retail uses `vitof12.xyzw` at 0x001EF128 | 2026-12-21
 
-- `htDrawSpriteTexTest` | 0x001254D8 | 30 | varied ss/tt/qq declarations, size 1,472 | a0–t3 allocation differs for STQ bits, loop and colours | 2026-12-21
 - `Z_Walk00` | 0x001FE6D0 | 11 | scoped turn flag and reordered route distance declarations, size 1,992 | a0/a1 swapped, three identical outputs | 2026-12-21
 
 - `htRotTrans` | 0x00129E40 | 12 | scalar matrix multiplication and a library call | retail emits VU0 operations directly | 2026-12-20

@@ -89,6 +89,67 @@ def frame_headers(retail):
     return set()
 
 
+def _saved_registers(retail, start, size, begin, end):
+    """Decode a complete v1 CFI prologue. Cross-check each rule against the EE store."""
+    data = retail.read(begin, end-begin)
+    offset = frame = 0
+    pc = start
+    seen = set()
+    while offset < len(data) and data[offset]:
+        if data[offset] != 4 or offset+6 > len(data):  # DW_CFA_advance_loc4
+            return set()
+        step = struct.unpack_from("<I", data, offset+1)[0]
+        if not step or step % 4 or pc + step > start + size:
+            return set()
+        pc += step
+        offset += 5
+        op = data[offset]
+        offset += 1
+        if offset >= len(data):
+            return set()
+        value = data[offset]
+        offset += 1
+        if not frame:
+            if op != 14 or step != 4:  # DW_CFA_def_cfa_offset
+                return set()
+            if value & 128:
+                if offset == len(data) or not 0 < data[offset] < 128:
+                    return set()
+                value = (value & 127) + (data[offset] << 7)
+                offset += 1
+            if not value or value % 16 or retail.word(start) != 0x27bd0000 | (-value & 65535):
+                return set()
+            frame = value
+            continue
+        if op == 5 and value == 64 and offset < len(data):  # extended return column
+            reg, value = 31, data[offset]
+            offset += 1
+        elif 0x90 <= op <= 0x97 or op == 0x9e:
+            reg = op & 63
+        else:
+            return set()
+        if not 0 < value < 128 or value*8 > frame or reg in seen:
+            return set()
+        if retail.word(pc-4) != 0xffa00000 | reg << 16 | (frame - value*8):
+            return set()
+        seen.add(reg)
+    # Only a final aligned word ending in a compact register rule and zero fill.
+    if not seen or any(data[offset:]) or len(data)-offset > 2 or data[offset-2] >> 6 != 2:
+        return set()
+    return {end-4}
+
+
+def frame_offsets(retail):
+    result = set()
+    for header in frame_headers(retail):
+        cursor = header+8
+        while retail.word(cursor):
+            end = cursor+4+retail.word(cursor)
+            result.update(_saved_registers(retail, retail.word(cursor+8), retail.word(cursor+12), cursor+16, end))
+            cursor = end
+    return result
+
+
 def glyphs(retail, fonts, languages):
     """Follow the exact renderer's GIM_FORM and terminated s16 tables."""
     data = retail.section(".data")
@@ -506,8 +567,8 @@ def literal_label(asm, obj, section, offset, payload):
     return label if asm.count(lines) == 1 else None
 
 
-def retained_literal(proof, site, section, owned, compiled):
-    """Prove an unrelocated field in an entire retained input, via an exact caller."""
+def retained_literal(proof, site, section, owned, compiled, *, provider=None):
+    """Bind a literal to its entire input and exact caller, both retained or both compiled."""
     retail = proof.retail
     if section == ".sdata":
         base, size, reg, kind = site, 8, 7, "ASCII copy"
@@ -537,8 +598,16 @@ def retained_literal(proof, site, section, owned, compiled):
     if not found:
         return None
     entry, obj, start, _ = found
-    if (section not in obj.sections
-            or any(i in compiled for i in range(entry.address, entry.address+entry.size, 4))):
+    if section not in obj.sections:
+        return None
+    if provider:
+        if (section != ".sdata" or entry.source != provider.source
+                or proof.rows[entry.source]["object"] != provider.obj
+                or entry.address != provider.start+start or entry.address+entry.size > provider.start+provider.size
+                or (high, R_MIPS_HI16, section, site) not in provider.relocations
+                or (high+4, R_MIPS_LO16, section, site) not in provider.relocations):
+            return None
+    elif any(i in compiled for i in range(entry.address, entry.address+entry.size, 4)):
         return None
     part = obj.sections[section]
     if not part.data or part.relocs:
@@ -546,8 +615,14 @@ def retained_literal(proof, site, section, owned, compiled):
     begin = data.data.find(part.data)
     addr = data.address+begin
     off = base-addr
-    if (begin < 0 or data.data.rfind(part.data) != begin or not 0 <= off <= len(part.data)-size
-            or any(a in owned for a in range(addr, addr+len(part.data)))):
+    if begin < 0 or data.data.rfind(part.data) != begin or not 0 <= off <= len(part.data)-size:
+        return None
+    if provider:
+        piece = owned.get(site)
+        if (not piece or piece.obj != provider.obj or piece.section != section or piece.start != addr
+                or piece.size != len(part.data) or piece not in provider.data):
+            return None
+    elif any(a in owned for a in range(addr, addr+len(part.data))):
         return None
     payload = part.data[off:off+size]
     literal = payload[:4] if section == ".sdata" else payload
@@ -660,6 +735,7 @@ def evidence(image, retail, units):
         "VIF MPG": overlays(image, rebuild.sections(image)),
         "2/pi": range(base, base+len(digits), 4),
         "CIE CFA": frame_headers(retail),
+        "saved register offsets": frame_offsets(retail),
         "font dimensions and codes": glyphs(retail, font, languages),
         "point event ids": point_events(retail, points, points_rel),
         "route distance": route_distances(retail),

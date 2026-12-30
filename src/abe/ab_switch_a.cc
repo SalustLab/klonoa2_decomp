@@ -155,9 +155,63 @@ extern "C" s32 OkGetSwitchFlag2(s32 type, s32 id);
 class CSwitch {
 public:
     s32 id;
-    virtual void On() = 0;
-    virtual void Off() = 0;
+    virtual void On();
+    virtual void Off();
 };
+
+// The constructor at 0x002CF538 installs eight handler vtables.
+// The switch number precedes the virtual table pointer in this ABI.
+namespace abe_switch_handler {
+struct CBridge : CSwitch {
+    u16 index;
+    void On();
+    void Off();
+    void Init(s32 number, s32 n) {
+        index = n;
+        id = number;
+    }
+};
+
+struct CHinoko : CSwitch {
+    f32 speed;
+    s32 time;
+    f32 start;
+    f32 end;
+    void On();
+    void Off();
+    void Init(f32 rate, s32 duration) {
+        speed = rate;
+        time = duration;
+        start = 600.0f;
+        end = 800.0f;
+        id = 0;
+    }
+};
+
+struct CEnergyForge : CSwitch {
+    u16 index;
+    void On();
+    void Init(s32 number, s32 n) {
+        index = n;
+        id = number;
+    }
+};
+
+struct CSoundEvect : CSwitch {
+    u16 sound;
+    void On();
+    void Init(s32 number, s32 key) {
+        id = number;
+        sound = key;
+    }
+};
+}
+
+extern CSwitch D_3FC030, D_3FC038, D_3FC040, D_3FC048;
+extern abe_switch_handler::CBridge D_3BE660;
+extern abe_switch_handler::CHinoko D_3BE670;
+extern abe_switch_handler::CEnergyForge D_3BE688, D_3BE694, D_3BE6A0;
+extern abe_switch_handler::CSoundEvect D_3BE6B0;
 
 class CSwitchManager {
     s32 m_enable;
@@ -167,7 +221,10 @@ class CSwitchManager {
     CSwitch *m_switch[32];
     s32 m_count;
 
+    void Add(CSwitch *sw) { m_switch[m_count++] = sw; }
+
 public:
+    void Initialize();
     u32 Flags(s32 index) { return m_flag[index]; }
     void Update();
 };
@@ -548,7 +605,10 @@ void func_002CDCD0(CObjSwitchA *work, OBJWORK *) {
 }
 }
 
-template void CObjwork<CParticleSwitchA>::CopyToSPAD(void *, CObjwork<CParticleSwitchA> *);
+template <>
+void CObjwork<CParticleSwitchA>::CopyToSPAD(void *addr, CObjwork<CParticleSwitchA> *dst) {
+    ((ParticlePool<CParticleSwitchA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleSwitchA> *)dst);
+}
 
 struct SwitchADraw {
     typedef CParticleSwitchA Particle;
@@ -647,6 +707,85 @@ extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
 
 extern "C" void func_002CEF88(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
     abRotTransPers(dst, matrix, src);
+}
+
+void CSwitchManager::Initialize() {
+    m_enable = 1;
+    for (s32 i = 0; i < 1; i++) {
+        m_flag[i] = 0;
+        m_on[i] = 0;
+        m_off[i] = 0;
+    }
+    m_count = 0;
+    switch (GameGbl.vision >> 8) {
+    case 1:
+        D_3FC030.id = 0;
+        Add(&D_3FC030);
+        break;
+    case 2:
+        D_3FC038.id = 0;
+        Add(&D_3FC038);
+        break;
+    case 8:
+        D_3BE670.Init(-3.2f, 44);
+        Add(&D_3BE670);
+        break;
+    case 10:
+    case 24:
+        D_3FC048.id = 0;
+        Add(&D_3FC048);
+        break;
+    case 12:
+        D_3FC040.id = 0;
+        Add(&D_3FC040);
+        break;
+    case 9:
+        switch (GameGbl.vision & 0xFF) {
+        case 5:
+            D_3BE688.Init(16, 1);
+            Add(&D_3BE688);
+            D_3BE660.Init(16, 21);
+            Add(&D_3BE660);
+            D_3BE6B0.Init(16, 0xCA0BA01);
+            Add(&D_3BE6B0);
+            break;
+        case 6:
+            D_3BE694.Init(18, 2);
+            Add(&D_3BE694);
+            D_3BE660.Init(18, 22);
+            Add(&D_3BE660);
+            D_3BE6B0.Init(18, 0xCA0BA01);
+            Add(&D_3BE6B0);
+            break;
+        case 7:
+            D_3BE6A0.Init(17, 3);
+            Add(&D_3BE6A0);
+            D_3BE660.Init(17, 23);
+            Add(&D_3BE660);
+            D_3BE6B0.Init(17, 0xCA0BA01);
+            Add(&D_3BE6B0);
+            break;
+        }
+        break;
+    case 15:
+        D_3BE670.Init(3.2f, 176);
+        Add(&D_3BE670);
+        switch (GameGbl.vision & 0xFF) {
+        case 5:
+            D_3BE688.Init(16, 1);
+            Add(&D_3BE688);
+            break;
+        case 6:
+            D_3BE694.Init(18, 2);
+            Add(&D_3BE694);
+            break;
+        case 7:
+            D_3BE6A0.Init(17, 3);
+            Add(&D_3BE6A0);
+            break;
+        }
+        break;
+    }
 }
 
 void CSwitchManager::Update() {

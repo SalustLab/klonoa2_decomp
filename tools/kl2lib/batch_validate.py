@@ -170,7 +170,28 @@ def _data(elf, parts, image, layout, owned, exports, fields, references, symbols
     require(not recorded, "unused literal witness")
 
 
-def _text(elf, parts, code, small, owned, exports, fields, references, symbols, proof=None):
+def section_pair(retail, units, part, references, high, low, target, indirect):
+    """Recheck the owner and both operands before accepting a section-relative REL."""
+    owners = [u for u in units if u.obj == part.obj and part in u.data]
+    require(len(owners) == 1, "unbound section owner")
+    unit, = owners
+    if part.section == ".sbss":
+        require(not indirect and batch.startup_clear(retail, high, low, target), "invalid startup clear")
+    else:
+        require(batch.private_block(retail, part, unit.symbols, unit.relocations)
+                and not target % 4 and part.start <= target <= part.start+part.size-4
+                and retail.word(low) >> 26 in (9, 35)
+                and (not indirect or batch.private_path(retail.section(".text").data, high, low, target)),
+                "private BSS pair")
+    name = "base_" + part.section[1:]
+    addend = target - retail.section(part.section).address
+    require(references.get(high) == (name, R_MIPS_HI16, addend)
+            and references.get(low) == (name, R_MIPS_LO16, addend), "wrong section-relative pair")
+    return name
+
+
+def _text(elf, parts, code, small, owned, exports, fields, references, symbols, proof=None, units=()):
+    section_refs = {}
     pairs = {}
     addresses = {a for p in owned for a in range(p.start, p.start+p.size)}
     for high, low, target, indirect in batch.hilo(code, addresses):
@@ -179,7 +200,14 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
         a, b = _find(parts, high), _find(parts, low)
         require(a == b, f"split HI/LO at {high:#x}")
         if a:
-            if indirect or struct.unpack_from("<I", code, low-BASE)[0] >> 26 == 13:
+            if references.get(high, (None,))[0] in ("base_sbss", "base_bss"):
+                require(proof, "missing section proof")
+                part = _part(owned, target)
+                name = section_pair(proof.retail, units, part, references, high, low, target, indirect)
+                base = proof.retail.section(part.section).address
+                section_refs[high] = section_refs[low] = {name: batch.Symbol(
+                    name, base, target-base+1, part.section, part.obj, "STT_OBJECT", False)}
+            elif indirect or struct.unpack_from("<I", code, low-BASE)[0] >> 26 == 13:
                 dest = next((s for s in exports.values() if s.address <= target < s.address+s.size), None)
                 witness = proof and proof(high, low, target, dest)
                 require(witness, f"ambiguous HI/LO at {high:#x}")
@@ -205,7 +233,7 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
             if pc in pairs or pc in references:
                 require(pc in pairs or jump or gp, f"unexpected redirect at {pc:#x}")
                 kind, target = pairs.get(pc, (R_MIPS_GPREL16 if gp else R_MIPS_26, target))
-                addend = _redirect(pc, kind, target, exports, fields, references, symbols)
+                addend = _redirect(pc, kind, target, section_refs.get(pc, exports), fields, references, symbols)
                 if kind == R_MIPS_HI16:
                     require(final & 0xffff == (target + 0x8000) >> 16, f"wrong HI16 carry at {pc:#x}")
                     addend = (addend + 0x8000) >> 16
@@ -238,7 +266,7 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
     require(not fields and not references, "extra REL or missing reference")
 
 
-def retained(data, image, pieces, definitions, references, labels, *, proof=None, literals=()):
+def retained(data, image, pieces, definitions, references, labels, *, proof=None, literals=(), units=()):
     """Prove the input partition and every retained word before invoking Gold."""
     elf = ELFFile(io.BytesIO(data))
     require(elf.elfclass == 32 and elf.little_endian and elf["e_type"] == "ET_REL"
@@ -288,7 +316,7 @@ def retained(data, image, pieces, definitions, references, labels, *, proof=None
     _data(elf, parts, image, layout, owned, exports, fields, pending, symbols,
           definitions=definitions, proof=proof, literals=literals, compiled=compiled)
     s = layout[".text"]
-    _text(elf, parts, image[s.offset:s.offset+s.size], small, owned, exports, fields, pending, symbols, proof)
+    _text(elf, parts, image[s.offset:s.offset+s.size], small, owned, exports, fields, pending, symbols, proof, units)
 
 
 def common_owner(lines, pieces, definitions):

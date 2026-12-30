@@ -115,7 +115,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
             proof.used.clear()
         units, pieces, definitions = batch.plan(candidates, layout)
         pointers = batch.stored_entries(image, layout, units, retail=retail if structured else None,
-                                        evidence=evidence)
+                                        evidence=evidence, proof=proof)
         code = retail.section(".text").data
         refs, edges = batch.transfers(code, phase, units)
         if qualify:
@@ -160,7 +160,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     retained = work / batch.RETAINED
     data = retained.read_bytes()
     saved[retained] = mixed.witness(retained, data)
-    batch_validate.retained(data, image, pieces, definitions, refs, labels, proof=proof,
+    batch_validate.retained(data, image, pieces, definitions, refs, labels, proof=proof, units=units,
                             literals=[r for r in evidence if len(r) == 6])
     before = out / "before.sha256"
     inputs_saved = external | saved

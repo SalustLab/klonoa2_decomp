@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 13A](#stage-13a) (2026-12-30).** Both integrated Gold links
+> reproduced retail with 361 providers and 1,173,720 compiled text bytes
+> (51.3588%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 12](#stage-12) (2026-12-29).** Both experimental Gold links
 > reproduced retail with 351 providers and 1,147,772 compiled text bytes
 > (50.2234%). Phase 3A BFD remains the sole operational build.
@@ -3661,3 +3665,20 @@ The checker verified 7,169 functions and 1,016 tests passed without skips.
 
 Private run `stage12/w25`, snapshot `snap25`, manifest SHA-256
 `ab9b9e86c06f8ac95696e11fbcaf9223cc9793d8ad6747a30ddcc513cf7b7768`.
+
+## Stage 13A
+
+Three waves retained all 351 providers from 12.25 and added ten.
+The integrated replay requalified seven objects that changed since
+12.25. Both runs used the same 361 providers as the standalone 13A
+link. None of the 14 reserved TUs entered either link.
+
+The 360 text providers contributed 1,173,720 of 2,285,332 bytes of
+`.text` (51.3588%), up 25,948 bytes. `ht_gblpara.c` supplied data only.
+The two manifests, ELFs, maps, edge lists and packages were identical.
+Both packages matched retail byte for byte. Gold remains experimental.
+Phase 3A BFD reproduced all 67 reference files and remains the only
+operational build.
+
+Private integrated manifest SHA-256
+`7052b33ac6b47d9ed0cd80b559bc7e1070b5fc1997976f3870b079bad1603b63`.

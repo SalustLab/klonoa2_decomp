@@ -216,6 +216,95 @@ u32* hr_hpmk_deb(f32 x, f32 y, f32 z, u32 *top, HR_HPDEB *hpd) {
     return hr_hpmk_blk(gx, gy, gz, top);
 }
 
+u32* func_00102F10(f32 x, f32 y, f32 z, HR_HPMK *hp, HR_HPDEB *hpd) {
+    u32 *top;
+    u16 gx;
+    u16 gy;
+    u16 gz;
+    f32 f;
+    HR_HPXZ *hxz;
+    u32 xzcnt;
+    u32 i;
+    u32 cnt;
+    u32 *dw;
+    HR_HPYL *hyl;
+    u32 *hpd32;
+
+    top = (u32 *)hp;
+
+    f = (x - hp->xs) / hp->gsize;
+    if (f < 0.0f || f > hp->gcntx) {
+        return NULL;
+    }
+    gx = f;
+
+    f = (y - hp->ys) / hp->gsizey;
+    if (f < 0.0f || f > hp->gcnty) {
+        return NULL;
+    }
+    gy = f;
+
+    f = (z - hp->zs) / hp->gsize;
+    if (f < 0.0f) {
+        return NULL;
+    }
+    dw = (u32 *)(hp + 1);
+    if (f > hp->gcntz) {
+        return NULL;
+    }
+    gz = f;
+
+    hpd->gx = gx;
+    hpd->gy = gy;
+    hpd->gz = gz;
+    xzcnt = *dw++;
+    hpd->xzcnt = xzcnt;
+
+    for (i = 0, hxz = (HR_HPXZ *)dw; i < xzcnt; i++, hxz++) {
+        if (hxz->z > gz) {
+            return NULL;
+        }
+        if (hxz->z >= gz) {
+            if (hxz->x > gx) {
+                return NULL;
+            }
+            if (hxz->x == gx) {
+                break;
+            }
+        }
+    }
+
+    if (i == xzcnt) {
+        return NULL;
+    }
+
+    cnt = 0;
+    dw = top + (hxz->addr >> 2);
+    xzcnt = *dw++;
+    hpd->ylen = xzcnt;
+    for (i = 0, hyl = (HR_HPYL *)dw; i < xzcnt; i++, hyl++) {
+        if (hyl->y > gy) {
+            return NULL;
+        }
+        if (hyl->y + hyl->cnt > gy) {
+            break;
+        }
+        cnt += hyl->cnt;
+    }
+
+    if (i == xzcnt) {
+        return NULL;
+    }
+
+    hpd->y = hyl->y;
+    hpd->cnt = hyl->cnt;
+    hpd->gouk = cnt;
+    hpd32 = dw + xzcnt + (cnt + (gy - hyl->y)) * 2;
+    hpd->qwc = hpd32[0];
+    hpd->daddr = hpd32[1];
+    return dw + xzcnt + (cnt + (gy - hyl->y)) * 2;
+}
+
 void hr_stage_no(char *name, s32 fg) {
     char *hex[16] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"};
 

@@ -20,7 +20,7 @@ COLOURS = words(0xa02d, 0x27a80030, 0x26a70018, 0x3c01437f, 0x44810800, 0x202d, 
 def trial(tmp_path, *, light=False, asm=None, rel=(0, 0x105, 4, 0x106), consumer=None,
           delta=0, repeat=False, alias=False, marked=False, owned=False, bad_pin=False,
           pointer=False, stale=False, size=40, exported=False, capture=True, validate=None,
-          duplicate=False, interior=False, public=False):
+          duplicate=False, interior=False, public=False, provider=False):
     name = ".data" if light else ".sdata"
     data = words(1, 2, 3, 4, 5, 6)+b"abc\0"+bytes(12) if light else b"abc\0"+bytes(4)
     if duplicate:
@@ -81,7 +81,12 @@ def trial(tmp_path, *, light=False, asm=None, rel=(0, 0x105, 4, 0x106), consumer
     unit = batch.Unit("out.c", "out.o", "sha", ".text", BASE+512, 8, 0, 0, (dest,), (), (), tuple(cuts))
     evidence, refs = [], {}
     layout = [DATA._replace(name=name, addr=0x308000, size=len(data))]
-    batch.incoming(code, data.replace(b"abc", b"bbc") if stale else data, layout, [unit], refs, [],
+    units = [unit]
+    if provider:
+        section = batch.Piece(name, slot, len(data), str(obj), name)
+        units.append(batch.Unit(row["source"], str(obj), pins[obj], ".text", BASE, len(code), 0, 0,
+                                (), (), ((BASE, 5, name, slot), (BASE+4, 6, name, slot)), (section,)))
+    batch.incoming(code, data.replace(b"abc", b"bbc") if stale else data, layout, units, refs, [],
                    proof=proof, evidence=evidence if capture else None)
     if public:
         assert refs == {slot: ("points", 2, 0x261)}
@@ -169,3 +174,12 @@ def test_selected_preset_survives_only_distinct_vision_branches():
     assert not survives(code.replace(words(0x24020007), words(0x24020002)))
     assert not survives(switch+test.replace(words(0x14620003, 0x3c020034), words(0x14620003, 0))+last)
     assert not survives(switch+test+last.replace(words(0x8c440004), words(0x8c440008)))
+
+
+def test_compiled_copy_requires_its_own_complete_object(tmp_path):
+    assert trial(tmp_path, provider=True) == [
+        (0x308000, 0x636261, "compiled ASCII copy", BASE, "src/use.c", "use", ".sdata")]
+    for fault in (dict(alias=True), dict(interior=True), dict(consumer=COPY[:-4]), dict(stale=True),
+                  dict(asm=lambda s: s.replace("ascii", "word")), dict(pointer=True), dict(marked=True)):
+        with pytest.raises(ValueError):
+            trial(tmp_path, provider=True, **fault)
