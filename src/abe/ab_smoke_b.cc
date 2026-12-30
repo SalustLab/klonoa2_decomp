@@ -1,5 +1,6 @@
 #include "abe/ab_worklist.h"
-#include "abe/ab_drawenv.h"
+#include "abe/ab_particle_draw.h"
+#include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
 #include <ee_qword.h>
@@ -53,8 +54,59 @@ extern "C" CParticleSmokeB *func_002C89A8(SmokePool *, CParticleSmokeB *);
 extern "C" void func_002AADE8(void *);
 extern "C" void func_002AADF0(void *);
 
+struct SmokeUVRect {
+    f32 x, y, w, h, tw, th;
+};
+
+struct SmokeTex0 {
+    unsigned long : 26;
+    unsigned long TW : 4;
+    unsigned long TH : 4;
+    unsigned long TCC : 1;
+    unsigned long TFX : 2;
+    unsigned long : 18;
+    unsigned long CSM : 1;
+    unsigned long CSA : 5;
+    unsigned long CLD : 3;
+};
+
+struct SmokeUV {
+    f32 u, v, q, pad;
+};
+
 struct SmokeModel {
-    u64 data[18];
+    u128 m_primitive;
+    sceVu0FVECTOR m_point[2];
+
+    SmokeUV m_texel[2][2];
+    u64 m_tex0[2];
+    s16 m_texid[2];
+
+    bool MakePacket2(CGifPacket *, CGifPacket::CData *, sceVu0FMATRIX, s32 *, SmokeBVector *, unsigned long);
+
+    // The scrolling pass loads NREG before REGS at 0x002C6930.
+    static void FinishLayer(CGifPacket *pp, CGifPacket::CData *end, s32 nreg, unsigned long regs, long prim) {
+        pp->m_end = end;
+        pp->m_giftag1->dword[0] &= ~0x8000UL;
+        pp->m_giftag1 = pp->m_giftag0;
+        s32 count = pp->m_end - pp->m_giftag0 - 1;
+        if (nreg != 1) {
+            count /= nreg;
+        }
+        pp->m_giftag0->dword[0] = SCE_GIF_SET_TAG(count, 1, 1, prim, SCE_GIF_PACKED, nreg);
+        pp->m_giftag0->dword[1] = regs;
+        pp->m_giftag0 = pp->m_end++;
+        pp->Add(SCE_GS_TEST_2, 0x70000);
+        pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    }
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 struct SmokeObject : SmokePool {
@@ -72,7 +124,7 @@ struct SmokeObject : SmokePool {
 };
 
 extern "C" SmokeModel *D_3FC014;
-extern "C" bool func_002C6048(CParticleSmokeB *, CGifPacket *, s32 *, unsigned long);
+extern "C" sceVu0FMATRIX camrev;
 
 static inline void ResetPacket(CGifPacket *pp, s32 flip) {
     pp->m_buf = (CGifPacket::CData *)(0x70000000 + flip * 0x1800);
@@ -115,6 +167,104 @@ s32 CParticleSmokeB::Func() {
         layer->v[3] *= 0.97f;
     }
     return 1;
+}
+
+inline bool SmokeModel::MakePacket2(CGifPacket *pp, CGifPacket::CData *first, sceVu0FMATRIX matrix, s32 *rgba, SmokeBVector *scroll, unsigned long alpha) {
+    first->dword[0] = 0x4A;
+    pp->m_end->dword[1] = SCE_GS_ALPHA_2;
+    pp->m_end++;
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_TEST_2, 0x70000);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, m_tex0[0]);
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Add(SCE_GS_CLAMP_2, ParticleClamp(m_texid[0]));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    CGifPacket::CData *r = pp->m_end;
+    CGifPacket::CData *start = r;
+    s32 visible = 0;
+    for (s32 i = 0; i < 2; i++) {
+        ee_copy_qword(&r[0], &m_texel[0][i]);
+        ee_copy_qword(&r[1], rgba);
+        s32 *v = (s32 *)r[2].word;
+        abVu0RotTransPers(v, matrix, m_point[i], 0);
+        v[3] = 0;
+        if (!Valid(v)) {
+            return false;
+        }
+        visible |= Visible(v);
+        r += 3;
+    }
+    {
+        sceVu0IVECTOR corner;
+        ee_copy_qword(corner, &r[-4]);
+        corner[0] = r[-1].word[0];
+        // Retail tests 0x70000040 for this corner at 0x002C6540.
+        visible |= Visible((s32 *)0x70000040);
+        corner[0] = r[-4].word[0];
+        corner[1] = r[-1].word[1];
+        visible |= Visible(corner);
+    }
+    if (!visible) {
+        return false;
+    }
+    SmokeBVector *layer = scroll;
+    pp->m_end = r;
+    pp->Terminate(0x412, 3, 0x256);
+    pp->Add(SCE_GS_ALPHA_2, alpha);
+    pp->Add(SCE_GS_TEST_2, 0x73001);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, m_tex0[1]);
+    pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(m_texid[1]));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    SmokeUVRect env;
+    s32 id = m_texid[1];
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(id)];
+    SmokeTex0 *source = (SmokeTex0 *)&info->tex0;
+    env.tw = 1 << source->TW;
+    env.th = 1 << source->TH;
+    env.x = info->px / env.tw;
+    env.y = info->py / env.th;
+    env.w = Pw(manager->Index(id)) / env.tw;
+    env.h = Ph(manager->Index(id)) / env.th;
+    for (s32 i = 0; i < 2; i++, layer++) {
+        f32 u = layer->v[0] * env.w;
+        f32 v = layer->v[1] * env.h;
+        r = pp->m_end;
+        ((SmokeUV *)r)->u = u + m_texel[1][0].u;
+        ((SmokeUV *)r)->v = v + m_texel[1][0].v;
+        ((SmokeUV *)r)->q = 1.0f;
+        ee_copy_qword(&r[2], &start[2]);
+        r += 3;
+        ((SmokeUV *)r)->u = u + m_texel[1][1].u;
+        ((SmokeUV *)r)->v = v + m_texel[1][1].v;
+        ((SmokeUV *)r)->q = 1.0f;
+        ee_copy_qword(&r[1], rgba);
+        r[1].word[3] = 0;
+        ee_copy_qword(&r[2], &start[5]);
+        r += 3;
+        FinishLayer(pp, r, 3, 0x412, 0x256);
+    }
+    return true;
+}
+
+extern "C" bool func_002C6048(CParticleSmokeB *p, CGifPacket *pp, s32 *color, unsigned long alpha) {
+    ParticleMatrix lsm;
+    u16 opacity = p->alpha;
+    f32 scale = p->zoom;
+    // The first ALPHA_2 write uses the packet cursor fetched at 0x002C6094.
+    CGifPacket::CData *first = pp->m_end;
+    sceVu0IVECTOR rgba;
+    ee_copy_qword(rgba, color);
+    rgba[3] = opacity >> 8;
+    ee_unit_matrix(lsm.Get());
+    lsm.Get()[2][2] = lsm.Get()[1][1] = lsm.Get()[0][0] = scale;
+    ee_mul_matrix(lsm.Get(), camrev, lsm.Get());
+    ee_translate_matrix(lsm.Get(), lsm.Get(), p->pos);
+    ee_mul_matrix(lsm.Get(), GameGbl.wsm, lsm.Get());
+
+    return ((SmokeModel *)0x70003000)->MakePacket2(pp, first, lsm.Get(), rgba, p->stq, alpha);
 }
 
 extern "C" void func_002C6B60(SmokeObject *work, f32 radius, s32 count, f32 zoom, f32 dzoom, f32 *speed, s32 *color, s32 fade, unsigned long alpha) {

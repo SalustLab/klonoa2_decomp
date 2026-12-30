@@ -34,4 +34,7 @@ static inline void ee_copy_basis_rows(float (*dst)[4], const void *x, const void
     __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst[2]), "r" (z) : "$6", "memory");
 }
 
+/* abSetPtEffect 0x002A7F78..0x002A7F84 copies the last two basis vectors through a2. */
+static inline void ee_copy_qword_pair(void *dst0, const void *src0, void *dst1, const void *src1) { __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\nlq $6, 0(%3)\nsq $6, 0(%2)\n" : : "r" (dst0), "r" (src0), "r" (dst1), "r" (src1) : "$6", "memory"); }
+
 #endif

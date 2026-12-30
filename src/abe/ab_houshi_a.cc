@@ -1,7 +1,9 @@
+#include "abe/ab_particle_reserve.h"
 #include "abe/ab_particle_update.h"
 #include "abe/ab_random.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_houshi_a.h"
+#include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
 
 extern "C" sceVu0FMATRIX camrev;
@@ -158,7 +160,6 @@ void CObjHoushiA::Initialize() {
 extern "C" {
 
 void func_00276110(s32 tex);
-void func_00276F98(CObjHoushiA *, OBJWORK *, f32, f32, f32, f32, f32, s32, sceVu0IVECTOR, f32, f32, f32);
 void func_00277750(CObjHoushiA *, OBJWORK *);
 void func_00277960(OBJWORK *);
 void func_00277A18(CObjHoushiA *, OBJWORK *);
@@ -172,6 +173,172 @@ void func_00276F78() {
         CObjHoushiA::m_objw = NULL;
     }
 }
+
+}
+
+struct HoushiWork : ParticleStorage<CParticleHoushiA> {
+    HoushiWork() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_00278AC8(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+struct HoushiList {
+    struct Node {
+        HoushiWork work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const HoushiWork &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const HoushiWork &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                HoushiWork x;
+                push_back(x);
+                x.Free();
+            }
+            func_002775A8(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+struct HoushiState {
+    HoushiList list;
+    HoushiList::iterator cursor;
+    s32 count;
+    HoushiCommand cmd;
+    s16 alpha;
+    u8 unk72[0xE];
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } clip;
+
+    CParticleHoushiA *Alloc(CParticleHoushiA *from) {
+        CParticleHoushiA *p = NULL;
+        bool available = cursor != list.end();
+        if (available) {
+            do {
+                p = func_00277670(&cursor->work, from);
+                if (p) {
+                    break;
+                }
+                cursor++;
+                if (cursor == list.end()) {
+                    break;
+                }
+                from = cursor->work.data.ptr;
+            } while (cursor != list.end());
+        }
+        return p;
+    }
+};
+
+extern "C" void func_00276F98(CObjHoushiA *work, OBJWORK *objw, f32 x, f32 y, f32 z, f32 w, f32 x1,
+                              s32 count, sceVu0IVECTOR color, f32 y1, f32 z1, f32 w1) {
+    HoushiState *state = (HoushiState *)work;
+    CObjHoushiA::m_objw = objw;
+    state->cmd.m_min_xz = x;
+    state->cmd.m_max_xz = y;
+    state->cmd.m_min_y = z;
+    state->cmd.m_max_y = w;
+    state->cmd.m_width = y1;
+    state->cmd.m_near = z1;
+    state->cmd.m_far = w1;
+    state->cmd.m_size = x1;
+    state->alpha = color[3];
+    ee_copy_qword(state->cmd.m_color, color);
+    state->cmd.m_color[3] = 0;
+    state->list.Reset(count, 44);
+    s32 i = 0;
+    typedef ParticleReserve<CParticleHoushiA, ParticleStorage<CParticleHoushiA>, func_00277670> HoushiReserve;
+    CParticleHoushiA *p = ((HoushiReserve *)state)->Reserve();
+    for (; p; p = state->Alloc(p), i++) {
+        func_00276640(p, &state->cmd);
+        if (i >= 176) {
+            break;
+        }
+    }
+    state->clip.Disable();
+}
+
+extern "C" {
 
 void func_00277400(CObjHoushiA *work, OBJWORK *objw) {
     if (++work->m_color[3] > work->m_alpha) {

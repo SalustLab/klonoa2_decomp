@@ -9,13 +9,14 @@
 
 extern "C" {
 #include "nakano/k_math.h"
+#include "nakano/objfunc.h"
 }
 
 extern "C" sceVu0FMATRIX camrev;
 
 struct StoneCommand {
     u8 unk00[0x10];
-    sceVu0IVECTOR m_color;
+    CIVector m_color;
     sceVu0FVECTOR m_pos;
     f32 m_radius;
     u8 unk34[0xC];
@@ -64,6 +65,23 @@ extern "C" void func_0024A180(CGifPacket *pp, CBuppyStoneAModel *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+extern "C" void func_0024A498(CParticleBuppyStoneA *p, StoneCommand *cmd) {
+    f32 x = abFRand() * 2.0f + -1.0f;
+    f32 y = abFRand() * 2.0f + -1.0f;
+    f32 z = abFRand() * 2.0f + -1.0f;
+    ((f32 *)0x70000000)[0] = x;
+    ((f32 *)0x70000000)[1] = y;
+    ((f32 *)0x70000000)[2] = z;
+    ee_normalize_vf2((f32 *)0x70000000, (f32 *)0x70000000);
+    f32 radius = cmd->m_radius - 0.0f;
+    f32 length = radius * abFRand() + 0.0f;
+    ee_scale_xyzw((f32 *)0x70000000, (f32 *)0x70000000, length);
+    ee_add_xyzw(p->m_pos, (f32 *)0x70000000, cmd->m_pos);
+    p->m_size = abFRand() * 10.0f + 5.0f;
+    p->m_angle = abFRand() * M_TWOPIf + -M_PIf;
+    p->m_alpha = cmd->m_color.a / 2 + abRand() % (cmd->m_color.a / 2);
+}
+
 extern "C" bool func_0024A708(CParticleBuppyStoneA *p, StoneCommand *cmd) {
     if (p->m_alpha > 16) {
         p->m_alpha -= 16;
@@ -77,7 +95,7 @@ extern "C" bool func_0024A708(CParticleBuppyStoneA *p, StoneCommand *cmd) {
 extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 
 extern "C" bool func_0024A738(CParticleBuppyStoneA *p, StoneCommand *cmd, CBuppyStoneAModel *model, CGifPacket *pp) {
-    ee_copy_qword((s32 *)0x70000040, cmd->m_color);
+    ee_copy_qword((s32 *)0x70000040, &cmd->m_color);
     ((s32 *)0x70000040)[3] = p->m_alpha;
     sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
     ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
@@ -218,6 +236,8 @@ struct StoneList {
     }
 };
 
+extern "C" void func_0024C278(OBJWORK *);
+
 struct CObjBuppyStoneA {
     StoneList m_list;
     u8 unk24[0xC];
@@ -239,6 +259,36 @@ struct CObjBuppyStoneA {
     } m_clip;
     s16 m_life;
     u8 unk102[0xE];
+
+    static void SetPosition(OBJWORK *objw, f32 *pos) {
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+    }
+    static void SetDrEff(OBJWORK *objw) {
+        objw->dreff = func_0024C278;
+        objw->drmiref = func_0024C278;
+    }
+    static void SetWork(OBJWORK *objw, CObjBuppyStoneA *work) {
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = 56;
+        objw->bun0 = 0;
+    }
+    static bool Build(OBJWORK *&objw, CObjBuppyStoneA *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjBuppyStoneA *)getmem(sizeof(CObjBuppyStoneA));
+        SetWork(objw, work);
+        SetPosition(objw, pos);
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 extern "C" void func_0024ABB0(CObjBuppyStoneA *work, f32 *pos, f32 size, sceVu0IVECTOR color, s32 tex) {
@@ -250,7 +300,7 @@ extern "C" void func_0024ABB0(CObjBuppyStoneA *work, f32 *pos, f32 size, sceVu0I
     (*(sceVu0FMATRIX *)0x70000080)[1][1] = work->m_cmd.m_radius;
     (*(sceVu0FMATRIX *)0x70000080)[2][2] = work->m_cmd.m_radius;
     ee_translate_matrix(work->m_cmd.m_matrix, *(sceVu0FMATRIX *)0x70000080, pos);
-    ee_copy_qword(work->m_cmd.m_color, color);
+    ee_copy_qword(&work->m_cmd.m_color, color);
     work->m_texture = tex;
     work->m_life = 100;
     work->m_list.Reset(12, 25);
@@ -259,6 +309,48 @@ extern "C" void func_0024ABB0(CObjBuppyStoneA *work, f32 *pos, f32 size, sceVu0I
     work->m_clip.max[3] = work->m_clip.max[2] = work->m_clip.max[1] = work->m_clip.max[0] = 1.0f;
     work->m_clip.SetMatrix(work->m_cmd.m_matrix);
     work->m_clip.Enable();
+}
+
+extern "C" CParticleBuppyStoneA *func_0024B1B0(ParticleStorage<CParticleBuppyStoneA> *, CParticleBuppyStoneA *);
+extern "C" void func_0024B290(CObjBuppyStoneA *, OBJWORK *);
+
+typedef ParticleReserve<CParticleBuppyStoneA, ParticleStorage<CParticleBuppyStoneA>, func_0024B1B0> StoneEmission;
+
+extern "C" void func_0024AEB0(CObjBuppyStoneA *work, OBJWORK *objw) {
+    s32 count = abRand() % 4;
+    for (s32 i = 0; i < count; i++) {
+        CParticleBuppyStoneA *p = ((StoneEmission *)work)->Reserve();
+        if (!p)
+            break;
+        func_0024A498(p, &work->m_cmd);
+    }
+    work->m_life -= count;
+    if (work->m_life < 0 && objw) {
+        objw->bun0 = 2;
+    }
+    func_0024B290(work, objw);
+}
+
+extern CBuppyStoneAModel *D_3FBE84;
+extern CBuppyStoneAModel *D_3FBE88;
+
+extern "C" s32 func_0024B498(CObjBuppyStoneA *, OBJWORK *);
+
+extern "C" void func_0024AFB8(CObjBuppyStoneA *work, OBJWORK *objw) {
+    D_3FBE88 = &D_3FBE84[work->m_texture];
+    func_0024B498(work, objw);
+}
+
+extern "C" void func_0024AFD8(f32 *pos, f32 width, f32 height) {
+    OBJWORK *objw;
+    CObjBuppyStoneA *work;
+    CIVector color(128, 128, 128, 255);
+    for (s32 i = 0; i < 3; i++) {
+        if (CObjBuppyStoneA::Build(objw, work, pos)) {
+            CObjBuppyStoneA::SetDrEff(objw);
+            func_0024ABB0(work, pos, width, &color.r, i);
+        }
+    }
 }
 
 extern "C" void func_0024B110(StoneWork *pool, s32 n) {
@@ -281,17 +373,9 @@ extern "C" CParticleBuppyStoneA *func_0024B1B0(ParticleStorage<CParticleBuppySto
     return addr;
 }
 
-template CParticleBuppyStoneA *CObjwork<CParticleBuppyStoneA>::Next(CParticleBuppyStoneA *);
-template void CObjwork<CParticleBuppyStoneA>::CopyToSPAD(void *, CObjwork<CParticleBuppyStoneA> *);
-
-extern CBuppyStoneAModel *D_3FBE84;
-extern CBuppyStoneAModel *D_3FBE88;
-
-extern "C" s32 func_0024B498(CObjBuppyStoneA *, OBJWORK *);
-
-extern "C" void func_0024AFB8(CObjBuppyStoneA *work, OBJWORK *objw) {
-    D_3FBE88 = &D_3FBE84[work->m_texture];
-    func_0024B498(work, objw);
+template <>
+CParticleBuppyStoneA *CObjwork<CParticleBuppyStoneA>::Next(CParticleBuppyStoneA *top) {
+    return ((ParticlePool<CParticleBuppyStoneA> *)this)->Next(top);
 }
 
 #include "abe/ab_particle_draw.h"
@@ -314,6 +398,20 @@ struct BuppyStoneADraw {
         return func_0024A738(p, (StoneCommand *)cmd, model, pp);
     }
 };
+
+typedef ParticleUpdate<BuppyStoneADraw, StoneCommand> BuppyStoneAUpdate;
+
+extern "C" void func_0024B290(CObjBuppyStoneA *work, OBJWORK *objw) {
+    BuppyStoneAUpdate *update = (BuppyStoneAUpdate *)work;
+    for (CParticleBuppyStoneA *p = update->Begin(); p; p = update->Next(p)) {
+        func_0024A708(p, &update->cmd);
+    }
+}
+
+template <>
+void CObjwork<CParticleBuppyStoneA>::CopyToSPAD(void *addr, CObjwork<CParticleBuppyStoneA> *dst) {
+    ((ParticlePool<CParticleBuppyStoneA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleBuppyStoneA> *)dst);
+}
 
 extern "C" s32 func_0024B498(CObjBuppyStoneA *work, OBJWORK *objw) {
     ParticleDraw<BuppyStoneADraw, 9, 11, 0x700002C0, 0x700002E0, 0x1470, 0x320> draw;
@@ -344,36 +442,8 @@ extern "C" void func_0024C330(CGifPacket *pp, void *buf) {
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
 }
 
-typedef ParticleUpdate<BuppyStoneADraw, StoneCommand> BuppyStoneAUpdate;
-
-extern "C" void func_0024B290(CObjBuppyStoneA *work, OBJWORK *objw) {
-    BuppyStoneAUpdate *update = (BuppyStoneAUpdate *)work;
-    for (CParticleBuppyStoneA *p = update->Begin(); p; p = update->Next(p)) {
-        func_0024A708(p, &update->cmd);
-    }
-}
-
 extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
 
 extern "C" void func_0024C350(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
     abRotTransPers(dst, matrix, src);
-}
-
-typedef ParticleReserve<CParticleBuppyStoneA, ParticleStorage<CParticleBuppyStoneA>, func_0024B1B0> StoneEmission;
-
-extern "C" void func_0024A498(CParticleBuppyStoneA *, StoneCommand *);
-
-extern "C" void func_0024AEB0(CObjBuppyStoneA *work, OBJWORK *objw) {
-    s32 count = abRand() % 4;
-    for (s32 i = 0; i < count; i++) {
-        CParticleBuppyStoneA *p = ((StoneEmission *)work)->Reserve();
-        if (!p)
-            break;
-        func_0024A498(p, &work->m_cmd);
-    }
-    work->m_life -= count;
-    if (work->m_life < 0 && objw) {
-        objw->bun0 = 2;
-    }
-    func_0024B290(work, objw);
 }

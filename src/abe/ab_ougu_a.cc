@@ -43,13 +43,159 @@ extern "C" void func_0029F988(CGifPacket *pp, COuguAModel *model) {
 
 template void CObjwork<CParticleOuguA>::CopyToSPAD(void *, CObjwork<CParticleOuguA> *);
 
-struct OuguWork {
-    u8 unk00[0x90];
+struct OuguMotion {
+    u8 unk[0x10];
+    sceVu0FMATRIX matrix;
+    sceVu0IVECTOR color;
     f32 speed;
-    u8 unk94[0x4C];
+};
+
+extern "C" void func_002A1EE0(void *);
+
+struct OuguSlots : ParticleStorage<CParticleOuguA> {
+    OuguSlots() {
+        data = end = NULL;
+        capacity = 0;
+    }
+    void Free() {
+        if (data.ptr) {
+            func_002A1EE0(data.ptr);
+        }
+        data = end = NULL;
+        capacity = 0;
+    }
+};
+
+extern "C" void func_002A0B98(ParticleStorage<CParticleOuguA> *, s32);
+
+struct OuguList {
+    struct Node {
+        OuguSlots work;
+        Node *prev;
+        Node *next;
+    };
+    struct iterator {
+        Node *ptr;
+        iterator() {}
+        iterator(Node *n) : ptr(n) {}
+        iterator(const iterator &i) : ptr(i.ptr) {}
+        iterator operator=(Node *p) { ptr = p; return *this; }
+        bool operator==(const iterator &i) { return ptr == i.ptr; }
+        bool operator!=(const iterator &i) { return ptr != i.ptr; }
+        iterator operator++(int) {
+            iterator old = *this;
+            ptr = ptr->next;
+            return old;
+        }
+        iterator operator--(int) {
+            iterator old = *this;
+            ptr = ptr->prev;
+            return old;
+        }
+        iterator operator-(s32 n) {
+            iterator it = *this;
+            for (s32 i = 0; i < n; i++) {
+                it--;
+            }
+            return it;
+        }
+        operator Node *() { return ptr; }
+        Node *operator->() { return ptr; }
+    };
+
+    Node root;
+    iterator first;
+    iterator last;
+    s32 capacity;
+    iterator begin() { return first; }
+    iterator end() { return &root; }
+
+    void init() {
+        first = NULL;
+        last = &root;
+        capacity = 0;
+    }
+
+    void insert(iterator position, const OuguSlots &x) {
+        iterator it = (Node *)getmem(sizeof(Node));
+        it->work = x;
+        Node *prev = position;
+        it->prev = prev;
+        it->next = position->next;
+        it->prev->next = it;
+        it->next->prev = it;
+        capacity++;
+    }
+
+    void push_back(const OuguSlots &x) {
+        if (begin()) {
+            insert(end() - 1, x);
+        } else {
+            iterator it = (Node *)getmem(sizeof(Node));
+            it->work = x;
+            it->prev = NULL;
+            it->next = end();
+            it->next->prev = it;
+            first = it;
+            capacity++;
+        }
+    }
+
+    void Reset(s32 size, s32 block) {
+        init();
+        for (; size > 0; size -= block) {
+            {
+                OuguSlots x;
+                push_back(x);
+                x.Free();
+            }
+            func_002A0B98(&(end() - 1)->work, size < block ? size : block);
+        }
+    }
+};
+
+extern "C" CParticleOuguA *func_002A0C38(ParticleStorage<CParticleOuguA> *, CParticleOuguA *);
+
+struct OuguWork {
+    OuguList m_list;
+    OuguList::iterator m_cursor;
+    s32 m_count;
+    u8 unk2C[4];
+    OuguMotion cmd;
+    struct {
+        u8 unk[0x20];
+        s16 enabled;
+        u8 unk22[0x1E];
+        void Disable() { enabled = 0; }
+    } clip;
     f32 time;
     f32 duration;
-    u8 unkE8[0x18];
+    sceVu0FVECTOR direction;
+
+    CParticleOuguA *Reserve(CParticleOuguA *top) {
+        CParticleOuguA *p = NULL;
+        bool available = m_cursor != m_list.end();
+        if (available) {
+            do {
+                p = func_002A0C38(&m_cursor->work, top);
+                if (p) {
+                    break;
+                }
+                m_cursor++;
+                if (m_cursor == m_list.end()) {
+                    break;
+                }
+                top = m_cursor->work.data;
+            } while (m_cursor != m_list.end());
+        }
+        return p;
+    }
+
+    CParticleOuguA *Reserve() {
+        m_cursor = m_list.begin();
+        OuguSlots::Cursor start = m_cursor->work.data;
+        return Reserve(start);
+    }
 
     static bool Create(OBJWORK *&objw, OuguWork *&work, f32 *pos) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
@@ -76,13 +222,6 @@ extern "C" void func_0029FDB8(CParticleOuguA *p, sceVu0FVECTOR pos) {
     ee_copy_qword(p->pos, pos);
 }
 
-struct OuguMotion {
-    u8 unk[0x10];
-    sceVu0FMATRIX matrix;
-    sceVu0IVECTOR color;
-    f32 speed;
-};
-
 extern "C" s32 func_0029FDD0(CParticleOuguA *p, OuguMotion *work) {
     f32 *pos = p->pos;
     ee_normalize_vf2((f32 *)0x70000010, pos);
@@ -105,7 +244,25 @@ extern "C" s32 func_0029FDD0(CParticleOuguA *p, OuguMotion *work) {
 }
 
 extern "C" void func_002A1ED0(OBJWORK *);
-extern "C" void func_002A0410(OuguWork *, sceVu0FVECTOR, f32);
+
+extern "C" void func_0029FCA8(CParticleOuguA *, OuguMotion *, OuguList::iterator *);
+
+extern "C" void func_002A0410(OuguWork *work, sceVu0FVECTOR dir, f32 life) {
+    work->cmd.speed = 0.0f;
+    work->cmd.color[2] = work->cmd.color[1] = work->cmd.color[0] = 64;
+    ee_copy_qword(work->direction, dir);
+    work->time = work->duration = life;
+    work->m_list.Reset(60, 30);
+    s32 i = 0;
+    CParticleOuguA *p = work->Reserve();
+    for (; p; p = work->Reserve(p), i++) {
+        func_0029FCA8(p, &work->cmd, &work->m_cursor);
+        if (i >= 60) {
+            break;
+        }
+    }
+    work->clip.Disable();
+}
 
 extern "C" void abSetOuguA(sceVu0FVECTOR pos, sceVu0FVECTOR direction, s32 life) {
     OBJWORK *objw;
@@ -198,8 +355,6 @@ extern "C" void func_002A0D18(void *data) {
     freemem(data);
 }
 
-extern "C" void func_002A1EE0(void *);
-
 extern "C" void func_002A0D20(WorkList *list) {
     ClearWork<func_002A1EE0, func_002A0D18>(list);
 }
@@ -234,7 +389,38 @@ extern "C" void func_002A0FB0(OBJWORK *objw) {
     }
 }
 
-extern "C" void func_002A07D8(OuguWork *, OBJWORK *);
+extern "C" s32 func_002A10F0(void *work, OBJWORK *objw);
+
+static inline void OuguAlign(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 *normal) {
+    sceVu0FMATRIX facing;
+    sceVu0FVECTOR *rows = facing;
+    sceVu0FVECTOR basis[3];
+    sceVu0FVECTOR *axes = basis;
+    ee_normalize_vf2(basis[2], normal);
+    basis[1][0] = 0.0f;
+    axes[1][1] = 0.9999f;
+    axes[1][2] = 0.001f;
+    func_00243508(basis[0], basis[1], basis[2]);
+    ee_normalize_vf2(basis[0], basis[0]);
+    func_00243508(basis[1], basis[2], basis[0]);
+    f32 *x = basis[0];
+    f32 *y = basis[1];
+    f32 *z = basis[2];
+    ee_unit_matrix(facing);
+    ee_copy_basis_rows(rows, x, y, z);
+    facing[2][3] = 0.0f;
+    facing[1][3] = 0.0f;
+    facing[0][3] = 0.0f;
+    ee_mul_matrix(dst, facing, src);
+}
+
+extern "C" void func_002A07D8(OuguWork *work, OBJWORK *objw) {
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    OuguAlign(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, work->direction);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, objw->posi);
+    ee_mul_matrix(work->cmd.matrix, GameGbl.wsm, *(sceVu0FMATRIX *)0x70000080);
+    func_002A10F0(work, objw);
+}
 
 #include "abe/ab_particle_draw.h"
 
@@ -275,7 +461,7 @@ extern "C" void func_002A1EE0(void *data) {
     freemem(data);
 }
 
-extern "C" void func_0029FCA8(CParticleOuguA *p) {
+extern "C" void func_0029FCA8(CParticleOuguA *p, OuguMotion *, OuguList::iterator *) {
     sceVu0FVECTOR pos;
     pos[0] = abFRand() * 800.0f + (-400.0f);
     pos[1] = abFRand() * 800.0f + (-400.0f);
@@ -288,7 +474,7 @@ extern "C" void func_002A0E60(OuguWork *, OBJWORK *);
 
 extern "C" void func_002A0728(OuguWork *work, OBJWORK *objw) {
     if (--work->time > work->duration - 10.0f) {
-        work->speed = (work->duration - work->time) * 5.0f;
+        work->cmd.speed = (work->duration - work->time) * 5.0f;
     } else if (work->time <= 10.0f && objw) {
         objw->bun0 = 2;
     }
@@ -299,7 +485,7 @@ extern "C" void func_002A0790(OuguWork *work, OBJWORK *objw) {
     if (--work->time <= 0.0f) {
         func_002A0FB0(objw);
     } else {
-        work->speed = work->time * 5.0f;
+        work->cmd.speed = work->time * 5.0f;
         func_002A0E60(work, objw);
     }
 }

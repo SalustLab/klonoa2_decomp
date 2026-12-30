@@ -2,12 +2,86 @@
 #include "taka.h"
 #include "objwork.h"
 #include "gbl.h"
-#include "taka_eff.h"
+#pragma implementation "taka_eff_base.h"
+#include "taka_eff_base.h"
 #include "abe/ab_packet.h"
 
 extern "C" void *getmem(s32 bytes);
 extern "C" void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
 extern "C" void sceVu0Normalize(sceVu0FVECTOR dst, sceVu0FVECTOR src);
+
+// Keep these particle factories in sync with taka_eff.h for tk_2de630.cc.
+inline void *operator new(size_t size, TakaMemManager *manager) {
+    return func_002DE5D0(size, manager);
+}
+
+struct ElementParticles {
+    sceVu0FVECTOR velocity[32];
+    TakaBillSprite sprites[32];
+    s32 age[32];
+};
+
+struct TakaEffElement : TakaEffectBase {
+    ElementParticles particles;
+    TakaBillSprite glow[3];
+    u8 unk1220[0x10];
+    s32 current;
+    s32 frame;
+
+    TakaEffElement();
+    virtual void Init(s32 id);
+    virtual void Main();
+    virtual void AddPrim(TakaOT *ot);
+    static TakaEffect *Create() {
+        return new (&taka_Mem) TakaEffElement;
+    }
+};
+
+struct TakaEffVeil : TakaEffectBase {
+    TakaBillSprite sprites[4];
+    s32 age[4];
+    s32 unk220;
+
+    TakaEffVeil();
+    virtual void Init(s32 id);
+    virtual void Main();
+    virtual void AddPrim(TakaOT *ot);
+    static TakaEffect *Create() {
+        return new (&taka_Mem) TakaEffVeil;
+    }
+};
+
+struct TakaEffElmCol : TakaEffectBase {
+    TakaElmes sprites[4];
+    u8 unk1D0[0x10];
+    TakaBillSprite glow[3];
+    u8 unk330[0x18];
+    s32 active;
+
+    TakaEffElmCol();
+    virtual void Init(s32 id);
+    virtual void Main();
+    virtual void AddPrim(TakaOT *ot);
+    static TakaEffect *Create() {
+        return new (&taka_Mem) TakaEffElmCol;
+    }
+};
+
+struct TakaEffEngineSmoke : TakaEffectBase {
+    TakaSmoke sprites[20];
+    s16 age[20];
+    sceVu0FVECTOR velocity[20];
+    sceVu0FVECTOR unkA80;
+    s32 current;
+
+    TakaEffEngineSmoke();
+    virtual void Init(s32 id);
+    virtual void Main();
+    virtual void AddPrim(TakaOT *ot);
+    static TakaEffect *Create() {
+        return new (&taka_Mem) TakaEffEngineSmoke;
+    }
+};
 
 struct TakaEffJishin2 : TakaEffectBase {
     TakaBillSprite sprites[8];
@@ -180,7 +254,55 @@ extern "C" void func_002DC068(TakaEffJishin2 *effect, TakaOT *ot) {
 TakaEffSphere::TakaEffSphere() {
 }
 
+struct SpriteTex0 {
+    u64 tbp : 14;
+    u64 tbw : 6;
+    u64 psm : 6;
+    u64 tw : 4;
+    u64 th : 4;
+    u64 tcc : 1;
+    u64 tfx : 2;
+    u64 cbp : 14;
+    u64 cpsm : 4;
+    u64 csm : 1;
+    u64 csa : 5;
+    u64 cld : 3;
+};
+
+extern sceVu0FVECTOR D_3C0320[2];
 extern TakaSprUV D_3C0340[10];
+
+extern "C" void func_002DC160(TakaEffSphere *effect, s32 id) {
+    IENV env;
+    SpriteTex0 tex[5];
+    s32 indices[] = {389, 390, 391, 392, 393};
+    CTexManager *manager = &CTexManager::m_instance;
+    s32 i;
+    for (i = 0; i < 5; i++) {
+        Get(&env, indices[i]);
+        *(u64 *)(i * sizeof(SpriteTex0) + (u32)tex) = texinfo[manager->Index(indices[i])].tex0;
+        tex[i].tcc = 1;
+        tex[i].tfx = 0;
+        s32 y = (u16)env.y, x = (u16)env.x;
+        s32 width = env.w, height = env.h;
+        for (s32 j = 0; j < 2; j++) {
+            D_3C0340[i * 2 + j].Set(x * 16 + 8, y * 16 + 8);
+            y = (height - 1) + y;
+            x = (width - 1) + x;
+        }
+    }
+    for (i = 0; i < 44; i++) {
+        s32 j = rand() % 5;
+        effect->sprites[i].alpha.Set(0, 1, 0, 1, 128);
+        effect->sprites[i].points = D_3C0320;
+        *(SpriteTex0 *)&effect->sprites[i].tex = *(SpriteTex0 *)(j * sizeof(SpriteTex0) + (u32)tex);
+        effect->sprites[i].uv = &D_3C0340[j * 2];
+        effect->age[i] = -1;
+    }
+    effect->type = 2;
+    effect->frame = 0;
+    effect->current = 0;
+}
 
 void TakaEffSphere::Main() {
     s32 i;
@@ -323,6 +445,37 @@ extern "C" void func_002DCCB0(TakaEffBachi *effect, TakaOT *ot) {
 }
 
 TakaEffHitBit::TakaEffHitBit() {
+}
+
+struct HitEnv : IENV {
+    void Get(s32 index, TakaHitBit &sprite) {
+        s32 id = CTexManager::m_instance.Index(index);
+        TEXINFO *info = &texinfo[id];
+        SpriteTex0 *src = (SpriteTex0 *)&info->tex0;
+        tw = 1 << src->tw;
+        th = 1 << src->th;
+        u32 left = (u16)info->px, top = (u16)info->py;
+        x = left;
+        y = top;
+        w = Pw(id);
+        h = Ph(id);
+        s16 width = w, height = h;
+        SpriteTex0 tex = *src;
+        tex.tcc = 1;
+        tex.tfx = 0;
+        sprite.alpha.Set(0, 2, 0, 1, 128);
+        *(SpriteTex0 *)&sprite.tex = tex;
+        sprite.uv[0].Set(left * 16 + 8, top * 16 + 8);
+        sprite.uv[1].Set(width * 16, height * 16);
+    }
+};
+
+extern "C" void func_002DCD60(TakaEffHitBit *effect, s32 id) {
+    HitEnv env;
+    env.Get(395, effect->sprite);
+    effect->sprite.inner = effect->sprite.radius = 40.0f;
+    effect->type = 5;
+    effect->frame = 0;
 }
 
 extern "C" void func_002DCEA8(TakaEffHitBit *effect) {
@@ -680,6 +833,16 @@ void taka_LocatePtEffect(OBJWORK *objw, sceVu0FVECTOR pos) {
     if (effect) {
         sceVu0CopyVector(effect->pos, pos);
     }
+}
+
+}
+
+inline void *operator new(unsigned int, void *address) { return address; }
+
+extern "C" {
+
+void func_002DE0B8() {
+    new (&taka_effman) TakaEffectManager;
 }
 
 extern DerivedTypeInfo D_665668;

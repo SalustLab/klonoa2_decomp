@@ -1,5 +1,6 @@
 #include "tk_rtti.h"
-#include "tk_effects.h"
+#pragma implementation "tk_startplate.h"
+#include "tk_startplate.h"
 
 struct QuadColor {
     u8 r, g, b, a;

@@ -2,6 +2,8 @@
 #include "abe/ab_heap.h"
 #include "objwork.h"
 #include "harada.h"
+#include "abe/ab_random.h"
+#include <ee_qword.h>
 #include <ee_vu0.h>
 
 struct PtEffect {
@@ -136,6 +138,457 @@ void abDeleteAuraC(OBJWORK *);
 }
 
 struct CObjBubbleA;
+
+static inline f32 abFRand(f32 min, f32 max) {
+    return min + abFRand() * (max - min);
+}
+
+static inline void SetRippleDirection(sceVu0FVECTOR v, f32 x, f32 z) {
+    SETVEC(v, x, -1.0f, z, 0.0f);
+}
+
+class CFhmObj;
+
+class CXsiManager {
+public:
+    CFhmObj *m_data;
+
+    static CXsiManager *Instance();
+    OBJWORK *Load(s32 id);
+};
+
+namespace AbFunc {
+OBJWORK *abSetAuraC(f32 *pos, s32 type);
+}
+
+extern "C" {
+void func_00243508(f32 *, f32 *, f32 *);
+void abSetEbWaveA2(sceVu0FVECTOR, sceVu0FMATRIX, CIVector *, f32, s32);
+OBJWORK *func_0026DB38(f32 *, f32, f32, f32, f32, f32, s32 *, s32 *, s32, s32, s32);
+OBJWORK *func_0026DCD0(f32 *, f32, f32, f32, f32, f32, s32 *, s32 *, s32, s32, s32);
+OBJWORK *func_002C87E8(f32 *, f32 *, f32, s32 *, s32, s32);
+OBJWORK *func_002C87F8(f32 *, f32 *, f32, s32 *, f32, s32, s32);
+void func_00270530(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0IVECTOR, f32, f32);
+OBJWORK *_abSetSmokeC2(f32 *, f32 *, f32, s32, s32 *, s32, s32);
+CObjBubbleA *func_00245DE8(f32 *, f32, f32, f32, s32);
+OBJWORK *func_0028DEA8(f32 *, f32 *, s32, f32, f32, s32 *, s32);
+s32 TkAddPpEffect(s32, sceVu0FVECTOR);
+// abSetPtEffect keeps the three return values at 0x002A88B8, 0x002A88D8 and 0x002A8900.
+OBJWORK *func_002CC420(f32 *, f32 *, s32, f32, f32, f32, s32 *);
+void func_0025FAF8(f32 *, f32, f32, s32, s32);
+OBJWORK *func_00257180(OBJWORK *, f32, s32, sceVu0FVECTOR, sceVu0IVECTOR, sceVu0IVECTOR, f32, s32);
+OBJWORK *func_00268EA0(f32 *, f32 *, f32, f32, s32 *);
+OBJWORK *func_00287F78(f32 *, s32 *, s32 *, s32 *, s16);
+OBJWORK *taka_SetPtEffect(s32);
+OBJWORK *SetTitleKumo();
+
+static inline void SetMatrixVz(sceVu0FMATRIX rotation, f32 *normal) {
+    sceVu0FVECTOR basis[3];
+    sceVu0FVECTOR *axes = basis;
+    ee_normalize_vf2(basis[2], normal);
+    basis[1][0] = 0.0f;
+    axes[1][1] = 0.9999f;
+    axes[1][2] = 0.001f;
+    f32 *right = rotation[0];
+    f32 *up = rotation[1];
+    f32 *forward = rotation[2];
+    func_00243508(basis[0], basis[1], basis[2]);
+    ee_normalize_vf2(basis[0], basis[0]);
+    func_00243508(basis[1], basis[2], basis[0]);
+    f32 *x = basis[0];
+    f32 *y = basis[1];
+    f32 *z = basis[2];
+    ee_unit_matrix(rotation);
+    ee_copy_qword(right, x);
+    ee_copy_qword_pair(up, y, forward, z);
+    rotation[2][3] = 0.0f;
+    rotation[1][3] = 0.0f;
+    rotation[0][3] = 0.0f;
+}
+
+OBJWORK *abSetPtEffect(PTEFC id, sceVu0FVECTOR posi) {
+    OBJWORK *objw = NULL;
+    OBJWORK *objw2 = NULL;
+    OBJWORK *objw3 = NULL;
+    void *data = NULL;
+
+    switch (id) {
+        case PT3901_HAMON4: {
+            f32 zoom[] = {0.045f, 0.05f, 0.05f, 0.055f};
+            sceVu0IVECTOR color[4];
+            SETVEC(color[0], 16, 255, 16, 48);
+            SETVEC(color[1], 0, 48, 255, 48);
+            SETVEC(color[2], 192, 192, 0, 48);
+            SETVEC(color[3], 255, 0, 0, 56);
+            s32 i = 0;
+            for (;;) {
+                SetRippleDirection((f32 *)SPR_MEM, abFRand(-0.3f, 0.3f), abFRand(-0.3f, 0.3f));
+                sceVu0FVECTOR *rotation = (sceVu0FVECTOR *)0x70000080;
+                SetMatrixVz(rotation, (f32 *)SPR_MEM);
+                abSetEbWaveA2(posi, rotation, (CIVector *)color[i], zoom[i], 2);
+                if (++i >= 4) break;
+            }
+            break;
+        }
+        case PT0100_LTBALL: {
+            sceVu0IVECTOR inner;
+            SETVEC(inner, 192, 224, 255, 0);
+            sceVu0IVECTOR outer;
+            SETVEC(outer, 32, 96, 128, 0);
+            objw = func_0026DB38(posi, 180.0f, 6.0f, -4.0f, -0.025f, -5.0f, inner, outer, 16, 3, 0);
+            break;
+        }
+        case PT0100_RINGLT:
+            break;
+        case PT2600_BFOG:
+            objw = AbFunc::abSetAuraC(posi, 32);
+            break;
+        case PT0104_RINGOUT: {
+            sceVu0IVECTOR inner;
+            SETVEC(inner, 192, 224, 255, 0);
+            sceVu0IVECTOR outer;
+            SETVEC(outer, 32, 96, 128, 0);
+            objw = func_0026DB38(posi, 15.0f, 6.0f, 0.0f, 2.0f, -5.0f, inner, outer, 16, 32, 0);
+            break;
+        }
+        case PT0207_LIGHT: {
+            sceVu0IVECTOR inner;
+            SETVEC(inner, 255, 224, 192, 0);
+            sceVu0IVECTOR outer;
+            SETVEC(outer, 128, 112, 32, 0);
+            objw = func_0026DB38(posi, 20.0f, 3.0f, -4.0f, -0.025f, 0.0f, inner, outer, 8, 3, 0);
+            break;
+        }
+        case PT0706_SMOKE: {
+            sceVu0FVECTOR speed;
+            SETVEC(speed, 4.0f, -2.0f, 0.0f, 0.0f);
+            sceVu0FVECTOR origin;
+            SETVEC(origin, 0.0f, 0.0f, 0.0f, 0.0f);
+            sceVu0IVECTOR color;
+            SETVEC(color, 32, 32, 32, 128);
+            objw = func_002C87E8(NULL, speed, 2.5f, color, 400, 1);
+            abLocateSmokeE(objw, posi);
+            break;
+        }
+        case PT0104_KANE: {
+            sceVu0FVECTOR pos;
+            sceVu0FVECTOR dir;
+            f32 *direction = dir;
+            dir[0] = -0.1f;
+            dir[1] = -1.0f;
+            dir[2] = 0.0f;
+            ee_copy_qword(pos, posi);
+            pos[3] = 1.0f;
+            sceVu0IVECTOR color;
+            SETVEC(color, 16, 60, 64, 0);
+            func_00270530(pos, direction, color, 0.015f, dir[2]);
+            break;
+        }
+        case PT0706_JOUKI: {
+            sceVu0FVECTOR speed;
+            SETVEC(speed, 0.0f, -1.0f, 0.0f, 0.0f);
+            sceVu0IVECTOR color;
+            SETVEC(color, 32, 32, 32, 128);
+            objw = _abSetSmokeC2(posi, speed, 4.0f, 8, color, 228, 0);
+            break;
+        }
+        case PT2100_SMOKE: {
+            sceVu0FVECTOR speed;
+            SETVEC(speed, 0.0f, -0.2f, 0.0f, 0.0f);
+            sceVu0IVECTOR color;
+            SETVEC(color, 240, 240, 240, 56);
+            objw = _abSetSmokeC2(posi, speed, 3.7f, 5, color, 600, 2);
+            break;
+        }
+        case PT2301_SMOKE: {
+            sceVu0FVECTOR speed;
+            SETVEC(speed, 0.0f, -3.6f, 0.5f, 0.0f);
+            sceVu0FVECTOR origin;
+            SETVEC(origin, 0.0f, 0.0f, 0.0f, 0.0f);
+            sceVu0IVECTOR color;
+            SETVEC(color, 32, 32, 32, 64);
+            objw = func_002C87F8(NULL, speed, 1.0f, color, 0.025f, 120, 1);
+            abLocateSmokeE(objw, posi);
+            break;
+        }
+        case PT2400_SMOKE: {
+            sceVu0FVECTOR speed;
+            SETVEC(speed, 0.0f, -2.0f, 0.0f, 0.0f);
+            sceVu0IVECTOR color;
+            SETVEC(color, 32, 32, 32, 128);
+            objw = _abSetSmokeC2(posi, speed, 4.0f, 6, color, 180, 0);
+            break;
+        }
+        case PT040A_SMOKE: {
+            sceVu0FVECTOR pos;
+            sceVu0FVECTOR speed;
+            SETVEC(speed, 0.0f, -1.0f, 0.0f, 0.0f);
+            sceVu0IVECTOR color;
+            s32 *rgba = color;
+            SETVEC(color, 64, 64, 64, 128);
+            s32 count = 4;
+            f32 scale = 3.5f;
+            s32 type = 0;
+            s32 life = 160;
+            ee_copy_qword(pos, posi);
+            pos[1] -= 30.0f;
+            _abSetSmokeC2(pos, speed, scale, count, rgba, life, type);
+            SETVEC(color, 255, 160, 32, 128);
+            speed[1] = -0.65f;
+            _abSetSmokeC2(posi, speed, 2.5f, 4, rgba, 90, 0);
+            break;
+        }
+        case PT0706_LTOFF0:
+            objw = CXsiManager::Instance()->Load(1);
+            break;
+        case PT0706_LTOFF1:
+            objw = CXsiManager::Instance()->Load(2);
+            break;
+        case PT0706_LTOFF2:
+            objw = CXsiManager::Instance()->Load(3);
+            break;
+        case PT0706_AWAN: {
+            sceVu0FVECTOR pos;
+            SETVEC(pos, -3.5f, 100.0f, -257.0f, 1.0f);
+            data = func_00245DE8(pos, 160.0f, 400.0f, -0.3f, 32);
+            CXsiManager::Instance()->Load(4);
+            break;
+        }
+        case PT0706_AWAB: {
+            sceVu0FVECTOR pos;
+            SETVEC(pos, -3.5f, 100.0f, -257.0f, 1.0f);
+            data = func_00245DE8(pos, 160.0f, 400.0f, -0.6f, 8);
+            CXsiManager::Instance()->Load(4);
+            break;
+        }
+        case PT0706_AWAN1: {
+            sceVu0FVECTOR pos;
+            SETVEC(pos, -197.5f, 100.0f, 139.0f, 1.0f);
+            data = func_00245DE8(pos, 160.0f, 400.0f, -0.3f, 32);
+            CXsiManager::Instance()->Load(5);
+            break;
+        }
+        case PT0706_AWAB1: {
+            sceVu0FVECTOR pos;
+            SETVEC(pos, -197.5f, 100.0f, 139.0f, 1.0f);
+            data = func_00245DE8(pos, 160.0f, 400.0f, -0.6f, 8);
+            CXsiManager::Instance()->Load(5);
+            break;
+        }
+        case PT0706_AWAN2: {
+            sceVu0FVECTOR pos;
+            SETVEC(pos, 175.0f, 100.0f, 170.0f, 1.0f);
+            data = func_00245DE8(pos, 160.0f, 400.0f, -0.3f, 32);
+            CXsiManager::Instance()->Load(6);
+            break;
+        }
+        case PT0706_AWAB2: {
+            sceVu0FVECTOR pos;
+            SETVEC(pos, 175.0f, 100.0f, 170.0f, 1.0f);
+            data = func_00245DE8(pos, 160.0f, 400.0f, -0.6f, 8);
+            CXsiManager::Instance()->Load(6);
+            break;
+        }
+        case PT1208_HASIRA:
+        case PT1208_HASIRA1:
+        case PT1208_HASIRA2:
+        case PT1208_HASIRA3: {
+            s32 cycle = id == PT1208_HASIRA ? 30 : 1;
+            sceVu0IVECTOR color;
+            SETVEC(color, 64, 200, 255, 128);
+            sceVu0FVECTOR target;
+            SETVEC(target, 0.0f, -1.0f, 0.01f, 1.0f);
+            ee_add_xyz(target, posi, target);
+            objw = func_0028DEA8(posi, target, cycle, 200.0f, 3000.0f, color, 0);
+            break;
+        }
+        case PT1306_HAKK: {
+            sceVu0IVECTOR inner;
+            SETVEC(inner, 192, 224, 255, 0);
+            sceVu0IVECTOR outer;
+            SETVEC(outer, 32, 96, 128, 0);
+            objw = func_0026DB38(posi, 1200.0f, 0.0f, 0.0f, 0.0f, 0.0f, inner, outer, 8, 2, 0);
+            break;
+        }
+        case PT2700_FUJN: {
+            sceVu0IVECTOR inner;
+            SETVEC(inner, 255, 224, 192, 0);
+            sceVu0IVECTOR outer;
+            SETVEC(outer, 128, 96, 32, 0);
+            objw = func_0026DCD0(posi, 30.0f, 0.0f, 0.0f, 0.0f, 0.0f, inner, outer, 8, 2, 0);
+            TkAddPpEffect(id, posi);
+            break;
+        }
+        case PT1400_YURA: {
+            sceVu0IVECTOR color[3];
+            s32 *color0 = color[0];
+            SETVEC(color[0], 255, 32, 64, 160);
+            s32 *color1 = color[1];
+            SETVEC(color[1], 240, 128, 206, 160);
+            s32 *color2 = color[2];
+            SETVEC(color[2], 64, 32, 222, 160);
+            sceVu0FVECTOR target;
+            SETVEC(target, 0.0f, -1.0f, 0.01f, 1.0f);
+            ee_add_xyz(target, posi, target);
+            objw = func_002CC420(posi, target, 120, 0.08f, 1800.0f, 25000.0f, color0);
+            objw2 = func_002CC420(posi, target, 230, 0.05f, 1800.0f, 25000.0f, color1);
+            objw3 = func_002CC420(posi, target, 130, 0.08f, 1800.0f, 25000.0f, color2);
+            break;
+        }
+        case PT1502_BAKUH:
+            func_0025FAF8(posi, 70.0f, 10.0f, 4, 0);
+            break;
+        case PT1500_SMOKE:
+        case PT1500_SMOKE1:
+        case PT1500_SMOKE2:
+        case PT1500_SMOKE3:
+        case PT1500_SMOKE4:
+        case PT1500_SMOKE5: {
+            sceVu0FVECTOR speed;
+            SETVEC(speed, 0.5f, -4.0f, 0.0f, 0.0f);
+            sceVu0FVECTOR origin;
+            SETVEC(origin, 0.0f, 0.0f, 0.0f, 0.0f);
+            sceVu0IVECTOR color;
+            SETVEC(color, 32, 32, 32, 48);
+            objw = func_002C87F8(NULL, speed, 1.5f, color, 0.025f, 150, 1);
+            abLocateSmokeE(objw, posi);
+            break;
+        }
+        case PT4004_SPAK: {
+            sceVu0IVECTOR color0;
+            SETVEC(color0, 255, 224, 128, 64);
+            sceVu0IVECTOR color1;
+            SETVEC(color1, 128, 112, 32, 0);
+            objw = func_00257180(NULL, 7.5f, 128, posi, color0, color1, 0.0f, 0);
+            break;
+        }
+        case PT4004_SMOKE:
+            func_0025FAF8(posi, 40.0f, 5.0f, 8, 30);
+            break;
+        case PT4004_FIRE: {
+            sceVu0FVECTOR dir;
+            SETVEC(dir, 0.0f, -1.0f, 0.0f, 0.0f);
+            sceVu0IVECTOR color;
+            color[0] = 255;
+            color[1] = 96;
+            color[2] = 64;
+            objw = func_00268EA0(posi, dir, 100.0f, 20.0f, color);
+            break;
+        }
+        case PT2100_KDAMA: {
+            sceVu0IVECTOR color0;
+            SETVEC(color0, 128, 255, 255, 128);
+            sceVu0IVECTOR color1;
+            SETVEC(color1, 0, 128, 128, 64);
+            sceVu0IVECTOR color2;
+            SETVEC(color2, 0, 200, 200, 96);
+            objw = func_00287F78(posi, color0, color1, color2, 4);
+            break;
+        }
+        case PT2700_KDAMA: {
+            sceVu0IVECTOR color0;
+            SETVEC(color0, 128, 255, 255, 128);
+            sceVu0IVECTOR color1;
+            SETVEC(color1, 0, 128, 128, 64);
+            sceVu0IVECTOR color2;
+            SETVEC(color2, 0, 200, 200, 96);
+            objw = func_00287F78(posi, color0, color1, color2, 32);
+            break;
+        }
+        case PT1306_RSHOT:
+        case PT2301_REOSHOT:
+        case PT2700_REOSHOT: {
+            sceVu0IVECTOR color0;
+            SETVEC(color0, 255, 192, 255, 128);
+            sceVu0IVECTOR color1;
+            SETVEC(color1, 200, 0, 200, 64);
+            sceVu0IVECTOR color2;
+            SETVEC(color2, 200, 0, 200, 64);
+            objw = func_00287F78(posi, color0, color1, color2, 32);
+            break;
+        }
+        case PT2301_AWA0:
+            func_00245DE8(posi, 80.0f, 55.0f, -0.3f, 8);
+            CXsiManager::Instance()->Load(1);
+            CXsiManager::Instance()->Load(4);
+            break;
+        case PT2301_AWA1:
+            func_00245DE8(posi, 18.0f, 80.0f, -0.3f, 8);
+            CXsiManager::Instance()->Load(2);
+            CXsiManager::Instance()->Load(5);
+            break;
+        case PT2301_AWA2:
+            func_00245DE8(posi, 18.0f, 80.0f, -0.3f, 8);
+            CXsiManager::Instance()->Load(3);
+            CXsiManager::Instance()->Load(6);
+            break;
+        case PT2301_GRA0:
+            CXsiManager::Instance()->Load(1);
+            break;
+        case PT2301_GRA1:
+            CXsiManager::Instance()->Load(2);
+            break;
+        case PT2301_GRA2:
+            CXsiManager::Instance()->Load(3);
+            break;
+        case PT2600_FLUSH0:
+        case PT2600_FLUSH1:
+        case PT2600_FLUSH2:
+        case PT2600_FLUSH3:
+        case PT2600_FLUSH0S:
+        case PT2600_FLUSH1S:
+        case PT2600_FLUSH2S:
+        case PT2600_FLUSH3S: {
+            sceVu0IVECTOR color[4];
+            SETVEC(color[0], 16, 240, 16, 96);
+            SETVEC(color[1], 240, 240, 16, 96);
+            SETVEC(color[2], 240, 16, 16, 96);
+            SETVEC(color[3], 16, 32, 255, 96);
+            s32 cycle = id < PT2600_FLUSH0S ? 15 : 1;
+            s32 i = id < PT2600_FLUSH0S ? id - PT2600_FLUSH0 : id - PT2600_FLUSH0S;
+            sceVu0FVECTOR target;
+            ee_sub_xyzw(target, posi, Pt2600_FlushOrg[i]);
+            ee_add_xyzw(target, posi, target);
+            // 0x002A8DBC adds the same byte offset used to select the flush origin.
+            s32 *rgba = (s32 *)(i * sizeof(sceVu0IVECTOR) + (u32)color);
+            objw = func_0028DEA8(posi, target, cycle, 1.25f, 80.0f, rgba, 0);
+            break;
+        }
+        case PT2100_ELEM:
+        case PT4001_ECOL0:
+        case PT4001_ECOL1:
+        case PT4001_ECOL2:
+        case PT4001_ECOL3:
+        case PT2700_BARI:
+        case PT2200_ELEM:
+        case PT2300_ELEM:
+        case PT2400_ELEM:
+        case PT2100_ELEMS:
+        case PT2200_ELEMS:
+        case PT2300_ELEMS:
+        case PT2400_ELEMS:
+        case PT0207_VISI:
+        case PT2700_ELEM:
+        case PT2700_ELEMS:
+        case PT1507_BAKUH:
+            objw = taka_SetPtEffect(id);
+            break;
+        case PTTITLE_KUMO:
+            objw = SetTitleKumo();
+            break;
+        default:
+            if (TkAddPpEffect(id, posi)) {
+                objw = (OBJWORK *)0x800;
+            }
+            break;
+    }
+    if (objw || objw2 || objw3 || data) {
+        PtEffectManager::Instance()->Add(id, objw, objw2, objw3, data);
+    }
+    return objw;
+}
+}
+
 extern "C" {
 void func_0026DCA0(OBJWORK *, s32);
 void func_00245E68(CObjBubbleA *);

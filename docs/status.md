@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 15A)
+### Now (Stages 15A, 15B and 15C)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 481 of 481 |
-| Compared functions | 7,385 |
-| EXACT | 7,279, including 24 flagged for inline assembly |
-| DIFFER / ERROR | 101 / 5 |
-| Verified ledger | 7,255 of 7,255 in 476 TUs (353 C, 123 C++) |
-| Functions | 7,255 of 8,725 (83.15%) |
-| Mapped bytes | 1,827,056 of 2,285,324 (79.95%) |
+| Compared functions | 7,422 |
+| EXACT | 7,317, including 24 flagged for inline assembly |
+| DIFFER / ERROR | 100 / 5 |
+| Verified ledger | 7,293 of 7,293 in 476 TUs (353 C, 123 C++) |
+| Functions | 7,293 of 8,725 (83.59%) |
+| Mapped bytes | 1,855,448 of 2,285,324 (81.19%) |
 | [Stage 15A mixed link](phase3b-plan.md#stage-15a) | 377 TUs, 1,354,504 of 2,285,332 text bytes (59.2695%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -28,6 +28,17 @@ need, hit a blocker or give up on a function. Keep it short:
 retail with 0/14 reserved TUs. All nine omission and nine one-byte
 controls passed. Pytest passed 1,054/1,054 without skips. The operational
 Phase 3A BFD build matched all 67 files.
+
+**15B** added 21 matches and 14,600 mapped bytes. **15C** added 17
+matches and 13,792 mapped bytes. Against Stage 15A (`c9fbe28`), all 38
+changes were unflagged EXACT improvements. Neither run reported link
+diagnostics. No new inline assembly flags appeared.
+
+Eight TUs now have a single text base and no internal gaps. The six
+from 15B are `ab_bosshit_a.cc`, `ab_buppystone_a.cc`, `ab_elvil_d.cc`,
+`ab_hanabi_a.cc`, `ab_kaze_a.cc` and `ab_kiryu_a.cc`. Stage 15C closed
+`ab_bosslight_a.cc` and `okbman.c`. Together they cover 72,864 mapped
+bytes and are ready for Stage 16 Gold admission checks.
 
 ### Stage 14
 

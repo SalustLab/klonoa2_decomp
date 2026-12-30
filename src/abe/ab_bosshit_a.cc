@@ -225,6 +225,20 @@ struct CObjBosshitA {
     }
 };
 
+static inline f32 abFRand(f32 min, f32 max) {
+    return min + (max - min) * abFRand();
+}
+
+extern "C" void func_00240ED8(CParticleBosshitA *p, BosshitCommand *cmd) {
+    ee_copy_qword(p->m_posi, cmd->m_posi);
+    ((CFVector *)p->m_speed)->x = ((CFVector *)cmd->m_speed)->x * abFRand(1.0f, 1.02f);
+    ((CFVector *)p->m_speed)->y = ((CFVector *)cmd->m_speed)->y * abFRand(1.0f, 1.02f);
+    ((CFVector *)p->m_speed)->z = ((CFVector *)cmd->m_speed)->z * abFRand(1.0f, 1.02f);
+    ((CFVector *)p->m_speed)->w = 0.0f;
+    p->m_alpha = 255;
+    p->m_alpha_spd = cmd->m_alpha_spd;
+}
+
 extern "C" s32 func_00240FF8(CParticleBosshitA *p, void *cmd) {
     ee_add_xyzw(p->m_posi, p->m_posi, p->m_speed);
     p->m_speed[1] += 0.0f;
@@ -288,7 +302,8 @@ extern "C" bool func_00241050(CParticleBosshitA *p, BosshitCommand *cmd, CBosshi
 
 // The adjacent speed table and billboard pointers are stored by the two
 // area initialisers at 0x002414BC and 0x002409A8 respectively.
-sceVu0FVECTOR *D_3FBE6C = NULL;
+// Only this file loads the speed table (0x00241880).
+static sceVu0FVECTOR *D_3FBE6C = NULL;
 CBosshitAModel *D_3FBE70 = NULL;
 
 void CObjBosshitA::Initialize() {
@@ -326,7 +341,6 @@ extern "C" void func_002415A8(CObjBosshitA *work, f32 *pos, f32 speed, f32 width
     work->m_clip.Disable();
 }
 
-extern "C" void func_00240ED8(CParticleBosshitA *, BosshitCommand *);
 extern "C" CParticleBosshitA *func_002421F0(ParticleStorage<CParticleBosshitA> *, CParticleBosshitA *);
 
 typedef ParticleReserve<CParticleBosshitA, ParticleStorage<CParticleBosshitA>, func_002421F0> BosshitEmission;
