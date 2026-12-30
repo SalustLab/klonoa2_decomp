@@ -17,12 +17,7 @@ struct CLine {
         f32 q;
     } colors[2];
 
-    CLine() {
-        active = 0;
-        age = 0;
-        life = 0;
-        unk03 = 0;
-    }
+    CLine();
 
     virtual s32 Execute(s32 tick);
     virtual void Draw(GifPacket *packet);
@@ -33,9 +28,7 @@ struct CLineMan : CTkEffect {
     s32 unk804;
     s32 unk808;
 
-    CLineMan() {
-        batchSize = 16;
-    }
+    CLineMan();
 
     virtual void Init(s32 id);
     virtual s32 Execute(s32 tick);
@@ -45,5 +38,18 @@ struct CLineMan : CTkEffect {
 };
 
 extern "C" s32 func_002ECF00(CLineMan *man, s32 tick);
+
+// Derived effects inline these constructors. Only tk_line.cc emits standalone copies.
+#pragma interface
+inline CLine::CLine() {
+    active = 0;
+    age = 0;
+    life = 0;
+    unk03 = 0;
+}
+
+inline CLineMan::CLineMan() {
+    batchSize = 16;
+}
 
 #endif

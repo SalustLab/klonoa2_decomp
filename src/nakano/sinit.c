@@ -21,6 +21,7 @@
 #include "okanoyo/okmain.h"
 #include "okanoyo/okprint.h"
 #include "take/object.h"
+#include <ee_vu0_geometry.h>
 
 void InitAllObjWork2(OBJWORK *objwork, s32 n_objw) {
     OBJWORK *objw;
@@ -300,11 +301,7 @@ void nkStageInit1() {
         }
     }
 
-    __asm__ volatile(
-        "mfc1 $6, %0\n"
-        "qmtc2 $6, $vf4\n"
-        "vrinit R, $vf4x\n"
-    : : "f" (123.4f));
+    ee_seed_random_a2(123.4f);
 }
 
 void nkChangeArea(u32 vision, s32 rtn, s32 mcn, f32 height) {

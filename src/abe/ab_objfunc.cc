@@ -310,7 +310,7 @@ extern "C" s32 func_00292B38(Particle170 *, void *);
 extern "C" Particle40 *Next__t8CObjwork1Z14CParticleKazeAP14CParticleKazeA(ParticlePool<Particle40> *, Particle40 *);
 extern "C" bool func_00284AB8(Particle40 *, void *);
 
-extern "C" s32 func_002B01A8(Particle70 *, void *);
+extern "C" bool func_002B01A8(Particle70 *, void *);
 
 extern "C" s32 func_0029FDD0(Particle20 *, void *);
 

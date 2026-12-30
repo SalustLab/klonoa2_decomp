@@ -3334,6 +3334,7 @@ address	symbol	source	size
 0x001B4570	nkStageInit0	src/nakano/sinit.c	88
 0x001B45C8	nkAreaInit	src/nakano/sinit.c	760
 0x001B48C0	nkDecodeData	src/nakano/sinit.c	496
+0x001B4AB0	nkStageInit1	src/nakano/sinit.c	848
 0x001B4E00	nkChangeArea	src/nakano/sinit.c	40
 0x001B4E28	nkChangeArea2	src/nakano/sinit.c	40
 0x001B4E50	VertClip	src/nakano/tmddraw.c	128
@@ -4387,6 +4388,7 @@ address	symbol	source	size
 0x00214558	SetMatrix	src/take/sfxcalc.c	24
 0x00214570	SetMatrix4	src/take/sfxcalc.c	72
 0x00214790	SfxDrawOutLine	src/take/sfxdraw.c	888
+0x00214B08	SfxPacketMakeLight	src/take/sfxdraw.c	576
 0x00214D48	SfxPacketMake	src/take/sfxdraw.c	564
 0x00214F80	DmaSync_Mac	src/take/sfxdraw.c	36
 0x00214FA8	DmaSend_Mac	src/take/sfxdraw.c	36
@@ -5494,9 +5496,11 @@ address	symbol	source	size
 0x00275220	OnInit__15CObjHanabitamaAP7OBJWORK	src/abe/ab_hanabitama_a.cc	12
 0x00275230	OnMain__15CObjHanabitamaAP7OBJWORK	src/abe/ab_hanabitama_a.cc	416
 0x002753D0	OnDelete__15CObjHanabitamaAP7OBJWORK	src/abe/ab_hanabitama_a.cc	64
+0x00275410	OnDrEff__15CObjHanabitamaAP7OBJWORK	src/abe/ab_hanabitama_a.cc	2752
 0x00275ED0	func_00275ED0	src/abe/ab_hanabitama_a.cc	300
 0x00276000	func_00276000	src/abe/ab_hanabitama_a.cc	8
 0x00276008	func_00276008	src/abe/ab_hanabitama_a.cc	20
+0x00276020	func_00276020	src/abe/ab_hanabitama_a.cc	12
 0x00276030	func_00276030	src/abe/ab_hanabitama_a.cc	8
 0x00276038	func_00276038	src/abe/ab_hanabitama_a.cc	156
 0x002760D8	func_002760D8	src/abe/ab_hanabitama_a.cc	28
@@ -5664,6 +5668,8 @@ address	symbol	source	size
 0x00287A60	abObjKazedamaA	src/abe/ab_kazedama.cc	52
 0x00287A98	func_00287A98	src/abe/ab_kazedama.cc	36
 0x00287AC0	func_00287AC0	src/abe/ab_kazedama.cc	12
+0x00287AD0	abKazdSet	src/abe/ab_kazedama.cc	1192
+0x00287F78	func_00287F78	src/abe/ab_kazedama.cc	296
 0x002880A0	func_002880A0	src/abe/ab_kazedama.cc	32
 0x002880C0	abLocateKazedama	src/abe/ab_kazedama.cc	120
 0x00288138	abKazdKabeHit	src/abe/ab_kazedama.cc	68
@@ -6231,6 +6237,10 @@ address	symbol	source	size
 0x002AF048	func_002AF048	src/abe/ab_reflection.cc	888
 0x002AFA00	Initialize__20CParticleRikriStoneA	src/abe/ab_rikristone.cc	8
 0x002AFA08	func_002AFA08	src/abe/ab_rikristone.cc	232
+0x002AFAF0	func_002AFAF0	src/abe/ab_rikristone.cc	1024
+0x002AFEF0	func_002AFEF0	src/abe/ab_rikristone.cc	696
+0x002B01A8	func_002B01A8	src/abe/ab_rikristone.cc	148
+0x002B0240	func_002B0240	src/abe/ab_rikristone.cc	1684
 0x002B08D8	Initialize__15CObjRikriStoneA	src/abe/ab_rikristone.cc	72
 0x002B0920	func_002B0920	src/abe/ab_rikristone.cc	876
 0x002B0C90	func_002B0C90	src/abe/ab_rikristone.cc	1020
@@ -6971,6 +6981,7 @@ address	symbol	source	size
 0x002ECA50	func_002ECA50	src/taka/tk_flash.cc	52
 0x002ECE88	func_002ECE88	src/taka/tk_line.cc	120
 0x002ECF00	func_002ECF00	src/taka/tk_line.cc	248
+0x002ECFF8	func_002ECFF8	src/taka/tk_line.cc	1108
 0x002ED450	func_002ED450	src/taka/tk_line.cc	152
 0x002ED4E8	func_002ED4E8	src/taka/tk_line.cc	148
 0x002ED580	func_002ED580	src/taka/tk_line.cc	180
@@ -6984,6 +6995,7 @@ address	symbol	source	size
 0x002EDA58	func_002EDA58	src/taka/tk_line.cc	136
 0x002EDAE0	func_002EDAE0	src/taka/tk_line.cc	128
 0x002EDB60	func_002EDB60	src/taka/tk_line.cc	208
+0x002EDC30	__8CLineMan	src/taka/tk_line.cc	80
 0x002EDC80	func_002EDC80	src/taka/tk_line.cc	76
 0x002EDCD0	func_002EDCD0	src/taka/tk_line.cc	52
 0x002EDD08	func_002EDD08	src/taka/tk_line.cc	8
@@ -6991,6 +7003,7 @@ address	symbol	source	size
 0x002EDD50	func_002EDD50	src/taka/tk_line.cc	8
 0x002EDD58	func_002EDD58	src/taka/tk_line.cc	8
 0x002EDD60	func_002EDD60	src/taka/tk_line.cc	12
+0x002EDD70	__5CLine	src/taka/tk_line.cc	36
 0x002EDD98	func_002EDD98	src/taka/tk_line.cc	60
 0x002EDDD8	func_002EDDD8	src/taka/tk_line.cc	40
 0x002EDE00	thunk_FUN_002eddd8	src/taka/tk_line.cc	8
@@ -7095,6 +7108,7 @@ address	symbol	source	size
 0x002F3A10	__10CPp1306Man	src/taka/tk_pp1306.cc	148
 0x002F3AA8	func_002F3AA8	src/taka/tk_pp1306.cc	396
 0x002F3C38	func_002F3C38	src/taka/tk_pp1306.cc	804
+0x002F3F60	func_002F3F60	src/taka/tk_pp1306.cc	764
 0x002F4260	func_002F4260	src/taka/tk_pp1306.cc	8
 0x002F4268	func_002F4268	src/taka/tk_pp1306.cc	20
 0x002F4280	func_002F4280	src/taka/tk_pp1306.cc	80
@@ -7111,6 +7125,7 @@ address	symbol	source	size
 0x002F4B10	__10CPp2700Man	src/taka/tk_pp2700.cc	148
 0x002F4BA8	func_002F4BA8	src/taka/tk_pp2700.cc	540
 0x002F4DC8	func_002F4DC8	src/taka/tk_pp2700.cc	356
+0x002F4F30	func_002F4F30	src/taka/tk_pp2700.cc	1188
 0x002F53D8	func_002F53D8	src/taka/tk_pp2700.cc	8
 0x002F53E0	func_002F53E0	src/taka/tk_pp2700.cc	20
 0x002F53F8	func_002F53F8	src/taka/tk_pp2700.cc	80

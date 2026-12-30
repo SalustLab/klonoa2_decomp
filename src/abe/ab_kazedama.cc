@@ -1,7 +1,10 @@
 #include "nakano/main.h"
 #include "abe/ab_packet.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_object.h"
+#include "abe/ab_random.h"
 #include <ee_qword.h>
+#include <ee_vu0.h>
 
 extern "C" {
 #include "nakano/k_math.h"
@@ -9,11 +12,19 @@ extern "C" {
 
 extern s32 game_count;
 extern OBJWORK *Kazedama;
+void func_00243508(f32 *, f32 *, f32 *);
+void abSetEbWaveA2(sceVu0FVECTOR, sceVu0FMATRIX, CIVector *, f32, s32);
 void func_00263408(f32 *, f32 *);
+void func_00270498(OBJWORK *);
+OBJWORK *func_00287F78(f32 *, s32 *, s32 *, s32 *, s32);
 void func_00286A88(OBJWORK *);
 void func_00288328(void *);
 void func_00289FD0(OBJWORK *, f32);
 void abLocateKazedama(OBJWORK *, sceVu0FVECTOR);
+}
+
+static inline f32 abFRand(f32 min, f32 max) {
+    return min + abFRand() * (max - min);
 }
 
 struct KazedamaAWork {
@@ -91,6 +102,111 @@ void func_00287A98() {
 
 void func_00287AC0(OBJWORK *objw) {
     func_00263408(objw->posi, objw->muki);
+}
+
+static inline void BuildBasis(sceVu0FMATRIX rows, f32 *normal, sceVu0FVECTOR *basis) {
+    sceVu0FVECTOR *axes = basis;
+    ee_normalize_vf2(basis[2], normal);
+    basis[1][0] = 0.0f;
+    axes[1][1] = 0.9999f;
+    axes[1][2] = 0.001f;
+    func_00243508(basis[0], basis[1], basis[2]);
+    ee_normalize_vf2(basis[0], basis[0]);
+    func_00243508(basis[1], basis[2], basis[0]);
+
+    f32 *x = basis[0];
+    f32 *y = basis[1];
+    f32 *z = basis[2];
+    ee_unit_matrix(rows);
+    ee_copy_basis_rows(rows, x, y, z);
+}
+
+void abKazdSet(OBJWORK *buki) {
+    KazedamaAWork *work = (KazedamaAWork *)Kazedama->work;
+    buki->posi[3] = 1.0f;
+    if (GameGbl.vision == 0x1B00) {
+        f32 zoom[] = {0.4f, 0.5f, 0.6f, 0.7f};
+        sceVu0IVECTOR color[4];
+        SETVEC(color[0], 16, 255, 16, 96);
+        SETVEC(color[1], 0, 48, 255, 96);
+        SETVEC(color[2], 192, 192, 0, 96);
+        SETVEC(color[3], 255, 0, 0, 192);
+        union {
+            sceVu0FVECTOR basis[3];
+            sceVu0IVECTOR trail[3];
+        } tmp;
+        s32 *color0 = tmp.trail[0];
+        for (s32 i = 0;;) {
+            f32 x = abFRand(-1.0f, 1.0f);
+            f32 y = abFRand(-1.0f, 1.0f);
+            f32 z = abFRand(-1.0f, 1.0f);
+            SETVEC(((f32 *)0x70000000), x, y, z, 0.0f);
+            sceVu0FVECTOR *rows = work->matrix;
+            BuildBasis(rows, (f32 *)0x70000000, tmp.basis);
+            work->matrix[2][3] = 0.0f;
+            work->matrix[1][3] = 0.0f;
+            work->matrix[0][3] = 0.0f;
+            abSetEbWaveA2(buki->posi, work->matrix, (CIVector *)color[i], zoom[i], 2);
+            if (++i >= 4) break;
+        }
+        SETVEC(tmp.trail[0], 128, 255, 255, 128);
+        SETVEC(tmp.trail[1], 0, 128, 128, 64);
+        SETVEC(tmp.trail[2], 0, 200, 200, 96);
+        func_00287F78(buki->posi, color0, tmp.trail[1], tmp.trail[2], 8);
+        work->radius = 8.75f;
+        work->width = 28.0f;
+    } else {
+        func_00270498(buki);
+        sceVu0IVECTOR color0;
+        SETVEC(color0, 128, 255, 255, 128);
+        sceVu0IVECTOR color1;
+        SETVEC(color1, 0, 128, 128, 64);
+        sceVu0IVECTOR color2;
+        SETVEC(color2, 0, 200, 200, 96);
+        func_00287F78(buki->posi, color0, color1, color2, 8);
+        work->radius = 7.0f;
+        work->width = 14.0f;
+    }
+
+    Kazedama->bun0 = 1;
+    work->zoom = 0.7f;
+    work->zoom2 = 2.1f;
+    work->speed = 0.03f;
+    work->accel = 0.06f;
+    work->objw = buki;
+    for (s32 i = 0; i < 16; i++)
+        func_00289FD0(buki, 3.0f);
+}
+
+OBJWORK *func_00287F78(sceVu0FVECTOR pos, sceVu0IVECTOR c0, sceVu0IVECTOR c1, sceVu0IVECTOR c2, s32 count) {
+    Kazedama->bun0 = 1;
+    KazedamaAWork *work = (KazedamaAWork *)Kazedama->work;
+    KazedamaAModel::Trail *trail = &D_003FC694->trail;
+    pos[3] = 1.0f;
+    trail->count = count;
+    trail->index = 0;
+    for (s32 i = 0; i < (s16)trail->count; i++) {
+        ee_copy_vector_qword(trail->points[i], pos);
+    }
+    work->objw = NULL;
+    work->zoom2 = work->zoom = 1.2f;
+    ee_copy_qword(work->prev, pos);
+    OBJWORK *objw = Kazedama;
+    ee_copy_qword(objw->posi, pos);
+    work->radius = 8.75f;
+    work->width = 14.0f;
+    work->speed = 0.0f;
+    work->accel = 0.0f;
+    ee_copy_qword(work->color[0], c0);
+    ee_copy_qword(work->color[1], c1);
+    ee_copy_qword(work->color[2], c2);
+    objw->bun0 = 3;
+    work->active = 1;
+    objw->drmiref = func_00286A88;
+    objw->draw = NULL;
+    objw->drmir = NULL;
+    objw->dreff = NULL;
+    return objw;
 }
 
 void func_002880A0(OBJWORK *objw) {

@@ -1,5 +1,6 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_random.h"
 #include <ee_ftoi0.h>
 #include <ee_vu0.h>
 #include "abe/ab_packet.h"
@@ -184,8 +185,148 @@ extern "C" void func_002AFA08(CGifPacket *pp, void *) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+static inline void ClearXY(sceVu0FVECTOR v) {
+    v[0] = 0.0f;
+    v[1] = 0.0f;
+}
+
+extern "C" void func_002AFAF0(sceVu0FVECTOR out) {
+    ((f32 *)0x70000000)[3] = ((f32 *)0x70000000)[2] = 1.0f;
+    ClearXY((f32 *)0x70000000);
+    ee_unit_matrix((sceVu0FVECTOR *)0x70000080);
+    {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *dst = (sceVu0FVECTOR *)0x70000080;
+        sceVu0FVECTOR *src = (sceVu0FVECTOR *)0x70000080;
+        f32 a = abFRand() * M_TWOPIf + (-M_PIf);
+        f32 sn = _sin(a);
+        f32 cs = _cos(a);
+        ee_rotation_x(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *dst = (sceVu0FVECTOR *)0x70000080;
+        sceVu0FVECTOR *src = (sceVu0FVECTOR *)0x70000080;
+        f32 a = abFRand() * M_TWOPIf + (-M_PIf);
+        f32 sn = _sin(a);
+        f32 cs = _cos(a);
+        ee_rotation_y(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    f32 *direction = (f32 *)0x70000000;
+    ee_apply_matrix((f32 *)0x70000000, (sceVu0FVECTOR *)0x70000080, (f32 *)0x70000000);
+    direction[1] -= 0.3f;
+    direction[3] = 0.0f;
+    ee_scale_xyzw(out, (f32 *)0x70000000, abFRand() * 2.0f + 2.0f);
+}
+
+extern "C" void func_002AFEF0(CParticleRikriStoneA *p, RikriCommand *cmd) {
+    ee_copy_qword(p->pos, cmd->pos);
+    f32 angles[3] = { abFRand() * -2.6179934f, 0, abFRand() * 2.6179934f };
+    RikriVertex *v = p->vertex;
+    for (s32 i = 0; i < 3; i++, v++) {
+        f32 c = _cos(angles[i]);
+        f32 s = _sin(angles[i]);
+        v->v[0] = c;
+        v->v[1] = s;
+        v->v[2] = 0;
+        v->v[3] = 1;
+    }
+    ee_copy_qword(p->speed, cmd->speed);
+    p->scale = abFRand() + 2.0f;
+    for (s32 i = 0; i < 2; i++) {
+        f32 base = -M_PIf;
+        p->rot[i] = abFRand() * M_TWOPIf + base;
+        f32 offset = 0.1f;
+        f32 spin = abFRand() * 0.4f + offset;
+        if (!(abRand() & 1)) spin = -spin;
+        p->spin[i] = spin;
+    }
+}
+
+extern "C" bool func_002B01A8(CParticleRikriStoneA *p, RikriCommand *cmd) {
+    ee_add_xyzw(p->pos, p->pos, p->speed);
+    p->speed[1] += 0.06f;
+    for (s32 i = 0; i < 2; i++) {
+        p->rot[i] += p->spin[i];
+        if (p->rot[i] > M_PIf) p->rot[i] -= M_TWOPIf;
+        else if (p->rot[i] < -M_PIf) p->rot[i] += M_TWOPIf;
+    }
+    return true;
+}
+
+// The store at 0x002B07F4 precedes three XYZ writes in each 0x40-byte packet.
+struct RikriTriangle {
+    sceVu0IVECTOR rgba;
+    sceVu0IVECTOR xyz[3];
+};
+
+struct RikriModel {
+    RikriTriangle *cursor;
+
+    bool MakePacket(RikriVertex *vertex, s32 *rgba) {
+        s32 visible = 0;
+        ee_emit_rgba(cursor->rgba, rgba);
+        for (sceVu0IVECTOR *v = cursor->xyz; v < cursor->xyz + 3; v++, vertex++) {
+            abVu0RotTransPers(*v, (sceVu0FVECTOR *)0x70000080, vertex->v, 0);
+            (*v)[3] = 0;
+            if (((*v)[0] | (*v)[1] | ((*v)[2] >> 4)) >> 16) return false;
+            s32 inside = (*v)[0] > 0x6800 && (*v)[0] < 0x9800 && (*v)[1] > 0x7500 && (*v)[1] < 0x8B00;
+            visible = (visible >> 1) | (inside << 1);
+        }
+        if (visible) cursor++;
+        return visible != 0;
+    }
+};
+
+extern "C" bool func_002B0240(CParticleRikriStoneA *p, RikriCommand *cmd, void *model, CGifPacket *pp) {
+    ee_unit_matrix((sceVu0FVECTOR *)0x70000080);
+    {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *dst = (sceVu0FVECTOR *)0x70000080;
+        sceVu0FVECTOR *src = (sceVu0FVECTOR *)0x70000080;
+        f32 a = p->rot[0];
+        f32 sn = _sin(a);
+        f32 cs = _cos(a);
+        ee_rotation_z(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *dst = (sceVu0FVECTOR *)0x70000080;
+        sceVu0FVECTOR *src = (sceVu0FVECTOR *)0x70000080;
+        f32 a = p->rot[1];
+        f32 sn = _sin(a);
+        f32 cs = _cos(a);
+        ee_rotation_y(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+    ee_mul_matrix((sceVu0FVECTOR *)0x700000C0, cmd->camrev, (sceVu0FVECTOR *)0x70000080);
+    f32 *dir = (f32 *)0x70000000;
+    ((f32 *)0x70000010)[0] = 0;
+    ((f32 *)0x70000010)[1] = 0;
+    ((f32 *)0x70000010)[2] = 1;
+    ((f32 *)0x70000010)[3] = 1;
+    ee_apply_matrix((f32 *)0x70000000, (sceVu0FVECTOR *)0x700000C0, (f32 *)0x70000010);
+    dir[2] *= dir[2];
+    ((f32 *)0x70000020)[2] = ((f32 *)0x70000020)[1] = ((f32 *)0x70000020)[0] = 255.0f;
+    ((f32 *)0x70000020)[3] = cmd->color[3] > 10.0f ? 128.0f : cmd->color[3] * 12.8f;
+    f32 z = ((f32 *)0x70000000)[2];
+    ee_blend_xyzw((f32 *)0x70000010, (f32 *)0x70000020, cmd->color, z, 1.0f - z);
+    ee_ftoi0((s32 *)0x70000040, (f32 *)0x70000010);
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x700000C0;
+    ee_unit_matrix((sceVu0FVECTOR *)0x700000C0);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x700000C0)[1][1] = (*(sceVu0FMATRIX *)0x700000C0)[2][2] = p->scale;
+    ee_mul_matrix((sceVu0FVECTOR *)0x70000080, (sceVu0FVECTOR *)0x70000080, (sceVu0FVECTOR *)0x700000C0);
+    ee_translate_matrix((sceVu0FVECTOR *)0x70000080, (sceVu0FVECTOR *)0x70000080, p->pos);
+    ee_mul_matrix((sceVu0FVECTOR *)0x70000080, cmd->wsm, (sceVu0FVECTOR *)0x70000080);
+    // Only a visible triangle advances the cursor, but the particle always returns true.
+    ((RikriModel *)model)->MakePacket(p->vertex, (s32 *)0x70000040);
+    return true;
+}
+
 // 0x002B08D8 fills 336 consecutive velocity vectors at 0x003BCFE0.
-extern "C" void func_002AFAF0(sceVu0FVECTOR);
 extern sceVu0FVECTOR D_3BCFE0[336];
 
 void CObjRikriStoneA::Initialize() {
@@ -198,7 +339,6 @@ extern "C" {
 void func_002B13F0(CObjRikriStoneA *, OBJWORK *);
 void func_002B1600(OBJWORK *);
 void func_002B25F8(OBJWORK *);
-void func_002AFEF0(CParticleRikriStoneA *, RikriCommand *);
 CParticleRikriStoneA *func_002B1310(ParticleStorage<CParticleRikriStoneA> *, CParticleRikriStoneA *);
 
 static inline CParticleRikriStoneA *SearchParticle(CObjRikriStoneA *work, CParticleRikriStoneA *top) {
@@ -362,7 +502,6 @@ extern "C" CParticleRikriStoneA *func_002B13A0(RikriPool *pool, CParticleRikriSt
 }
 
 extern "C" ParticleSlot<0x70> *func_0029CBB8(ParticlePool<ParticleSlot<0x70> > *, ParticleSlot<0x70> *);
-extern "C" s32 func_002B01A8(CParticleRikriStoneA *, RikriCommand *);
 
 typedef ParticleStorage<CParticleRikriStoneA>::Cursor CParticleRikriStoneACursor;
 
@@ -416,11 +555,13 @@ void func_002B1600(OBJWORK *objw) {
 }
 }
 
-template void CObjwork<CParticleRikriStoneA>::CopyToSPAD(void *, CObjwork<CParticleRikriStoneA> *);
+template <>
+void CObjwork<CParticleRikriStoneA>::CopyToSPAD(void *addr, CObjwork<CParticleRikriStoneA> *dst) {
+    ((RikriPool *)this)->CopyToSPAD(addr, (RikriPool *)dst);
+}
 
 extern "C" {
 extern void *D_3FBFD8;
-bool func_002B0240(CParticleRikriStoneA *, RikriCommand *, void *, CGifPacket *);
 }
 
 struct RikriStoneADraw {
