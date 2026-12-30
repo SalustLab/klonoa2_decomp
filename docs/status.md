@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 16B)
+### Now (Stages 16A and 16B)
 
 | Measure | Current |
 |---|---|
@@ -20,10 +20,23 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,311 of 7,311 in 476 TUs (353 C, 123 C++) |
 | Functions | 7,311 of 8,725 (83.79%) |
 | Mapped bytes | 1,863,936 of 2,285,324 (81.56%) |
-| [Stage 15A mixed link](phase3b-plan.md#stage-15a) | 377 TUs, 1,354,504 of 2,285,332 text bytes (59.2695%) |
+| [Stage 16A mixed link](phase3b-plan.md#stage-16a) | 386 TUs, 1,446,868 of 2,285,332 text bytes (63.3111%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
-Against `92847fa`, `compare` found 17 new unflagged EXACT results and one
+**16A** retained all 377 providers. The eight TUs closed in 15B/C supplied
+72,860 compiled text bytes. Four trailing alignment bytes in the mapped
+span of `okbman.c` remain in `retained.o`. Reordering Pool A and specialising
+two templates put all 56 unflagged EXACT functions at one text base
+(0x002A1FE0), adding 19,504 bytes. Against `92847fa`, `kl2.py compare`
+found no changes across 7,422 functions. The full check reported no link
+diagnostics or new inline assembly flags.
+
+Both Gold reader links matched retail with 0/14 reserved TUs. All nine new
+providers and four requalified providers passed both omission and one-byte
+controls. Phase 3A BFD reproduced all 67 reference files. `verify` confirmed
+all 7,293 ledger entries and all 1,054 tests passed without skips.
+
+**16B** Against `92847fa`, `compare` found 17 new unflagged EXACT results and one
 DIFFER that became unflagged EXACT (`TestHitPoly`). These 18 entries add
 8,488 mapped bytes, including 48 bytes of alignment. All other results
 were unchanged. `check --all --json` reported no link diagnostics or new
@@ -63,12 +76,6 @@ Phase 3A BFD build matched all 67 files.
 matches and 13,792 mapped bytes. Against Stage 15A (`c9fbe28`), all 38
 changes were unflagged EXACT improvements. Neither run reported link
 diagnostics. No new inline assembly flags appeared.
-
-Eight TUs reached a single text base with no internal gaps. The six
-from 15B were `ab_bosshit_a.cc`, `ab_buppystone_a.cc`, `ab_elvil_d.cc`,
-`ab_hanabi_a.cc`, `ab_kaze_a.cc` and `ab_kiryu_a.cc`. Stage 15C closed
-`ab_bosslight_a.cc` and `okbman.c`. Together they cover 72,864 mapped
-bytes and were proposed for Stage 16 Gold admission checks.
 
 ### Stage 14
 
