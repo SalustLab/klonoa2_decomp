@@ -4388,6 +4388,7 @@ address	symbol	source	size
 0x00214558	SetMatrix	src/take/sfxcalc.c	24
 0x00214570	SetMatrix4	src/take/sfxcalc.c	72
 0x00214790	SfxDrawOutLine	src/take/sfxdraw.c	888
+0x00214B08	SfxPacketMakeLight	src/take/sfxdraw.c	576
 0x00214D48	SfxPacketMake	src/take/sfxdraw.c	564
 0x00214F80	DmaSync_Mac	src/take/sfxdraw.c	36
 0x00214FA8	DmaSend_Mac	src/take/sfxdraw.c	36

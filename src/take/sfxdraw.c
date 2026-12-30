@@ -95,23 +95,26 @@ void SfxDrawOutLine(SFXOBJ *pObj) {
     }
 }
 
-// Not matching: https://decomp.me/scratch/RTkE0
 static void SfxPacketMakeLight(SFXOBJ *pObj, s32 PartsNum, u64 *pStrip, u64 *pUv, u128 *pColorI, u128 *pVertexI, u128 *pSpecUVI, s32 LastStripNum) {
-	s32 i;
-    s32 ind;
+    s32 i;
     u64 s_tmp;
     s32 adc_cnt = 0;
-    qword_uni *pPacket;
     qword_uni *tmp = SPR_MEM_IDX(0x220);
-    
+
     tmp->u_u64[1] = 0;
     tmp->u_u32[0] = SpecGsEnvInd;
     tmp->u_u32[1] = (u32)SpecGsEnv;
     DmaSync_Mac(pDma.Gif);
     DmaSend_Mac(pDma.Gif, SPR_SRC(tmp));
-    
-    for (; LastStripNum > 0; LastStripNum--, pStrip += i) {
-        for (pPacket = (qword_uni *)SfxPacketBuff[SpActive], ind = 1; ; LastStripNum--, pStrip += i) {
+
+    while (LastStripNum > 0) {
+        qword_uni *pPacket = (qword_uni *)SfxPacketBuff[SpActive];
+        s32 ind = 1;
+
+        goto emit_strip;
+        do {
+            pStrip += i;
+        emit_strip:
             pPacket[ind].u_u64[0] = SCE_GIF_SET_TAG((s16)(*pStrip >> 48), 0, 1, SCE_GS_SET_PRIM(SCE_GS_PRIM_TRISTRIP, 1, 1, 0, 1, 0, 1, 1, 0), 0, 3);
             pPacket[ind++].u_u64[1] = 0xF | SCE_GS_UV << 4 | SCE_GS_XYZF2 << 8;
             for (i = 0; i < (s16)(*pStrip >> 48); i++) {
@@ -120,7 +123,7 @@ static void SfxPacketMakeLight(SFXOBJ *pObj, s32 PartsNum, u64 *pStrip, u64 *pUv
                 pPacket[ind++].u_u64[0] = *(u64 *)&pSpecUVI[(s16)s_tmp];
                 s_tmp >>= 32;
                 pPacket[ind].u_u128 = pVertexI[(s16)s_tmp];
-                if (pPacket[ind].u_u32[3] != 0) {
+                if (((u32 *)&pVertexI[(s16)s_tmp])[3] != 0) {
                     adc_cnt = 3;
                 }
 
@@ -131,18 +134,22 @@ static void SfxPacketMakeLight(SFXOBJ *pObj, s32 PartsNum, u64 *pStrip, u64 *pUv
                 ind++;
                 s_tmp >>= 16;
             }
-            
+
+            // A negative marker on the last vertex ends the DMA packet.
             if ((s16)s_tmp < 0) {
+                pPacket->u_u128 = 0;
+                pPacket->u_u32[0] = 0x70000000 | (ind - 1);
+                DmaSync_Mac(pDma.Gif);
+                DmaSend_Mac(pDma.Gif, SPR_SRC(pPacket));
+                SpActive = (SpActive + 1) % 2;
+                LastStripNum--;
+                pStrip += i;
                 break;
             }
-        }
-        pPacket->u_u128 = 0;
-        pPacket->u_u32[0] = 0x70000000 | ind - 1;
-        DmaSync_Mac(pDma.Gif);
-        DmaSend_Mac(pDma.Gif, SPR_SRC(pPacket));
-        SpActive = (SpActive + 1) % 2;
+            LastStripNum--;
+        } while (1);
     }
-    
+
     sceDmaSync(pDma.Gif, 0, 0);
     DmaSend_Mac(pDma.Gif, SPR_SRC(SPR_MEM_IDX(0x230)));
 }
@@ -197,15 +204,14 @@ static void SfxPacketMake(SFXOBJ *pObj, s32 PartsNum, long_uni *pStrip, u64 *pUv
     DmaSend_Mac(pDma.Gif, SPR_SRC(SPR_MEM_IDX(0x230)));
 }
 
-// These are technically inline but whatever duuuuude
+void DmaSync_Mac(sceDmaChan *DmaChan) {
+    while (*(vs32 *)(&DmaChan->chcr) & D_CHCR_STR_M);
+}
+
 void DmaSend_Mac(sceDmaChan *DmaChan, u128 *Addr) {
     ee_sync();
     DmaChan->tadr = (sceDmaTag *)Addr;
     DmaChan->qwc = 0;
     DmaChan->chcr.MOD = 1;
     DmaChan->chcr.STR = 1;
-}
-
-void DmaSync_Mac(sceDmaChan *DmaChan) {
-    while (*(vs32 *)(&DmaChan->chcr) & D_CHCR_STR_M);
 }
