@@ -2,9 +2,12 @@ extern "C" {
 #include <ee_vu0.h>
 #include <ee_qword.h>
 #include "nakano/k_math.h"
+#include "nakano/objfunc.h"
 }
 
 #include "abe/ab_particle_update.h"
+#include "abe/ab_particle_reserve.h"
+#include "abe/ab_random.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_particle_env.h"
 
@@ -154,10 +157,34 @@ struct BosshitCommand {
     u8 unk00[0x10];
     sceVu0IVECTOR m_color;
     sceVu0FVECTOR m_posi;
-    u8 unk30[0x10];
+    sceVu0FVECTOR m_speed;
     f32 m_width;
     f32 m_length;
     s16 m_alpha_spd;
+
+    void RotateX(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_x(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+
+    void RotateY(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_y(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+
+    void RotateZ(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
 };
 
 struct CObjBosshitA {
@@ -174,6 +201,28 @@ struct CObjBosshitA {
     f32 m_life;
     s16 m_step;
     s16 m_flare;
+
+    static void Initialize();
+
+    static bool Create(OBJWORK *&objw, CObjBosshitA *&work, f32 *pos, s16 type) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjBosshitA *)getmem(sizeof(CObjBosshitA));
+        objw->stat0 = 6;
+        objw->work = work;
+        objw->stat1 = type;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
 };
 
 extern "C" s32 func_00240FF8(CParticleBosshitA *p, void *cmd) {
@@ -237,6 +286,30 @@ extern "C" bool func_00241050(CParticleBosshitA *p, BosshitCommand *cmd, CBosshi
     return visible;
 }
 
+// The adjacent speed table and billboard pointers are stored by the two
+// area initialisers at 0x002414BC and 0x002409A8 respectively.
+sceVu0FVECTOR *D_3FBE6C = NULL;
+CBosshitAModel *D_3FBE70 = NULL;
+
+void CObjBosshitA::Initialize() {
+    D_3FBE6C = (sceVu0FVECTOR *)getBuff(1, sizeof(sceVu0FVECTOR) * 125, NULL, NULL);
+    sceVu0FVECTOR *p = D_3FBE6C;
+    // Retail only writes xyz before copying each full quadword.
+    sceVu0FVECTOR point;
+    for (f32 angle = 0.0f; angle < M_PIf; angle += M_PIf / 14) {
+        point[1] = _cos(angle);
+        f32 radius = _sin(angle);
+        f32 step = M_TWOPIf / 14 / _sin(angle);
+        step = M_TWOPIf / step;
+        step = M_TWOPIf / (s32)step;
+        for (f32 rot = -M_PIf; rot < M_PIf; rot += step) {
+            point[0] = _cos(rot) * radius;
+            point[2] = _sin(rot) * radius;
+            ee_copy_qword(*p++, point);
+        }
+    }
+}
+
 extern "C" void func_002415A8(CObjBosshitA *work, f32 *pos, f32 speed, f32 width, s32 step,
                               s32 flare, s32 *color, s32 alpha_spd) {
     ee_copy_qword(work->m_cmd.m_posi, pos);
@@ -251,6 +324,31 @@ extern "C" void func_002415A8(CObjBosshitA *work, f32 *pos, f32 speed, f32 width
     work->m_step = step;
     work->m_list.Reset(125 / work->m_step, 28);
     work->m_clip.Disable();
+}
+
+extern "C" void func_00240ED8(CParticleBosshitA *, BosshitCommand *);
+extern "C" CParticleBosshitA *func_002421F0(ParticleStorage<CParticleBosshitA> *, CParticleBosshitA *);
+
+typedef ParticleReserve<CParticleBosshitA, ParticleStorage<CParticleBosshitA>, func_002421F0> BosshitEmission;
+
+extern "C" void func_00241830(CObjBosshitA *work, OBJWORK *objw) {
+    sceVu0FVECTOR *point = D_3FBE6C;
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70000080;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70000080)[1][1] = (*(sceVu0FMATRIX *)0x70000080)[2][2] = work->m_speed;
+    work->m_cmd.RotateX(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, abFRand() * M_TWOPIf + -M_PIf);
+    work->m_cmd.RotateY(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, abFRand() * M_TWOPIf + -M_PIf);
+    work->m_cmd.RotateZ(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, abFRand() * M_TWOPIf + -M_PIf);
+    for (s32 i = 0; i < 125 / work->m_step; i++, point += work->m_step) {
+        CParticleBosshitA *p = ((BosshitEmission *)work)->Reserve();
+        if (p) {
+            ee_apply_matrix(work->m_cmd.m_speed, *(sceVu0FMATRIX *)0x70000080, *point);
+            func_00240ED8(p, &work->m_cmd);
+        }
+    }
+    if (objw) {
+        objw->bun0 = 2;
+    }
 }
 
 extern "C" void func_00242418(CObjBosshitA *, OBJWORK *);
@@ -268,6 +366,53 @@ extern "C" void func_00241E10(CObjBosshitA *work, OBJWORK *objw) {
     func_00242648(work, objw);
     if (work->m_flare && work->m_life > 150.0f) {
         abLensFlaer(objw->posi, (work->m_life - 150.0f) * 0.02111111f);
+    }
+}
+
+extern "C" void func_00243428(OBJWORK *);
+
+static inline f32 Larger(f32 x, f32 y) {
+    if (!(x > y)) {
+        return y;
+    }
+    return x;
+}
+
+extern "C" void abSetBosshitA(f32 *pos) {
+    sceVu0FVECTOR diff;
+    f32 velocity[4] = {20.0f, 18.0f, 28.0f, 40.0f};
+    f32 width[4] = {10.0f, 1.8f, 1.2f, 1.2f};
+    s32 step[4] = {10, 1, 1, 1};
+    s32 flare[4] = {};
+    flare[0] = 1;
+    sceVu0IVECTOR color[4];
+    color[0][0] = 128;
+    color[0][1] = 64;
+    color[0][2] = 32;
+    color[1][0] = 255;
+    color[1][1] = 128;
+    color[1][2] = 32;
+    color[2][0] = 192;
+    color[2][1] = 16;
+    color[2][2] = 0;
+    color[3][0] = 192;
+    color[3][1] = 16;
+    color[3][2] = 0;
+    s32 alpha[4] = {6, 2, 2, 2};
+    s32 (&fade)[4] = alpha;
+    ee_sub_xyzw(diff, pos, GameGbl.cam.posi);
+    sceVu0FVECTOR sq;
+    ee_mul_xyzw(sq, diff, diff);
+    f32 distance = _sqrt(sq[0] + sq[1] + sq[2]) * 0.0015f;
+    f32 scale = Larger(distance, 1.0f);
+    for (s32 i = 0; i < 4; i++) {
+        CObjBosshitA *work;
+        OBJWORK *objw;
+        if (!CObjBosshitA::Create(objw, work, pos, 31)) {
+            return;
+        }
+        objw->drmiref = objw->dreff = func_00243428;
+        func_002415A8(work, pos, velocity[i] * scale, width[i] * scale, step[i], flare[i], color[i], fade[i]);
     }
 }
 
@@ -291,7 +436,10 @@ extern "C" CParticleBosshitA *func_002421F0(ParticleStorage<CParticleBosshitA> *
     return addr;
 }
 
-template CParticleBosshitA *CObjwork<CParticleBosshitA>::Next(CParticleBosshitA *);
+template <>
+CParticleBosshitA *CObjwork<CParticleBosshitA>::Next(CParticleBosshitA *top) {
+    return ((ParticlePool<CParticleBosshitA> *)this)->Next(top);
+}
 
 extern "C" void func_002422D0(void *node) {
     freemem(node);
@@ -318,13 +466,7 @@ extern "C" void func_002423C0(OBJWORK *objw) {
     }
 }
 
-template void CObjwork<CParticleBosshitA>::CopyToSPAD(void *, CObjwork<CParticleBosshitA> *);
-
 #include "abe/ab_particle_draw.h"
-
-extern "C" {
-extern CBosshitAModel *D_3FBE70;
-}
 
 struct BosshitADraw {
     typedef CParticleBosshitA Particle;
@@ -344,6 +486,24 @@ struct BosshitADraw {
         return func_00241050(p, (BosshitCommand *)cmd, model, pp);
     }
 };
+
+typedef ParticleUpdate<BosshitADraw, BosshitCommand> BosshitAUpdate;
+
+extern "C" void func_00242418(CObjBosshitA *work, OBJWORK *objw) {
+    BosshitAUpdate *update = (BosshitAUpdate *)work;
+    s32 count = 0;
+    for (CParticleBosshitA *p = update->Begin(); p; p = update->Next(p)) {
+        count += func_00240FF8(p, &update->cmd);
+    }
+    if (!count) {
+        func_002423C0(objw);
+    }
+}
+
+template <>
+void CObjwork<CParticleBosshitA>::CopyToSPAD(void *addr, CObjwork<CParticleBosshitA> *dst) {
+    ((ParticlePool<CParticleBosshitA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleBosshitA> *)dst);
+}
 
 extern "C" s32 func_00242648(CObjBosshitA *work, OBJWORK *objw) {
     ParticleDraw<BosshitADraw, 5, 11, 0x70000280, 0x700002A0, 0x16E0, 0x700> draw;
@@ -372,19 +532,6 @@ extern "C" void func_002434E0(CGifPacket *pp, void *buf) {
     pp->m_buf = (CGifPacket::CData *)buf;
     pp->m_end = pp->m_buf + 2;
     pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
-}
-
-typedef ParticleUpdate<BosshitADraw, BosshitCommand> BosshitAUpdate;
-
-extern "C" void func_00242418(CObjBosshitA *work, OBJWORK *objw) {
-    BosshitAUpdate *update = (BosshitAUpdate *)work;
-    s32 count = 0;
-    for (CParticleBosshitA *p = update->Begin(); p; p = update->Next(p)) {
-        count += func_00240FF8(p, &update->cmd);
-    }
-    if (!count) {
-        func_002423C0(objw);
-    }
 }
 
 extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);

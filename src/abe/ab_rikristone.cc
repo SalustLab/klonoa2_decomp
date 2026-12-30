@@ -1,5 +1,6 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
+#include <ee_ftoi0.h>
 #include <ee_vu0.h>
 #include "abe/ab_packet.h"
 #include "abe/ab_particle_draw.h"
@@ -296,7 +297,22 @@ void func_002B1090(CObjRikriStoneA *work, OBJWORK *objw) {
     func_002B1600(objw);
 }
 
-void func_002B1098(CObjRikriStoneA *, OBJWORK *);
+s32 func_002B1758(CObjRikriStoneA *, OBJWORK *);
+void abDrawFlaer(sceVu0FVECTOR, f32, sceVu0IVECTOR, sceVu0IVECTOR, f32);
+
+void func_002B1098(CObjRikriStoneA *work, OBJWORK *objw) {
+    func_002B1758(work, objw);
+    ee_ftoi0((s32 *)0x70000050, work->cmd.color);
+    volatile s32 *spad = (volatile s32 *)0x70000000;
+    s32 alpha = spad[0x5C / 4];
+    spad[0x5C / 4] = 0;
+    ((s32 *)0x70000040)[0] = 255;
+    ((s32 *)0x70000040)[1] = 255;
+    ((s32 *)0x70000040)[2] = 255;
+    ((s32 *)0x70000040)[3] = alpha << 3;
+    // Retail reads scale after clearing the converted alpha at scratchpad +0x5C.
+    abDrawFlaer(objw->posi, *(volatile f32 *)&work->scale, (s32 *)0x70000040, (s32 *)0x70000050, -60.0f);
+}
 
 void func_002B1138(f32 *pos, s32 index) {
     sceVu0IVECTOR colors[3];

@@ -1,6 +1,9 @@
 #include "ab_util.h"
 #include "abe/ab_packet.h"
 #include <ee_qword.h>
+#include <ee_vu0.h>
+#include "abe/ab_drawenv.h"
+#include "abe/ab_particle_env.h"
 
 extern "C" {
 #include "nakano/k_math.h"
@@ -10,7 +13,10 @@ extern "C" {
 
 class CDomeModel {
     u128 m_header;
-    CFVector m_point[8][16];
+    // The demo projects each dome vertex through CVector<float>::operator float *().
+    struct Point : CFVector {
+        operator f32 *() { return &x; }
+    } m_point[8][16];
     // The four colour components are stored as integers at 0x0024DEF0..0x0024DF00.
     struct CColor {
         s32 r, g, b, a;
@@ -28,6 +34,32 @@ class CDomeModel {
 
 public:
     void Init(s32 id);
+    bool MakePacket(CGifPacket *pp, sceVu0FMATRIX m, s32 alpha, f32 offset);
+
+    struct Env {
+        f32 x, y, w, h, tw, th;
+
+        void Load(s32 id) {
+            CTexManager *mgr = &CTexManager::m_instance;
+            TEXINFO *info = &texinfo[mgr->Index(id)];
+            tw = 1 << ((info->tex0 >> 26) & 15);
+            th = 1 << ((info->tex0 >> 30) & 15);
+            x = info->px / tw;
+            y = info->py / th;
+            s32 i = mgr->Index(id);
+            w = Pw(i) / tw;
+            h = Ph(i) / th;
+        }
+    };
+
+    bool Visible(s32 *v) {
+        if (v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00) {
+            return true;
+        }
+        return false;
+    }
+
+    friend class CObjCoreA;
 };
 
 class CObjCoreA {
@@ -44,6 +76,7 @@ public:
     void OnInit(OBJWORK *objw);
     void OnMain(OBJWORK *objw);
     void OnDelete(OBJWORK *objw);
+    void OnDrEff(OBJWORK *objw);
 
     static bool Create(OBJWORK *&objw, CObjCoreA *&work, f32 *pos) {
         objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
@@ -95,9 +128,76 @@ void CObjCoreA::OnMain(OBJWORK *objw) {
     }
 }
 
+template <> void Heap::Delete<CObjCoreA>(CObjCoreA *ptr);
+
 void CObjCoreA::OnDelete(OBJWORK *objw) {
     Heap::Delete(this);
     abEraseObjwork(objw);
+}
+
+extern "C" void abLensFlaer(sceVu0FVECTOR pos, f32 scale);
+extern "C" sceVu0FMATRIX camrev;
+
+struct CoreMatrix {
+    struct Row {
+        sceVu0FVECTOR v;
+        Row() {}
+    } rows[4];
+
+    sceVu0FMATRIX &Get() { return *(sceVu0FMATRIX *)rows; }
+};
+
+void CObjCoreA::OnDrEff(OBJWORK *objw) {
+    f32 *pos = objw->posi;
+    CGifPacket pack;
+    pack.Init((void *)0x700011A0);
+    CGifPacket *pp = &pack;
+    CDomeModel *src = modelData;
+    volatile u32 *dma = D9_CHCR;
+    dma[0x80 / 4] = 0x70000180 | 0x80000000;
+    dma[0x10 / 4] = (u32)src;
+    dma[0x20 / 4] = sizeof(CDomeModel) / 16;
+    dma[0] = 0x100;
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_ALPHA_2, 0x48);
+    pp->Add(SCE_GS_TEST_2, 0x70000);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, ParticleTex0<0, 2>(src->m_tex0));
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(src->m_texid));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+
+    f32 scale = m_zoom;
+    CoreMatrix m;
+    ee_unit_matrix(m.Get());
+    m.rows[0].v[0] = m.rows[1].v[1] = m.rows[2].v[2] = scale;
+    ee_mul_matrix(m.Get(), m.Get(), camrev);
+    ee_translate_matrix(m.Get(), m.Get(), pos);
+    ee_mul_matrix(m.Get(), GameGbl.wsm, m.Get());
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    s32 alpha = (m_alpha - 32) * 2;
+    if (alpha < 0) {
+        alpha = 0;
+    }
+    if (((CDomeModel *)0x70000180)->MakePacket(pp, m.Get(), alpha, m_count)) {
+        sceDmaSync(DmaChGIF, 0, 0);
+        SetDrawEnv(pp);
+        sceDmaSync(DmaChGIF, 0, 0);
+        pp->SendFromSPAD();
+        sceDmaSync(DmaChGIF, 0, 0);
+        abLensFlaer(pos, m_alpha / 144.0f);
+    }
+}
+
+extern "C" void func_0024E3A8(OBJWORK *objw);
+
+extern "C" void abSetCoreA(sceVu0FVECTOR pos) {
+    OBJWORK *objw;
+    CObjCoreA *work;
+    if (!CObjCoreA::Create(objw, work, pos))
+        return;
+    objw->drmiref = objw->dreff = func_0024E3A8;
+    work->Init();
 }
 
 void CDomeModel::Init(s32 id) {
@@ -138,15 +238,68 @@ extern "C" void func_0024DF70(OBJWORK *objw) {
     objw->stat0 = 0;
 }
 
-extern "C" void func_0024E3A8(OBJWORK *objw);
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 
-extern "C" void abSetCoreA(sceVu0FVECTOR pos) {
-    OBJWORK *objw;
-    CObjCoreA *work;
-    if (!CObjCoreA::Create(objw, work, pos))
-        return;
-    objw->drmiref = objw->dreff = func_0024E3A8;
-    work->Init();
+bool CDomeModel::MakePacket(CGifPacket *pp, sceVu0FMATRIX m, s32 alpha, f32 offset) {
+    struct REGS {
+        CFVector stq;
+        CColor rgba;
+        sceVu0IVECTOR xyz;
+    };
+    CColor *ci0;
+    f32 s, t, q;
+    f32 ss, tt, ttt;
+    s32 i, j, k;
+    bool result = false;
+    Env env;
+
+    env.Load(m_texid);
+    f32 pw = env.w / 4;
+    f32 ph = env.h / 4;
+    REGS *regs = (REGS *)pp->m_end;
+    tt = env.y + ph;
+    offset *= env.h;
+    // Each strip joins two adjacent rings, wrapping column 16 back to the seam.
+    for (i = 0; i < 7; i++, tt += ph) {
+        ss = env.x;
+        for (j = 0; j <= 16; j++, ss += pw) {
+            ttt = 0.0f;
+            for (k = 0; k < 2; k++, ttt = ph) {
+                s32 *p = regs->xyz;
+                abVu0RotTransPers(p, m, m_point[i + k][j % 16], 0);
+                if (((p[0] | p[1] | (p[2] >> 4)) >> 16) != 0) {
+                    return false;
+                }
+                if (Visible(p)) {
+                    result = true;
+                }
+                q = 16.0f / p[3];
+                p[3] = 0;
+                s = ss * q;
+                t = (tt + ttt + offset) * q;
+                regs->stq.s = s;
+                regs->stq.t = t;
+                regs->stq.q = q;
+                ci0 = &m_color[i + k][j % 16];
+                ee_copy_qword(&regs->rgba, ci0);
+                regs->rgba.a = (ci0->a * alpha) >> 7;
+                regs++;
+            }
+        }
+    }
+    if (result) {
+        pp->m_end = (CGifPacket::CData *)regs;
+        pp->Terminate(0x412, 3, 0x25C);
+    }
+    return result;
+}
+
+extern "C" void func_0024E3A8(OBJWORK *objw) {
+    ((CObjCoreA *)objw->work)->OnDrEff(objw);
+}
+
+template <> void Heap::Delete<CObjCoreA>(CObjCoreA *ptr) {
+    freemem(ptr);
 }
 
 extern "C" void CoreA_SendFromSPAD(CGifPacket *pp) {

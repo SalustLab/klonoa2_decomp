@@ -61,6 +61,129 @@ static inline void Get(LaserModel::TexEnv *env, s32 index) {
     env->h = Ph(manager->Index(index)) / env->th;
 }
 
+extern "C" f32 func_00291330(f32);
+
+struct LaserVertex {
+    CFVector stq;
+    CIVector rgba __attribute__((aligned(16)));
+    CIVector xyz;
+
+    LaserVertex operator=(const LaserVertex &src) {
+        ee_copy_qword(&stq, &src.stq);
+        ee_copy_qword(&rgba, &src.rgba);
+        ee_copy_qword(&xyz, &src.xyz);
+        return *this;
+    }
+
+    static bool Inside(s32 *xyz) {
+        return ((xyz[0] | xyz[1] | (xyz[2] >> 4)) >> 16) == 0;
+    }
+};
+
+static inline LaserVertex *LaserCap(LaserModel *model, CGifPacket *pp, sceVu0FMATRIX lsm,
+                                    sceVu0IVECTOR colour, f32 *alpha, f32 scroll) {
+    f32 height = model->height[0];
+    LaserVertex *base = (LaserVertex *)pp->m_end;
+    LaserVertex *out = base;
+    f32 *opacity = alpha;
+    s32 i = 0;
+    LaserModel::Point *point = model->point;
+    for (; i < 16; i++, out++, point++, opacity++) {
+        out->stq.s = model->env.x + model->env.w * i * (1.0f / 15.0f);
+        out->stq.t = model->env.y + model->env.h * (scroll + height);
+        out->stq.q = 1.0f;
+        ee_copy_qword(&out->rgba, colour);
+        out->rgba.a = *opacity * (1.0f - height);
+        point->v[1] = height;
+        s32 *v = &out->xyz.x;
+        abVu0RotTransPers(v, lsm, point->v, 0);
+        bool inside = ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+        v[3] = !inside << 15;
+        if (!inside) return NULL;
+    }
+    pp->m_end = (CGifPacket::CData *)out;
+    pp->Terminate(0x412, 3, 0x24D);
+    return base;
+}
+
+struct LaserCursor {
+    LaserVertex *out;
+};
+
+static inline LaserVertex *LaserRing(LaserModel *model, volatile LaserCursor *cursor, LaserVertex *prev,
+                                     s32 step, sceVu0FMATRIX lsm, sceVu0IVECTOR colour,
+                                     f32 (&alpha)[16], f32 height, f32 scroll) {
+    LaserVertex *base = cursor->out + 1;
+    f32 *opacity = alpha;
+    for (s32 i = 0; i < 16; i++, opacity++) {
+        *cursor->out = *prev;
+        prev += step;
+        LaserVertex *slot = cursor->out + 1;
+        cursor->out = slot;
+        slot->stq.s = model->env.x + model->env.w * i * (1.0f / 15.0f);
+        cursor->out->stq.t = model->env.y + model->env.h * (scroll + height);
+        cursor->out->stq.q = 1.0f;
+        LaserVertex *current = cursor->out;
+        ee_copy_qword(&current->rgba, colour);
+        current->rgba.a = *opacity * (1.0f - height);
+        model->point[i].v[1] = height;
+        abVu0RotTransPers(&cursor->out->xyz.x, lsm, model->point[i].v, 0);
+        LaserVertex *vertex = cursor->out;
+        vertex->xyz.w = !LaserVertex::Inside(&vertex->xyz.x) << 15;
+        LaserVertex *next = cursor->out;
+        if (!LaserVertex::Inside(&next->xyz.x)) return NULL;
+        cursor->out = next + 1;
+    }
+    return base;
+}
+
+static inline void LaserUnitAxis() {
+    ((f32 *)0x70000030)[0] = 0.0f;
+    ((f32 *)0x70000030)[1] = 1.0f;
+    ((f32 *)0x70000030)[2] = 0.0f;
+    ((f32 *)0x70000030)[3] = 1.0f;
+}
+
+extern "C" s32 func_0028E038(LaserModel *model, CGifPacket *pp, sceVu0FMATRIX lsm, sceVu0FMATRIX lwm,
+                             sceVu0IVECTOR colour, f32 scroll, s32 textured) {
+    f32 alpha[16];
+    ParticleMatrix &world = *(ParticleMatrix *)lwm;
+    LaserUnitAxis();
+    ee_apply_matrix((f32 *)0x70000030, world.Get(), (f32 *)0x70000030);
+    f32 level = func_00291330(((f32 *)0x70000030)[2]) - 0.7f;
+    if (level < 0.0f) level = 0.0f;
+    else level *= 255.0f;
+    for (s32 i = 0; i < 16; i++) {
+        f32 *point = (f32 *)0x70000000;
+        ((CFVector *)model->point[i].v)->y = 0.0f;
+        ee_apply_matrix(point, world.Get(), model->point[i].v);
+        if (point[2] < -0.4f) {
+            f32 value = (-0.4f - point[2]) * 256.0f;
+            if (value < level) value = level;
+            alpha[i] = value;
+        } else alpha[i] = level;
+        alpha[i] *= ((CIVector *)colour)->a * (1.0f / 128.0f);
+    }
+
+    LaserVertex *prev = LaserCap(model, pp, lsm, colour, alpha, scroll);
+    if (!prev) return 0;
+    LaserCursor cursor;
+    cursor.out = (LaserVertex *)pp->m_end;
+    *cursor.out++ = prev[15];
+    s32 j = 1;
+    s32 step = 1;
+    for (; j < 2; j++, step = 2) {
+        prev = LaserRing(model, &cursor, prev, step, lsm, colour, alpha, model->height[j], scroll);
+        if (!prev) return 0;
+    }
+    LaserVertex *last = cursor.out++;
+    LaserVertex *end = cursor.out;
+    *last = *prev;
+    pp->m_end = (CGifPacket::CData *)end;
+    pp->Terminate(0x412, 3, 0x24C | ((unsigned long)(u32)textured << 4));
+    return 1;
+}
+
 extern "C" void func_0028E708(s32 texid) {
     LaserModel *model = (LaserModel *)D_64F800;
     CTexManager *manager = &CTexManager::m_instance;
@@ -102,7 +225,6 @@ void func_0028EA20(f32 *pos, f32 *dir, s32 *colour, f32 width, f32 length, s32 f
 }
 
 extern "C" void func_00243508(f32 *, f32 *, f32 *);
-extern "C" s32 func_0028E038(LaserModel *, CGifPacket *, sceVu0FMATRIX, sceVu0FMATRIX, sceVu0IVECTOR, f32, s32);
 
 struct LaserDraw {
     static void SetWhite(s32 alpha) {

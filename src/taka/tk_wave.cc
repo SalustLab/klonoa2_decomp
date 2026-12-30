@@ -3,6 +3,7 @@ extern "C" {
 #include <libvu0.h>
 }
 #include "tk_wave.h"
+#include "taka_spr.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
 
@@ -203,6 +204,128 @@ extern "C" void func_002FA658(CWave *wave, WaveVector normal, WaveVector right, 
     }
 }
 
+s32 CWave::Execute(s32 tick) {
+    if (tick <= 0) {
+        return 1;
+    }
+    s32 elapsed = age + tick;
+    age = elapsed < 0x3FFFFFFF ? elapsed : 0x3FFFFFFF;
+    for (s32 i = 0; i < 4; i++) {
+        waves[i].Execute(tick);
+    }
+    CalcAllWaveHeight();
+    if (type == 25 && age > 16 && waves[0].amplitude <= 0.0f) {
+        return 0;
+    }
+    if (type == 3 && age > timing->delay) {
+        if (!EffectManObj.IsExistEffect(29)) {
+            EffectManObj.AddEffect(29);
+        }
+    }
+    return 1;
+}
+
+extern "C" {
+GifAD *func_002E3888(GifPacket *packet);
+GifAD *func_002E6550(GifPacket *packet);
+GifAD *func_002E64B8(GifPacket *packet);
+GifAD *func_002E6CF0(GifPacket *packet);
+GifAD *func_002E4030(GifPacket *packet, u16 prim, s32 vertices);
+}
+
+struct WavePoint {
+    sceVu0IVECTOR v;
+
+    s32 &operator[](s32 n) { return v[n]; }
+
+    SpriteXYZ XYZ() const {
+        SpriteXYZ xyz;
+        xyz.Set(v[0], v[1], v[2]);
+        return xyz;
+    }
+};
+
+// Same packed register view as the uploader at 0x002E44E0.
+struct SpriteTex0 {
+    u64 tbp : 14;
+    u64 tbw : 6;
+    u64 psm : 6;
+    u64 tw : 4;
+    u64 th : 4;
+    u64 tcc : 1;
+    u64 tfx : 2;
+    u64 cbp : 14;
+    u64 cpsm : 4;
+    u64 csm : 1;
+    u64 csa : 5;
+    u64 cld : 3;
+};
+
+struct WaveVertex {
+    SpriteColor color;
+    TakaSprUV uv;
+    u32 pad;
+    SpriteXYZ xyz;
+};
+
+void CWave::CreateWavePacket(sceVu0IVECTOR *xyz0, sceVu0IVECTOR *xyz1,
+                             sceVu0FVECTOR *uv0, sceVu0FVECTOR *uv1, s32 row) {
+    func_002E3888(&packet);
+    func_002E6550(&packet)->data = SCE_GS_SET_TEX0(0x1680, 10, 0, 10, 10, 1, 0, 0, 0, 0, 0, 0);
+    ((SpriteAlpha *)func_002E64B8(&packet))->Set(0, 1, 0, 1, 0);
+    func_002E6CF0(&packet)->data = SCE_GS_SET_CLAMP_1(2, 2, 0, 639, 0, 223);
+    WaveVertex *out;
+    if (unk8C0) {
+        out = (WaveVertex *)func_002E4030(&packet, 0, columns * 2);
+    } else {
+        out = (WaveVertex *)func_002E4030(&packet, 0x40, columns * 2);
+    }
+    // Interleave adjacent rows and displace screen UVs with the wave normals.
+    WavePoint *p0 = (WavePoint *)xyz0;
+    WavePoint *p1 = (WavePoint *)xyz1;
+    s32 i;
+    for (i = 0; i < columns; i++) {
+        out->xyz = p0[i].XYZ();
+        out->uv.Set(p0[i][0] - 0x6C00 + (s32)(uv0[i][0] * 1280.0f) > 0
+                     ? p0[i][0] - 0x6C00 + (s32)(uv0[i][0] * 1280.0f) : 0,
+                     p0[i][1] - 0x7900 + (s32)(uv0[i][1] * 1280.0f) > 0
+                     ? p0[i][1] - 0x7900 + (s32)(uv0[i][1] * 1280.0f) : 0);
+        out->color.Set(128, 128, 128, alpha[i][row]);
+        out++;
+        out->xyz = p1[i].XYZ();
+        out->uv.Set(p1[i][0] - 0x6C00 + (s32)(uv1[i][0] * 1280.0f) > 0
+                     ? p1[i][0] - 0x6C00 + (s32)(uv1[i][0] * 1280.0f) : 0,
+                     p1[i][1] - 0x7900 + (s32)(uv1[i][1] * 1280.0f) > 0
+                     ? p1[i][1] - 0x7900 + (s32)(uv1[i][1] * 1280.0f) : 0);
+        out->color.Set(128, 128, 128, alpha[i][row]);
+        out++;
+    }
+    // The optional second strip uses the wave texture and its own alpha.
+    if (timing->unk10) {
+        func_002E3888(&packet);
+        SpriteTex0 *tex0 = (SpriteTex0 *)func_002E6550(&packet);
+        *tex0 = *(SpriteTex0 *)&tex;
+        if (unk8C0) {
+            ((SpriteAlpha *)func_002E64B8(&packet))->Set(0, 2, 0, 1, 0);
+        } else {
+            ((SpriteAlpha *)func_002E64B8(&packet))->Set(0, 2, 1, 1, 0);
+        }
+        out = (WaveVertex *)func_002E4030(&packet, 0x40, columns * 2);
+        for (i = 0; i < columns; i++) {
+            out->xyz = p0[i].XYZ();
+            out->uv.Set((s32)((u << 4) + uv0[i][0] * 1023.0f + 1024.0f),
+                        (s32)((v << 4) + uv0[i][1] * 1023.0f + 1024.0f));
+            out->color.Set(128, 128, 128, timing->unk10);
+            out++;
+            out->xyz = p1[i].XYZ();
+            out->uv.Set((s32)((u << 4) + uv1[i][0] * 1023.0f + 1024.0f),
+                        (s32)((v << 4) + uv1[i][1] * 1023.0f + 1024.0f));
+            out->color.Set(128, 128, 128, timing->unk10);
+            out++;
+        }
+    }
+}
+
 struct WaveGrid {
     s32 Active(CWave *wave) {
         for (s32 i = 0; i < 4; i++) {
@@ -274,27 +397,6 @@ s32 CWave::AddWave(f32 x, f32 y, f32 radius) {
         }
     }
     return 0;
-}
-
-s32 CWave::Execute(s32 tick) {
-    if (tick <= 0) {
-        return 1;
-    }
-    s32 elapsed = age + tick;
-    age = elapsed < 0x3FFFFFFF ? elapsed : 0x3FFFFFFF;
-    for (s32 i = 0; i < 4; i++) {
-        waves[i].Execute(tick);
-    }
-    CalcAllWaveHeight();
-    if (type == 25 && age > 16 && waves[0].amplitude <= 0.0f) {
-        return 0;
-    }
-    if (type == 3 && age > timing->delay) {
-        if (!EffectManObj.IsExistEffect(29)) {
-            EffectManObj.AddEffect(29);
-        }
-    }
-    return 1;
 }
 
 void CWave::CalcAllWaveHeight() {

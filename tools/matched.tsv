@@ -3703,6 +3703,7 @@ address	symbol	source	size
 0x001D8AA0	OkFreeOBJWORKMini	src/okanoyo/okmmis00.c	64
 0x001D8AE0	getMoveTime	src/okanoyo/okmmis00.c	184
 0x001D8B98	getrouteRectangular	src/okanoyo/okmmis00.c	92
+0x001D8BF8	func_001D8BF8	src/okanoyo/okmmis00.c	2696
 0x001D9680	OkSetv0Speed	src/okanoyo/okmmis01.c	560
 0x001D98B0	OkZakoMislYofs	src/okanoyo/okmmis01.c	120
 0x001D9928	func_001D9928	src/okanoyo/okmmis01.c	360
@@ -4858,6 +4859,7 @@ address	symbol	source	size
 0x0023DCA8	SendFromSPAD__10CGifPacket	src/abe/ab_aura_a.cc	156
 0x0023DD48	Init__10CGifPacketPv	src/abe/ab_aura_a.cc	28
 0x0023DD68	abVu0RotTransPers	src/abe/ab_aura_a.cc	8
+0x0023DD70	func_0023DD70	src/abe/ab_aura_c.cc	1144
 0x0023E1E8	func_0023E1E8	src/abe/ab_aura_c.cc	700
 0x0023E4A8	func_0023E4A8	src/abe/ab_aura_c.cc	252
 0x0023E5A8	func_0023E5A8	src/abe/ab_aura_c.cc	128
@@ -4866,6 +4868,9 @@ address	symbol	source	size
 0x0023ED00	func_0023ED00	src/abe/ab_aura_c.cc	680
 0x0023EFA8	SetScale__9CObjAuraCf	src/abe/ab_aura_c.cc	28
 0x0023EFC8	func_0023EFC8	src/abe/ab_aura_c.cc	148
+0x0023F060	OnMain__9CObjAuraCP7OBJWORK	src/abe/ab_aura_c.cc	532
+0x0023F278	func_0023F278	src/abe/ab_aura_c.cc	516
+0x0023F480	abSetAuraC__6AbFuncPfi	src/abe/ab_aura_c.cc	888
 0x0023F7F8	abDeleteAuraC__6AbFuncP7OBJWORK	src/abe/ab_aura_c.cc	16
 0x0023F808	abSetAuraCScale__6AbFuncP7OBJWORKf	src/abe/ab_aura_c.cc	8
 0x0023F810	func_0023F810	src/abe/ab_aura_c.cc	164
@@ -4882,9 +4887,12 @@ address	symbol	source	size
 0x00240BB8	func_00240BB8	src/abe/ab_bosshit_a.cc	800
 0x00240FF8	func_00240FF8	src/abe/ab_bosshit_a.cc	88
 0x00241050	func_00241050	src/abe/ab_bosshit_a.cc	1056
+0x00241470	Initialize__12CObjBosshitA	src/abe/ab_bosshit_a.cc	312
 0x002415A8	func_002415A8	src/abe/ab_bosshit_a.cc	648
+0x00241830	func_00241830	src/abe/ab_bosshit_a.cc	1448
 0x00241DD8	func_00241DD8	src/abe/ab_bosshit_a.cc	56
 0x00241E10	func_00241E10	src/abe/ab_bosshit_a.cc	120
+0x00241E88	abSetBosshitA	src/abe/ab_bosshit_a.cc	708
 0x00242150	func_00242150	src/abe/ab_bosshit_a.cc	160
 0x002421F0	func_002421F0	src/abe/ab_bosshit_a.cc	140
 0x00242280	Next__t8CObjwork1Z17CParticleBosshitAP17CParticleBosshitA	src/abe/ab_bosshit_a.cc	80
@@ -4954,12 +4962,16 @@ address	symbol	source	size
 0x00247258	func_00247258	src/abe/ab_bubble_a.cc	156
 0x002472F8	func_002472F8	src/abe/ab_bubble_a.cc	28
 0x00247318	func_00247318	src/abe/ab_bubble_a.cc	8
+0x00247320	func_00247320	src/abe/ab_buppy_b.cc	596
 0x00247578	func_00247578	src/abe/ab_buppy_b.cc	680
+0x00247820	func_00247820	src/abe/ab_buppy_b.cc	436
 0x002479D8	func_002479D8	src/abe/ab_buppy_b.cc	176
+0x00247A88	func_00247A88	src/abe/ab_buppy_b.cc	1276
 0x00247F88	func_00247F88	src/abe/ab_buppy_b.cc	580
 0x002481D0	func_002481D0	src/abe/ab_buppy_b.cc	8
 0x002481D8	func_002481D8	src/abe/ab_buppy_b.cc	36
 0x00248200	func_00248200	src/abe/ab_buppy_b.cc	232
+0x002482E8	func_002482E8	src/abe/ab_buppy_b.cc	528
 0x002484F8	func_002484F8	src/abe/ab_buppy_b.cc	52
 0x00248530	func_00248530	src/abe/ab_buppy_b.cc	272
 0x00248640	func_00248640	src/abe/ab_buppy_b.cc	56
@@ -5023,9 +5035,12 @@ address	symbol	source	size
 0x0024D4D0	OnInit__9CObjCoreAP7OBJWORK	src/abe/ab_core_a.cc	12
 0x0024D4E0	OnMain__9CObjCoreAP7OBJWORK	src/abe/ab_core_a.cc	108
 0x0024D550	OnDelete__9CObjCoreAP7OBJWORK	src/abe/ab_core_a.cc	40
+0x0024D578	OnDrEff__9CObjCoreAP7OBJWORK	src/abe/ab_core_a.cc	1860
 0x0024DCC0	abSetCoreA	src/abe/ab_core_a.cc	188
 0x0024DD80	Init__10CDomeModeli	src/abe/ab_core_a.cc	492
 0x0024DF70	func_0024DF70	src/abe/ab_core_a.cc	8
+0x0024DF78	MakePacket__10CDomeModelP10CGifPacketPA3_fif	src/abe/ab_core_a.cc	1068
+0x0024E3A8	func_0024E3A8	src/abe/ab_core_a.cc	12
 0x0024E3B8	Delete__H1Z9CObjCoreA_4HeapPX01_v	src/abe/ab_core_a.cc	8
 0x0024E3C0	CoreA_SendFromSPAD	src/abe/ab_core_a.cc	156
 0x0024E460	CoreA_InitPacket	src/abe/ab_core_a.cc	28
@@ -5069,6 +5084,7 @@ address	symbol	source	size
 0x00253058	abAlphaFill	src/abe/ab_effect.cc	956
 0x00253418	abEff2Begin	src/abe/ab_effect.cc	580
 0x00253660	abEff2End	src/abe/ab_effect.cc	36
+0x00253688	abScreenFlush	src/abe/ab_effect.cc	412
 0x00253828	func_00253828	src/abe/ab_effect.cc	164
 0x002538D0	func_002538D0	src/abe/ab_effect.cc	140
 0x00253960	func_00253960	src/abe/ab_effect.cc	80
@@ -5693,6 +5709,7 @@ address	symbol	source	size
 0x0028DFE8	func_0028DFE8	src/abe/ab_laser1208.cc	20
 0x0028E000	abUpdateLaser1208	src/abe/ab_laser1208.cc	36
 0x0028E028	func_0028E028	src/abe/ab_laser1208.cc	12
+0x0028E038	func_0028E038	src/abe/ab_laser_a.cc	1740
 0x0028E708	func_0028E708	src/abe/ab_laser_a.cc	776
 0x0028EA10	func_0028EA10	src/abe/ab_laser_a.cc	12
 0x0028EA20	func_0028EA20	src/abe/ab_laser_a.cc	8
@@ -5712,6 +5729,7 @@ address	symbol	source	size
 0x00291E08	Initialize__19CParticleLightningAi	src/abe/ab_lightning_a.cc	224
 0x00291EE8	func_00291EE8	src/abe/ab_lightning_a.cc	788
 0x00292AB0	Se__19CParticleLightningAf	src/abe/ab_lightning_a.cc	136
+0x00292B38	func_00292B38	src/abe/ab_lightning_a.cc	384
 0x00292E30	Initialize__14CObjLightningA	src/abe/ab_lightning_a.cc	8
 0x00292E38	func_00292E38	src/abe/ab_lightning_a.cc	532
 0x00293050	func_00293050	src/abe/ab_lightning_a.cc	188
@@ -6172,6 +6190,7 @@ address	symbol	source	size
 0x002B0920	func_002B0920	src/abe/ab_rikristone.cc	876
 0x002B0C90	func_002B0C90	src/abe/ab_rikristone.cc	1020
 0x002B1090	func_002B1090	src/abe/ab_rikristone.cc	8
+0x002B1098	func_002B1098	src/abe/ab_rikristone.cc	156
 0x002B1138	func_002B1138	src/abe/ab_rikristone.cc	268
 0x002B1248	func_002B1248	src/abe/ab_rikristone.cc	196
 0x002B1310	func_002B1310	src/abe/ab_rikristone.cc	140
@@ -6372,12 +6391,17 @@ address	symbol	source	size
 0x002C5A18	Delete__H1Z11CWorkSmokeA_4HeapPX01_v	src/abe/ab_smoke.cc	8
 0x002C5A20	deallocate__Q23ntlt9allocator1Z9CParticleP9CParticle	src/abe/ab_smoke.cc	8
 0x002C5A28	SendFromSPAD__15CGifPacketMfifo	src/abe/ab_smoke.cc	108
+0x002C5EC0	Func__15CParticleSmokeB	src/abe/ab_smoke_b.cc	388
 0x002C6B60	func_002C6B60	src/abe/ab_smoke_b.cc	60
 0x002C6BA0	func_002C6BA0	src/abe/ab_smoke_b.cc	12
+0x002C6BB0	func_002C6BB0	src/abe/ab_smoke_b.cc	172
+0x002C6C60	func_002C6C60	src/abe/ab_smoke_b.cc	960
 0x002C7020	func_002C7020	src/abe/ab_smoke_b.cc	896
 0x002C73A0	func_002C73A0	src/abe/ab_smoke_b.cc	896
 0x002C7720	func_002C7720	src/abe/ab_smoke_b.cc	64
+0x002C7760	func_002C7760	src/abe/ab_smoke_b.cc	1500
 0x002C7D40	func_002C7D40	src/abe/ab_smoke_b.cc	56
+0x002C7D78	func_002C7D78	src/abe/ab_smoke_b.cc	1008
 0x002C8168	func_002C8168	src/abe/ab_smoke_b.cc	340
 0x002C82C0	_abSetSmokeC2	src/abe/ab_smoke_b.cc	380
 0x002C8440	func_002C8440	src/abe/ab_smoke_b.cc	100
@@ -6386,6 +6410,7 @@ address	symbol	source	size
 0x002C8680	func_002C8680	src/abe/ab_smoke_b.cc	104
 0x002C86E8	func_002C86E8	src/abe/ab_smoke_b.cc	148
 0x002C8780	func_002C8780	src/abe/ab_smoke_b.cc	104
+0x002C87E8	func_002C87E8	src/abe/ab_smoke_b.cc	12
 0x002C87F8	func_002C87F8	src/abe/ab_smoke_b.cc	380
 0x002C8978	func_002C8978	src/abe/ab_smoke_b.cc	20
 0x002C8990	abLocateSmokeE	src/abe/ab_smoke_b.cc	20
@@ -6914,6 +6939,7 @@ address	symbol	source	size
 0x002EDFE0	TkMainLoop	src/taka/tk_effect.cc	16
 0x002EDFF0	func_002EDFF0	src/taka/tk_mirror.cc	324
 0x002EE138	func_002EE138	src/taka/tk_mirror.cc	84
+0x002EE190	func_002EE190	src/taka/tk_mirror.cc	2420
 0x002EEB08	func_002EEB08	src/taka/tk_mirror.cc	152
 0x002EEBA0	func_002EEBA0	src/taka/tk_mirror.cc	152
 0x002EEC38	func_002EEC38	src/taka/tk_mirror.cc	152
@@ -7119,6 +7145,7 @@ address	symbol	source	size
 0x002FA178	func_002FA178	src/taka/tk_wave.cc	1248
 0x002FA658	func_002FA658	src/taka/tk_wave.cc	540
 0x002FA878	Execute__5CWavei	src/taka/tk_wave.cc	268
+0x002FA988	CreateWavePacket__5CWavePA3_iT1PA3_fT3i	src/taka/tk_wave.cc	1768
 0x002FB070	CalcNorm__5CWaveP10WaveVectorii	src/taka/tk_wave.cc	528
 0x002FB990	AddWave__5CWavefff	src/taka/tk_wave.cc	220
 0x002FBA70	CalcAllWaveHeight__5CWave	src/taka/tk_wave.cc	528

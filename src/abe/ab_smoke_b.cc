@@ -6,8 +6,23 @@
 #include <ee_vu0.h>
 
 extern "C" {
+#include "nakano/k_math.h"
 #include "nakano/objfunc.h"
 }
+
+struct PtEffect;
+class PtEffectManager {
+    PtEffect *m_table;
+
+public:
+    static PtEffectManager *Instance();
+    void Initialize();
+    PtEffect *Search(s32);
+    PtEffect *Search(s32 id, u16 active);
+    void Add(s32 id, OBJWORK *obj, OBJWORK *obj2, OBJWORK *obj3, void *data);
+    void Delete(PtEffect *effect);
+    void SearchAndDelete(void *obj);
+};
 
 struct SmokeBVector {
     sceVu0FVECTOR v;
@@ -24,6 +39,8 @@ struct CParticleSmokeB {
     f32 dzoom;
     u16 alpha;
     u16 fade;
+
+    s32 Func();
 
     void Delete() { m_stat0 = 0; }
 
@@ -68,6 +85,38 @@ struct SmokeE : SmokeObject {
     s16 timer;
 };
 
+s32 CParticleSmokeB::Func() {
+    ee_add_xyz(pos, pos, speed);
+    ee_scale_xyzw(speed, speed, decay);
+    zoom += dzoom;
+    // Retail multiplies the growth in double precision at 0x002C5F24.
+    dzoom *= 0.98;
+    alpha -= fade;
+    if (alpha <= fade) {
+        Delete();
+        return 0;
+    }
+    // The two scroll rates occupy the last two lanes of each UV layer.
+    SmokeBVector *layer = stq;
+    for (s32 i = 0; i < 2; i++, layer++) {
+        stq[i].v[0] += stq[i].v[2];
+        if (stq[i].v[0] < 1.0f) {
+            stq[i].v[0] += 1.0f;
+        } else if (stq[i].v[0] > 2.0f) {
+            stq[i].v[0] -= 1.0f;
+        }
+        stq[i].v[1] += stq[i].v[3];
+        if (stq[i].v[1] < 1.0f) {
+            stq[i].v[1] += 1.0f;
+        } else if (stq[i].v[1] > 2.0f) {
+            stq[i].v[1] -= 1.0f;
+        }
+        layer->v[2] *= 0.97f;
+        layer->v[3] *= 0.97f;
+    }
+    return 1;
+}
+
 extern "C" void func_002C6B60(SmokeObject *work, f32 radius, s32 count, f32 zoom, f32 dzoom, f32 *speed, s32 *color, s32 fade, unsigned long alpha) {
     work->radius = radius;
     work->fade = fade;
@@ -83,6 +132,81 @@ extern "C" void func_002C6B60(SmokeObject *work, f32 radius, s32 count, f32 zoom
 
 extern "C" void func_002C6BA0(SmokePool *, OBJWORK *objw) {
     objw->bun0 = 1;
+}
+
+extern "C" CParticleSmokeB *func_002C8AB0(ParticleStorage<CParticleSmokeB> *, CParticleSmokeB *);
+extern "C" void func_002C8A58(OBJWORK *);
+
+extern "C" void func_002C6BB0(SmokeObject *work, OBJWORK *objw) {
+    s32 count = 0;
+    SmokePool::iterator first = SmokePool::iterator(work->begin) + (-1);
+    for (CParticleSmokeB *p = func_002C89A8(work, first); p; p = func_002C89A8(work, p)) {
+        count += p->Func();
+    }
+    if (!count) {
+        func_002C8A58(objw);
+        PtEffectManager::Instance()->SearchAndDelete(objw);
+    }
+}
+
+static inline CParticleSmokeB *ReserveSmoke(SmokeObject *work) {
+    ParticleStorage<CParticleSmokeB> *pool = (ParticleStorage<CParticleSmokeB> *)work;
+    ParticleStorage<CParticleSmokeB>::Cursor start = pool->data;
+    return func_002C8AB0(pool, start);
+}
+
+template <int index>
+static inline void InitLayer(CParticleSmokeB *p, f32 range) {
+    f32 lo = -range;
+    f32 span = range - lo;
+    f32 du = lo + span * abFRand();
+    f32 dv = lo + span * abFRand();
+    p->stq[index].v[0] = 1.0f;
+    p->stq[index].v[1] = 1.0f;
+    p->stq[index].v[2] = du;
+    p->stq[index].v[3] = dv;
+}
+
+static inline void InitSmoke(SmokeObject *work, CParticleSmokeB *p, bool flicker) {
+    p->dzoom = (abFRand() + 1.0) * work->zoom;
+    p->alpha = work->color[3] << 8;
+    p->fade = flicker ? work->fade + abRand() % (work->fade * 2) : work->fade;
+    InitLayer<0>(p, work->dzoom);
+    InitLayer<1>(p, work->dzoom);
+}
+
+static inline void PlaceSmoke(SmokeObject *work, CParticleSmokeB *p, sceVu0FVECTOR delta) {
+    delta[0] = abFRand() - 0.5f;
+    delta[1] = abFRand() - 0.5f;
+    delta[2] = abFRand() - 0.5f;
+    delta[3] = 0.0f;
+    ee_scale_xyzw(p->pos, delta, work->radius);
+}
+
+extern "C" void func_002C6C60(SmokeObject *work, OBJWORK *objw) {
+    CParticleSmokeB *p;
+    if (--work->frame > 0) {
+        goto advance;
+    }
+    work->frame = 4;
+    p = ReserveSmoke(work);
+    sceVu0FVECTOR delta;
+    if (p) {
+        PlaceSmoke(work, p, delta);
+        ee_add_xyzw(p->pos, p->pos, objw->posi);
+        ee_copy_qword(p->speed, work->speed);
+        p->decay = 1.0f;
+        p->zoom = 0.0f;
+        InitSmoke(work, p, false);
+    }
+    if (--work->count < 0 && objw) {
+        objw->bun0 = 2;
+    }
+advance:
+    for (CParticleSmokeB *it = func_002C89A8(work, SmokePool::iterator(work->begin) + (-1));
+         it; it = func_002C89A8(work, it)) {
+        it->Func();
+    }
 }
 
 extern "C" void func_002C7020(SmokeObject *work, OBJWORK *) {
@@ -107,55 +231,22 @@ extern "C" void func_002C7020(SmokeObject *work, OBJWORK *) {
     sceDmaSync(DmaChGIF, 0, 0);
 }
 
-extern "C" CParticleSmokeB *func_002C8AB0(ParticleStorage<CParticleSmokeB> *, CParticleSmokeB *);
-
-static inline CParticleSmokeB *ReserveSmoke(SmokeObject *work) {
-    ParticleStorage<CParticleSmokeB> *pool = (ParticleStorage<CParticleSmokeB> *)work;
-    return func_002C8AB0(pool, ParticleStorage<CParticleSmokeB>::Cursor(pool->data));
-}
-
-static inline void SmokeBInit(CParticleSmokeB *p, SmokeObject *work, OBJWORK *objw) {
-    sceVu0FVECTOR offset;
-    offset[0] = abFRand() - 0.5f;
-    offset[1] = abFRand() - 0.5f;
-    offset[2] = abFRand() - 0.5f;
-    offset[3] = 0;
-    ee_scale_xyzw(p->pos, offset, work->radius);
-    ee_add_xyzw(p->pos, p->pos, objw->posi);
-    ee_copy_qword(p->speed, work->speed);
-    p->decay = 1.0f;
-    p->zoom = 30.0f;
-    p->dzoom = (abFRand() + 1.0) * work->zoom;
-    p->alpha = work->color[3] << 8;
-    p->fade = work->fade;
-    {
-        f32 max = work->dzoom;
-        f32 min = -max;
-        f32 x = min + (max - min) * abFRand();
-        f32 y = min + (max - min) * abFRand();
-        p->stq[0].v[0] = 1.0f;
-        p->stq[0].v[1] = 1.0f;
-        p->stq[0].v[2] = x;
-        p->stq[0].v[3] = y;
-    }
-    {
-        f32 max = work->dzoom;
-        f32 min = -max;
-        f32 x = min + (max - min) * abFRand();
-        f32 y = min + (max - min) * abFRand();
-        p->stq[1].v[0] = 1.0f;
-        p->stq[1].v[1] = 1.0f;
-        p->stq[1].v[2] = x;
-        p->stq[1].v[3] = y;
-    }
-}
-
 extern "C" void func_002C73A0(SmokeObject *work, OBJWORK *objw) {
     for (s32 i = 0; i < work->count; i++) {
         CParticleSmokeB *p = ReserveSmoke(work);
-        if (p) SmokeBInit(p, work, objw);
+        if (p) {
+            sceVu0FVECTOR delta;
+            PlaceSmoke(work, p, delta);
+            ee_add_xyzw(p->pos, p->pos, objw->posi);
+            ee_copy_qword(p->speed, work->speed);
+            p->decay = 1.0f;
+            p->zoom = 30.0f;
+            InitSmoke(work, p, false);
+        }
     }
-    if (objw) objw->bun0 = 2;
+    if (objw) {
+        objw->bun0 = 2;
+    }
 }
 
 extern "C" void func_002C7720(SmokeObject *work, f32 radius, f32 *direction, f32 zoom, f32 dzoom, f32 *speed, s32 *color, s32 fade, unsigned long alpha) {
@@ -169,10 +260,91 @@ extern "C" void func_002C7720(SmokeObject *work, f32 radius, f32 *direction, f32
     work->alpha = alpha;
 }
 
+static inline void RotateX(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+    sceVu0FMATRIX rot;
+    f32 sn = _sin(angle);
+    f32 neg = -sn;
+    f32 cs = _cos(angle);
+    ee_rotation_x(rot, cs, neg, sn);
+    ee_mul_matrix(dst, rot, src);
+}
+
+static inline void RotateY(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+    sceVu0FMATRIX rot;
+    f32 sn = _sin(angle);
+    f32 neg = -sn;
+    f32 cs = _cos(angle);
+    ee_rotation_y(rot, cs, neg, sn);
+    ee_mul_matrix(dst, rot, src);
+}
+
+extern "C" void func_002C7760(SmokeObject *work, OBJWORK *objw) {
+    ee_copy_qword((f32 *)0x700030D0, work->direction);
+    sceVu0FVECTOR *scratch = (sceVu0FVECTOR *)0x70000000;
+    scratch[0x30E][1] = _atan2(scratch[0x30D][0],
+                               _sqrt(scratch[0x30D][1] * scratch[0x30D][1] + scratch[0x30D][2] * scratch[0x30D][2]));
+    scratch[0x30E][0] = -_atan2(scratch[0x30D][1], scratch[0x30D][2]);
+    sceVu0FVECTOR *mat = (sceVu0FVECTOR *)0x70003090;
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70003090);
+    mat[0][0] = (*(sceVu0FMATRIX *)0x70003090)[1][1] = (*(sceVu0FMATRIX *)0x70003090)[2][2] =
+        (work->speed[0] + work->speed[1] + work->speed[2]) * (1.0f / 3.0f);
+    RotateY(*(sceVu0FMATRIX *)0x70003090, *(sceVu0FMATRIX *)0x70003090, scratch[0x30E][1]);
+    RotateX(*(sceVu0FMATRIX *)0x70003090, *(sceVu0FMATRIX *)0x70003090, scratch[0x30E][0]);
+    f32 angle = -M_PIf;
+    for (s32 i = 0; i < 32; i++) {
+        CParticleSmokeB *p = ReserveSmoke(work);
+        if (p) {
+            f32 sn = _sin(angle);
+            f32 cs = _cos(angle);
+            ((f32 *)0x700030D0)[0] = sn;
+            ((f32 *)0x700030D0)[1] = cs;
+            ((f32 *)0x700030D0)[2] = 0.0f;
+            ((f32 *)0x700030D0)[3] = 1.0f;
+            ee_apply_matrix(p->speed, *(sceVu0FMATRIX *)0x70003090, ((f32 *)0x700030D0));
+            ee_scale_xyzw(((f32 *)0x700030D0), p->speed, 15.0f);
+            ee_add_xyzw(p->pos, objw->posi, ((f32 *)0x700030D0));
+            p->decay = 1.0f;
+            p->zoom = 0.0f;
+            InitSmoke(work, p, false);
+        }
+        angle += M_PIf / 16.0f;
+    }
+    if (objw) {
+        objw->bun0 = 2;
+    }
+}
+
 extern "C" void func_002C7D40(SmokeE *work, f32 radius, s32 count, f32 zoom, f32 dzoom, f32 *speed, s32 *color, s32 fade, unsigned long alpha, f32 *offset) {
     func_002C6B60(work, radius, count, zoom, dzoom, speed, color, fade, alpha);
     work->offset = offset;
     work->timer = 0;
+}
+
+extern "C" void func_002C7D78(SmokeE *work, OBJWORK *objw) {
+    CParticleSmokeB *p;
+    if (--work->timer >= 0) {
+        goto advance;
+    }
+    work->timer = 3;
+    p = ReserveSmoke(work);
+    sceVu0FVECTOR delta;
+    if (p) {
+        PlaceSmoke(work, p, delta);
+        if (work->offset) {
+            ee_add_xyzw(p->pos, p->pos, work->offset);
+        } else {
+            ee_add_xyzw(p->pos, p->pos, objw->posi);
+        }
+        ee_copy_qword(p->speed, work->speed);
+        p->decay = 0.98f;
+        p->zoom = 30.0f;
+        InitSmoke(work, p, true);
+    }
+advance:
+    for (CParticleSmokeB *it = func_002C89A8(work, SmokePool::iterator(work->begin) + (-1));
+         it; it = func_002C89A8(work, it)) {
+        it->Func();
+    }
 }
 
 extern "C" void func_002C8B40(ParticleStorage<CParticleSmokeB> *, s32);
@@ -318,6 +490,14 @@ extern "C" OBJWORK *func_002C8780(f32 *posi) {
     color[2] = 32;
     color[3] = 128;
     return func_002C87E8(posi, speed, 2.5f, color, 320, 1);
+}
+
+extern "C" OBJWORK *func_002C87F8(f32 *, f32 *, f32, s32 *, f32, s32, s32);
+
+extern "C" OBJWORK *func_002C87E8(f32 *pos, f32 *speed, f32 scale, s32 *color, s32 life, s32 mode) {
+    // Retail tail-jumps at 0x002C87EC. The caller at 0x002A81C0
+    // consumes the result left in v0. Falling through is undefined in C++.
+    func_002C87F8(pos, speed, scale, color, 0.1f, life, mode);
 }
 
 extern "C" OBJWORK *func_002C87F8(f32 *pos, f32 *speed, f32 scale, s32 *color, f32 dzoom, s32 life, s32 mode) {

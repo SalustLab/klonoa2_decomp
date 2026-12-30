@@ -5,6 +5,7 @@
 #include "abe/ab_random.h"
 #include "abe/ab_sound.h"
 #include <ee_qword.h>
+#include <ee_vu0.h>
 
 extern "C" {
 #include "nakano/objfunc.h"
@@ -21,10 +22,38 @@ class CParticleLightningA : public CObject {
 
     Vector m_posi[2];
     Vector m_puru[17];
-    u8 unk140[0x20];
-    s16 m_life;
 
 public:
+    sceVu0FVECTOR *m_points;
+    f32 m_width[2];
+    f32 m_rotx;
+    f32 m_scale;
+    s8 m_begin, m_end;
+    u8 unk156[0xA];
+    f32 m_power;
+    s16 m_life;
+
+    void SetOffsets() {
+        m_puru[0].v[3] = 0.0f;
+        f32 power = m_power;
+        m_puru[0].v[0] = 0.0f;
+        m_puru[0].v[1] = 0.0f;
+        m_puru[0].v[2] = 0.0f;
+
+        // The first and last offsets stay zero. Jitter the 15 points between them.
+        Vector *end = m_puru + 17;
+        s32 i = -16;
+        Vector *p = &end[i];
+        for (; i < -1; i++, p++) {
+            f32 x = abFRand() - 0.5f;
+            f32 y = abFRand() - 0.5f;
+            f32 z = abFRand() - 0.5f;
+            SETVEC(p->v, x, y, z, 0.0f);
+            ee_scale_xyzw(p->v, p->v, power);
+        }
+        SETVEC(p->v, 0, 0, 0, 0);
+    }
+
     static void Initialize(s32 texid);
     void Se(f32 volume);
 } __attribute__((aligned(16)));
@@ -207,6 +236,23 @@ void CParticleLightningA::Se(f32 volume) {
     func_002949C0(&sound, volume);
 }
 
+extern "C" s32 func_00292B38(CParticleLightningA *p, LightningCommand *) {
+    if (!p->m_points) {
+        p->m_life -= 4;
+        if (p->m_life < 4) {
+            p->Delete();
+        }
+        if (p->m_end < 7) {
+            p->m_end++;
+        } else {
+            p->m_end = 8;
+        }
+    } else {
+        p->SetOffsets();
+    }
+    return 1;
+}
+
 void CObjLightningA::Initialize() {
     m_instance = NULL;
 }
@@ -262,7 +308,8 @@ CParticleLightningA *CObjLightningA::Create(f32 *pos0, f32 *pos1, f32 width, f32
     return p;
 }
 
-extern "C" s32 func_00292B38(CParticleLightningA *, LightningCommand *);
+template <>
+CParticleLightningA *CObjwork<CParticleLightningA>::Next(CParticleLightningA *);
 
 static inline CParticleLightningA *NextParticle(CObjLightningA *work, CParticleLightningA *top) {
     CParticleLightningA *p = NULL;
@@ -361,7 +408,10 @@ extern "C" CParticleLightningA *Search__t8CObjwork1Z19CParticleLightningAP19CPar
     return addr;
 }
 
-template CParticleLightningA *CObjwork<CParticleLightningA>::Next(CParticleLightningA *);
+template <>
+CParticleLightningA *CObjwork<CParticleLightningA>::Next(CParticleLightningA *top) {
+    return ((ParticlePool<CParticleLightningA> *)this)->Next(top);
+}
 
 extern "C" void func_00293778(void *node) {
     freemem(node);
@@ -398,7 +448,10 @@ extern "C" void func_002938C0(CObjLightningA *work, OBJWORK *objw) {
     }
 }
 
-template void CObjwork<CParticleLightningA>::CopyToSPAD(void *, CObjwork<CParticleLightningA> *);
+template <>
+void CObjwork<CParticleLightningA>::CopyToSPAD(void *addr, CObjwork<CParticleLightningA> *dst) {
+    ((ParticlePool<CParticleLightningA> *)this)->CopyToSPAD(addr, (ParticlePool<CParticleLightningA> *)dst);
+}
 
 #include "abe/ab_particle_draw.h"
 
