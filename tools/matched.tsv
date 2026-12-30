@@ -5686,6 +5686,7 @@ address	symbol	source	size
 0x002896B8	func_002896B8	src/abe/ab_kazedama_c.cc	224
 0x00289798	func_00289798	src/abe/ab_kazedama_c.cc	64
 0x002897D8	func_002897D8	src/abe/ab_kazedama_c.cc	144
+0x00289868	func_00289868	src/abe/ab_kazedama_c.cc	540
 0x00289A88	func_00289A88	src/abe/ab_kazedama_c.cc	156
 0x00289B28	func_00289B28	src/abe/ab_kazedama_c.cc	8
 0x00289B30	func_00289B30	src/abe/ab_kazedama_c.cc	524

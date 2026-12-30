@@ -1,6 +1,7 @@
 #include "abe/ab_packet.h"
 #include "abe/ab_particle_draw.h"
 #include "abe/ab_random.h"
+#include "sdk/ee_vu0_blend.h"
 
 extern "C" {
 #include "nakano/objfunc.h"
@@ -193,7 +194,57 @@ bool func_002897D8(KazedamaParticle *slot, void *) {
     ee_scale_xyzw(p->speed, p->speed, 0.94f);
 }
 
-bool func_00289868(KazedamaParticle *, void *, void *, CGifPacket *);
+struct KazedamaCLine {
+    sceVu0IVECTOR *next;
+
+    bool Valid(s32 *v) {
+        return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
+    }
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
+};
+
+bool func_00289868(KazedamaParticle *slot, void *command, void *model, CGifPacket *) {
+    KazedamaCSlot *p = (KazedamaCSlot *)slot;
+    KazedamaCCommand *cmd = (KazedamaCCommand *)command;
+    KazedamaCLine *line = (KazedamaCLine *)model;
+    sceVu0FMATRIX &wsm = GameGbl.wsm;
+    ee_copy_matrix((void *)0x70000080, wsm);
+    ee_add_xyzw((f32 *)0x70000020, p->pos, p->speed);
+    sceVu0IVECTOR *scratch = (sceVu0IVECTOR *)0x70000000;
+    ee_blend_xyz((f32 *)0x70000000, p->pos, (f32 *)0x70000020, -2.0f, 3.0f);
+    ee_blend_xyz((f32 *)0x70000010, p->pos, (f32 *)0x70000020, 3.0f, -2.0f);
+    sceVu0IVECTOR *color = (sceVu0IVECTOR *)0x70000040;
+    ee_copy_qword(color[0], cmd->color);
+    ee_copy_qword(color[1], cmd->color);
+    scratch[4][3] = p->alpha;
+    scratch[5][3] = 0;
+
+    sceVu0FVECTOR *pos = (sceVu0FVECTOR *)0x70000000;
+    s32 mask = 0;
+    s32 i;
+    for (i = 0; i < 2; i++) {
+        sceVu0IVECTOR *r = line->next;
+        ee_copy_qword(r, color[i]);
+        abVu0RotTransPers(r[1], wsm, pos[i], 0);
+        ((CGifPacket::CData *)line->next)[1].word[3] = 0;
+        if (!line->Valid(line->next[1])) {
+            goto invalid;
+        }
+        mask = (mask >> 1) | (line->Visible(line->next[1]) << 1);
+        line->next += 2;
+    }
+    if (!mask) {
+        line->next -= 4;
+    }
+    goto done;
+invalid:
+    line->next -= i * 2;
+done:
+    return true;
+}
+
 void func_00289B30(KazedamaC *);
 
 KazedamaC *func_00289A88() {
