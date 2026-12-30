@@ -18,6 +18,9 @@ static inline void ee_copy_qword(void *dst, const void *src) {
  * quadwords participate, so unrelated state can stay in registers. */
 static inline void ee_copy_vector_qword(float *dst, const float *src) { __asm__ volatile("lq $6, 0(%2)\nsq $6, 0(%1)\n" : "=m" (*(u128 *)dst) : "r" (dst), "r" (src), "m" (*(const u128 *)src) : "$6"); }
 
+/* 0x002F9C34..0x002F9C38 copies a single vector through t6. */
+static inline void ee_copy_vector_qword_t6(float *dst, const float *src) { __asm__ volatile("lq $14, 0(%2)\nsq $14, 0(%1)\n" : "=m" (*(u128 *)dst) : "r" (dst), "r" (src), "m" (*(const u128 *)src) : "$14"); }
+
 /* CWave::CalcNorm 0x002FB22C..0x002FB230 copies the normal through t6. */
 static inline void ee_copy_qword_t6(void *dst, const void *src) {
     __asm__ volatile("lq $14, 0(%1)\nsq $14, 0(%0)\n" : : "r" (dst), "r" (src) : "$14", "memory");
