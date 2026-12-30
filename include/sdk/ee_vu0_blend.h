@@ -63,16 +63,7 @@ static inline void ee_blend_vertex(sceVu0FVECTOR dst, sceVu0FVECTOR v, sceVu0FVE
 
 /* 0x002898FC and 0x00289928 blend xyz and preserve the first input's w. */
 static inline void ee_blend_xyz(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b, float wa, float wb) {
-    __asm__ volatile(
-        "lqc2 $vf2, 0(%1)\n"
-        "lqc2 $vf3, 0(%2)\n"
-        "qmtc2 %3, $vf4\n"
-        "qmtc2 %4, $vf5\n"
-        "vmulax.xyz ACC, $vf2, $vf4x\n"
-        "vmaddx.xyz $vf1, $vf3, $vf5x\n"
-        "vmove.w $vf1, $vf2\n"
-        "sqc2 $vf1, 0(%0)\n"
-    : : "r" (dst), "r" (a), "r" (b), "r" (wa), "r" (wb) : "memory");
+    __asm__ volatile("lqc2 $vf2, 0(%1)\nlqc2 $vf3, 0(%2)\nqmtc2 %3, $vf4\nqmtc2 %4, $vf5\nvmulax.xyz ACC, $vf2, $vf4x\nvmaddx.xyz $vf1, $vf3, $vf5x\nvmove.w $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b), "r" (wa), "r" (wb) : "memory");
 }
 
 #endif

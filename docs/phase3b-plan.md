@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 14A](#stage-14a) (2026-12-30).** Both integrated Gold links
+> reproduced retail with 368 providers and 1,292,412 compiled text bytes
+> (56.5525%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 13A](#stage-13a) (2026-12-30).** Both integrated Gold links
 > reproduced retail with 361 providers and 1,173,720 compiled text bytes
 > (51.3588%). Phase 3A BFD remains the sole operational build.
@@ -3682,3 +3686,28 @@ operational build.
 
 Private integrated manifest SHA-256
 `7052b33ac6b47d9ed0cd80b559bc7e1070b5fc1997976f3870b079bad1603b63`.
+
+## Stage 14A
+
+Five waves retained all 361 Stage 13 providers and added seven.
+`ab_shizuku_a.cc`, `kitfirecpu.c` and `hr_main.c` passed together.
+Correcting the shadow symbol in both maps closed the gap in `ht_bcommon.c`.
+The remaining waves qualified `ht_boss02.c`, `ab_mfifo.cc` and `take/object.c`
+with checks for retained data, address formation across calls and scalar
+values. The standalone link reached 1,289,712 of 2,285,332 text bytes
+(56.4343%) across 368 providers.
+
+The integrated replay requalified five changed objects. Only `okmmis00.c`
+changed size. Stage 14C added a 2,696-byte function and four bytes of
+internal padding, taking its text from 340 to 3,040 bytes. Summing the
+367 text providers gives 1,292,412 bytes (56.5525%). The four bytes of
+`.sdata` from `ht_gblpara.c` stay outside this sum.
+
+Both runs used the same 368 providers and excluded all 14 reserved TUs.
+Their manifests, ELFs, maps, edge lists and packages were identical.
+Both packages matched `SLUS_201.51` byte for byte. Gold remains experimental.
+Phase 3A BFD reproduced all 67 reference files and remains the only
+operational build.
+
+Private integrated manifest SHA-256
+`4224bdac699ddeef21cd20fcacb46d268ba5990f81f70cf2307893b0b18e4703`.

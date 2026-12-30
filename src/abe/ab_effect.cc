@@ -174,6 +174,57 @@ void abEff2End() {
     func_00287A98();
 }
 
+static inline CGifPacket::CData *StartSprite(CGifPacket *pp, unsigned long regs, s32 nreg, long prim) {
+    pp->m_giftag1->dword[0] &= ~0x8000UL;
+    pp->m_giftag1 = pp->m_giftag0;
+    s32 count = pp->m_end - pp->m_giftag0 - 1;
+    if (nreg != 1) {
+        count /= nreg;
+    }
+    pp->m_giftag0->dword[0] = SCE_GIF_SET_TAG(count, 1, 1, prim, SCE_GIF_PACKED, nreg);
+    pp->m_giftag0->dword[1] = regs;
+    CGifPacket::CData *data = pp->m_end;
+    pp->m_giftag0 = data++;
+    return data;
+}
+
+static inline void FinishSprite(CGifPacket *pp, CGifPacket::CData *previous, unsigned long regs, s32 nreg, long prim) {
+    previous->dword[0] &= ~0x8000UL;
+    pp->m_giftag1 = pp->m_giftag0;
+    s32 count = pp->m_end - pp->m_giftag0 - 1;
+    if (nreg != 1) {
+        count /= nreg;
+    }
+    pp->m_giftag0->dword[0] = SCE_GIF_SET_TAG(count, 1, 1, prim, SCE_GIF_PACKED, nreg);
+    pp->m_giftag0->dword[1] = regs;
+    pp->m_giftag0 = pp->m_end++;
+}
+
+void abScreenFlush(CGifPacket *pp, s32 *color) {
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_ALPHA_2, 0x48);
+    pp->Add(SCE_GS_TEST_2, 0x33001);
+    struct REGS {
+        sceVu0IVECTOR rgba;
+        sceVu0IVECTOR xyz;
+    };
+    REGS *regs = (REGS *)StartSprite(pp, SCE_GIF_PACKED_AD, 1, 0);
+    regs[0].xyz[0] = 0x6C00;
+    regs[0].xyz[1] = 0x7900;
+    regs[0].xyz[2] = 0;
+    regs[0].xyz[3] = 0;
+    REGS *end = regs + 1;
+    ee_copy_qword(end->rgba, color);
+    ++end;
+    regs[1].xyz[0] = 0x9400;
+    CGifPacket::CData *previous = pp->m_giftag1;
+    pp->m_end = (CGifPacket::CData *)end;
+    regs[1].xyz[1] = 0x8700;
+    regs[1].xyz[3] = 0;
+    regs[1].xyz[2] = 0;
+    FinishSprite(pp, previous, 0x41, 2, 0x246);
+}
+
 }
 
 // The template copies after abScreenFlush use 0x30-byte slots. JetimoA

@@ -1,4 +1,4 @@
-#include "abe/ab_worklist.h"
+#include "abe/ab_particle_update.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_random.h"
@@ -7,18 +7,95 @@
 
 extern "C" {
 #include "nakano/k_math.h"
+#include "nakano/objfunc.h"
 }
 
 extern "C" sceVu0FMATRIX camrev;
 extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    struct TEX0 {
+        unsigned long : 26;
+        unsigned long TW : 4;
+        unsigned long TH : 4;
+        unsigned long : 30;
+    };
+    TEX0 *tex = (TEX0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
 struct CBillBoard {
     // The vertex array starts one quadword after the model base.
     sceVu0FVECTOR m_data[5];
-    sceVu0IVECTOR m_uv[4];
+    sceVu0FVECTOR m_uv[4];
     u64 m_tex0;
     u64 m_clamp;
     s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_uv[0][0] = x;
+            m_uv[0][1] = y;
+            m_uv[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + 0.0f;
+            m_uv[1][0] = x;
+            m_uv[1][1] = y;
+            m_uv[1][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + h;
+            m_uv[2][0] = x;
+            m_uv[2][1] = y;
+            m_uv[2][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_uv[3][0] = x;
+            m_uv[3][1] = y;
+            m_uv[3][2] = 1.0f;
+        }
+        m_data[1][0] = -0.5f;
+        m_data[1][1] = -0.5f;
+        m_data[1][2] = 0;
+        m_data[1][3] = 1;
+        m_data[2][0] = 0.5f;
+        m_data[2][1] = -0.5f;
+        m_data[2][2] = 0;
+        m_data[2][3] = 1;
+        m_data[3][0] = -0.5f;
+        m_data[3][1] = 0.5f;
+        m_data[3][2] = 0;
+        m_data[3][3] = 1;
+        m_data[4][0] = 0.5f;
+        m_data[4][1] = 0.5f;
+        m_data[4][2] = 0;
+        m_data[4][3] = 1;
+    }
 
     void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
         sceVu0FMATRIX rot;
@@ -57,6 +134,19 @@ struct CParticleAuraC : CObject {
     };
 };
 
+// Retail allocates two 0xB0-byte billboards and initialises the second one first.
+struct AuraModel {
+    CBillBoard particles;
+    CBillBoard billboard;
+};
+extern "C" AuraModel *D_3FBE68;
+
+extern "C" void func_0023DD70() {
+    D_3FBE68 = (AuraModel *)getBuff(1, sizeof(AuraModel), NULL, NULL);
+    D_3FBE68->billboard.Init(40);
+    D_3FBE68->particles.Init(39);
+}
+
 extern "C" void func_0023E1E8(CGifPacket *pp, CBillBoard *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x52);
     pp->Add(SCE_GS_TEST_2, 0x33001);
@@ -88,6 +178,23 @@ extern "C" bool func_0023E5A8(CParticleAuraC *p, CParticleAuraC::CCommand *cmd) 
         p->Delete();
     }
     return true;
+}
+
+extern "C" bool func_0023E718(CParticleAuraC::CCommand *, CBillBoard *, CGifPacket *, CIVector *, f32, f32);
+
+extern "C" bool func_0023E628(CParticleAuraC *p, CParticleAuraC::CCommand *cmd, CBillBoard *model, CGifPacket *pp) {
+    f32 factor[2];
+    CIVector *color = (CIVector *)0x70000000;
+    factor[1] = (cmd->m_scale - p->m_zoom) / cmd->m_scale;
+    factor[0] = factor[1] * factor[1];
+    f32 alpha = cmd->m_color[3] / 128.0f;
+    factor[1] *= alpha;
+    factor[0] *= alpha;
+    color[4].r = factor[cmd->m_color[0]] * 255.0f;
+    color[4].g = factor[cmd->m_color[1]] * 255.0f;
+    color[4].b = factor[cmd->m_color[2]] * 255.0f;
+    color[4].a = 128;
+    return func_0023E718(cmd, model, pp, &color[4], p->m_zoom * cmd->m_zoom_scale, p->m_rot);
 }
 
 extern "C" bool func_0023E718(CParticleAuraC::CCommand *cmd, CBillBoard *model, CGifPacket *pp,
@@ -137,21 +244,6 @@ extern "C" bool func_0023E718(CParticleAuraC::CCommand *cmd, CBillBoard *model, 
         pp->Terminate(0x412, 3, 0x254);
     }
     return visible;
-}
-
-extern "C" bool func_0023E628(CParticleAuraC *p, CParticleAuraC::CCommand *cmd, CBillBoard *model, CGifPacket *pp) {
-    f32 factor[2];
-    CIVector *color = (CIVector *)0x70000000;
-    factor[1] = (cmd->m_scale - p->m_zoom) / cmd->m_scale;
-    factor[0] = factor[1] * factor[1];
-    f32 alpha = cmd->m_color[3] / 128.0f;
-    factor[1] *= alpha;
-    factor[0] *= alpha;
-    color[4].r = factor[cmd->m_color[0]] * 255.0f;
-    color[4].g = factor[cmd->m_color[1]] * 255.0f;
-    color[4].b = factor[cmd->m_color[2]] * 255.0f;
-    color[4].a = 128;
-    return func_0023E718(cmd, model, pp, &color[4], p->m_zoom * cmd->m_zoom_scale, p->m_rot);
 }
 
 extern "C" void func_00240890(void *);
@@ -311,7 +403,28 @@ struct CObjAuraC {
     s16 m_count;
     s16 m_time;
 
+    static bool Create(OBJWORK *&objw, CObjAuraC *&work, f32 *pos) {
+        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
+        if (!objw) {
+            return false;
+        }
+        work = (CObjAuraC *)getmem(sizeof(CObjAuraC));
+        objw->stat0 = 6;
+        objw->stat1 = 68;
+        objw->work = work;
+        objw->bun0 = 0;
+        if (pos) {
+            ee_copy_qword(objw->posi, pos);
+            objw->posi[3] = 1.0f;
+        }
+        objw->draw = NULL;
+        objw->drmir = NULL;
+        objw->dreff = NULL;
+        return true;
+    }
+
     void SetScale(f32 scale);
+    void OnMain(OBJWORK *objw);
 };
 
 extern "C" OBJWORK *func_00248530(OBJWORK *, f32, f32, f32, s32);
@@ -346,22 +459,6 @@ void CObjAuraC::SetScale(f32 scale) {
     func_00248698(m_eff, 500.0f, -50.0f);
 }
 
-extern "C" void func_0023F278(CObjAuraC *, OBJWORK *);
-
-namespace AbFunc {
-void abDeleteAuraC(OBJWORK *objw) {
-    ((CObjAuraC *)objw->work)->m_state = 2;
-}
-
-void abSetAuraCScale(OBJWORK *objw, f32 scale) {
-    ((CObjAuraC *)objw->work)->SetScale(scale);
-}
-}
-
-extern "C" void func_0023F810(AuraCWork *pool, s32 n) {
-    ((ParticleStorage<CParticleAuraC> *)pool)->Reset(n);
-}
-
 extern "C" void func_0023EFC8(CObjAuraC *work) {
     CParticleAuraC *p = work->Reserve();
     if (p) {
@@ -369,41 +466,10 @@ extern "C" void func_0023EFC8(CObjAuraC *work) {
     }
 }
 
-extern "C" CParticleAuraC *func_0023F8B8(ParticleStorage<CParticleAuraC> *pool, CParticleAuraC *top) {
-    ParticleStorage<CParticleAuraC>::Cursor p;
-    p = top;
-    for (; p != pool->free && p->IsReserved(); p++) {
-    }
-    CParticleAuraC *addr = p;
-    if (!(p != pool->free)) {
-        if (!(pool->free != pool->End())) {
-            return NULL;
-        }
-        pool->Extend();
-    }
-    *(u16 *)addr = 1;
-    return addr;
-}
-
-extern "C" CParticleAuraC *func_0023F948(ParticlePool<CParticleAuraC> *pool, CParticleAuraC *top) {
-    return pool->Next(top);
-}
-
-extern "C" void func_0023F9A0(ParticlePool<CParticleAuraC> *pool, void *addr, ParticlePool<CParticleAuraC> *dst) {
-    pool->CopyToSPAD(addr, dst);
-}
-
-template<class T> void abEraseObjwork(T *objw) {
-    objw->stat0 = 0;
-}
-
-template void abEraseObjwork(OBJWORK *objw);
+extern "C" CParticleAuraC *func_0023F948(ParticlePool<CParticleAuraC> *, CParticleAuraC *);
+extern "C" void func_0023F9A0(ParticlePool<CParticleAuraC> *, void *, ParticlePool<CParticleAuraC> *);
 
 #include "abe/ab_particle_draw.h"
-
-extern "C" {
-extern CBillBoard *D_3FBE68;
-}
 
 struct AuraCDraw {
     typedef CParticleAuraC Particle;
@@ -429,6 +495,161 @@ struct AuraCDraw {
         return func_0023E628(p, (CParticleAuraC::CCommand *)cmd, model, pp);
     }
 };
+
+extern "C" void func_00248640(OBJWORK *);
+template <> void abEraseObjwork<OBJWORK>(OBJWORK *objw);
+typedef ParticleUpdate<AuraCDraw, CParticleAuraC::CCommand> AuraCUpdate;
+
+void CObjAuraC::OnMain(OBJWORK *objw) {
+    m_cmd.m_zoom_scale *= 1.1f;
+    if (m_cmd.m_zoom_scale > m_cmd.m_scale_max) {
+        m_cmd.m_zoom_scale = m_cmd.m_scale_max;
+    }
+    m_count += (s32)(m_cmd.m_zoom_speed_max * 100.0f);
+    while (m_count > 1000) {
+        func_0023EFC8(this);
+        m_count -= 1000;
+    }
+    AuraCUpdate *update = (AuraCUpdate *)this;
+    for (CParticleAuraC *p = update->Begin(); p; p = update->Next(p)) {
+        func_0023E5A8(p, &update->cmd);
+    }
+    switch (m_state) {
+        case 0:
+            break;
+        case 1:
+            if (--m_time < 0) {
+                m_state = 2;
+            }
+            break;
+        case 2:
+            m_cmd.m_color[3] -= 2;
+            if (m_cmd.m_color[3] < 2) {
+                abEraseObjwork(objw);
+                func_00248640(objw);
+            }
+            break;
+    }
+}
+
+extern "C" {
+extern s32 game_count;
+void abAlphaFill(int);
+void func_0026CA70(sceVu0FVECTOR, f32, sceVu0IVECTOR, sceVu0IVECTOR, f32, unsigned long, unsigned long);
+s32 func_0023FAA0(CObjAuraC *, OBJWORK *);
+
+void func_0023F278(CObjAuraC *work, OBJWORK *objw) {
+    sceVu0IVECTOR color, shade;
+    s32 *outer = shade;
+    SETVEC(color, 0, 0, 0, 0);
+    SETVEC(shade, 0, 0, 0, 128);
+    abAlphaFill(128);
+    func_0026CA70(work->m_cmd.m_posi, work->m_cmd.m_scale * work->m_cmd.m_zoom_scale * 0.2f,
+                  color, outer, 0.0f, 0x4A, 0x31001);
+    func_0023FAA0(work, objw);
+
+    f32 angle = (game_count & 127) * (M_TWOPIf / 128) + (-M_PIf);
+    SETVEC(shade, 0, 0, 0, 0);
+    color[0] = (s32)((_cos(angle) + 1.0f) * 32.0f) + 64;
+    color[1] = 32;
+    color[2] = (s32)((_sin(angle) + 1.0f) * 32.0f) + 64;
+    color[3] = 255;
+    func_0026CA70(work->m_cmd.m_posi, work->m_cmd.m_scale * work->m_cmd.m_zoom_scale * 0.2f,
+                  color, outer, 0.0f, 0x44, 0x31001);
+
+    SETVEC(color, 0, 0, 0, 0);
+    SETVEC(shade, 0, 0, 0, 128);
+    abAlphaFill(128);
+    func_0026CA70(work->m_cmd.m_posi, work->m_cmd.m_scale * work->m_cmd.m_zoom_scale * 0.25f,
+                  color, outer, 0.0f, 0x4A, 0x31001);
+}
+}
+
+extern "C" void func_00240880(OBJWORK *);
+
+// The seven 0x40-byte presets construct even the zero offset and colour components.
+struct AuraCPreset {
+    struct Offset {
+        f32 value;
+        Offset() {}
+        Offset(f32 v) : value(v) {}
+    } offset[4];
+    struct Channel {
+        s32 value;
+        Channel(s32 v) : value(v) {}
+    } color[4];
+    f32 scale, priority, min, max, speed;
+} __attribute__((aligned(16)));
+
+namespace AbFunc {
+OBJWORK *abSetAuraC(f32 *pos, s32 type) {
+    OBJWORK *objw;
+    CObjAuraC *work;
+    if (!CObjAuraC::Create(objw, work, pos)) {
+        return NULL;
+    }
+    objw->drmiref = objw->dreff = func_00240880;
+
+    AuraCPreset param[7] = {
+        {{0, -40, 0, 0}, {1, 1, 0, 24}, 180, 0, 0.5f, 2, 0.015f},
+        {{0, -40, 0, 0}, {1, 1, 0, 24}, 180, 0, 0.5f, 2, 0.015f},
+        {{0, -40, 0, 0}, {1, 1, 0, 24}, 180, 0, 0.5f, 2, 0.015f},
+        {{0, -40, 0, 0}, {1, 1, 0, 24}, 180, 0, 0.5f, 2, 0.015f},
+        {{0, -40, 0, 0}, {1, 1, 0, 24}, 180, 0, 0.5f, 2, 0.015f},
+        {{0, -40, 0, 0}, {0, 1, 0, 24}, 110, 0, 0.5f, 2, 0.015f},
+        {{0, -40, 0, 0}, {1, 1, 0, 24}, 180, 0, 0.5f, 2, 0.015f}
+    };
+    // The effect dispatcher supplies a single set bit.
+    s32 i = 0;
+    while (type != (1 << i)) {
+        i++;
+    }
+    func_0023ED00(work, objw, pos, (s32 *)param[i].color, param[i].scale, param[i].priority,
+                  param[i].min, param[i].max, param[i].speed, 0);
+    return objw;
+}
+
+void abDeleteAuraC(OBJWORK *objw) {
+    ((CObjAuraC *)objw->work)->m_state = 2;
+}
+
+void abSetAuraCScale(OBJWORK *objw, f32 scale) {
+    ((CObjAuraC *)objw->work)->SetScale(scale);
+}
+}
+
+extern "C" void func_0023F810(AuraCWork *pool, s32 n) {
+    ((ParticleStorage<CParticleAuraC> *)pool)->Reset(n);
+}
+
+extern "C" CParticleAuraC *func_0023F8B8(ParticleStorage<CParticleAuraC> *pool, CParticleAuraC *top) {
+    ParticleStorage<CParticleAuraC>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    CParticleAuraC *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
+extern "C" CParticleAuraC *func_0023F948(ParticlePool<CParticleAuraC> *pool, CParticleAuraC *top) {
+    return pool->Next(top);
+}
+
+template <>
+void abEraseObjwork<OBJWORK>(OBJWORK *objw) {
+    objw->stat0 = 0;
+}
+
+extern "C" void func_0023F9A0(ParticlePool<CParticleAuraC> *pool, void *addr, ParticlePool<CParticleAuraC> *dst) {
+    pool->CopyToSPAD(addr, dst);
+}
 
 extern "C" s32 func_0023FAA0(CObjAuraC *work, OBJWORK *objw) {
     ParticleDraw<AuraCDraw, 6, 11, 0x70000290, 0x700002B0, 0x16E0, 0x230> draw;

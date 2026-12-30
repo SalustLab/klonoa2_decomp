@@ -4,7 +4,7 @@ from bisect import bisect_right
 from pathlib import Path
 
 from . import compare, mixed
-from .ownership import require
+from .ownership import instruction, require
 
 
 def classify(data, start, text, offset, high, low, target, dest, *, external=None):
@@ -68,6 +68,97 @@ def classify(data, start, text, offset, high, low, target, dest, *, external=Non
             or first != upper & ~65535 | (addend+32768) >> 16 or second != lower & ~65535 | addend & 65535):
         return None
     return "relocation"
+
+
+def returned_store(retail, obj, offset, high, low, target):
+    """A local BSS pair precedes a call. The store uses the returned v0 via s0."""
+    text = obj.sections[".text"]
+    bss = obj.sections.get(".bss")
+    call = low-16
+    if not bss or call < high+12 or low-high > 256 or (low-high) % 4:
+        return None
+    fields = [(high+r.offset-offset, r.type, r.symbol) for r in text.relocs
+              if offset <= r.offset <= offset+low-high]
+    fields.sort(key=lambda r: r[0])
+    if [(pc, kind) for pc, kind, _ in fields] != [(high, compare.R_MIPS_HI16), (high+4, compare.R_MIPS_LO16),
+                                                (high+8, compare.R_MIPS_LO16), (call, compare.R_MIPS_26)]:
+        return None
+    sym, fn = fields[0][2], fields[-1][2]
+    if (not sym.local or sym.section != ".bss" or sym.kind != "section" or sym.value
+            or any(r[2] is not sym for r in fields[1:3]) or fn.local or fn.section or fn.value):
+        return None
+    start = ((retail.word(high) & 65535) << 16) + ((retail.word(high+4) & 65535) ^ 32768)-32768
+    mapped = retail.at.get(start, ())
+    objects = [s for s in obj.symbols if s.section == ".bss" and s.kind != "section"]
+    callees = retail.by_name.get(fn.name, ())
+    if (len(mapped) != 1 or mapped[0].is_func or mapped[0].size != bss.size or bss.size < 68
+            or len(objects) != 1 or not objects[0].local or objects[0].value or objects[0].name != mapped[0].name
+            or len(callees) != 1 or not callees[0].is_func or start <= target < start+bss.size):
+        return None
+    dest = callees[0].address
+    body = retail.read(high, low-high+4)
+    original = text.data[offset:offset+len(body)]
+    if (original[:12] != struct.pack("<3I", 0x3c020000, 0x24510000, 0xac400000)
+            or original[-20:-16] != struct.pack("<I", 0x0c000000)
+            or original[12:-20] != body[12:-20] or original[-16:] != body[-16:]
+            or body[:12] != struct.pack("<3I", 0x3c020000 | (start+32768) >> 16,
+                                        0x24510000 | start & 65535, 0xac400000 | start & 65535)
+            or body[-20:] != struct.pack("<5I", 0x0c000000 | dest >> 2, 0x2404000c, 0x40802d, 0xae300040, 0xae120054)
+            or target != (start+32768) & ~65535 | 0x54
+            or any(instruction(retail.word(pc), pc).hasDelaySlot() for pc in range(high+12, call, 4))):
+        return None
+    return dest
+
+
+def returns_object(retail, start, size):
+    """Require a single return, with s1 holding the object factory result."""
+    factory = retail.addresses_of("SetSfxObject")
+    end = start+size-40
+    if (size < 52 or len(factory) != 1 or factory[0] not in retail.function_at
+            or retail.read(end, 40) != struct.pack("<10I", 0x0220102d, 0xdfbf0030, 0xdfb20020, 0xdfb10010,
+                                                   0xdfb00000, 0xc7b60050, 0xc7b50048, 0xc7b40040,
+                                                   0x03e00008, 0x27bd0060)):
+        return False
+    save = None
+    for pc in range(start, end, 4):
+        word = retail.word(pc)
+        ins = instruction(word, pc)
+        if not ins.isValid() or (ins.hasDelaySlot() and word >> 26 != 3):
+            return False
+        if save and pc > save and ((word >> 11 & 31 == 17 and ins.modifiesRd())
+                                   or (word >> 16 & 31 == 17 and ins.modifiesRt())):
+            return False
+        if word == 0x0c000000 | factory[0] >> 2:
+            if save or pc+12 > end or retail.read(pc+4, 8) != struct.pack("<2I", 0x0040202d, 0x0040882d):
+                return False
+            save = pc+8
+    return save is not None
+
+
+def route_limit(retail, high, low, target):
+    """A route distance interval check. SLTU destroys the ORI value before the branch."""
+    route = retail.addresses_of("GetMichiNo")
+    if low != high+4 or len(route) != 1 or route[0] not in retail.function_at:
+        return None
+    begin = high-28
+    fn = next((f for f in retail.functions if f.address <= begin < f.address+f.span), None)
+    if not fn or fn.address+fn.span < begin+128:
+        return None
+    end = fn.address+fn.span-32
+    jump = 0x0c000000 | route[0] >> 2
+    first = (end-high-16)//4
+    # Both route tests restore ra in their delay slots and share the
+    # epilogue. Neither threshold reaches an address-forming instruction.
+    if (11 < first < 32768 and retail.read(begin, 96) == struct.pack(
+            "<24I", jump, 0x8e040084, 0x24030002, 0x14430008, 0x3c03ffb0, 0x8e02008c,
+            0x431021, 0x3c030000 | target >> 16, 0x34630000 | target & 65535, 0x62182b,
+            0x14600000 | first, 0xdfbf0110, jump, 0x8e040084, 0x24030006, 0x54430008,
+            0x8e920018, 0x8e03008c, 0x3c020066, 0x3442ffff, 0x43102a,
+            0x10400000 | (first-11), 0xdfbf0110, 0x8e920018)
+            and retail.read(end, 32) == struct.pack("<8I", 0xdfb50100, 0xdfb400f0, 0xdfb300e0, 0xdfb200d0,
+                                                    0xdfb100c0, 0xdfb000b0, 0x03e00008, 0x27bd0120)):
+        return route[0]
+    return None
 
 
 class Callers:
@@ -138,10 +229,23 @@ class Callers:
     def __call__(self, high, low, target, dest):
         found = self.exact(high, low)
         if not found:
+            if (dest and dest.section == ".data" and dest.kind == "STT_OBJECT" and not dest.local
+                    and dest.address < target < dest.address+dest.size
+                    and not any(e.address <= high < e.address+e.size for e in self.entries.values())):
+                route = route_limit(self.retail, high, low, target)
+                getter = route and self.exact(route, route)
+                if getter and getter[0].address == route and getter[0].symbol == "GetMichiNo":
+                    self.used[high, low, target] = (getter[0].source, getter[0].symbol, "route limit")
+                    return "literal"
             return None
         e, obj, offset, external = found
         result = classify(self.retail.read(e.address, e.size), e.address, obj.sections[".text"], offset,
                           high, low, target, dest, external=external)
+        if not result and dest is None and high < low and self.retail.word(low) >> 26 == 43:
+            callee = returned_store(self.retail, obj, offset+high-e.address, high, low, target)
+            found = callee and self.exact(callee, callee)
+            if found and found[0].address == callee and returns_object(self.retail, callee, found[0].size):
+                result = "call result"
         if result:
             self.used[high, low, target] = (e.source, e.symbol, result)
         return result

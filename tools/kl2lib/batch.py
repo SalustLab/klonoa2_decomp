@@ -11,7 +11,7 @@ from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
 
-from . import binary, compare, elf_symbols, gold, mixed, ownership, rebuild, scalars, stage6, ui_fields
+from . import binary, compare, elf_symbols, gold, mixed, ownership, rebuild, retained_fields, scalars, stage6, ui_fields
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LITERAL, R_MIPS_LO16
 from .ownership import require, section
 
@@ -679,8 +679,8 @@ def transfers(code, phase, units):
 
 
 def private_bss(retail, part, target, definitions):
-    """Only the unaligned interior of one named private allocation qualifies."""
-    if part.section != ".bss" or not target % 4:
+    """Require a strict interior address in one named private allocation."""
+    if part.section != ".bss":
         return False
     matches = overlaps_map(retail, target, 1)
     if len(matches) != 1:
@@ -694,9 +694,78 @@ def private_bss(retail, part, target, definitions):
             and members[0].address == item.address and members[0].size in (0, item.size))
 
 
-def literal_proof(proof, pc, section, target, owned, compiled, definitions, *, provider=None):
+def loaded_float(retail, part, slot, units):
+    """Match one named .lit4 float to its bytes and an owning LWC1 REL."""
+    names = overlaps_map(retail, slot, 4)
+    if len(names) != 1:
+        return False
+    item, = names
+    if (item.is_func or item.address != slot or item.size != 4 or not re.fullmatch(r"-?[0-9]{1,9}\.[0-9]{1,9}f", item.name)
+            or retail.read(slot, 4) != struct.pack("<f", float(item.name[:-1]))
+            or not -32768 <= slot-binary.GP < 32768):
+        return False
+    return any(u.obj == part.obj and part in u.data and u.start <= pc < u.start+u.size
+               and (kind, name, dest) == (R_MIPS_LITERAL, ".lit4", slot)
+               and retail.word(pc) & 0xffe0ffff == 0xc7800000 | (slot-binary.GP) & 65535
+               for u in units for pc, kind, name, dest in u.relocations)
+
+
+def field_map(retail, pc, kind):
+    """A mapped field must belong to its sole typed container."""
+    items = overlaps_map(retail, pc, 4)
+    if not items:
+        return kind not in ("point places", "RTTI name")
+    if len(items) != 1 or items[0].is_func:
+        return False
+    item, = items
+    if kind == "RTTI name":
+        return item.address < pc and item.address+item.size == pc+4
+    size = {"point places": 28, "light channels": 40}.get(kind)
+    return item.address == pc-24 and item.size == size
+
+
+def export_literal(proof, pc, section, target, owned, compiled, dest, numeric):
+    """A numeric field stays literal even if its bits land inside an exported array."""
+    if (not proof or dest.local or dest.section != ".data" or dest.obj != owned[target].obj
+            or dest.kind != "STT_OBJECT" or not dest.address < target < dest.address+dest.size
+            or proof.retail.word(pc) != target):
+        return None
+    kind = numeric.get(pc)
+    if kind in ("font dimensions and codes", "VIF MPG", "2/pi"):
+        require(field_map(proof.retail, pc, kind), f"conflicting scalar map at {pc:#x}")
+        return pc, target, kind, dest.name, dest.address, dest.size
+    if section == ".rodata":
+        witness = retained_fields.dma_format(proof.retail, pc) or retained_fields.digit_pair(proof, pc, owned)
+    elif section == ".data":
+        witness = scalars.retained_literal(proof, pc, section, owned, compiled)
+    else:
+        return None
+    if witness:
+        require(field_map(proof.retail, pc, witness[0]), f"conflicting scalar map at {pc:#x}")
+        return pc, target, *witness
+    return None
+
+
+def literal_proof(proof, pc, section, target, owned, compiled, definitions, *, provider=None, units=()):
+    part = owned[target]
+    if (proof and not provider and section == ".rodata" and part.section == part.selector == ".lit4"
+            and target % 4 and not (part.start | part.size) % 4):
+        retail = proof.retail
+        limbs = scalars.reduction_limbs(retail)
+        slot = target & ~3
+        if (pc in limbs and retail.word(pc) == target
+                and not any(a in owned for a in range(limbs.start, limbs.stop))
+                and not overlaps_map(retail, pc, 4) and loaded_float(retail, part, slot, units)
+                and not any(s.address < slot+4 and slot < s.address+max(1, s.size) for s in definitions)):
+            return pc, target, "2/pi", limbs.start, limbs.index(pc), slot
     if (proof and private_bss(proof.retail, owned[target], target, definitions)
-            and not overlaps_map(proof.retail, pc, 4) and proof.retail.word(pc) == target):
+            and proof.retail.word(pc) == target):
+        if not provider:
+            witness = retained_fields.private_word(proof, pc, section, owned, units)
+            if witness and (target % 4 or witness[0] == "menu label") and field_map(proof.retail, pc, witness[0]):
+                return pc, target, *witness
+        if not target % 4 or overlaps_map(proof.retail, pc, 4):
+            return None
         witness = scalars.retained_literal(proof, pc, section, owned, compiled, provider=provider)
         if witness:
             if provider:
@@ -830,6 +899,10 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
                 and startup_clear(proof.retail, high, low, target)):
             local = True
         elif local:
+            if (indirect and word >> 26 == 43 and high not in refs and low not in refs
+                    and not any(pc in labels for pc in range(high+4, low+4, 4))
+                    and proof(high, low, target, None) == "call result"):
+                continue
             check(target, word >> 26 in (9, 35) and not target % 4 and target+4 <= owned[target].start+owned[target].size
                   and (not indirect or private_path(code, high, low, target))
                   and all(pc not in labels or pc in (low-4, low) and (low, target) in joins
@@ -852,6 +925,7 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
         for high, low, target, _ in pairs:
             if target in shared and target == selected.get(high):
                 proof(high, low, target, exports.get(target))
+    numeric = None
     for sec in layout:
         if sec.stored and not sec.flags & 4:
             for i, (target,) in enumerate(struct.iter_unpack("<I", image[sec.offset:sec.offset+sec.size])):
@@ -869,9 +943,15 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
                             continue
                     check(pc, fields.get(pc) == (R_MIPS_32, target), f"unrelocated data pointer at {pc:#x}")
                 else:
-                    if evidence is not None and pc not in refs and target not in exports:
-                        witness = literal_proof(proof, pc, sec.name, target, owned, compiled,
-                                                (s for u in units for s in u.symbols))
+                    if proof and evidence is not None and pc not in refs:
+                        if target in exports:
+                            if numeric is None and exports[target].section == ".data":
+                                numeric = scalars.evidence(image, proof.retail, units)
+                            witness = export_literal(proof, pc, sec.name, target, owned, compiled,
+                                                     exports[target], numeric)
+                        else:
+                            witness = literal_proof(proof, pc, sec.name, target, owned, compiled,
+                                                    (s for u in units for s in u.symbols), units=units)
                         if witness:
                             evidence.append(witness)
                             continue

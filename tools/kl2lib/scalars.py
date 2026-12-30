@@ -56,6 +56,17 @@ def two_over_pi():
     return b"".join(digits[i:i+3][::-1]+b"\0" for i in range(0, len(digits), 3))
 
 
+def reduction_limbs(retail):
+    """Find the complete range reduction table, never an isolated digit."""
+    ro = retail.section(".rodata")
+    digits = two_over_pi()
+    start = ro.data.find(digits)
+    if start < 0 or (ro.address+start) % 4 or ro.data.rfind(digits) != start:
+        return range(0)
+    base = ro.address+start
+    return range(base, base+len(digits), 4)
+
+
 def frame_headers(retail):
     """Only the CIE's CFA rule, never a frame's initial code address."""
     data = retail.section(".data")
@@ -474,8 +485,25 @@ def vision_test(retail, pc):
 
 def preset_case(retail, begin, function):
     """Follow a bounded low-byte switch to the selected s5 assignment."""
+    if function is None:
+        return None
+    # The initial assignment immediately follows the frame saves. Vision
+    # zero skips every positive group test without replacing s5.
+    if begin == function+52 and retail.read(function, 44) == struct.pack(
+            "<11I", 0x27bdff00, 0xffbf00e0, 0xffb600d0, 0xffb500c0, 0xffb400b0, 0xffb300a0,
+            0xffb20090, 0xffb10080, 0xffb00070, 0xe7b500f8, 0xe7b400f0):
+        return 0
+    # The two-way switch tests low bytes zero and three directly. Its BEQ
+    # reaches the second LUI, whose paired ADDIU ends at begin.
+    pc = begin-88
+    if pc >= function and retail.word(pc+4) >> 16 == 0x8c44:
+        group = vision_test(retail, pc)
+        if group and retail.read(pc+32, 28) == struct.pack("<7I", 0x1462000e, retail.word(pc),
+                                                            0x308300ff, 0x10600005, 0x24020003,
+                                                            0x10620006, retail.word(pc)):
+            return group
     pc = begin-100
-    if function is None or pc < function:
+    if pc < function:
         return None
     vision = vision_test(retail, pc)
     if not vision or retail.word(pc+4) >> 16 != 0x8c44:
@@ -519,7 +547,7 @@ def preset_path(retail, begin, stop, *, ambient=False, function=None):
                         return False
                     selected = preset_case(retail, begin, function)
                     other = vision_test(retail, block)
-                    if not selected or not other or selected == other:
+                    if selected is None or not other or selected == other:
                         return False
                 resume = pc+4+4*(word & 65535)
                 block = resume
@@ -548,9 +576,13 @@ def preset_path(retail, begin, stop, *, ambient=False, function=None):
 def literal_label(asm, obj, section, offset, payload):
     """Bind the exact bytes to integer or ASCII directives in the pinned listing."""
     if section == ".sdata":
-        if not payload[:3].isalpha() or payload[3:] != bytes(5):
+        if re.fullmatch(rb"[a-zA-Z ]{7}\0", payload):
+            string = payload[:7]
+        elif payload[:3].isalpha() and payload[3:] == bytes(5):
+            string = payload[:3]
+        else:
             return None
-        item = b'\t.ascii\t"'+payload[:3]+b'\\000"\n'
+        item = b'\t.ascii\t"'+string+b'\\000"\n'
         names = re.findall(rb'(?m)^\t\.align\t3\n(\$LC[0-9]+):\n'+re.escape(item), asm)
         return names[0] if len(names) == 1 else None
 
@@ -570,7 +602,13 @@ def literal_label(asm, obj, section, offset, payload):
 def retained_literal(proof, site, section, owned, compiled, *, provider=None):
     """Bind a literal to its entire input and exact caller, both retained or both compiled."""
     retail = proof.retail
-    if section == ".sdata":
+    upper = 2
+    wide = section == ".sdata" and site % 8 == 4 and not provider
+    if wide:
+        base, size, reg, kind = site-4, 8, 7, "ASCII doubleword"
+        upper = 3
+        loop = struct.pack("<4I", 0x68e40007, 0x6ce40000, 0xb0440007, 0xb4440000)
+    elif section == ".sdata":
         base, size, reg, kind = site, 8, 7, "ASCII copy"
         # LWL/LWR and SWL/SWR copy a terminated three-letter string.
         loop = struct.pack("<4I", 0x88e80003, 0x98e80000, 0xa8a80003, 0xb8a80000)
@@ -588,7 +626,8 @@ def retained_literal(proof, site, section, owned, compiled, *, provider=None):
         return None
 
     def pair(addr):
-        return struct.pack("<II", 0x3c020000 | (addr+0x8000) >> 16, 0x24400000 | reg << 16 | addr & 65535)
+        return struct.pack("<II", 0x3c000000 | upper << 16 | (addr+0x8000) >> 16,
+                           0x24000000 | upper << 21 | reg << 16 | addr & 65535)
 
     pos = code.data.find(pair(base))
     if pos < 0 or pos % 4 or code.data.rfind(pair(base)) != pos:
@@ -625,7 +664,9 @@ def retained_literal(proof, site, section, owned, compiled, *, provider=None):
     elif any(a in owned for a in range(addr, addr+len(part.data))):
         return None
     payload = part.data[off:off+size]
-    literal = payload[:4] if section == ".sdata" else payload
+    if section == ".sdata" and wide != bool(payload[4]):
+        return None
+    literal = payload[:4] if section == ".sdata" and not wide else payload
     if part.data.find(literal) != off or part.data.rfind(literal) != off:
         return None
     field = start+high-entry.address
@@ -659,7 +700,8 @@ def retained_literal(proof, site, section, owned, compiled, *, provider=None):
     if asm.count(begin) != 1 or asm.count(stop) != 1 or asm.index(stop) <= asm.index(begin):
         return None
     caller = [line.split(b"#", 1)[0].rstrip() for line in asm[asm.index(begin):asm.index(stop)].splitlines()]
-    hi, lo = b"\tlui\t$2,%%hi(%s)" % label, b"\taddiu\t$%d,$2,%%lo(%s)" % (reg, label)
+    hi = b"\tlui\t$%d,%%hi(%s)" % (upper, label)
+    lo = b"\taddiu\t$%d,$%d,%%lo(%s)" % (reg, upper, label)
     if caller.count(hi) != 1 or caller.count(lo) != 1 or caller.index(lo) <= caller.index(hi):
         return None
     return kind, high, entry.source, entry.symbol
@@ -726,14 +768,9 @@ def evidence(image, retail, units):
     require(font[1] == 24 and all(size == 0x588 for _, size in languages), "renderer table sizes")
     points = mapped("Points", loaded=False)
     points_rel = [r for r in fields if r[2] == "kzWM_Get_PointInfo"]
-    ro = retail.section(".rodata")
-    digits = two_over_pi()
-    start = ro.data.find(digits)
-    require(start >= 0 and not start % 4 and ro.data.rfind(digits) == start, "range reduction table")
-    base = ro.address+start
     groups = {
         "VIF MPG": overlays(image, rebuild.sections(image)),
-        "2/pi": range(base, base+len(digits), 4),
+        "2/pi": reduction_limbs(retail),
         "CIE CFA": frame_headers(retail),
         "saved register offsets": frame_offsets(retail),
         "font dimensions and codes": glyphs(retail, font, languages),
@@ -747,6 +784,7 @@ def evidence(image, retail, units):
         "ambient colour": ambient_colours(retail),
     }
     result = {}
+    require(groups["2/pi"], "range reduction table")
     for kind, sites in groups.items():
         for pc in sites:
             require(pc not in result, f"ambiguous scalar at {pc:#x}")

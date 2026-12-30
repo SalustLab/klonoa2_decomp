@@ -517,4 +517,14 @@ static inline void ee_load_effect_transform(sceVu0FMATRIX mtx, sceVu0FVECTOR *cl
     __asm__ volatile("lqc2 $vf11, 0(%0)" : : "r" (sub));
 }
 
+/* Shadow clamps both bounds at 0x002B515C..0x002B5168 and 0x002B5188..0x002B5194. */
+static inline void ee_max_xyzw(sceVu0FVECTOR dst, const sceVu0FVECTOR a, const sceVu0FVECTOR b) { __asm__ volatile("lqc2 $vf2, 0(%1)\nlqc2 $vf3, 0(%2)\nvmax.xyzw $vf1, $vf2, $vf3\nsqc2 $vf1, 0(%0)" : : "r" (dst), "r" (a), "r" (b) : "memory"); }
+static inline void ee_min_xyzw(sceVu0FVECTOR dst, const sceVu0FVECTOR a, const sceVu0FVECTOR b) { __asm__ volatile("lqc2 $vf2, 0(%1)\nlqc2 $vf3, 0(%2)\nvmini.xyzw $vf1, $vf2, $vf3\nsqc2 $vf1, 0(%0)" : : "r" (dst), "r" (a), "r" (b) : "memory"); }
+
+/* Shadow 0x002B519C..0x002B51B4 and Hanabitama A 0x00275A40..0x00275A48, 0x00275A88..0x00275A90. */
+static inline void ee_ftoi4_vf2(sceVu0IVECTOR dst, const sceVu0FVECTOR src) { __asm__ volatile("lqc2 $vf2, 0(%1)\nvftoi4.xyzw $vf1, $vf2\nsqc2 $vf1, 0(%0)" : : "r" (dst), "r" (src) : "memory"); }
+
+/* kitCalcInnerVal takes the low float of vf5 at 0x002327E0..0x002327F8 and 0x00232804..0x0023281C. */
+static inline float ee_inner_product_xyz(const sceVu0FVECTOR a, const sceVu0FVECTOR b) { float dot; __asm__ volatile("lqc2 $vf4, 0(%0)\nlqc2 $vf5, 0(%1)\nvmul.xyz $vf5, $vf4, $vf5\nvaddy.x $vf5, $vf5, $vf5y\nvaddz.x $vf5, $vf5, $vf5z" : : "r" (a), "r" (b) : "memory"); __asm__ volatile("qmfc2 %0, $vf5" : "=r" (dot)); return dot; }
+
 #endif

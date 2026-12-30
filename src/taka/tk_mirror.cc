@@ -1,7 +1,11 @@
 #include "tk_rtti.h"
 #include "tk_effects.h"
+#include "taka_spr.h"
 #include "sdk/ee_qword.h"
+#include "sdk/ee_vu0_geometry.h"
 #include "abe/ab_tex.h"
+
+extern s32 D_3FC110;
 
 extern "C" {
 #include "okanoyo/okmain.h"
@@ -50,6 +54,172 @@ s32 func_002EE138(CMirror *effect, s32 tick) {
     return 1;
 }
 
+void func_002EDDD8(sceVu0FMATRIX dest, sceVu0FMATRIX src);
+void thunk_FUN_002eddd8(sceVu0FMATRIX dest, sceVu0FMATRIX src);
+GifAD *func_002E3888(GifPacket *packet);
+GifAD *func_002E6550(GifPacket *packet);
+GifAD *func_002E65E8(GifPacket *packet);
+GifAD *func_002E64B8(GifPacket *packet);
+GifAD *func_002E6CF0(GifPacket *packet);
+GifAD *func_002E6420(GifPacket *packet);
+GifAD *func_002E4030(GifPacket *packet, u16 prim, s32 vertices);
+GifAD *func_002EEFF0(GifPacket *packet, u16 prim, s32 vertices);
+void func_002E4488(GifPacket *packet, sceDmaChan *channel);
+
+struct MirrorMatrix {
+    sceVu0FMATRIX matrix;
+    MirrorMatrix(sceVu0FMATRIX m) { func_002EDDD8(matrix, m); }
+};
+
+struct MirrorPoint {
+    sceVu0IVECTOR v;
+    MirrorPoint() {}
+    s32 &operator[](s32 n) { return v[n]; }
+
+    void Project(sceVu0FMATRIX matrix, BezierPoint &point) {
+        ee_project_corner(v, matrix, &point.x);
+    }
+
+    SpriteXYZ GetXYZ() const {
+        SpriteXYZ pos;
+        pos.Set(v[0], v[1], v[2]);
+        return pos;
+    }
+} __attribute__((aligned(16)));
+
+struct MirrorVertex {
+    SpriteColor color;
+    TakaSprUV uv;
+    u32 pad;
+    SpriteXYZ xyz;
+};
+
+struct MirrorClip {
+    s32 nearZ;
+};
+
+static inline s32 TestMirror(MirrorPoint *p, MirrorClip clip) {
+    s32 mask = 0;
+    for (s32 i = 0; i < 4; i++) {
+        if (p[i][3] >= clip.nearZ) mask |= 1;
+        if (p[i][0] >= 0x6C00) mask |= 2;
+        if (p[i][0] <= 0x9400) mask |= 4;
+        if (p[i][1] >= 0x7900) mask |= 8;
+        if (p[i][1] <= 0x8700) mask |= 16;
+    }
+    return mask == 31;
+}
+
+struct MirrorPacket {
+    GifAD *base;
+    s32 size;
+    s32 pos;
+    u64 *dma;
+    u32 tagAddr;
+    u64 value;
+    s32 loops;
+};
+
+static inline void BeginPacket(MirrorPacket *packet) {
+    packet->size = 0;
+    packet->base = (GifAD *)0x70000000;
+    packet->tagAddr = 0;
+    packet->loops = 0;
+    packet->pos = 1;
+    packet->dma = (u64 *)packet->base;
+}
+
+static inline void EndPacket(MirrorPacket *packet, s32 flags) {
+    if (packet->tagAddr) {
+        u64 loops = packet->loops;
+        *(u64 *)packet->tagAddr = packet->value | (loops | flags);
+        packet->tagAddr = 0;
+    }
+    *packet->dma = (u32)(packet->size | 0x70000000);
+}
+
+struct MirrorProjection {
+    sceVu0FMATRIX matrix;
+    MirrorPoint p[4];
+};
+
+void func_002EE190(CMirror *effect) {
+    MirrorProjection local;
+    if (!effect->active) {
+        return;
+    }
+    {
+        MirrorMatrix world(GameGbl.wsm);
+        thunk_FUN_002eddd8(local.matrix, world.matrix);
+    }
+    // Capture the near plane for all four projected corners.
+    s32 nearZ = D_3FC110;
+    s32 i;
+    for (i = 0; i < 4; i++) {
+        local.p[i].Project(local.matrix, effect->pos[i]);
+    }
+    MirrorClip clip = { nearZ };
+    if (!TestMirror(local.p, clip)) {
+        return;
+    }
+    for (i = 0; i < 4; i++) {
+        if (local.p[i][0] < 0 || local.p[i][1] < 0 || local.p[i][0] > 65535 || local.p[i][1] > 65535) {
+            return;
+        }
+    }
+    sceGsSyncPath(0, 0);
+    BeginPacket((MirrorPacket *)&effect->packet);
+    func_002E3888(&effect->packet);
+    func_002E6550(&effect->packet)->data = effect->tex;
+    func_002E65E8(&effect->packet)->data = 0x61;
+    ((SpriteAlpha *)func_002E64B8(&effect->packet))->Set(0, 2, 0, 1, 0);
+    func_002E6CF0(&effect->packet)->data = SCE_GS_SET_CLAMP_1(2, 2, 0, 639, 0, 223);
+    func_002E6420(&effect->packet)->data = SCE_GS_SET_TEST_1(0, 0, 0, 0, 0, 0, 1, 2);
+    local.p[0][2] += 16;
+    local.p[1][2] += 16;
+    local.p[2][2] += 16;
+    local.p[3][2] += 16;
+    MirrorVertex *v = (MirrorVertex *)func_002E4030(&effect->packet, 0x40, 4);
+    v->xyz = local.p[0].GetXYZ();
+    v->uv.Set((effect->u + effect->frame) << 4, (effect->v) << 4);
+    v->color.Set(effect->timing->unk00[0], effect->timing->unk00[1], effect->timing->unk00[2], effect->timing->life);
+    v++;
+    v->xyz = local.p[1].GetXYZ();
+    v->uv.Set((effect->u + effect->frame + 41) << 4, (effect->v) << 4);
+    v->color.Set(effect->timing->unk00[0], effect->timing->unk00[1], effect->timing->unk00[2], effect->timing->life);
+    v++;
+    v->xyz = local.p[2].GetXYZ();
+    v->uv.Set((effect->u + effect->frame) << 4, (effect->v + effect->height - 1) << 4);
+    v->color.Set(effect->timing->unk00[0], effect->timing->unk00[1], effect->timing->unk00[2], effect->timing->life);
+    v++;
+    v->xyz = local.p[3].GetXYZ();
+    v->uv.Set((effect->u + effect->frame + 41) << 4, (effect->v + effect->height - 1) << 4);
+    v->color.Set(effect->timing->unk00[0], effect->timing->unk00[1], effect->timing->unk00[2], effect->timing->life);
+    v++;
+
+    // The untextured pass peaks at frame 54 and fades by four steps per frame.
+    s32 alpha = (128 - ((effect->frame - 54) < 0 ? 54 - effect->frame : effect->frame - 54) * 4) > 0
+                  ? 128 - ((effect->frame - 54) < 0 ? 54 - effect->frame : effect->frame - 54) * 4 : 0;
+    if (alpha) {
+        SpriteVertex *lit = (SpriteVertex *)func_002EEFF0(&effect->packet, 0x40, 4);
+        lit->xyz = local.p[0].GetXYZ();
+        lit->color.Set(160, 160, 160, alpha);
+        lit++;
+        lit->xyz = local.p[1].GetXYZ();
+        lit->color.Set(160, 160, 160, alpha);
+        lit++;
+        lit->xyz = local.p[2].GetXYZ();
+        lit->color.Set(160, 160, 160, alpha);
+        lit++;
+        lit->xyz = local.p[3].GetXYZ();
+        lit->color.Set(160, 160, 160, alpha);
+        lit++;
+    }
+    EndPacket((MirrorPacket *)&effect->packet, 0x8000);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+    func_002E4488(&effect->packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+}
 
 GifAD *func_002EEB08(GifPacket *packet) {
     return packet->Add(SCE_GS_TEXFLUSH);
@@ -108,8 +278,6 @@ void func_002EF0F8(sceVu0FVECTOR dest, sceVu0FVECTOR src) {
 void func_002EF100(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
     ee_copy_matrix_gpr(dst, src);
 }
-
-void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
 
 void func_002EF128(sceVu0FMATRIX dst, sceVu0FMATRIX src) {
     func_002EDDD8(dst, src);
