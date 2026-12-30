@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 19A)
+### Now (Stages 19A and 19B)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 481 of 481 |
-| Compared functions | 7,464 |
-| EXACT | 7,361, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 98 / 5 |
-| Verified ledger | 7,338 of 7,338 in 476 TUs (353 C, 123 C++) |
-| Functions | 7,338 of 8,725 (84.10%) |
-| Mapped bytes | 1,887,264 of 2,285,324 (82.58%) |
+| Compared functions | 7,478 |
+| EXACT | 7,379, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 95 / 4 |
+| Verified ledger | 7,356 of 7,356 in 476 TUs (353 C, 123 C++) |
+| Functions | 7,356 of 8,725 (84.31%) |
+| Mapped bytes | 1,894,528 of 2,285,324 (82.90%) |
 | [Stage 19A mixed link](phase3b-plan.md#stage-19a) | 405 TUs, 1,584,764 of 2,285,332 text bytes (69.3450%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -38,6 +38,78 @@ Phase 3A BFD reproduced all 67 files. `kl2.py verify` confirmed all 7,338
 ledger entries. Against the `cf9db63` snapshot, `kl2.py compare` found all
 7,464 results unchanged. The full check reported no link diagnostics.
 Both CI checks and all 1,056 WSL tests passed without skips.
+
+### Stage 19B sweep
+
+Against `cf9db63`, `kl2.py verify` and `progress` confirm 18 new functions
+in nine TUs from 32 gaps in 15 TUs. The gain is 7,236 function bytes and
+28 alignment bytes. Before `sceGsResetGraph` (0x002FF760), coverage is
+7,356 of 7,795 functions (94.37%) and 1,894,528 of 2,094,936 mapped bytes
+(90.43%). `check --all --json` and `compare` show 14 additions, three
+DIFFER and one ERROR becoming unflagged EXACT. No link diagnostics or
+new flags. The gallery array grew to 19 pointers based on the stores
+through 0x0017BBBC. Ten existing `bios.c` data placement diagnostics
+shifted by eight bytes with no change in differing word counts.
+
+**Stage 20A candidates** passed `ownership.text_base` and `batch.provider`.
+Each row covers the whole TU. No Gold link or admission ran.
+
+| TU | Text base | New matches | Functions | Mapped bytes | Object `.text` |
+|---|---|---:|---:|---:|---:|
+| `abe/ab_shibuki_b.cc` | 0x002B88D0 | 4 | 24 | 3,256 | 3,256 |
+| `kazuya/sinit.c` | 0x0017B7C8 | 1 | 3 | 1,880 | 1,880 |
+| `taka/tk_wsmk.cc` | 0x002FCF68 | 1 | 8 | 1,456 | 1,456 |
+| `harada/hr_obcon4.c` | 0x00110790 | 2 | 6 | 976 | 972 |
+| **Total** | | **8** | **41** | **7,568** | **7,564** |
+
+- `tk_warp.cc` closed both gaps (6 functions, 1,280 bytes). Both layout
+  checks rejected three bases. GCC emits `CWarpMan` at +0x4B0 instead of
+  +0x440. Reversing the inlines put a tail wrapper first three times.
+- The single-vector t6 helper covers 0x002F9C34 and 0x002FD188. Its
+  explicit operands let GCC keep unrelated values live. Reformatting
+  the older t6 helper flagged four ledger entries and was discarded.
+  Water smoke groups the emitter with three vectors and uses C linkage
+  for `sceVu0ScaleVector`. Its RTTI string follows two retail vtables.
+- Shibuki B uses A's iterator layout. Jumps at 0x002B93A0/A8 target the
+  overloads at 0x002B8620/28, now named by their verified object symbols.
+  Each retained shared change passed isolated verification, full check
+  and comparison before callers were integrated.
+- Enemy Wave computes the texture byte offset before adding `modelData`.
+  That resolved three register differences and restored two literals
+  for `CObjEcWaveA::OnMain`. The 60-byte colour initializer at 0x0025DC88
+  matched an isolated pin using the demo's `_GLOBAL_$I$Initialize__11CObjEbWaveA`.
+  Moving the upstream test changed the generated symbol and removed an
+  existing ERROR from comparison. Both test-related errors remain in tree.
+- `hr_0100_tree` uses 0xCB0000 at 0x00335D60. The save callback takes a
+  float in f12. `ReadFile` uses a file-local aligned buffer at 0x006487D0,
+  and the SFX warning at 0x003EF960 uses Shift-JIS. `ObjGimViking` calls
+  the table at 0x003BC598. The standalone `CWpoleMan` matches at 0x002FCA08.
+
+**Remaining gaps.** Retail disassembly and the baseline ledger show 446
+adjacent COP1 compare/branch pairs with an empty delay slot and none with
+a filled slot among verified functions. The assembler inserts a nop for
+the following six cases. Forcing the schedule would require disallowed
+CPU controls. No matching rounds were spent on them.
+
+| TU | Function address and branch offset |
+|---|---|
+| `tk_ssmk.cc` | 0x002F6A00 +0x128, 0x002F6FA8 +0x100 |
+| `bigrock.c` | 0x0021F340 +0xF8 |
+| `gussys.c` | 0x00221D50 +0xA4 |
+| `pendulum.c` | 0x00223810 +0xC0 |
+| `viking.c` | 0x00228C70 +0xDC |
+
+- `func_00223998` has zero differing words but an ambiguous `nkBalloonHit`
+  call and conflicting `.lit4` bases (0x003F92D8/E4). Both Pendulum and
+  Viking need three preceding angle literals from their blocked callbacks.
+- `GetMem` fell from 40 to 36 differing words by advancing the index
+  on break. Three identical 196-byte results still rotated the inner loop.
+  The original body remains. `func_002FC620` still has a best of 21.
+  Retail splits a float load across the `rand` delay slot at +0xC4.
+- Taki B and Jetimo stopped at 61 and 264 differing words respectively.
+  See Near misses for the remaining instructions and dependent callback.
+
+### Stages 18A and 18B
 
 **18A** retained all 394 Stage 17A objects with identical hashes. The
 four TUs closed in 17B added 47,220 compiled text bytes. Both Gold maps
@@ -213,7 +285,7 @@ Object returned in 12.4. No later checkpoint lost a provider. The final
 link gained 104,864 text bytes over Stage 11.12. Both runs matched retail
 and all 1,016 tests passed without skips.
 
-**Open blockers after Stage 19A**
+**Open blockers after Stages 19A and 19B**
 
 - The [three single-base probes](phase3b-plan.md#three-single-base-probes)
   left 22 unproven HI/LO pairs in the graph for `game.c` and 12 for
@@ -2479,8 +2551,8 @@ No match was recorded.
   - The zero-filled range [0x00350740, 0x00350A20) includes save data, light matrices
     and gallery pointers. `kzStageInit1` stores 19 pointers from 0x003509A0 through
     0x003509E8 (0x0017BAE4–0x0017BBBC). `kz_Load_CompGms` indexes that base at
-    0x00173A20–30. Gallery can select index 18, one past the current
-    `D_3509A0[18]` declaration in `bios.c`. The last store leaves 0x34 bytes before
+    0x00173A20–30. Gallery can select index 18. Stage 19B extended
+    `D_3509A0` to 19 entries in `bios.c`. The last store leaves 0x34 bytes before
     0x00350A20. This observation alone cannot place the sound effects or BGM definitions.
 
 - **Contributor engine, Wave 6** (2026-12-20, base `6a818c0`). Retail evidence from
@@ -2994,7 +3066,7 @@ No match was recorded.
     0x003EC0A0 and 0x003EC0C0 select slots 0, 1, 4, 2, 3. At 0x0017B98C
     the selected entry indexes the GMS offsets. first_enter at 0x003FAF18
     holds 1, read at 0x00174DE0 and cleared at 0x0017BC88. The gap is
-    kzStageInit1. Its 19th pointer still exceeds bios.c's array (Wave 5).
+    kzStageInit1. Stage 19B accounted for all 19 pointers in bios.c.
   - Eight Nakano gimmick files add 31 functions. Bridge and puzzle door
     dispatch through 0x003BC338/40, Myu and spotlight through 0x003BC508/10.
     The two 0x40-byte matrices myuNormalLight and myuLightColor at
@@ -3991,8 +4063,8 @@ No match was recorded.
 
 ## Blockers
 
-- **Taka (Wave 20)**. CWarpMan (0x002F9E00) still lacks a standalone
-  constructor. The ledger now includes CStartPlate (0x002F83B0) and both
+- **Taka (Wave 20)**. Stage 19B matched the standalone CWarpMan
+  constructor (0x002F9E00). The ledger includes CStartPlate (0x002F83B0) and both
   line constructors (0x002EDC30 and 0x002EDD70). The paired interface
   and implementation pragmas in Stage 18B preserve inlining in derived
   effects. The line object still needs the retail order described above.
@@ -4117,9 +4189,9 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
   `extern`, all 55 functions are EXACT instead of 45 (Near misses). Which files define them, and so
   whether `bios.c` loses its definitions, is the maintainer's call.
 - **Function-scope statics** (Phase 2C): GCC 2 names a static inside a function `name.N`, and N depends on
-  the build (the demo has `sim_fname.87` where this build has `sim_fname.21`). The checker confirms a
-  zero-initialized item's place only by its exact map name, so `ReadFile` stays ERROR although the map
-  has `sim_fname` at 0x006487D0, where `ReadFile` places `sim_fname.21`. Accepting the name without its
+  the build. Stage 19B placed the aligned `sim_fname` buffer at file scope.
+  The mapped address 0x006487D0 now confirms `ReadFile` without a checker change.
+  Accepting arbitrary local names without their numeric
   suffix would be a checker rule change. `DrawClipZone` would also need a map name at 0x0064F490, where it
   places `TmpIVector.18`: the map's `TmpIVector` is at 0x00648780, and only the checker's own placement
   points at 0x0064F490, which cannot be the evidence for it.
@@ -4177,12 +4249,10 @@ the function matches.
 - `func_002E32D0` | 0x002E32D0 | 1 | byte fade and two early returns, ten rounds without improvement | +0x54 masks v1 where retail reloads 128 into v0 | 2026-12-30
 - `func_002F77B8` | 0x002F77B8 | 0 in isolation | qualified CWave call at 0x002F79C0 gives 23/23 clean local matches across three text bases | the full link check leaves Draw__5CWave undefined | 2026-12-30
 - `CWave::Draw` | 0x002FB280 | 227 with four notes | unflagged VU helpers, 1,792 bytes, identical rounds 5/10/11 at 1,800 bytes | retail jumps into a branch delay slot at +0x154 and reloads the normals pointer twice | 2026-12-30
-- `kzStageInit1` | 0x0017B9E8 | 102 | stage comparisons and switch | no map entry for the 19 pointers through 0x3509E8, current bios declaration has 18 | 2026-12-28
 - `func_002724D0` | 0x002724D0 | 5 | CGifPacket initialisation | 28 bytes match, mapped span also covers two external tail jumps at 0x2724F0 and 0x2724F8 | 2026-12-28
 - `CObjItemptclB::Initialize` | 0x0027D9E0 | 10 | ItemUV and volatile TEX0 store, three identical 508-byte results | getBuff result moves before the texture 17 lookup | 2026-12-27
 - `func_002BF5C0` | 0x002BF5C0 | 47 | previous Shizuku traversal probes | iterator spill still open after the reset and search matches | 2026-12-27
 - `OkZWalkSetRot3` | 0x001E6FB0 | 6 | speed vector copies in case 28 | f0/f1 order and branch delay | 2026-12-27
-- `func_002B8920` | 0x002B8920 | 46 | varied cursor lifetime and postincrement, eight non-improving rounds | iterator temporaries extend the frame by 0x20 | 2026-12-27
 - `BuppyStone model initialisation` | 0x00249AE8 | 90 | 1,688 bytes | TEX0 reload and point store order | 2026-12-27
 - `BuppyStone list functions` | 0x0024AEB0, 0x0024B290 | 48, 34 | cursor and reservation loops | register lifetimes | 2026-12-27
 - `ObjMain (Gus)` | 0x00221D50 | 186 | two square root helpers and a local accumulator | split transfer matches the branch-likely but GAS inserts a nop at +0xA4 before it | 2026-12-28
@@ -4193,18 +4263,15 @@ the function matches.
 - `Reset` | 0x00253828, 0x002539B0, 0x002552B0 | 18, 18, 20 | gate iterators | iterator lifetimes | 2026-12-27
 - `Search` | 0x002538D0, 0x00253A58, 0x00255350 | 27 each | gate iterators | reservation branches | 2026-12-27
 - `switch triggers` | 0x002CF7A8, 0x002CF868, 0x002CF938 | 2, 4, 4 | effect operands | argument and floating-point move order | 2026-12-27
-- `func_002F9A38` | 0x002F9A38 | 129 | vector interpolation | pointer reload around the t6 transfer and branch scheduling | 2026-12-27
 - `func_002FC410`, `func_002FC620` | 0x002FC410, 0x002FC620 | 52, 21 | life before velocity and EffectTiming pointer for the second function | first still needs line index reuse, second has rand delay slot and +0xC4 to +0x130 scheduling | 2026-12-28
-- `ab_enemywave_a` | 0x0025CF30 / 0x0025D8F0 / 0x0025DCC8 / 0x0025DCD8 | 516/0/0/0 | scratchpad matrix, literal placement and two isolated callbacks | missing OnDrEff definition | 2026-12-27
 - `ab_hamon_a` | 0x0026F898 / 0x00270530 | 669/6 | matrix constructors, local vector pointers and final scale store | draw stack and register allocation for status and position at +0x5C..80 | 2026-12-28
 - `ab_sparc_a` | 0x002C9C98 / 0x002CA3C8 | 301/119 | packet locals and vector loads | cursor copies | 2026-12-27
 - `ab_tool` | 0x002D6058 | ERROR | searches and resets now match, 14/15 in the trial | the tail jump to 0x002D9998 has 12 map candidates for `abRotTransPers`. Trial reverted.
-- `tk_warp` | 0x002F9E50 | 3 | RTTI accessor | span includes a separate jump at 0x002F9EA0 | 2026-12-28
 - `ab_switch_events` | 0x002CF690 | not attempted | RTTI accessor | vtable at 0x003F1724 targets a separate jump at 0x002CF6E0 inside the span | 2026-12-28
 - `ab_shibuki_c` | 0x002B9588 / 0x002BA1C8 / 0x002BB508 / 0x002BB5B0 | 10/24/0/3 | model, spawn, pool resize and reserve | unlabelled jump to freemem at 0x002BB640 | 2026-12-28
 - `func_002DB760` | 0x002DB760 | 0 | vector conversion with ee_itof0 | inline assembly flag, omitted | 2026-12-27
 - `func_00273D50` | 0x00273D50 | 11 | pool reserve with postincrement | candidate pointer reloaded | 2026-12-27
-- `func_0027F7E8` | 0x0027F7E8 | 823 | Jetimo uses a three-qword command and two 0x1C70-byte packets | work pointer in s7 instead of sp+0xC0, first projection four bytes early | 2026-12-28
+- `func_0027F7E8` | 0x0027F7E8 | 264 | specialised CopyToSPAD, vector colour copy and zoom in loop, three unchanged outputs at 4,672 bytes | t1 vs v1 at +0x880, TEX0 masks and early colour address at +0xC94 | 2026-12-30
 - `CObjwork<CParticleBosshitA>::Reset` | 0x00242150 | 15 | 0xB0 frame with default particle | end hoisted across Delete | 2026-12-27
 - `ab_hahen_a` | 0x0026EE48 | 9 | local seed | mask | 2026-12-27
 - `tk_ssmk` | 0x002F6A00 / 0x002F6FA8 | 91/90 | axis setup and motion | compare nops and loop pointer induction | 2026-12-27
@@ -4215,7 +4282,6 @@ the function matches.
 - `RtDoor0Draw` | 0x00223DC8 | 9 | depth tests at 144 and 1000 | branch order | 2026-12-27
 - `ab_tsumuji_a` | 0x002D6068 / 0x002D8550 | 10/unresolved | TEX0 setup and tail call | ambiguous abRotTransPers tail | 2026-12-27
 - `ab_reflection` | 0x002AF048 / 0x002AEE78 / 0x002AEF70 / 0x002AF3C0 | 2/60/52/364 | texid store and addiu at +0x2C | induction register and packet locals | 2026-12-27
-- `ab_shibuki_b` | 0x002B8E40 / 0x002B8F48 / 0x002B9060 / 0x002B9480 | 44/69/73/5 | cursor copies and temporary slots | both setters matched alone but require Create | 2026-12-27
 - `Energy Forge draw callbacks` | 0x0025E428 / 0x0025E438 | 0/0 | isolated matches | CObjTakiB::OnDrEff is undefined at link time | 2026-12-27
 - `func_00268190` | 0x00268190 | 67 | particle spawn | precedes the placed Fire B text at 0x002683D0 | 2026-12-27
 - `ab_kiryu_a` | 0x0028B1A0 / 0x0028CB78 / 0x0028CC40 | 10/0/0 | texture lookup and pool methods | held with 0x0028C570 | 2026-12-28
@@ -4224,7 +4290,7 @@ the function matches.
 - `mcard_deldir_kl2` | 0x00176590 | 15 | cached index and error returns | branch-likely placement at +0x90..D0 | 2026-12-27
 - `vtInitFire` | 0x0021D5B8 | 8 | alternate epilogue | nop placement | 2026-12-27
 - `Bubble A initialisation` | 0x00244628 | 4 | texture ID and position variants | texture load order | 2026-12-27
-- `ObjMain`, `nkBalloonHit`, `ObjGimViking` | 0x00228E00 / 0x00228C70 / 0x002290D8 | 7 / 51 / 0 | route and collision variants | route registers exchanged, VU result allocation and FP compare delay differ, dispatcher needs both bodies | 2026-12-27
+- `ObjMain`, `nkBalloonHit` (Viking) | 0x00228E00 / 0x00228C70 | 7 / 51 | route and collision variants | route registers exchanged, filled COP1 slot blocks collision callback | 2026-12-30
 - `func_002D0F80` | 0x002D0F80 | 946 | eight-corner projection and dual SPAD queue | frame and DMA order differ | 2026-12-27
 - `Lightning allocation and search` | 0x00293050 / 0x00293110 / 0x002931F0 / 0x002935B0 / 0x00293698 / 0x002938C0 | 21 / 23 / 95 / 13 / 23 / 53 | cursor rotation, allocation and traversal | search spills and end reuse | 2026-12-27
 - `abSetLightningB` | 0x00293540 | 0 | local match | Create lacks a definition at link time | 2026-12-27
@@ -4243,7 +4309,6 @@ the function matches.
 - `func_002B4368` | 0x002B4368 | 2 | three identical destination pointer forms | increment store precedes destination addu | 2026-12-27
 - `print_vu1_ControlRegister` | 0x0022BCA0 | 68 | last three identical with split read and label copies | stack address before vlqi leaves an extra nop | 2026-12-27
 - `LinerInterPolateMatrixBuff` | 0x0020A1B8 | 57 | last three mask loop probes identical | addiu instead of addi, blend weights reloaded in loop | 2026-12-27
-- `func_002FCFB8` | 0x002FCFB8 | 0 flagged | by-value vectors and emitter after three vectors | second qword copy at +0x1DC lacks an independent STABS line, three repeats with inline asm flagged | 2026-12-28
 - `func_0027F228`, `func_002D4318`, `abRotTransPers` | 0x0027F228, 0x002D4318, 0x002D30A0 | ambiguous | tail jumps to 0x002D9998 | multiple addresses for abRotTransPers | 2026-12-27
 - `func_002D00C8` | 0x002D00C8 | 97 | three identical 420-byte results | interleaving texture writes did not restore TEX0 reloads | 2026-12-27
 - `func_002D0348` | 0x002D0348 | 32 | 404 of 416 bytes | indexed sign extension becomes lb and a running pointer, literal gap before abSetTakiA | 2026-12-27
@@ -4252,7 +4317,7 @@ the function matches.
 - `func_002D1F18` | 0x002D1F18 | 30 | cursor copies | missing temporaries in the 0x50 frame | 2026-12-27
 - `func_002D1FC0` | 0x002D1FC0 | 93 | 1,284 bytes plus alignment | TEX0, CLAMP and UV delta registers differ | 2026-12-27
 - `func_002D24C8` | 0x002D24C8 | 697 | two row loops and projection | 2,776 of 2,832 bytes, different frame and loop branches | 2026-12-27
-- `CObjTakiB::OnDrEff` | 0x002D3110 | 756 | preload X before copies at 0x2D3170/7C | 4,164 plus 4 bytes, sp+0x50 in s3 instead of sp+0xF8, matrix spills, eight projections four bytes early | 2026-12-28
+- `CObjTakiB::OnDrEff` | 0x002D3110 | 61 | camera vector copy and matrix scopes, ten unsuccessful refinements | seven spill/preload words at +0x50..6C and 54 s0/s1 differences | 2026-12-30
 - `abLensFlaer` | 0x00291470 | 465 | 2,044 of 2,024 bytes | recovering the 0x1A0 frame and two projection spills did not restore the three vertex passes | 2026-12-27
 - `func_0025B178` | 0x0025B178 | 2 | 15 random vectors | compiler counts from 14 with bgez, retail from 15 with bnez | 2026-12-27
 - `func_0025B2F0` | 0x0025B2F0 | 50 | basis and rotation | first cross product swaps s0 and s1 | 2026-12-27
@@ -4297,8 +4362,6 @@ the function matches.
 - `func_002CD4E0` | 0x002CD4E0 | 46 | timer matches | cursor search three words short, two missing loads at 0x002CCC94/A4 split .lit4 | 2026-12-27
 - `func_002CCA68` | 0x002CCA68 | inspected | projection now resolves | two distinct VU rotations at 0x002CCBD4 and 0x002CCCBC | 2026-12-27
 - `func_00240ED8` | 0x00240ED8 | 57 | quadword position copy, 280 of 288 bytes | first random division scheduled differently | 2026-12-27
-- `CObjEcWaveA::OnMain` | 0x0025D8F0 | 0 | quadword copy | missing OnDrEff literals at 0x003F989C/A0 split .lit4 at 0x003F987C/84 | 2026-12-27
-- `CObjEbWaveA::OnDrEff` | 0x0025CF30 | inspected | X rotation at 0x0025D328..0x0025D384 | missing VU sequence and CSonicModel packet routine | 2026-12-27
 - `func_002632C8` | 0x002632C8 | 3 | colour before speed | stores at +0xD4/DC/E4 reordered | 2026-12-27
 - `func_00263408` | 0x00263408 | 4 | Create and direction helper | 96 and 64 use a2/t0 at +0xAC | 2026-12-27
 - `abSetBoardEffectA` | 0x00263528 | 1 | separate length and seven palette entries | sp and s4 reversed at +0xDC | 2026-12-27

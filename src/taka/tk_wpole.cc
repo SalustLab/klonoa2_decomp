@@ -1,7 +1,36 @@
 #include "tk_rtti.h"
-#include "tk_effects.h"
+#include "tk_line.h"
+#include "tk_effect.h"
 #include "gbl.h"
 #include "sdk/ee_qword.h"
+
+#pragma implementation "tk_wpole.cc"
+
+// Keep these definitions in sync with tk_effects.h. AddEffect inlines
+// construction and this TU supplies the standalone copy at 0x002FCA08.
+struct CWpline : CLine {
+    sceVu0FVECTOR velocity;
+    f32 acceleration;
+
+    virtual s32 Execute(s32 tick);
+};
+
+struct CWpoleMan : CLineMan {
+    CWpline lines[1400] __attribute__((aligned(16)));
+    sceVu0FVECTOR pos;
+
+#pragma interface "tk_wpole.cc"
+    CWpoleMan() {
+        unk808 = 0;
+    }
+
+    virtual void Init(s32 id);
+    virtual s32 Execute(s32 tick);
+    virtual CLine *GetLine(s32 index);
+    virtual s32 GetCount();
+};
+
+#pragma interface ""
 
 extern s32 D_3FC110;
 extern s32 D_3FC8B4;

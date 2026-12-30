@@ -1,5 +1,8 @@
 #include "ab_object.h"
 #include "abe/ab_particle_model.h"
+#include "abe/ab_particle_env.h"
+#include "abe/ab_drawenv.h"
+#include "sdk/ee_vu0.h"
 #include "sdk/ee_qword.h"
 
 extern "C" {
@@ -54,11 +57,83 @@ void CObjEbWaveA::OnMain(OBJWORK *objw) {
     }
 }
 
+extern "C" bool MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii(
+    CSonicModel *model, CGifPacket *pp, sceVu0FMATRIX *lsm,
+    CIVector *color0, CIVector *color1, s32 n, s32 tex);
+
+struct SonicMatrix {
+    struct Row {
+        sceVu0FVECTOR v;
+        Row() {}
+    } rows[4];
+
+    sceVu0FMATRIX &Get() { return *(sceVu0FMATRIX *)rows; }
+};
+
+static inline bool SonicMakePacket(CGifPacket *pp, SonicMatrix *lsm, CIVector *color) {
+    return MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii(
+        (CSonicModel *)0x70000180, pp, (sceVu0FMATRIX *)lsm, color, color, 24, 1);
+}
+
+static inline void RotateX(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+    sceVu0FMATRIX rot;
+    sceVu0FVECTOR *matrix = rot;
+    f32 sn = _sin(angle);
+    f32 neg = -sn;
+    f32 cs = _cos(angle);
+    ee_rotation_x(matrix, cs, neg, sn);
+    ee_mul_matrix(dst, rot, src);
+}
+
+void CObjEbWaveA::OnDrEff(OBJWORK *objw) {
+    CGifPacket pack;
+    pack.Init((void *)0x700004A0);
+    CGifPacket *pp = &pack;
+    u32 offset = m_texture * sizeof(CSonicModel);
+    u32 src = offset + (u32)modelData;
+    volatile u32 *dma = D9_CHCR;
+    dma[0x80 / 4] = 0x70000180 | 0x80000000;
+    dma[0x10 / 4] = src;
+    dma[0x20 / 4] = sizeof(CSonicModel) / 16;
+    dma[0] = 0x100;
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_ALPHA_2, 0x48);
+    pp->Add(SCE_GS_TEST_2, 0x73001);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, ParticleTex0<0, 0>(*(unsigned long *)0x70000490));
+    pp->Add(SCE_GS_TEX1_2, 0x60);
+    pp->Add(SCE_GS_CLAMP_2, ParticleRepeat(*(s16 *)0x70000498));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+
+    SonicMatrix lsm[2];
+    ee_unit_matrix((sceVu0FVECTOR *)0x70000080);
+    RotateX((sceVu0FVECTOR *)0x70000080, (sceVu0FVECTOR *)0x70000080, M_PI_2f);
+    ee_mul_matrix((sceVu0FVECTOR *)0x70000080, *m_camrev, (sceVu0FVECTOR *)0x70000080);
+    ee_translate_matrix((sceVu0FVECTOR *)0x70000080, (sceVu0FVECTOR *)0x70000080, *m_posi);
+    ee_mul_matrix((sceVu0FVECTOR *)0x70000080, GameGbl.wsm, (sceVu0FVECTOR *)0x70000080);
+    for (s32 i = 0; i < 2; i++) {
+        sceVu0FMATRIX &m = lsm[i].Get();
+        ee_unit_matrix(m);
+        f32 zoom = m_zoom - (1 - i) * m_width;
+        if (zoom < 0.0f) zoom = 0.0f;
+        m[0][0] = m[1][1] = m[2][2] = zoom;
+        ee_mul_matrix(m, (sceVu0FVECTOR *)0x70000080, m);
+    }
+    CIVector *color = (CIVector *)m_color;
+    if (SonicMakePacket(pp, lsm, color)) {
+        SetDrawEnv(pp);
+        pp->SendFromSPAD();
+        sceDmaSync(DmaChGIF, 0, 0);
+    }
+}
+
 class CObjEcWaveA : public CObjEbWaveA {
     OBJWORK *m_mochifuku;
 
 public:
     void Init(sceVu0FVECTOR *posi, f32 zoom);
+    void OnMain(OBJWORK *objw);
 };
 
 void CObjEcWaveA::Init(sceVu0FVECTOR *posi, f32 zoom) {
@@ -72,6 +147,21 @@ void CObjEcWaveA::Init(sceVu0FVECTOR *posi, f32 zoom) {
     m_color[1] = 128;
     m_color[2] = 128;
     m_color[3] = 0;
+}
+
+void CObjEcWaveA::OnMain(OBJWORK *objw) {
+    OBJWORK *mochifuku = abGetMochifuku(0);
+    if (m_mochifuku && !mochifuku) {
+        ee_copy_qword(objw->posi, *m_posi);
+        m_posi = &objw->posi;
+    }
+    m_mochifuku = mochifuku;
+    m_zoom -= m_width * 0.05f;
+    if (m_zoom < m_width * 0.05f && objw) {
+        objw->bun0 = 2;
+    }
+    m_width *= 1.4f;
+    m_color[3] += 5;
 }
 
 extern "C" void abSetEbWaveA2(sceVu0FVECTOR posi, sceVu0FMATRIX direction, CIVector *color, f32 zoom, s32 tex);
@@ -134,6 +224,14 @@ extern "C" void abSetShabonWave(f32 *posi, f32 scale) {
         objw->drmiref = func_0025DCD8;
         work->Init(&objw->posi, camrev, scale, &effect_color[1].r, scale * 2, 1);
     }
+}
+
+extern "C" void func_0025DCC8(OBJWORK *objw) {
+    ((CObjEcWaveA *)objw->work)->OnDrEff(objw);
+}
+
+extern "C" void func_0025DCD8(OBJWORK *objw) {
+    ((CObjEbWaveA *)objw->work)->OnDrEff(objw);
 }
 
 extern "C" void abVu0RotTransPers(sceVu0IVECTOR v0, sceVu0FMATRIX m0, sceVu0FVECTOR v1, s32 mode);

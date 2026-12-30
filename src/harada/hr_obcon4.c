@@ -2,13 +2,14 @@
 #include "harada/hr_obcon.h"
 #include "harada/hr_main.h"
 #include "harada/hr_tobc.h"
+#include "okanoyo/init.h"
 
 static void hr_0100_tree(OBJWORK *objw);
 static void hr_0900_oksave(OBJWORK *objw);
 
 static HR_RTC hr_0100_treeRC[4] = {
     {0, 0xA80000, 0xB20000,  0},
-    {0, 0x900000, 0xD30000,  0},
+    {0, 0x900000, 0xCB0000,  0},
     {0, 0xEE0000, 0x15B0000, 0},
     {1, 0x480000, 0x720000,  0}
 };

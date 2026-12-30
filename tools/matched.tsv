@@ -304,6 +304,8 @@ address	symbol	source	size
 0x00110740	hr_ptes_DEL	src/harada/hr_obcon3.c	80
 0x00110790	hr_obcex_draw2	src/harada/hr_obcon4.c	32
 0x001107B0	hr_tree0100_setG	src/harada/hr_obcon4.c	144
+0x00110840	hr_0100_tree	src/harada/hr_obcon4.c	580
+0x00110A88	hr_0900_oksave	src/harada/hr_obcon4.c	72
 0x00110AD0	hr_obcex_getset	src/harada/hr_obcon4.c	84
 0x00110B28	hr_obcex_work	src/harada/hr_obcon4.c	52
 0x00110B60	hr_pall_atan2	src/harada/hr_pall.c	72
@@ -2778,6 +2780,7 @@ address	symbol	source	size
 0x0017B4C8	SampleInit	src/kazuya/sample.c	288
 0x0017B5E8	SampleMain	src/kazuya/sample.c	476
 0x0017B7C8	kzStageInit0	src/kazuya/sinit.c	540
+0x0017B9E8	kzStageInit1	src/kazuya/sinit.c	496
 0x0017BBD8	kzAreaInit	src/kazuya/sinit.c	840
 0x0017BF20	kzSTR_Get_StringPtr	src/kazuya/string.c	132
 0x0017BFA8	kzSTR_Draw_Core	src/kazuya/string.c	280
@@ -4375,10 +4378,12 @@ address	symbol	source	size
 0x00212C58	DataRead	src/take/sfxbios.c	152
 0x00212CF0	GmsLoad	src/take/sfxbios.c	96
 0x00212D50	AlphaEnvClear	src/take/sfxbios.c	212
+0x00212E28	ReadFile	src/take/sfxbios.c	248
 0x00212F20	Vu0ProgTrans	src/take/sfxbios.c	148
 0x00212FB8	WorkMemInit	src/take/sfxbios.c	52
 0x00212FF0	UnitAlign	src/take/sfxbios.c	32
 0x00213010	CheckMem	src/take/sfxbios.c	116
+0x00213088	func_00213088	src/take/sfxbios.c	84
 0x002131A8	OpenMem	src/take/sfxbios.c	84
 0x00213200	SfxSystemInit	src/take/sfxbios.c	152
 0x00213680	SfxFixCalc	src/take/sfxcalc.c	848
@@ -4632,6 +4637,7 @@ address	symbol	source	size
 0x00228958	SetGimTrain	src/nakano/gimmick/train.c	388
 0x00228AE0	VikingDrawObj	src/nakano/gimmick/viking.c	76
 0x00228B30	VikingObjInit	src/nakano/gimmick/viking.c	316
+0x002290D8	ObjGimViking	src/nakano/gimmick/viking.c	52
 0x00229110	SetGimViking	src/nakano/gimmick/viking.c	128
 0x00229190	klW_Slider	src/nakano/gimmick/w_slider.c	708
 0x00229458	func_00229458	src/nakano/gimmick/wblowup.c	440
@@ -5240,11 +5246,15 @@ address	symbol	source	size
 0x0025CC98	Initialize__11CObjEbWaveA	src/abe/ab_enemywave_a.cc	488
 0x0025CE80	Init__11CObjEbWaveAPA3_fT1fPifi	src/abe/ab_enemywave_a.cc	96
 0x0025CEE0	OnMain__11CObjEbWaveAP7OBJWORK	src/abe/ab_enemywave_a.cc	76
+0x0025CF30	OnDrEff__11CObjEbWaveAP7OBJWORK	src/abe/ab_enemywave_a.cc	2368
 0x0025D870	Init__11CObjEcWaveAPA3_ff	src/abe/ab_enemywave_a.cc	124
+0x0025D8F0	OnMain__11CObjEcWaveAP7OBJWORK	src/abe/ab_enemywave_a.cc	172
 0x0025D9A0	abSetEbWaveA	src/abe/ab_enemywave_a.cc	24
 0x0025D9B8	abSetEbWaveA2	src/abe/ab_enemywave_a.cc	268
 0x0025DAC8	abSetEcWaveA	src/abe/ab_enemywave_a.cc	216
 0x0025DBA0	abSetShabonWave	src/abe/ab_enemywave_a.cc	232
+0x0025DCC8	func_0025DCC8	src/abe/ab_enemywave_a.cc	12
+0x0025DCD8	func_0025DCD8	src/abe/ab_enemywave_a.cc	12
 0x0025DCE8	MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii	src/abe/ab_enemywave_a.cc	812
 0x0025E018	func_0025E018	src/abe/ab_enemywave_a.cc	156
 0x0025E0B8	func_0025E0B8	src/abe/ab_enemywave_a.cc	28
@@ -6333,6 +6343,7 @@ address	symbol	source	size
 0x002B88A8	func_002B88A8	src/abe/ab_shibuki_a.cc	28
 0x002B88C8	func_002B88C8	src/abe/ab_shibuki_a.cc	8
 0x002B88D0	func_002B88D0	src/abe/ab_shibuki_b.cc	80
+0x002B8920	func_002B8920	src/abe/ab_shibuki_b.cc	644
 0x002B8BA8	func_002B8BA8	src/abe/ab_shibuki_b.cc	156
 0x002B8C48	Initialize__19CObjShibukiBManager	src/abe/ab_shibuki_b.cc	8
 0x002B8C50	func_002B8C50	src/abe/ab_shibuki_b.cc	492
@@ -6346,6 +6357,9 @@ address	symbol	source	size
 0x002B9280	func_002B9280	src/abe/ab_shibuki_b.cc	80
 0x002B92D0	func_002B92D0	src/abe/ab_shibuki_b.cc	200
 0x002B9398	func_002B9398	src/abe/ab_shibuki_b.cc	8
+0x002B93A0	func_002B93A0	src/abe/ab_shibuki_b.cc	8
+0x002B93A8	thunk_FUN_002b8558__FP12CObjShibukiBi	src/abe/ab_shibuki_b.cc	8
+0x002B93B0	func_002B93B0	src/abe/ab_shibuki_b.cc	208
 0x002B9480	func_002B9480	src/abe/ab_shibuki_b.cc	140
 0x002B9510	func_002B9510	src/abe/ab_shibuki_b.cc	80
 0x002B9560	func_002B9560	src/abe/ab_shibuki_b.cc	8
@@ -7218,6 +7232,8 @@ address	symbol	source	size
 0x002F9938	func_002F9938	src/taka/tk_tone.cc	76
 0x002F9988	func_002F9988	src/taka/tk_tone.cc	52
 0x002F99C0	func_002F99C0	src/taka/tk_warp.cc	116
+0x002F9A38	func_002F9A38	src/taka/tk_warp.cc	968
+0x002F9E00	__8CWarpMan	src/taka/tk_warp.cc	80
 0x002F9E50	func_002F9E50	src/taka/tk_warp.cc	76
 0x002F9EA0	func_002F9EA0	src/taka/tk_warp.cc	8
 0x002F9EA8	func_002F9EA8	src/taka/tk_warp.cc	20
@@ -7255,6 +7271,7 @@ address	symbol	source	size
 0x002FC558	func_002FC558	src/taka/tk_wpole.cc	196
 0x002FC9E8	func_002FC9E8	src/taka/tk_wpole.cc	8
 0x002FC9F0	func_002FC9F0	src/taka/tk_wpole.cc	20
+0x002FCA08	__9CWpoleMan	src/taka/tk_wpole.cc	136
 0x002FCA90	func_002FCA90	src/taka/tk_wpole.cc	80
 0x002FCAE0	func_002FCAE0	src/taka/tk_wpole.cc	76
 0x002FCB30	func_002FCB30	src/taka/tk_wpole.cc	8
@@ -7273,6 +7290,7 @@ address	symbol	source	size
 0x002FCE80	func_002FCE80	src/taka/tk_effect.cc	8
 0x002FCE88	func_002FCE88	src/taka/tk_effect.cc	8
 0x002FCF68	func_002FCF68	src/taka/tk_wsmk.cc	76
+0x002FCFB8	func_002FCFB8	src/taka/tk_wsmk.cc	1088
 0x002FD3F8	func_002FD3F8	src/taka/tk_wsmk.cc	88
 0x002FD450	func_002FD450	src/taka/tk_wsmk.cc	8
 0x002FD458	func_002FD458	src/taka/tk_wsmk.cc	20

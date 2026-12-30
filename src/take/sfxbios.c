@@ -64,10 +64,11 @@ void AlphaEnvClear() {
     sceDmaSend(pDma.Gif, SPR_SRC(p));
 }
 
+static char sim_fname[256] __attribute__((aligned(16)));
+
 s32 ReadFile(char *fn, qword *addr) {
     s32 fd;
     s32 size;
-    static char sim_fname[256];
 
     if (strncmp(fn, "sim", 3) == 0) {
         strcpy(sim_fname, "host0:");
@@ -148,7 +149,8 @@ void func_00213088() {
     }
 
     if (MaxUnit >= 256) {
-        printf("SFXのワークが１ﾒｶﾞをこえています！　By 岳。\n");
+        /* SFXのワークが１ﾒｶﾞをこえています！　By 岳。 (Shift-JIS) */
+        printf("SFX\202\314\203\217\201[\203N\202\252\202P\322\266\336\202\360\202\261\202\246\202\304\202\242\202\334\202\267\201I\201@By \212x\201B\n");
     }
 }
 

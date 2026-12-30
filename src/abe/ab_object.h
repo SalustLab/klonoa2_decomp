@@ -88,5 +88,6 @@ public:
 
     static void Initialize();
     void OnMain(OBJWORK *objw);
+    void OnDrEff(OBJWORK *objw);
     void Init(sceVu0FVECTOR* posi, sceVu0FMATRIX direction, f32 zoom, sceVu0IVECTOR color, f32 width, s32 tex);
 };
