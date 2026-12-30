@@ -3334,6 +3334,7 @@ address	symbol	source	size
 0x001B4570	nkStageInit0	src/nakano/sinit.c	88
 0x001B45C8	nkAreaInit	src/nakano/sinit.c	760
 0x001B48C0	nkDecodeData	src/nakano/sinit.c	496
+0x001B4AB0	nkStageInit1	src/nakano/sinit.c	848
 0x001B4E00	nkChangeArea	src/nakano/sinit.c	40
 0x001B4E28	nkChangeArea2	src/nakano/sinit.c	40
 0x001B4E50	VertClip	src/nakano/tmddraw.c	128

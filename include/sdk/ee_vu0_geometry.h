@@ -108,6 +108,13 @@ static inline void ee_seed_random(float seed) {
     __asm__ volatile("qmtc2 %0, $vf4\nvrinit R, $vf4x\n" : : "r" (seed));
 }
 
+/* nkStageInit1 at 0x001B4DD4..0x001B4DE0 transfers the float via a2.
+ * A tied operand lets GCC load the literal in COP1 and emit the move. */
+static inline void ee_seed_random_a2(float seed) {
+    register float value __asm__("$6");
+    __asm__ volatile("qmtc2 %0, $vf4\nvrinit R, $vf4x\n" : "=r" (value) : "0" (seed));
+}
+
 /* 0x2F1970..0x2F19DC. Transform the four columns in place. */
 static inline void ee_apply_columns(sceVu0FMATRIX m, sceVu0FMATRIX columns) {
     __asm__ volatile("lqc2 $vf4, 0(%0)\nlqc2 $vf5, 16(%0)\nlqc2 $vf6, 32(%0)\nlqc2 $vf7, 48(%0)\nlqc2 $vf8, 0(%1)\nvmulax.xyzw ACC, $vf4, $vf8x\nvmadday.xyzw ACC, $vf5, $vf8y\nvmaddaz.xyzw ACC, $vf6, $vf8z\nvmaddw.xyzw $vf12, $vf7, $vf8w\nsqc2 $vf12, 0(%0)\nlqc2 $vf8, 16(%1)\nvmulax.xyzw ACC, $vf4, $vf8x\nvmadday.xyzw ACC, $vf5, $vf8y\nvmaddaz.xyzw ACC, $vf6, $vf8z\nvmaddw.xyzw $vf12, $vf7, $vf8w\nsqc2 $vf12, 16(%0)\nlqc2 $vf8, 32(%1)\nvmulax.xyzw ACC, $vf4, $vf8x\nvmadday.xyzw ACC, $vf5, $vf8y\nvmaddaz.xyzw ACC, $vf6, $vf8z\nvmaddw.xyzw $vf12, $vf7, $vf8w\nsqc2 $vf12, 32(%0)\nlqc2 $vf8, 48(%1)\nvmulax.xyzw ACC, $vf4, $vf8x\nvmadday.xyzw ACC, $vf5, $vf8y\nvmaddaz.xyzw ACC, $vf6, $vf8z\nvmaddw.xyzw $vf12, $vf7, $vf8w\nsqc2 $vf12, 48(%0)\n" : : "r" (m), "r" (columns) : "memory");
