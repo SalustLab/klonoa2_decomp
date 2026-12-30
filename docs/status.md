@@ -9,19 +9,102 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stages 19A and 19B)
+### Now (Stage 20B)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 481 of 481 |
-| Compared functions | 7,478 |
-| EXACT | 7,379, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 95 / 4 |
-| Verified ledger | 7,356 of 7,356 in 476 TUs (353 C, 123 C++) |
-| Functions | 7,356 of 8,725 (84.31%) |
-| Mapped bytes | 1,894,528 of 2,285,324 (82.90%) |
+| Compiling TUs | 485 of 485 |
+| Compared functions | 7,558 |
+| EXACT | 7,519, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 35 / 4 |
+| Verified ledger | 7,496 of 7,496 in 480 TUs (357 C, 123 C++) |
+| Functions | 7,496 of 8,727 (85.89%) |
+| Mapped bytes | 1,913,648 of 2,285,324 (83.74%) |
 | [Stage 19A mixed link](phase3b-plan.md#stage-19a) | 405 TUs, 1,584,764 of 2,285,332 text bytes (69.3450%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+Stage 20B started at 0d8820f. Below 0x002FF760 the ledger covers 7,496 of
+7,797 functions (96.14%) and 1,913,648 of 2,094,936 mapped bytes (91.35%).
+The integrated comparison adds 140 unflagged EXACT results and 19,120
+mapped bytes. No previous match regressed. The existing 23 flagged EXACT
+and five flagged DIFFER results remain outside the ledger.
+
+Both CI modes passed and all 1,056 tests passed without skips in Ubuntu-24.04.
+The full check reported no link diagnostics.
+
+#### Stage 21A screening
+
+The following ledger intervals have no internal gaps and passed both
+ownership.text_base and batch.provider on the integrated objects.
+Text excludes terminal padding. No Gold link or admission was attempted.
+
+| Source | Base | Functions | Text bytes | Mapped bytes |
+|---|---:|---:|---:|---:|
+| src/kazuya/bios.c | 0x170D88 | 55 | 11,952 | 11,952 |
+| src/hoshino/h_str.c | 0x16D978 | 52 | 8,624 | 8,624 |
+| src/kazuya/menu.c | 0x1773F0 | 2 | 732 | 736 |
+| src/kazuya/obj_klo.c | 0x1776D0 | 9 | 2,092 | 2,096 |
+| src/okanoyo/okzroute.c | 0x1F8E00 | 15 | 2,560 | 2,560 |
+
+The route interval ends at 0x1F9800. The following 648 bytes remain
+unmatched. interfac.c has one base at 0x174DA0 (52 functions, 2,976 mapped
+bytes), but batch.provider rejects SCOMMON for klworks_flag.
+
+**20B, wave 1.** Retail asm, check --diff and check --record added 18 functions
+and 3,256 mapped bytes. The maintainer approved external sound tables in bios.c.
+The three SeInfo records and SoundEffects begin at 0x34C258 and 0x34C2B8.
+BgmLists is at 0x361C08. Their defining objects remain unknown. Restoring
+read_anime_rots in slot 20 of the VPA dispatch table removed the conflicting
+.data placement. The new VU0 helpers cover 0x129E50..0x129F08. The isolated
+header comparison left every baseline result unchanged.
+
+- hr_anmVPA_draw_M1 still differs in 22 words (s3/s4) after three identical
+  builds. hm_vpclip differs in four words at the tail (ANDI in the return
+  delay slot). The three Hato sphere routines still need matching register
+  allocation and shared constants.
+- 0x24D328 is an empty return with uncertain ownership. LinerInterPolateMatrixBuff
+  mixes CPU loop control with VU operations. GetInterPolateAxis uses PEXTLW,
+  PCPYUD and PROT3W. Neither sequence qualifies as a hardware helper.
+- 0x270530 differed in eight words (status and position registers), 0x2D0348
+  in 41 (UV loop), 0x2632C8 in two (colour and velocity store order) and
+  0x263408 in four (colour registers). The 0x110 frame at 0x263730 lacks
+  evidence for the local object. Larger particle and shadow packet bodies
+  received instruction triage only. The 0x2B4368 copy still schedules SW
+  before ADDU. A signed fade temporary at 0x2E32D0 differed in eight words.
+
+**20B, wave 2.** Added 122 functions and 15,864 mapped bytes. Demo file
+records identify interfac.c, menu.c, obj_klo.c, okzroute.c and hpobj.c.
+With maintainer approval, h_str.c now uses the existing extern declarations
+for KlTable, BgmTable and PptTable. h_cdvd.c is unchanged. Initialising PptData and pD places
+Ac3Data at 0x34BD50. The fade uses 1.0f - 0.85f as measured at 0x3F6CD4.
+
+- Retail tail jump 0x16EA90 ends hPptReset. The independent store through
+  sD+0x880 matches the demo hPptSetVol at retail 0x16EA98. After the byte
+  store in the return delay slot at 0x1753B0, the independent stage reader
+  at 0x1753B8 returns a byte from gamdat+0x31+stage. Both new boundaries
+  were approved. Function counts rise by two with unchanged byte denominators.
+- At 0x1F8E88 the first instruction sets a3 for the load at 0x1F8E8C.
+  Both adjacent functions now match. kzMenuInit clears four words at
+  0x518130..0x51813C (0x177414..0x177420).
+- The route tail at 0x1F9800 differs in 44 words (extra NOP at +0x1E0).
+  nkGetGimDist differs in 31 (extra NOP before BC1F at +0x120).
+  RayCrsObj differs in 51 (unused length loses MTC1 at +0x84).
+
+**20B, wave 3.** No new ledger entries. The demo goes directly from
+ab_sparc_a.cc to ab_switch_a.cc at 0x2A2F90. Retail type 63 at 0x2CC420
+and its callback at 0x2CC580 do not establish the owner of the 20 starts
+at 0x2CAAE8..0x2CC598. No new source file was inferred.
+
+- ab_ptmodel.cc strip loops at 0x2AB388, 0x2AB7B0 and 0x2ABBD8 differed
+  in 12, 12 and 14 words (initial pointer scheduling). 0x2AC068 differed
+  in 59 (register allocation and packet tag). Three identical loop results
+  ended the probe. The isolated declaration experiment changed no results
+  and was removed. The other six starts received instruction triage only.
+- klmot.c projection branches at 0x19A388 and 0x19B894 require ordering
+  the previous C probes could not reproduce. The directive .set noreorder
+  is outside the helper rules. Both existing flagged bodies remain unchanged.
+
+### Stages 19A and 19B
 
 **19A** admitted all seven whole objects closed for Gold in 18B.
 The two independent links reproduced retail with 0/14 reserved TUs.
@@ -2466,8 +2549,7 @@ No match was recorded.
     with no code gap beyond alignment or GP reference to these slots. Under this link order
     an intervening object would have to be data-only. Neither the owner nor the first name
     is proven. Separately, `hStrInit` points at 0x0034BC00, where 0x150 zero bytes fit
-    `PptData` (currently COMMON). `hPptReset` still differs in instructions and `hStrInfo`
-    in literals.
+    `PptData`. Stage 20B resolved its placement and the hPptReset and hStrInfo differences.
   - Sound effects. HI/LO pairs at 0x0017395C/60 and 0x001739A8/AC reach 0x0034C2B8. Its three
     pointers target 32-byte records at 0x0034C258/278/298 between `bankname` and the 32
     event handlers at 0x0034C2C8. Another hypothesis is to retain these four definitions in
@@ -4176,18 +4258,12 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
 - **A separate inline-asm status**: its evidence rules, if one is wanted.
 - **Who defines retail's 0x003FA830 to 0x003FA838, and under which names** (Phase 2; narrowed in Phase 2C,
   Findings, "Phase 2C, the 0x003FA830 block"): the three table pointers that `hCdInit` writes. `h_cdvd.c`
-  defines the first as `FileData`, and `h_str.c` defines `KlTable`, `PptTable` and `BgmTable`, but the
+  defines the first as `FileData`, and `h_str.c` now imports the pointers. The
   link order rules both files out; the map calls the first `kldataSectors`. Moving the definitions
   affected about 53 functions in separate probes (Near misses). The demo has `FileData` as a 1,600-byte array in `h_cdvd.c`
   and `PptTable` and `BgmTable` as static arrays in `h_str.c`, so it does not answer for retail.
-- **Where `bios.c`'s sound tables are defined** (Phase 2C): most functions of `src/kazuya/bios.c` place
-  its `.data` at 0x00350760, but `kz_Init_SoundEffect` places it at 0x0034BFD0 and
-  `kz_Get_Ptr_BgmListInfo` at 0x00361910 (`check --all --json`). Retail keeps `SeInfo_Mono`,
-  `SeInfo_StereoL`, `SeInfo_StereoR` and `SoundEffects` from 0x0034C258, right after `h_test_se.c`'s
-  `bankname`, and `BgmLists` at 0x00361C08, after the map's `Bgm_List_Half` and `Bgm_List_All`, which no
-  file in `src/` defines. With those four, `BgmLists`, `BgmListInfo_Half` and `BgmListInfo_All` declared
-  `extern`, all 55 functions are EXACT instead of 45 (Near misses). Which files define them, and so
-  whether `bios.c` loses its definitions, is the maintainer's call.
+- **Sound table ownership**. Stage 20B removed the misplaced definitions from
+  `bios.c` with maintainer approval. Their original defining objects remain open.
 - **Function-scope statics** (Phase 2C): GCC 2 names a static inside a function `name.N`, and N depends on
   the build. Stage 19B placed the aligned `sim_fname` buffer at file scope.
   The mapped address 0x006487D0 now confirms `ReadFile` without a checker change.
@@ -4425,21 +4501,12 @@ the function matches.
   0x001A4DE0 | 0 (ERROR) | code byte-identical; removed from the ledger when the placement rule stopped
   accepting distances alone | each needs retail or map evidence of its file's data place, for example a
   name for one of the statics there that does not come from this placement | 2026-12-04
-- `h_str.c`, 42 functions DIFFER, most in 0 words | from 0x0016F680 | 0 | the file's `.sdata` places at
-  three bases (0x003FA82C, 0x003FA834, 0x003FA838); with its table definitions commented out and
-  `pD = NULL`, 48 EXACT instead of 9 (reverted) | the table pointers belong to the 0x003FA830 block,
-  defined in one other file (Open decisions) | 2026-12-04
 - `h_cdvd.c`, 18 functions DIFFER, 15 in 0 words in Wave 4 | from 0x00165D38 | 0 | `FileData` sits at `.sdata+0` here,
   retail has it at 0x003FA830; with `extern KLTABLE *FileData;`, 18 EXACT instead of 4 (reverted);
   `hCdInit`'s table order was fixed in Phase 2B | same block as `h_str.c` | 2026-12-05
 - `object.c` | - | - | moving the globals after the last function, as for `hr_main.c`, left 26 EXACT
   unchanged (reverted); the same move fixed `hr_pall.c` once its missing `"u.bin"` string and two misplaced
   definitions were found (Phase 2B) | another data item is out of place; not found | 2026-12-05
-- `bios.c` (`src/kazuya/`), 9 functions DIFFER in 0 words and `kz_Get_Ptr_BgmListInfo` in 1 | from
-  0x00173420 | 0 | with `SeInfo_Mono`, `SeInfo_StereoL`, `SeInfo_StereoR`, `SoundEffects`,
-  `BgmListInfo_Half`, `BgmListInfo_All` and `BgmLists[]` declared `extern` instead of defined, all 55
-  functions are EXACT instead of 45 (reverted) | the file defines tables that retail keeps outside its
-  `.data` (Open decisions) | 2026-12-04
 - `hr_Envelope1vert` | 0x00111FB8 | 6 (size) | renamed in the map; not attempted further | - | 2026-12-04
 - `CTexManager::Initialize` (`src/abe/ab_tex.cc`) | none in retail | ERROR | found its body, 672 calls of
   `Instance()` that store 0, at the start of `abGimInit` (0x00278B98, a 54w placeholder) | retail inlines
