@@ -8916,6 +8916,7 @@ _18CParticleItemptclA$ptclModelData = 0x003FBF3C; // type:symbol size:0x4
 _18CParticleItemptclA$ptclModelTable = 0x003FBF40; // type:symbol size:0x4
 D_3FBF58 = 0x003FBF58; // type:symbol size:0x8
 Kazedama = 0x003FBF70; // type:symbol size:0x4
+_9KazedamaC$instance = 0x003FBF88; // type:symbol size:0x4
 _10CObjKiryuA$m_instance = 0x003FBF90; // type:symbol size:0x4
 _14CObjLightningA$m_instance = 0x003FBFA0; // type:symbol size:0x4
 _14CObjLightningA$m_objw = 0x003FBFA4; // type:symbol size:0x4
