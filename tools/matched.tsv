@@ -7290,6 +7290,7 @@ address	symbol	source	size
 0x002FCE80	func_002FCE80	src/taka/tk_effect.cc	8
 0x002FCE88	func_002FCE88	src/taka/tk_effect.cc	8
 0x002FCF68	func_002FCF68	src/taka/tk_wsmk.cc	76
+0x002FCFB8	func_002FCFB8	src/taka/tk_wsmk.cc	1088
 0x002FD3F8	func_002FD3F8	src/taka/tk_wsmk.cc	88
 0x002FD450	func_002FD450	src/taka/tk_wsmk.cc	8
 0x002FD458	func_002FD458	src/taka/tk_wsmk.cc	20
