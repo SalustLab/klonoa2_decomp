@@ -6420,6 +6420,7 @@ address	symbol	source	size
 0x002C5A18	Delete__H1Z11CWorkSmokeA_4HeapPX01_v	src/abe/ab_smoke.cc	8
 0x002C5A20	deallocate__Q23ntlt9allocator1Z9CParticleP9CParticle	src/abe/ab_smoke.cc	8
 0x002C5A28	SendFromSPAD__15CGifPacketMfifo	src/abe/ab_smoke.cc	108
+0x002C5B68	Initialize__15CParticleSmokeB	src/abe/ab_smoke_b.cc	852
 0x002C5EC0	Func__15CParticleSmokeB	src/abe/ab_smoke_b.cc	388
 0x002C6048	func_002C6048	src/abe/ab_smoke_b.cc	2836
 0x002C6B60	func_002C6B60	src/abe/ab_smoke_b.cc	60
@@ -6456,6 +6457,7 @@ address	symbol	source	size
 0x002C8C18	func_002C8C18	src/abe/ab_smoke_b.cc	12
 0x002C8C28	func_002C8C28	src/abe/ab_smoke_b.cc	12
 0x002C8C38	func_002C8C38	src/abe/ab_smoke_b.cc	12
+0x002C8C48	func_002C8C48	src/abe/ab_smoke_b.cc	12
 0x002C8C58	func_002C8C58	src/abe/ab_smoke_b.cc	156
 0x002C8CF8	func_002C8CF8	src/abe/ab_smoke_b.cc	28
 0x002C8D18	func_002C8D18	src/abe/ab_smoke_b.cc	8
