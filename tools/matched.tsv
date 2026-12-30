@@ -5496,9 +5496,11 @@ address	symbol	source	size
 0x00275220	OnInit__15CObjHanabitamaAP7OBJWORK	src/abe/ab_hanabitama_a.cc	12
 0x00275230	OnMain__15CObjHanabitamaAP7OBJWORK	src/abe/ab_hanabitama_a.cc	416
 0x002753D0	OnDelete__15CObjHanabitamaAP7OBJWORK	src/abe/ab_hanabitama_a.cc	64
+0x00275410	OnDrEff__15CObjHanabitamaAP7OBJWORK	src/abe/ab_hanabitama_a.cc	2752
 0x00275ED0	func_00275ED0	src/abe/ab_hanabitama_a.cc	300
 0x00276000	func_00276000	src/abe/ab_hanabitama_a.cc	8
 0x00276008	func_00276008	src/abe/ab_hanabitama_a.cc	20
+0x00276020	func_00276020	src/abe/ab_hanabitama_a.cc	12
 0x00276030	func_00276030	src/abe/ab_hanabitama_a.cc	8
 0x00276038	func_00276038	src/abe/ab_hanabitama_a.cc	156
 0x002760D8	func_002760D8	src/abe/ab_hanabitama_a.cc	28
