@@ -4716,6 +4716,7 @@ address	symbol	source	size
 0x0022FD38	func_0022FD38	src/vtusr/kit/kitfiremain.c	88
 0x0022FD90	kitExecFireMovieSend	src/vtusr/kit/kitfiremain.c	120
 0x0022FE08	func_0022FE08	src/vtusr/kit/kitfiremain.c	1968
+0x002305B8	func_002305B8	src/vtusr/kit/kitfiremain.c	1396
 0x00230B30	func_00230B30	src/vtusr/kit/kitfiremain.c	1588
 0x00231168	func_00231168	src/vtusr/kit/kitfiremain.c	1840
 0x00231898	func_00231898	src/vtusr/kit/kitfiremain.c	2520
@@ -4723,6 +4724,7 @@ address	symbol	source	size
 0x002322D8	func_002322D8	src/vtusr/kit/kitfiremain.c	540
 0x002324F8	kitSetBaseVec	src/vtusr/kit/kitfiremain.c	268
 0x00232608	kitSetInversBaseVec	src/vtusr/kit/kitfiremain.c	372
+0x00232780	kitCalcInnerVal	src/vtusr/kit/kitfiremain.c	184
 0x00232838	kitVu0ViewClipMatrix	src/vtusr/kit/kitfiremain.c	204
 0x00232908	func_00232908	src/vtusr/kit/kitfiremain.c	940
 0x00232CB8	func_00232CB8	src/vtusr/kit/kitfiremain.c	288

@@ -524,8 +524,9 @@ static inline void ee_min_xyzw(sceVu0FVECTOR dst, const sceVu0FVECTOR a, const s
 /* Shadow 0x002B519C..0x002B51B4 and Hanabitama A 0x00275A40..0x00275A48, 0x00275A88..0x00275A90. */
 static inline void ee_ftoi4_vf2(sceVu0IVECTOR dst, const sceVu0FVECTOR src) { __asm__ volatile("lqc2 $vf2, 0(%1)\nvftoi4.xyzw $vf1, $vf2\nsqc2 $vf1, 0(%0)" : : "r" (dst), "r" (src) : "memory"); }
 
-/* kitCalcInnerVal takes the low float of vf5 at 0x002327E0..0x002327F8 and 0x00232804..0x0023281C. */
-static inline float ee_inner_product_xyz(const sceVu0FVECTOR a, const sceVu0FVECTOR b) { float dot; __asm__ volatile("lqc2 $vf4, 0(%0)\nlqc2 $vf5, 0(%1)\nvmul.xyz $vf5, $vf4, $vf5\nvaddy.x $vf5, $vf5, $vf5y\nvaddz.x $vf5, $vf5, $vf5z" : : "r" (a), "r" (b) : "memory"); __asm__ volatile("qmfc2 %0, $vf5" : "=r" (dot)); return dot; }
+/* kitCalcInnerVal at 0x002327E0..0x002327F8 and 0x00232804..0x0023281C
+ * reserves v0 for the transfer of vf5.x while both vector addresses are live. */
+static inline float ee_inner_product_xyz(const sceVu0FVECTOR a, const sceVu0FVECTOR b) { float dot; __asm__ volatile("lqc2 $vf4, 0(%0)\nlqc2 $vf5, 0(%1)\nvmul.xyz $vf5, $vf4, $vf5\nvaddy.x $vf5, $vf5, $vf5y\nvaddz.x $vf5, $vf5, $vf5z" : : "r" (a), "r" (b) : "$2", "memory"); __asm__ volatile("qmfc2 %0, $vf5" : "=r" (dot)); return dot; }
 
 /* func_002DFCD0 at 0x002DFF44..0x002DFF64 normalises XYZ in place and clears W. */
 static inline void ee_normalize_xyz(sceVu0FVECTOR v) { __asm__ volatile("lqc2 $vf4, 0(%0)\nvmul.xyz $vf5, $vf4, $vf4\nvaddy.x $vf5, $vf5, $vf5y\nvaddz.x $vf5, $vf5, $vf5z\nvrsqrt Q, $vf0w, $vf5x\nvsub.xyzw $vf7, $vf0, $vf0\nvwaitq\nvmulq.xyz $vf7, $vf4, Q\nsqc2 $vf7, 0(%0)" : : "r" (v) : "memory"); }

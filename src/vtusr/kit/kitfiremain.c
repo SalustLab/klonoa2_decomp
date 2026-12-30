@@ -1,5 +1,6 @@
 #include "kitfire.h"
 #include "okanoyo/okio.h"
+#include "sdk/ee_vu0.h"
 
 typedef struct {
     u32 vision;
@@ -30,8 +31,8 @@ extern u128 *func_00233A98(u128 *packet);
 extern void func_00233750(u128 *packet);
 extern u128 *func_002337E0(void);
 extern f32 kitVu0InnerProduct(sceVu0FVECTOR v0, sceVu0FVECTOR v1);
-extern void kitCalcInnerVal(kitFireParam *param, f32 *inner);
-extern void func_002305B8(kitFireParam *param, u8 *alpha, s32 num);
+void kitCalcInnerVal(kitFireParam *param, f32 *inner);
+void func_002305B8(kitFireParam *param, u8 *alpha, s32 num);
 
 void func_00233020(kitFireBase *param, u8 *alpha, s32 num);
 void func_00232F48(u8 *alpha);
@@ -371,6 +372,71 @@ u128 *func_0022FE08(u128 *packet_in) {
     return func_00233A98(packet);
 }
 
+void func_002305B8(kitFireParam *param, u8 *alpha, s32 num) {
+    s32 min_alpha = (u8)(alpha[num] > alpha[num + 4] ? alpha[num + 4] : alpha[num]);
+    u32 center_alpha = min_alpha;
+
+    switch (num) {
+        case 0:
+            func_00233DF0(128, 128, 128, center_alpha);
+            func_00233D28(0.5f, 0.8f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, min_alpha);
+            func_00233D28(1.0f, 0.8f, 1.0f, 1.0f);
+            func_00233D28(param->center[0] + param->fire_size[0], param->center[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, alpha[num]);
+            func_00233D28(0.5f, 0.0f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1] + param->fire_size[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, alpha[num]);
+            func_00233D28(1.0f, 0.0f, 1.0f, 1.0f);
+            func_00233D28(param->center[0] + param->fire_size[0], param->center[1] + param->fire_size[1], param->center[2], 1.0f);
+            break;
+        case 1:
+            func_00233DF0(128, 128, 128, center_alpha);
+            func_00233D28(0.5f, 0.8f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, min_alpha);
+            func_00233D28(1.0f, 0.8f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1], param->center[2] + param->fire_size[2], 1.0f);
+            func_00233DF0(128, 128, 128, alpha[num]);
+            func_00233D28(0.5f, 0.0f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1] + param->fire_size[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, alpha[num]);
+            func_00233D28(1.0f, 0.0f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1] + param->fire_size[1], param->center[2] + param->fire_size[2], 1.0f);
+            break;
+        case 2:
+            func_00233DF0(128, 128, 128, center_alpha);
+            func_00233D28(0.5f, 0.8f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, min_alpha);
+            func_00233D28(0.0f, 0.8f, 1.0f, 1.0f);
+            func_00233D28(param->center[0] - param->fire_size[0], param->center[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, alpha[num]);
+            func_00233D28(0.5f, 0.0f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1] + param->fire_size[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, alpha[num]);
+            func_00233D28(0.0f, 0.0f, 1.0f, 1.0f);
+            func_00233D28(param->center[0] - param->fire_size[0], param->center[1] + param->fire_size[1], param->center[2], 1.0f);
+            break;
+        case 3:
+            func_00233DF0(128, 128, 128, center_alpha);
+            func_00233D28(0.5f, 0.8f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, min_alpha);
+            func_00233D28(0.0f, 0.8f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1], param->center[2] - param->fire_size[2], 1.0f);
+            func_00233DF0(128, 128, 128, alpha[num]);
+            func_00233D28(0.5f, 0.0f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1] + param->fire_size[1], param->center[2], 1.0f);
+            func_00233DF0(128, 128, 128, alpha[num]);
+            func_00233D28(0.0f, 0.0f, 1.0f, 1.0f);
+            func_00233D28(param->center[0], param->center[1] + param->fire_size[1], param->center[2] - param->fire_size[2], 1.0f);
+            break;
+    }
+    func_00233FB0(param->type != 0);
+}
+
 void func_00230B30(kitFireParam *param, u8 *alpha, s32 num) {
     switch (num) {
         case 0:
@@ -661,6 +727,18 @@ void kitSetInversBaseVec(kitFireStruct *env) {
     env->basevec_v2w_p[1][1] = env->basevec_v2w[1][1] * 17.5f;
     env->basevec_v2w_p[1][2] = env->basevec_v2w[1][2] * 17.5f;
     env->basevec_v2w_p[1][3] = 1.0f;
+}
+
+void kitCalcInnerVal(kitFireParam *param, f32 *inner) {
+    sceVu0FVECTOR inner_vec[2];
+    sceVu0FVECTOR cp_vec;
+
+    sceVu0Normalize(cp_vec, param->center_v);
+    sceVu0ApplyMatrix(cp_vec, kitfirestructGBL->view_world, cp_vec);
+    SETVECTOR(inner_vec[0], 1.0f, 0.0f, 0.0f, 1.0f);
+    SETVECTOR(inner_vec[1], 0.0f, 0.0f, 1.0f, 1.0f);
+    inner[0] = ee_inner_product_xyz(cp_vec, inner_vec[0]);
+    inner[1] = ee_inner_product_xyz(cp_vec, inner_vec[1]);
 }
 
 void kitVu0ViewClipMatrix(sceVu0FMATRIX vc, f32 scrw, f32 scrh, f32 scrz, f32 zmin, f32 zmax) {
