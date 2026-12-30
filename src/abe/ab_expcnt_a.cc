@@ -1,7 +1,9 @@
 extern "C" {
 #include "nakano/objfunc.h"
+#include "nakano/k_math.h"
 }
 
+#include <ee_vu0.h>
 #include "abe/ab_random.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_sound.h"
@@ -61,10 +63,68 @@ extern "C" void func_00293050(CObjLightningA *, f32 *, f32 *);
 extern "C" void func_00268E40(f32 *);
 extern "C" void _abSetSmokeC2(f32 *, f32 *, f32, s32, s32 *, s32, s32);
 
+extern "C" void func_00265998(void *);
+extern "C" void func_002C97B8(f32 *);
+extern "C" void abSetCoreA(f32 *);
+extern "C" void func_002CA6F0(f32 *, s32, s32, s32 *, f32);
+extern "C" void func_0025FB00(f32 *, f32, f32, s32, s32, s32);
+extern "C" OBJWORK *func_0026DCD0(f32 *, f32, f32, f32, f32, f32, s32 *, s32 *, s32, s32, s32);
+
+static s32 smoke_count = 0;
+
 extern void (*AbExpcntA_ObjFuncTbl[3])(OBJWORK *);
 
 namespace AbExpcntA {
 void ObjInit(OBJWORK *) {}
+
+void ObjMain(OBJWORK *objw) {
+    EXP_DATA *objw2 = (EXP_DATA *)objw->work;
+    s32 &time = objw->reg0;
+
+    // Retail continues to the flare loop even after freeing the work on frame 16.
+    if (time == 16) {
+        func_00265998(objw2);
+        abEraseObjwork(objw);
+    }
+    if (time == 8) {
+        if (objw2->m_sonic)
+            func_002C97B8(objw->posi);
+    } else if (time == 0) {
+        smoke_count++;
+        if (objw2->m_core) {
+            abSetCoreA(objw->posi);
+            CSound::On(0x12C12C02A00500LL, objw->posi, 0);
+        }
+        for (s32 i = 0; i < 2; i++) {
+            func_002CA6F0(objw->posi, objw2->m_sparc[0].m_num, objw2->m_sparc[0].m_alpha,
+                          objw2->m_sparc[0].m_color, objw2->m_sparc[0].m_gravity);
+        }
+        for (s32 i = 0; i < objw2->m_expnum; i++) {
+            EXP_DATA_EXP00 &expl = objw2->m_exp[i];
+            sceVu0FVECTOR posi;
+            ee_add_xyzw(posi, objw->posi, expl.m_posi);
+            posi[3] = 1.0f;
+            func_0025FB00(posi, expl.m_area, 10.0f, expl.m_num, 0, objw2->m_kind);
+        }
+    }
+
+    // Retail indexes the work base, then reads each flare at +0x140.
+    struct FlaerView {
+        u8 prefix[0x140];
+        EXP_DATA_FLAER flaer;
+    };
+    for (s32 i = 0; i < objw2->m_flaernum; i++) {
+        FlaerView *row = (FlaerView *)((u8 *)objw2 + i * sizeof(EXP_DATA_FLAER));
+        if (time == row->flaer.m_time) {
+            sceVu0IVECTOR inner, outer;
+            abSetVector(inner, 128, 112, 96, 0);
+            abSetVector(outer, 64, 48, 16, 0);
+            func_0026DCD0(row->flaer.m_posi, row->flaer.m_scale, 0.0f, 0.0f, 0.0f, 0.0f,
+                          inner, outer, 0, 6, 0);
+        }
+    }
+    time++;
+}
 
 void ObjDelete(OBJWORK *) {}
 }
@@ -447,6 +507,81 @@ extern "C" void abSetExplosion(s32 exp_id, f32 *posi) {
         break;
     }
     }
+}
+
+struct FlareRotation {
+    static void RotateX(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *axis = rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_x(axis, cs, -sn, sn);
+        ee_mul_matrix(dst, axis, src);
+    }
+
+    static void RotateY(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *axis = rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_y(axis, cs, -sn, sn);
+        ee_mul_matrix(dst, axis, src);
+    }
+};
+
+extern "C" void func_00265368() {
+    sceVu0FVECTOR pos;
+    EXP_DATA *work = (EXP_DATA *)getmem(sizeof(EXP_DATA));
+    work->m_expnum = 1;
+    for (s32 i = 0; i < work->m_expnum; i++) {
+        EXP_DATA_EXP00 &expl = work->m_exp[i];
+        abSetVector(expl.m_posi, 0.0f, 0.0f, 0.0f, 1.0f);
+        expl.m_num = 2048;
+        expl.m_area = 200.0f;
+    }
+    work->m_sparc[0].m_num = 0;
+    work->m_core = false;
+    work->m_sonic = false;
+    work->m_kind = 0;
+
+    ee_unit_matrix(*(sceVu0FMATRIX *)0x70000080);
+    FlareRotation::RotateX(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, -GameGbl.cam.ang[0]);
+    FlareRotation::RotateY(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, -GameGbl.cam.ang[1]);
+    ee_translate_matrix(*(sceVu0FMATRIX *)0x70000080, *(sceVu0FMATRIX *)0x70000080, GameGbl.cam.posi);
+
+    sceVu0FVECTOR offsets[4];
+    {
+        f32 x = -abFRand(72.0f, 120.0f);
+        f32 y = -abFRand(72.0f, 120.0f);
+        abSetVector(offsets[0], x, y, 240.0f, 1.0f);
+    }
+    {
+        f32 x = abFRand(72.0f, 120.0f);
+        f32 y = -abFRand(72.0f, 120.0f);
+        abSetVector(offsets[1], x, y, 240.0f, 1.0f);
+    }
+    {
+        f32 x = -abFRand(72.0f, 120.0f);
+        f32 y = abFRand(72.0f, 120.0f);
+        abSetVector(offsets[2], x, y, 240.0f, 1.0f);
+    }
+    {
+        f32 x = abFRand(72.0f, 120.0f);
+        f32 y = abFRand(72.0f, 120.0f);
+        abSetVector(offsets[3], x, y, 240.0f, 1.0f);
+    }
+
+    s32 i;
+    sceVu0FVECTOR *src = offsets;
+    for (i = 0; i < 4; src++, i++) {
+        EXP_DATA_FLAER &flare = work->m_flaer[i];
+        ee_apply_matrix(flare.m_posi, *(sceVu0FMATRIX *)0x70000080, *src);
+        flare.m_scale = 240.0f;
+        flare.m_time = abRand() % 16;
+    }
+    work->m_flaernum = i;
+    abSetVector(pos, 0.0f, 0.0f, 240.0f, 1.0f);
+    abSetExpcntA(pos, work);
 }
 
 extern "C" void func_00265990(OBJWORK *objw) {

@@ -5296,10 +5296,12 @@ address	symbol	source	size
 0x00263A48	func_00263A48	src/abe/ab_exp01.cc	28
 0x00263A68	func_00263A68	src/abe/ab_exp01.cc	8
 0x00263A70	ObjInit__9AbExpcntAP7OBJWORK	src/abe/ab_expcnt_a.cc	8
+0x00263A78	ObjMain__9AbExpcntAP7OBJWORK	src/abe/ab_expcnt_a.cc	584
 0x00263CC0	ObjDelete__9AbExpcntAP7OBJWORK	src/abe/ab_expcnt_a.cc	8
 0x00263CC8	abObjExpcntA	src/abe/ab_expcnt_a.cc	52
 0x00263D00	abSetExpcntA__FPfP8EXP_DATA	src/abe/ab_expcnt_a.cc	184
 0x00263DB8	abSetExplosion	src/abe/ab_expcnt_a.cc	5548
+0x00265368	func_00265368	src/abe/ab_expcnt_a.cc	1576
 0x00265990	func_00265990	src/abe/ab_expcnt_a.cc	8
 0x00265998	func_00265998	src/abe/ab_expcnt_a.cc	8
 0x002659A0	On__6CSoundxPfi	src/abe/ab_expcnt_a.cc	8

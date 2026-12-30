@@ -8908,6 +8908,7 @@ _15CParticleElvilD$ptclModelData = 0x003FBEA8; // type:symbol size:0x4
 _15CParticleElvilA$ptclModelData = 0x003FBEAC; // type:symbol size:0x4
 _15CParticleElvilC$ptclModelData = 0x003FBEB0; // type:symbol size:0x4
 _11CObjEbWaveA$modelData = 0x003FBEB4; // type:symbol size:0x4
+smoke_count = 0x003FBEC4; // type:symbol size:0x4
 _10CObjHamonB$m_instance = 0x003FBF18; // type:symbol size:0x4
 _11CObjHoushiA$m_objw = 0x003FBF2C; // type:symbol size:0x4
 _11CObjBubbleB$m_instance = 0x003FBF34; // type:symbol size:0x4
