@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stages 19A and 19B)
+### Now (Stage 20A)
 
 | Measure | Current |
 |---|---|
@@ -20,24 +20,21 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,356 of 7,356 in 476 TUs (353 C, 123 C++) |
 | Functions | 7,356 of 8,725 (84.31%) |
 | Mapped bytes | 1,894,528 of 2,285,324 (82.90%) |
-| [Stage 19A mixed link](phase3b-plan.md#stage-19a) | 405 TUs, 1,584,764 of 2,285,332 text bytes (69.3450%) |
+| [Stage 20A mixed link](phase3b-plan.md#stage-20a) | 408 TUs, 1,591,356 of 2,285,332 text bytes (69.6335%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
-**19A** admitted all seven whole objects closed for Gold in 18B.
-The two independent links reproduced retail with 0/14 reserved TUs.
-All 398 previous providers kept their placements and relocation targets.
-Nine required requalification after debug or local name changes. All 16
-new or requalified objects passed omission and one-byte controls.
+**20A** added `ab_shibuki_b.cc`, Kazuya’s `sinit.c` and `tk_wsmk.cc`
+(6,592 text bytes). The [RTTI proof](phase3b-plan.md#compiled-rtti-name)
+identifies a compiled class name whose final word resembles a pointer.
+The Stage 8 census still reserves `hr_obcon4.c`. Both Gold links
+reproduced retail with all 405 previous providers and 0/14 reserved TUs.
+All three additions and 49 requalified objects passed both omission
+and one-byte controls.
 
-The [Kazedama proof](phase3b-plan.md#retained-loads-of-a-private-kazedama-pointer)
-checks two retained GP loads against the compiled load and store of the
-same private word. The seven objects added 27,452 text bytes. Both maps
-leave 12 bytes of trailing alignment in `retained.o`.
-
-Phase 3A BFD reproduced all 67 files. `kl2.py verify` confirmed all 7,338
-ledger entries. Against the `cf9db63` snapshot, `kl2.py compare` found all
-7,464 results unchanged. The full check reported no link diagnostics.
-Both CI checks and all 1,056 WSL tests passed without skips.
+Phase 3A BFD reproduced 67/67 files. Against `0d8820f`, `kl2.py compare`
+found all 7,478 function results unchanged with no new inline assembly
+flags or link diagnostics. `verify` confirmed all 7,356 ledger entries.
+CI checks and all 1,057 WSL tests passed without skips.
 
 ### Stage 19B sweep
 
