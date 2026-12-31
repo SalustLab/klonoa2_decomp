@@ -2,6 +2,8 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 24A](#stage-24a).** Both experimental Gold links reproduced retail with 418 providers (71.4308%).
+
 > **[Stage 23A](#stage-23a).** Both experimental Gold links reproduced retail with 415 providers (70.6646%).
 
 > **[Stage 21A](#stage-21a).** Experimental Gold reproduced retail twice with 411 providers (69.8972%).
@@ -4156,3 +4158,81 @@ packages. Each package matched retail byte for byte (SHA-1
 new or changed inputs prevented linking. Each independently recompiled
 one-byte mutation produced exactly the predicted byte change and failed
 both retail comparisons. Independent BFD builds agreed on 67/67 files.
+
+## Stage 24A
+
+Two independent experimental Gold readers reproduced the retail package
+with 418 providers. Compiled objects now supply 1,632,432 of 2,285,332
+text bytes (71.4308%). Phase 3A BFD remains the sole operational build.
+
+### Three additions
+
+| Provider | EXACT | Function bytes | Internal padding | Compiled .text | REL sites |
+|---|---:|---:|---:|---:|---:|
+| `src/okanoyo/okprint.c` | 17 | 2,116 | 16 | 2,132 | 58 |
+| `src/vtusr/kit/kitwavemain.c` | 6 | 2,784 | 8 | 2,792 | 106 |
+| `src/taka/tk_partman.cc` | 42 | 12,540 | 48 | 12,588 | 182 |
+| Total | 65 | 17,440 | 72 | 17,512 | 346 |
+
+* The original COMMON pool would place `testfont` at 0x003FC900. An
+  explicit BSS declaration produces a single 8,192-byte NOBITS input
+  at 0x006421F0. The map and the original HI16/LO16 fields agree.
+* In the 96-byte function at 0x00234768, the pairs at +0x628/+0x62C
+  and +0x630/+0x634 in the object supply the limit and start of a DMA
+  range. Subtracting 0x00330720 from 0x00331878 and shifting right four
+  gives 0x115 quadwords, ending exactly at 0x00331870. The reader
+  represents the limit as a zero-size absolute symbol. The validator
+  checks both pairs, the full routine through the return slot and the
+  non-allocated 24-byte MIPS register record. No metadata bytes enter
+  the load image.
+* Placing the standalone constructors at 0x002F2DA8 and 0x002F2F40
+  yielded one base at 0x002EFF00. The implementation repeats the class
+  declarations so the shared header can keep its inline definitions
+  for derived particles. A test checks both declarations and bodies
+  against the header. This arrangement was tested with the pinned EE
+  compiler only. All four tail jumps and all 42 matches survived.
+
+### Remaining candidates
+
+The single-provider trials used the 415-provider graph at `e8adebd`.
+Each trial kept the complete compiler object. None of the following
+eleven units qualified.
+
+| Unit | Evidence and stopping point |
+|---|---|
+| `harada/hr_prm.c` | The private four-byte `hrpt_vcntid` has no .sbss REL or mapped name. Multiple free words have no GP use, including 0x003FC30C and 0x003FC314. No unique owner follows from their neighbours. |
+| `nakano/init.c` | The reader rejects five SCOMMON definitions before layout. The DMA pointers are in .sdata at 0x003FB900, 0x003FB904, 0x003FB908, 0x003FB914 and 0x003FB918. The 30,720-byte COMMON `ObjWorkBuff` is in .data at 0x00366BB0. |
+| `kazuya/td_job.c` | The reader rejects SCOMMON `after_puppet_dst` (0xff03). It has no mapped address or owner relocation. |
+| `kazuya/disp.c` | The same reader error affects `disp_mask_flag`. GP accesses resolve to .sdata at 0x003FAF2C, where `td_job.c` defines the initialised word. `klwcnt` is untouched. |
+| `hoshino/h_sound.c` | Explicit BSS placement put `SndPacket` and `SndTempBuff` in order at 0x00417300 and 0x00417700 in a private trial. The latter has no owner REL. Even with exact external consumers, the compiled word at 0x00334FD4 resembles 0x00500000 inside the buffer and has no pointer REL. |
+| `hoshino/h_menu.c` | Three commons and 0x20 ordinary BSS bytes. `hPacketArea` lacks a mapped extent. Explicit BSS placement put `MenuCont` at offset 0 and `hG` at +0x10. That base (0x0040E9C0) overlaps the last 16 bytes of `tblMax`. |
+| `hoshino/h_event.c` | Five commons plus 0x50 BSS bytes. `EvRestart` at 0x0040C180 spans 16 mapped bytes and 10,240 object bytes. |
+| `nakano/main.c` | The 2 MiB `PsfxWorkBuff` at 0x00519500 would overlap `p1_packet_buff` at 0x00619500. Both mapped sizes are one byte. |
+| `nakano/game.c` | 18 unresolved indirect pairs, first at 0x0019A86C in `DrawSfxKlonoa`. The upper at 0x0022383C also reaches apparent targets outside the object. |
+| `nakano/gimmick/gim_test2.c` | Three unresolved pairs remain. They start at 0x0031BB4C, 0x00323440 and 0x00323558. The first reaches a backward load at 0x0031BB30 via a saved register. |
+| `taka/taka_ot.cc` | The ten-byte NUL-terminated `8TakaPrim` pool has zero occurrences in the executable. Discarding this allocated section would leave part of the input unaccounted for. |
+
+### Call evidence and validation
+
+The exact caller object for `htDrawSphere` proves the reference from
+0x0012A258 to 0x0012A290 across three calls. Reading this evidence
+does not nominate its reserved TU. The two scans now stop propagation
+of an incoming v0 only after a direct call demonstrably overwrites it
+before use. The measured prefixes cover `cvt` and the stack-only
+`__eh_alloc` wrapper calling `malloc`. The delay slot executes first.
+Alternate entries and saved copies retain their candidates. This
+eliminated nine of twelve apparent paths into the private GIM strings.
+
+Both fresh checker caches reproduced the same reports and intermediate
+hashes. All 415 earlier objects retained their digests and all 47,787
+relocation sites, kinds and targets. The graph now has 48,133 sites.
+None of the 14 reservations or `ab_particle_model.cc` entered the link.
+Each omission failed. Each recompiled source mutation changed just
+the predicted byte and failed both retail comparisons. Both Gold
+packages and both BFD builds matched SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. BFD agreed on 67/67 files.
+
+`kl2.py verify` passed 7,606/7,606. Comparing `check --all --json`
+with the integrated Stage 23A snapshot found zero changed results,
+new flags or link diagnostics. Both CI checks passed. The private WSL
+test run passed 1,124 tests, including 41 new cases, with zero skips.

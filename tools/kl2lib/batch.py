@@ -11,7 +11,7 @@ from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
 
-from . import binary, compare, elf_symbols, gold, mixed, ownership, rebuild, retained_fields, scalars, stage6, ui_fields
+from . import binary, compare, elf_symbols, gold, hilo_proof, mixed, ownership, rebuild, retained_fields, scalars, stage6, ui_fields
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LITERAL, R_MIPS_LO16
 from .ownership import require, section
 
@@ -642,7 +642,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
                 relocations, data_pieces, gp0, tuple(unused))
 
 
-def hilo(code, targets):
+def hilo(code, targets, *, retail=None):
     """Follow each relevant LUI to signed lows and ORI. A branch may skip
     a register kill. Reject indirect paths and copies reaching owned data.
     """
@@ -651,6 +651,10 @@ def hilo(code, targets):
         return
     end = mixed.BASE + len(code)
     starts, after, likely, calls = [], {}, set(), set()
+    kills = set()
+    if retail:
+        text = retail.section(".text")
+        require(text.address == mixed.BASE and text.data == code and text.size == len(code), "HI/LO image")
     for i, (word,) in enumerate(struct.iter_unpack("<I", code)):
         pc = mixed.BASE + 4*i
         if word >> 21 == 0x1e0 and word & 65535 in uppers and word >> 16 & 31:
@@ -662,6 +666,8 @@ def hilo(code, targets):
             paths = []
             if ins.doesLink():
                 calls.add(pc+4)
+                if retail and hilo_proof.overwrites_v0(retail, word):
+                    kills.add(pc+4)
             if ins.doesLink() or ins.isBranch() and not ins.isUnconditionalBranch():
                 if ins.isBranchLikely():
                     likely.add(pc)
@@ -670,9 +676,16 @@ def hilo(code, targets):
             if not ins.doesLink() and (ins.isBranch() or ins.isJumpWithAddress()):
                 paths.append(ins.getBranchVramGeneric())
             after[pc+4] = paths
+    # A branch into a delay slot bypasses its JAL. Keep the unknown
+    # value live on both paths whenever the slot has another entry.
+    if kills:
+        kills.difference_update(retail.function_at)
+        kills.difference_update(dest for paths in after.values() for dest in paths)
     for high, register, value in starts:
         # A LUI in an ordinary branch slot still dominates the direct
         # fallthrough, but a call may clobber that register before returning.
+        if register == 2 and high in kills:
+            continue
         pending = [(pc, register, pc != high+4 or high in calls) for pc in after.get(high, (high+4,))]
         seen = set()
         while pending:
@@ -689,7 +702,9 @@ def hilo(code, targets):
             if pc in likely:
                 pending.append((pc+8, reg, True))
             next_pcs = after.get(pc, (pc+4,))
-            if not ((rd == reg and ins.modifiesRd()) or (rt == reg and ins.modifiesRt())
+            # Calls take effect after their delay slot. A saved copy in
+            # that slot survives even if the original register does not.
+            if not ((reg == 2 and pc in kills) or (rd == reg and ins.modifiesRd()) or (rt == reg and ins.modifiesRt())
                     or (rs == reg and ins.modifiesRs())):
                 pending.extend((n, reg, indirect or pc in after) for n in next_pcs)
             # Copies do not prove direct pairs. Track their uses to reject
@@ -703,7 +718,7 @@ def hilo(code, targets):
                 copy = rd
             elif op in (8, 9, 13, 24, 25) and rs == reg and not word & 65535:
                 copy = rt
-            if copy:
+            if copy and not (copy == 2 and pc in kills):
                 pending.extend((n, copy, True) for n in next_pcs)
 
 
@@ -1050,7 +1065,7 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
                     owner = next(u for u in units if u.obj == owned[target].obj)
                     local = private_gp_load(proof.retail, owner, owned[target], target, word)
                 redirect(pc, R_MIPS_GPREL16, target, private=local)
-    pairs = list(hilo(code, owned))
+    pairs = list(hilo(code, owned, retail=proof.retail if proof else None))
     private = {p for u in units for p in u.data if proof and p.section == ".bss"
                and private_block(proof.retail, p, u.symbols, u.relocations)}
     joins = {(lo, target) for hi, lo, target, indirect in pairs
@@ -1190,6 +1205,33 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
     return result
 
 
+def vu_range(unit, limit, layout):
+    """Two address pairs start a complete DMA packet builder. No metadata is loaded."""
+    vu = [s for s in layout if s.name == ".vutext" and s.loaded and s.kind == 1 and s.flags == 6]
+    uses = [r for r in unit.relocations if r[2] == limit.name]
+    if (len(vu) != 1 or len(uses) != 2 or unit.section != ".text"
+            or limit != Symbol(limit.name, vu[0].addr+vu[0].size+8, 0, ".reginfo", RETAINED, "STT_OBJECT", False)):
+        return None
+    pc = min(r[0] for r in uses)
+    fields = sorted(r for r in unit.relocations if pc <= r[0] < pc+96)
+    if len(fields) != 4:
+        return None
+    starts = [s for s in unit.imports if s.section == ".vutext" and s.name == fields[2][2]]
+    if (len(starts) != 1 or not unit.start <= pc <= unit.start+unit.size-96
+            or not any(s.kind == "STT_FUNC" and s.address == pc and s.size == 96 and s.obj == unit.obj
+                       for s in unit.symbols)):
+        return None
+    start, = starts
+    if (start.kind != "STT_OBJECT" or start.local or start.obj != RETAINED or start.address % 16
+            or not vu[0].addr <= start.address < limit.address-8 or limit.address % 16 != 8
+            or not 0 < (limit.address-start.address) >> 4 <= 65535):
+        return None
+    expected = [(pc+i, kind, s.name, s.address) for i, kind, s in (
+        (0, R_MIPS_HI16, limit), (4, R_MIPS_LO16, limit), (8, R_MIPS_HI16, start), (12, R_MIPS_LO16, start))]
+    if fields == expected:
+        return pc, start.address
+
+
 def plan(units, layout):
     units = tuple(sorted(units, key=lambda u: u.start))
     require(units and len({u.obj for u in units}) == len({u.source for u in units}) == len(units),
@@ -1203,7 +1245,7 @@ def plan(units, layout):
     loaded = {sec.name for sec in layout if sec.loaded}
     for u in units:
         for s in u.imports:
-            if s.section not in loaded:
+            if s.section not in loaded and not (s.section == ".reginfo" and vu_range(u, s, layout)):
                 raise UnprovenReference(u.source, f"import {s.name} outside load image in {s.section}")
             if any(p.start < s.address + max(1, s.size) and s.address < p.start + p.size for p in u.data):
                 raise UnprovenReference(u.source, f"undefined {s.name} at {s.address:#x} overlaps own {s.section}")
@@ -1329,6 +1371,11 @@ def assembly(source, layout, pieces, definitions, references):
                         f"invalid pointer at {pos:#x}")
                 lines.append(".4byte " + expression(targets[name], addend))
                 cursor += 4
+    for s in tuple(retained.values()):
+        if s.section == ".reginfo":
+            name = identifier(s.name)
+            lines.extend([f".globl {name}", f".type {name},@object", f".equ {name},{s.address:#x}"])
+            del retained[s.address]
     require(not retained and not pending, "unplaced definition or reference")
     return "\n".join(lines) + "\n"
 

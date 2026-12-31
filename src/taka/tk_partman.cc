@@ -3,8 +3,7 @@ extern "C" {
 #include <libvu0.h>
 }
 
-#pragma implementation "tk_partman.h"
-#include "tk_partman.h"
+#include "tk_tkeffect.h"
 #include "gbl.h"
 #include "sdk/ee_vu0_geometry.h"
 #include "sdk/ee_qword.h"
@@ -13,6 +12,37 @@ extern "C" {
 
 #include "taka_spr.h"
 #include "abe/ab_tex.h"
+
+// The implementation emits the two constructors in retail order. Derived
+// effects use the matching inline definitions in tk_partman.h.
+struct CPart {
+    u16 age;
+    s8 active;
+    u8 unk03[3];
+    u16 life;
+    u8 unk08[0x10];
+    f32 z;
+    u8 unk1C[7];
+    u8 alpha;
+    u8 unk24[0xC];
+    f32 unk30;
+
+    CPart();
+
+    virtual s32 Execute(s32 tick);
+    virtual void Draw();
+};
+
+struct CPartMan : CTkEffect {
+    s32 unk800;
+    s32 unk804;
+
+    CPartMan();
+
+    virtual void Init(s32 id);
+    virtual CPart *GetPart(s32 index) = 0;
+    virtual s32 GetCount() = 0;
+};
 
 extern s32 D_3FC110;
 
@@ -632,6 +662,15 @@ CPart *func_002F2C90(CPartMan *man, SmokeVector pos, s32 mode, f32 size) {
     return 0;
 }
 
+}
+
+CPartMan::CPartMan() {
+    unk800 = 8;
+    unk804 = 0;
+}
+
+extern "C" {
+
 extern const char D_3F25A8[]; // "8CPartMan"
 
 TypeInfo *func_002F2E00() {
@@ -670,6 +709,16 @@ u16 func_002F2F28(CPart *part) {
 s32 func_002F2F30(CPart *part) {
     return part->active != 0;
 }
+
+}
+
+CPart::CPart() {
+    active = 0;
+    age = 0;
+    life = 0;
+}
+
+extern "C" {
 
 void sceVu0CopyVector(sceVu0FVECTOR dst, sceVu0FVECTOR src);
 

@@ -7,6 +7,36 @@ from . import compare, mixed
 from .ownership import instruction, require
 
 
+def overwrites_v0(retail, call):
+    """Prove an unconditional kill before any possible read of the incoming v0.
+
+    Accept only a direct JAL and the measured straight-line prefixes. One
+    stack-only wrapper may forward to a second direct call with a NOP slot.
+    Nothing here says a different register (or another callee) is dead.
+    """
+    for depth in range(2):
+        if call >> 26 != 3:
+            return False
+        pc = (call & 0x3ffffff) << 2
+        fn = retail.function_at.get(pc)
+        if not fn or fn.span < 8 or len(retail.at[pc]) != 1:
+            return False
+        first, second = struct.unpack("<II", retail.read(pc, 8))
+        # daddu a1,a0,zero / lui v0,imm or a frame / addiu v0,zero,imm
+        if first == 0x0080282d and second >> 16 == 0x3c02:
+            return True
+        if first >> 16 != 0x27bd or not first & 0x8000:
+            return False
+        if second >> 16 == 0x2402:
+            return True
+        if depth or fn.span < 16 or first != 0x27bdfff0 or second != 0xffbf0000:
+            return False
+        call, slot = struct.unpack("<II", retail.read(pc+8, 8))
+        if slot:
+            return False
+    return False
+
+
 def classify(data, start, text, offset, high, low, target, dest, *, external=None):
     """Both instructions must be in this function. Keep ambiguous paths closed."""
     hi, lo = high-start, low-start
