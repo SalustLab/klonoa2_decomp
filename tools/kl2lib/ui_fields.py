@@ -258,3 +258,49 @@ def compiled_vector(retail, units, addr):
                                 0x97820000 | ((offset+2) & 65535), 0xa7a20002)):
             return False
     return True
+
+
+def gradient_size(retail, units, addr):
+    """Every use passes this small object as the two dimensions of a gradient box."""
+    offset = addr - retail.gp
+    if addr % 4 or not -32768 <= offset <= 32767:
+        return False
+    owners = [u for u in units if any(p.obj == u.obj and p.section == ".sdata"
+              and p.start <= addr and addr+4 <= p.start+p.size for p in u.data)]
+    if len(owners) != 1:
+        return False
+    owner, = owners
+    if not any(s.obj == owner.obj and s.section == ".sdata" and s.address == addr
+               and s.size == 4 and s.kind == "STT_OBJECT" for s in owner.symbols):
+        return False
+    uses = set()
+    for u in units:
+        for pc, kind, name, target in u.relocations:
+            if addr <= pc < addr+4:
+                return False
+            if addr <= target < addr+4:
+                if u is not owner or (kind, name, target) != (R_MIPS_GPREL16, ".sdata", addr):
+                    return False
+                uses.add(pc)
+    if not uses:
+        return False
+    box = retail.lookup("kz_Set_Box_VGrad")
+    word = retail.word
+    for pc in uses:
+        if (not any(s.obj == owner.obj and s.section == ".text" and s.kind == "STT_FUNC"
+                    and s.address <= pc and pc+20 <= s.address+s.size for s in owner.symbols)
+                or (pc+12, R_MIPS_26, "kz_Set_Box_VGrad", box.address) not in owner.relocations
+                or word(pc) != 0x27860000 | (offset & 65535)
+                or word(pc+4) >> 16 != 0x2788 or word(pc+8) >> 16 != 0x2789
+                or word(pc+12) != 0x0c000000 | box.address >> 2 or word(pc+16) != 0x24070002):
+            return False
+    # Both coordinates receive the corresponding unsigned halfword minus the inset.
+    if box.span < 112:
+        return False
+    for delta in (0, 2):
+        pc = box.address + 60 + delta*16
+        if (word(pc) != 0x94820000 | delta or word(pc+4) != 0x94c30000 | delta
+                or word(pc+8) != 0x00431021 or word(pc+12) != 0x00471023
+                or word(pc+16) >> 16 != 0xa782):
+            return False
+    return True
