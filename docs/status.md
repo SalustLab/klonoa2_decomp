@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 8)
+### Now (Stage 24B, wave 9)
 
 | Measure | Current |
 |---|---|
@@ -100,6 +100,14 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   stayed six apart three times. Sharing only Z with the scale
   matrix reduced 0x26F898 to 607 with a 0x2F0 frame, still 16 bytes
   larger than retail.
+
+- Wave 9. No additions. The three-pass 0x2CAF30 draft uses GameGbl.d_vsm,
+  four point rows and the +0x74, +0x78 and +0x7C stack slots. It fell from
+  732 to 687 words at 3,904 bytes. The cursor still spills at +0xC0 instead
+  of +0x90. Publishing once per ring reached +0xB0 but cost nine words.
+  Direct Z and 0.8f times the length held 0x2CC128 at 32. Swapping locals
+  took Taki B OnDrEff from 61 to 71. The 0x2D4248 wrapper matches the words
+  but needs the missing OnDrEff definition in the object.
 
 ### Stage 23B matching
 
