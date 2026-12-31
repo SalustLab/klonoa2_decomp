@@ -2,6 +2,10 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 20A](#stage-20a) (2026-12-30).** Both experimental Gold links
+> reproduced retail with 408 providers and 1,591,356 compiled text bytes
+> (69.6335%). Phase 3A BFD remains the sole operational build.
+
 > **[Stage 19A](#stage-19a) (2026-12-30).** Both experimental Gold links
 > reproduced retail with 405 providers and 1,584,764 compiled text bytes
 > (69.3450%). Phase 3A BFD remains the sole operational build.
@@ -3973,3 +3977,44 @@ operational build.
 
 Private manifest SHA-256 for 405 providers
 `cbb23331ae97a97cb9ec3556edb1791f0fa6f7b5272f4db6ee71691283c1673c`
+
+## Stage 20A
+
+Starting from `0d8820f`, two independent experimental Gold `--reader`
+links reproduced retail with **408 providers**. Both maps attribute
+**1,591,356 of 2,285,332 text bytes (69.6335%)** to 407 non-empty text
+inputs. The three additions supply 35 verified functions and 6,592 bytes.
+
+| New provider | Text base | Functions | Input `.text` bytes | Relocations |
+|---|---:|---:|---:|---:|
+| `src/abe/ab_shibuki_b.cc` | 0x002B88D0 | 24 | 3,256 | 50 |
+| `src/kazuya/sinit.c` | 0x0017B7C8 | 3 | 1,880 | 174 |
+| `src/taka/tk_wsmk.cc` | 0x002FCF68 | 8 | 1,456 | 42 |
+
+The pinned Stage 8 census still reserves `src/harada/hr_obcon4.c`.
+The [membership check](../tools/tests/stage10b.py) rejected the four-way
+set before qualification. Both links exclude all 14 reserved TUs. The
+972 text bytes and four trailing bytes of this TU remain in `retained.o`.
+
+### Compiled RTTI name
+
+The final word of `6CWline` at 0x003FC174 reads as 0x00656E69, inside
+the private `mfifo_base` allocation. Retail loads 0x003FC170 into
+`a1` at 0x002FD4E4 and in the delay slot of the call to `__rtti_si`
+at 0x002FD4F0. [The proof](../tools/kl2lib/batch.py) checks the
+length-prefixed name, its unique map entry and the retail instruction
+sequence. The same object must own the complete unrelocated `.sdata`
+string and supply both address relocations and the call relocation.
+[Tests](../tools/tests/test_batch_stage20a.py) reject missing or
+conflicting evidence.
+
+The Stage 19A manifest comparison preserved all 405 placements, 47,020
+relocations and 8,937 import targets. Seven imports changed owner.
+Of the 405 earlier objects, 356 retained their hashes and 49 required
+requalification. All 52 new or requalified inputs passed omission and
+single-byte controls. The two independent caches and reader builds
+produced identical manifests, maps, edge lists, ELFs and packages.
+Phase 3A BFD reproduced all 67 files and remains the only operational build.
+
+Private manifest SHA-256 for 408 providers
+`22e7d20507c125e9dccfebf8f3337efb25fa175430ebc98d839e2d6f6d4ddf55`

@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 20B)
+### Now (Stages 20A and 20B)
 
 | Measure | Current |
 |---|---|
@@ -20,8 +20,23 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,496 of 7,496 in 480 TUs (357 C, 123 C++) |
 | Functions | 7,496 of 8,727 (85.89%) |
 | Mapped bytes | 1,913,648 of 2,285,324 (83.74%) |
-| [Stage 19A mixed link](phase3b-plan.md#stage-19a) | 405 TUs, 1,584,764 of 2,285,332 text bytes (69.3450%) |
+| [Stage 20A mixed link](phase3b-plan.md#stage-20a) | 408 TUs, 1,591,356 of 2,285,332 text bytes (69.6335%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+**20A** added `ab_shibuki_b.cc`, Kazuya’s `sinit.c` and `tk_wsmk.cc`
+(6,592 text bytes). The [RTTI proof](phase3b-plan.md#compiled-rtti-name)
+identifies a compiled class name whose final word resembles a pointer.
+The Stage 8 census still reserves `hr_obcon4.c`. Both Gold links
+reproduced retail with all 405 previous providers and 0/14 reserved TUs.
+All three additions and 49 requalified objects passed both omission
+and one-byte controls.
+
+Phase 3A BFD reproduced 67/67 files. Against `0d8820f`, `kl2.py compare`
+found all 7,478 function results unchanged with no new inline assembly
+flags or link diagnostics. `verify` confirmed all 7,356 ledger entries.
+CI checks and all 1,057 WSL tests passed without skips.
+
+### Stage 20B sweep
 
 Stage 20B started at 0d8820f. Below 0x002FF760 the ledger covers 7,496 of
 7,797 functions (96.14%) and 1,913,648 of 2,094,936 mapped bytes (91.35%).
@@ -29,7 +44,7 @@ The integrated comparison adds 140 unflagged EXACT results and 19,120
 mapped bytes. No previous match regressed. The existing 23 flagged EXACT
 and five flagged DIFFER results remain outside the ledger.
 
-Both CI modes passed and all 1,056 tests passed without skips in Ubuntu-24.04.
+Before integration with 20A, both CI modes passed and all 1,056 tests passed without skips in Ubuntu-24.04.
 The full check reported no link diagnostics.
 
 #### Stage 21A screening
@@ -45,6 +60,7 @@ Text excludes terminal padding. No Gold link or admission was attempted.
 | src/kazuya/menu.c | 0x1773F0 | 2 | 732 | 736 |
 | src/kazuya/obj_klo.c | 0x1776D0 | 9 | 2,092 | 2,096 |
 | src/okanoyo/okzroute.c | 0x1F8E00 | 15 | 2,560 | 2,560 |
+| Total | | 133 | 25,960 | 25,968 |
 
 The route interval ends at 0x1F9800. The following 648 bytes remain
 unmatched. interfac.c has one base at 0x174DA0 (52 functions, 2,976 mapped
