@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 21A)
+### Now (Stages 21A and 21B)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 485 of 485 |
-| Compared functions | 7,558 |
-| EXACT | 7,519, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 35 / 4 |
-| Verified ledger | 7,496 of 7,496 in 480 TUs (357 C, 123 C++) |
-| Functions | 7,496 of 8,727 (85.89%) |
-| Mapped bytes | 1,913,648 of 2,285,324 (83.74%) |
+| Compiling TUs | 487 of 487 |
+| Compared functions | 7,591 |
+| EXACT | 7,574, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 14 / 3 |
+| Verified ledger | 7,551 of 7,551 in 482 TUs (359 C, 123 C++) |
+| Functions | 7,551 of 8,727 (86.52%) |
+| Mapped bytes | 1,922,112 of 2,285,324 (84.11%) |
 | [Stage 21A mixed link](phase3b-plan.md#stage-21a) | 411 TUs, 1,597,384 of 2,285,332 text bytes (69.8972%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -42,6 +42,103 @@ Phase 3A BFD reproduced 67/67 files. Against `0d8820f`, `kl2.py compare`
 found all 7,478 function results unchanged with no new inline assembly
 flags or link diagnostics. `verify` confirmed all 7,356 ledger entries.
 CI checks and all 1,057 WSL tests passed without skips.
+
+### Stage 21B matching sweep
+
+No function boundaries changed. Gains use mapped spans including padding.
+The baseline is 186ed88. Each wave uses verify, check --all --json and
+compare against post-stage20ab-main.json.
+
+- Wave 1 added 22 functions (3,880 mapped bytes, 3,840 code bytes).
+  Two isolated map checks each verified 7,496 entries with no changes.
+  Retail 0x205E9C and 0x205F4C use gp-0x2398 for D_3FBCD8. The 25
+  records at thing_00395cd8 have stride 12 and frame offset 8.
+  hCdInit (0x16630C) stores FileData at gp-0x3840, where hCdGetSize
+  reads it, separate from cD/cQ. Adding the alias for kldataSectors
+  and importing FileData closes all 18 outstanding h_cdvd functions.
+  nkMapFileRead uses "Map" at 0x3FB9D8. DecodeVpo2Tag advances four
+  words per tag. GetMem advances on the occupied block before breaking.
+- CTexManager::Initialize has no separate mapped body. The call at
+  0x278BC0 is inside abGimInit. Lightning's three dependent matches
+  need the 0.8f pool entry from 0x292200. Life order variants repeated
+  16 differences, previous best 3 (constant order). OkReLoad_tim remains
+  at 3 (frame LUI after two LHU, nine prior variants). hm_vpclip is
+  flagged, its ANDI cannot be in a hardware helper and C schedules it
+  in the return slot. GimLoad still reuses cbp at +0x380 (9 differences).
+  DecodeVpo2 reached one store register difference at +0xC. M1 retains
+  22 differences from anm/blk allocation. No partial drafts retained.
+
+
+| Wave | New zero-gap TU | Single text base | Stage 22A provider screen |
+|---|---|---:|---|
+| 1 | h_cdvd.c | 0x165A20 | Blocked by SHN_COMMON cb_stack |
+| 1 | mapview.c | 0x1A3AB8 | Pass |
+| 1 | effsub.c | 0x205E38 | Pass |
+| 2 | wm_job.c | 0x189090 | Pass |
+
+- Wave 2 added 32 functions and 4,392 mapped bytes. Demo corr.tsv
+  places the player helpers in okzklo.c and the map jobs in wm_job.c.
+  The retail dispatch table at 0x365690 confirms the latter. Retail
+  0x1F51F0 stores OkGetKlomcn at gp-0x1BA8 (D_3FC4C8). The route
+  animation pointer at gp-0x1C2C (D_3FC444) is written at 0x18932C
+  and read at 0x189368. Both map checks verified 7,519 entries before
+  recording either new TU. ChkHpObj follows the raycrs.c strip walk
+  with ee_itof4 and the supplied matrix. nkGetGimDist retained 31
+  differences with either comparison order and 65 with a conditional.
+- OkChkKloHit repeated MOVZ instead of BNEL at +0x18 three times.
+  CamCCD and CamAngFollow belong to okcam.c per corr.tsv. The prior
+  scalar attempts (14/20) and VU versions (295/174) lack new evidence
+  for the fptodp schedule. The sprite fade at 0x2E32D0 repeated 8
+  differences (historical best 1). Without it the pool at 0x3FA1FC
+  conflicts with 0x3FA200. Earlier sprite gaps retain 342, 301, 270,
+  40 and a placement failure. No isolated additions survived.
+- The Viking COP1 branch at 0x228D4C has a filled slot. ObjMain (7)
+  needs the preceding literals. Other stopped trials had no new evidence
+  to reopen them. Wpole (21) needs LUI in the rand slot, Kazedama B
+  (43) hoists the colour address and Taki B (61) differs in spills
+  and s0/s1 allocation.
+
+- Wave 3 added the 192-byte shadow initialiser at 0x2B5770. The two
+  16-point rows, three colours and two 128-entry tables of four rows
+  account for the constructor loops. Both maps now use the compiler
+  name _GLOBAL_$I$abInitializeShadow at the same address. The isolated
+  map check verified 7,550 entries with zero changes from wave 2.
+  The draw-count increment and basis addresses leave abSetShadow and
+  abSetShadow2 at 14 and 10 with the result in the caller. 0x2B4368
+  swaps ADDU/SW (2). 0x2B4538 passed screening but the 4,664-byte DMA
+  path through 0x70000440 and three projections remains unreconstructed.
+- Exp01 repeated 2, 4 and 1 differences at 0x2632C8, 0x263408 and
+  0x263528 (velocity and RGB stores, 96/64 registers, reversed SP/S4).
+  No evidence identifies the 0x110 local at 0x263730. ee_rotation_z
+  covers 0x261A20, but the 5,224-byte packet routine remains open.
+
+- Hato sphere screening found ordinary sqrtf expansion and conversions.
+  Demo RSYM assigns pp to s3 and rr to s2. The previous textured body
+  reverses those registers (17 words). Rechecking the other two without
+  it gave 3 and 6 differences, including conflicting .rodata bases
+  0x3EB0F0 and 0x3EB100.
+- Taki A still has no new evidence for the indexed byte extension at
+  0x2D0348 (32), projection and DMA order at 0x2D0F80 (946), UV
+  allocation at 0x2D1FC0 (93) or row loops at 0x2D24C8 (697).
+  The Taka manager at 0x2DF1A8 needs texdeb in fp (53). Age accessors
+  at 0x2DF428 gave 65 differences after ten trials. The call at
+  0x2E0324 requires the missing barrier constructor and vtable.
+  CWave::Draw still needs a branch target inside the delay slot at
+  0x2FB3D4 (227 and four notes). No startplate retest was triggered.
+
+- Wave 4 added no functions. The COP1 comparisons at 0x19A384 and
+  0x19B890 in the two Klonoa paths need immediate branches. Permitted
+  helpers insert a NOP. Both pre-existing flags remain. Jetimo retains
+  264 differences (stack load at +0x880, TEX0 masks and colour address).
+  The utility strip at 0x2D8570 retains 305 and six .bss conflicts
+  after the static guard. Jigen still has 32 calls. The best unflagged
+  draft aligned 29 with 242 differences in projection and texture
+  lifetimes. No new evidence superseded the three identical outputs
+  in each of those prior searches. No stopped draft was reinstated.
+- Across four checkpoints the ledger gained 55 functions and 8,464
+  mapped bytes. All changed results are unflagged EXACT. The single-base
+  and provider checks above are Stage 22A screening only. No Gold link
+  or admission was performed.
 
 ### Stage 20B sweep
 
@@ -4281,8 +4378,8 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
 - **A separate inline-asm status**: its evidence rules, if one is wanted.
 - **Who defines retail's 0x003FA830 to 0x003FA838, and under which names** (Phase 2; narrowed in Phase 2C,
   Findings, "Phase 2C, the 0x003FA830 block"): the three table pointers that `hCdInit` writes. `h_cdvd.c`
-  defines the first as `FileData`, and `h_str.c` now imports the pointers. The
-  link order rules both files out; the map calls the first `kldataSectors`. Moving the definitions
+  imports `FileData` as of Stage 21B, and `h_str.c` imports the pointers. The
+  link order rules both files out. The map retains `kldataSectors` as an alias. Moving the definitions
   affected about 53 functions in separate probes (Near misses). The demo has `FileData` as a 1,600-byte array in `h_cdvd.c`
   and `PptTable` and `BgmTable` as static arrays in `h_str.c`, so it does not answer for retail.
 - **Sound table ownership**. Stage 20B removed the misplaced definitions from
@@ -4524,9 +4621,6 @@ the function matches.
   0x001A4DE0 | 0 (ERROR) | code byte-identical; removed from the ledger when the placement rule stopped
   accepting distances alone | each needs retail or map evidence of its file's data place, for example a
   name for one of the statics there that does not come from this placement | 2026-12-04
-- `h_cdvd.c`, 18 functions DIFFER, 15 in 0 words in Wave 4 | from 0x00165D38 | 0 | `FileData` sits at `.sdata+0` here,
-  retail has it at 0x003FA830; with `extern KLTABLE *FileData;`, 18 EXACT instead of 4 (reverted);
-  `hCdInit`'s table order was fixed in Phase 2B | same block as `h_str.c` | 2026-12-05
 - `object.c` | - | - | moving the globals after the last function, as for `hr_main.c`, left 26 EXACT
   unchanged (reverted); the same move fixed `hr_pall.c` once its missing `"u.bin"` string and two misplaced
   definitions were found (Phase 2B) | another data item is out of place; not found | 2026-12-05

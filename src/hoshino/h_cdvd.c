@@ -2,7 +2,7 @@
 #include "hoshino/h_str.h"
 #include "hoshino/h_util.h"
 
-KLTABLE *FileData = NULL;
+extern KLTABLE *FileData;
 hCDDATA CdData = {};
 hCDDATA *cD = NULL;
 hCDCUE *cQ = NULL;

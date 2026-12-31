@@ -154,7 +154,6 @@ void func_00213088() {
     }
 }
 
-// Not matching: https://decomp.me/scratch/jeE6o
 u32 GetMem(u32 Fig) {
 	s32 i;
 	s32 ii;
@@ -172,15 +171,19 @@ u32 GetMem(u32 Fig) {
     BlockNum = Tmp1 >> 12;
     for (i = 0; i < 512; i++) {
         if (MemFlag[i] == 0) {
-            for (ii = 0; MemFlag[i + ii] == 0; ii++) {
-                if (ii == BlockNum - 1) {
-                    for (iii = 0; iii < BlockNum; iii++) {
-                        MemFlag[i + iii] = BlockNum - iii;
+            for (ii = 0; ; ii++) {
+                if (MemFlag[i + ii] == 0) {
+                    if (ii == BlockNum - 1) {
+                        for (iii = 0; iii < BlockNum; iii++) {
+                            MemFlag[i + iii] = BlockNum - iii;
+                        }
+                        return (u32)(SfxWorkBuff + i * 0x1000);
                     }
-                    return (u32)(SfxWorkBuff + i * 0x1000);
+                } else {
+                    i += ii;
+                    break;
                 }
             }
-            i += ii;
         }
     }
     return Fig;

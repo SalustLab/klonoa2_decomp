@@ -35,7 +35,7 @@ void nkMapFileRead() {
     strcat(FileName, hex[GameGbl.vision >> 4 & 0xF]);
     strcat(FileName, hex[GameGbl.vision & 0xF]);
     
-    strcpy(MapName, "map");
+    strcpy(MapName, "Map");
     strcat(MapName, hex[(GameGbl.vision / 0x0A00) % 10]);
     strcat(MapName, hex[(GameGbl.vision / 0x0100) % 10]);
     strcat(MapName, hex[GameGbl.vision >> 4 & 0xF]);

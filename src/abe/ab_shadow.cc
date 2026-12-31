@@ -9,7 +9,13 @@ extern "C" {
 }
 
 struct CShadowTable {
-    sceVu0FMATRIX matrix[128];
+    struct Row {
+        sceVu0FVECTOR v;
+        Row() {}
+    };
+    struct Matrix {
+        Row rows[4];
+    } matrix[128];
     s32 draw_num;
     bool Full() { return draw_num == 128; }
     void Clear() { draw_num = 0; }
@@ -18,6 +24,7 @@ struct CShadowTable {
 struct CShadowModel {
     struct Point {
         f32 x, y, z, w;
+        Point() {}
 
         void Set(f32 x, f32 y, f32 z, f32 w) {
             this->x = x;
@@ -29,6 +36,7 @@ struct CShadowModel {
 
     struct Color {
         s32 r, g, b, a;
+        Color() {}
 
         void Set(s32 red, s32 green, s32 blue, s32 alpha) {
             r = red;
@@ -41,8 +49,8 @@ struct CShadowModel {
     void Init();
 };
 
-static CShadowTable matrix_table[2];
 static CShadowModel shadow_model;
+static CShadowTable matrix_table[2];
 static CShadowTable *D_3FC764;
 static CShadowTable *D_3FC768;
 
@@ -86,7 +94,7 @@ extern "C" void func_002B41F0(f32 *pos, f32 *x, f32 *y, f32 *scale) {
     CShadowTable *table = D_3FC764;
     if (table->Full())
         return;
-    sceVu0FMATRIX &dst = table->matrix[table->draw_num++];
+    sceVu0FMATRIX &dst = ((sceVu0FMATRIX *)table->matrix)[table->draw_num++];
     sceVu0FVECTOR z;
     func_00243508(z, x, y);
     ee_normalize_vf2(z, z);
@@ -118,8 +126,8 @@ void CMatrix<f32>::MakePacket() {
 
 extern "C" void abDrawAllShadows() {
     ee_copy_matrix((void *)0x700003F0, GameGbl.d_wvm);
-    for (sceVu0FMATRIX *p = D_3FC768->matrix; p < D_3FC768->matrix + D_3FC768->draw_num; p++) {
-        ee_mul_matrix(((CMatrix<f32> *)0x700003B0)->m, *(sceVu0FMATRIX *)0x700003F0, *p);
+    for (CShadowTable::Matrix *p = D_3FC768->matrix; p < D_3FC768->matrix + D_3FC768->draw_num; p++) {
+        ee_mul_matrix(((CMatrix<f32> *)0x700003B0)->m, *(sceVu0FMATRIX *)0x700003F0, *(sceVu0FMATRIX *)p->rows);
         ((CMatrix<f32> *)0x700003B0)->MakePacket();
     }
 }

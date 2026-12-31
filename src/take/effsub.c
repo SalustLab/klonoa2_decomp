@@ -11,7 +11,7 @@ typedef struct { // 0xc
 } D_395CD8_struct;
 
 static s32 D_3FBCD8 = 0;
-static D_395CD8_struct D_395CD8[25] = {};
+static D_395CD8_struct thing_00395cd8[25] = {};
 
 extern u32 Vu0PrgEff __attribute__((section(".vutext")));
 
@@ -19,28 +19,28 @@ void func_00205E38(SFXOBJ *pObj) {
     u32 var_a3 = GameGbl.fr - 1;
     s32 i;
 
-    for (i = 0; i < 25 && D_395CD8[i].fr != GameGbl.fr; i++);
+    for (i = 0; i < 25 && thing_00395cd8[i].fr != GameGbl.fr; i++);
     if (i == 25) {
         D_3FBCD8 = 0;
         for (i = 0; i < 25; i++) {
-            if (D_395CD8[i].pObj != NULL && D_395CD8[i].fr != var_a3 && D_395CD8[i].fr != GameGbl.fr) {
-                D_395CD8[i].pObj = NULL;
+            if (thing_00395cd8[i].pObj != NULL && thing_00395cd8[i].fr != var_a3 && thing_00395cd8[i].fr != GameGbl.fr) {
+                thing_00395cd8[i].pObj = NULL;
             }
         }
     }
 
     for (i = 0; i < 25; i++) {
-        if (D_395CD8[i].pObj == pObj && D_395CD8[i].fr == var_a3) {
-            D_395CD8[i].fr = GameGbl.fr;
+        if (thing_00395cd8[i].pObj == pObj && thing_00395cd8[i].fr == var_a3) {
+            thing_00395cd8[i].fr = GameGbl.fr;
             D_3FBCD8 += pObj->DrawWorkCnt;
             return;
         }
     }
 
     for (i = 0; i < 25; i++) {
-        if (D_395CD8[i].pObj == NULL) {
-            D_395CD8[i].pObj = pObj;
-            D_395CD8[i].fr = GameGbl.fr;
+        if (thing_00395cd8[i].pObj == NULL) {
+            thing_00395cd8[i].pObj = pObj;
+            thing_00395cd8[i].fr = GameGbl.fr;
             D_3FBCD8 += pObj->DrawWorkCnt;
             break;
         }
