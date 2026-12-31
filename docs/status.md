@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 6)
+### Now (Stage 23B, wave 7)
 
 | Measure | Current |
 |---|---|
@@ -82,6 +82,13 @@ The mixed link above is unchanged from 23A.
 - Separate basis vectors gave 49 differences three times at 0x2A6C10.
   Packet CData and an independent side counter brought 0x2A7048 to
   431. Its 0x180 frame lacks the 0x190 frame's SQ/LQ spill at sp+0xA0.
+
+- Wave 7 added no matches. A four-component zero constructor resolved
+  the static guard and .bss conflict in 0x2D8570 (111 differences).
+  Y and W now swap at +0x1C4/+0x1D0. Jigen recovered all stack offsets
+  at 10,800 bytes but three 18-word trials failed STABS attribution on
+  VU subtraction. Rotation at +0x184 and scratch reuse at +0x290 remain.
+  The unflagged best is still 43.
 
 ### Earlier stages
 
