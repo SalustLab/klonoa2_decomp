@@ -22,6 +22,11 @@ def overwrites_v0(retail, call):
         if not fn or fn.span < 8 or len(retail.at[pc]) != 1:
             return False
         first, second = struct.unpack("<II", retail.read(pc, 8))
+        # Indexed pointer getter. The caller's delay slot still sees the
+        # incoming v0, but the first LUI replaces it before the table load.
+        if (not depth and fn.span == 24 and first >> 16 == 0x3c02 and second >> 16 == 0x2442
+                and retail.read(pc+8, 16) == struct.pack("<4I", 0x42080, 0x822021, 0x3e00008, 0x8c820000)):
+            return True
         # daddu a1,a0,zero / lui v0,imm or a frame / addiu v0,zero,imm
         if first == 0x0080282d and second >> 16 == 0x3c02:
             return True
