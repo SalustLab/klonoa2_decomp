@@ -6883,6 +6883,7 @@ address	symbol	source	size
 0x002D0D00	abLoadTakiA	src/abe/ab_taki_a.cc	304
 0x002D0E30	CopyToSPAD__t8CObjwork1Z14CParticleTakiAPvPt8CObjwork1Z14CParticleTakiA	src/abe/ab_taki_a.cc	252
 0x002D0F30	func_002D0F30	src/abe/ab_taki_a.cc	80
+0x002D0F80	func_002D0F80	src/abe/ab_taki_a.cc	3788
 0x002D1E50	func_002D1E50	src/abe/ab_taki_a.cc	196
 0x002D1F18	func_002D1F18	src/abe/ab_taki_a.cc	140
 0x002D1FA8	func_002D1FA8	src/abe/ab_taki_a.cc	8

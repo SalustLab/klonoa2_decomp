@@ -3,6 +3,7 @@ extern "C" {
 }
 #include "abe/ab_worklist.h"
 #include "abe/ab_packet.h"
+#include "abe/ab_particle_draw.h"
 #include "abe/ab_random.h"
 #include <ee_qword.h>
 #include "abe/ab_heap.h"
@@ -172,7 +173,40 @@ public:
     }
 };
 
-extern "C" void func_002D0280(CGifPacket *pp) {
+struct CTakiModel {
+    struct CParam {
+        TakiVertex point[20];
+        f32 width[2];
+        f32 st[3][2];
+        f32 delta[3][2];
+        s8 end;
+    };
+
+    struct Regs {
+        f32 s, t, q, pad;
+        sceVu0IVECTOR color, xyz;
+    };
+
+    struct CWork {
+        sceVu0FMATRIX wsm;
+        sceVu0FVECTOR camera;
+        sceVu0FVECTOR row[2];
+        sceVu0FVECTOR pos;
+        sceVu0FVECTOR side[2];
+        sceVu0FVECTOR normal;
+        Regs *src;
+        u8 pad[12];
+        sceVu0FVECTOR up;
+    };
+
+    u64 header;
+    u64 tex0[3];
+    s16 texid[3];
+    u64 alpha[3];
+    u64 test[3];
+};
+
+extern "C" void func_002D0280(CGifPacket *pp, CTakiModel *) {
     pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
     pp->Add(SCE_GS_TEX1_2, 0x60);
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
@@ -273,6 +307,7 @@ s32 CParticleTakiA::Func() {
 
 s32 D_3FC058 = 1;
 CObjTakiA *CObjTakiA::m_instance = NULL;
+CTakiModel *D_3FC060 = NULL;
 
 extern "C" void func_002D1FB0(OBJWORK *);
 extern "C" void func_002D0980(CObjTakiA *);
@@ -370,6 +405,135 @@ extern "C" CParticleTakiA *func_002D0F30(ParticlePool<CParticleTakiA> *pool, CPa
     return pool->Next(top);
 }
 
+extern "C" CParticleTakiA *func_0029B0F8(CObjwork<CParticleTakiA> *, CParticleTakiA *);
+extern "C" bool func_002D24C8(CTakiModel *, CGifPacket *, CTakiModel::CParam *, s32, CIVector *, CTakiModel::CWork *);
+extern "C" bool func_002D1FC0(CTakiModel *, CGifPacket *, CTakiModel::CParam *, s32, CIVector *, CTakiModel::CWork *);
+
+struct TakiADraw {
+    typedef CParticleTakiA Particle;
+    typedef CObjwork<Particle> Pool;
+    typedef CTakiModel ModelType;
+
+    static void *Model() { return D_3FC060; }
+    static Particle *Next(Pool *pool, Particle *top) { return func_0029B0F8(pool, top); }
+
+    static ModelType *DrawEnv(CGifPacket *pp, void *addr) {
+        ModelType *model = (ModelType *)addr;
+        func_002D0280(pp, model);
+        return model;
+    }
+
+    static void SetUp() {
+        ((f32 *)0x70000250)[0] = 0.0f;
+        ((f32 *)0x70000250)[1] = 1.0f;
+        ((f32 *)0x70000250)[2] = 0.0f;
+        ((f32 *)0x70000250)[3] = 1.0f;
+    }
+
+    static bool MakePacket(Particle *p, void *addr, ModelType *model, CGifPacket *pp, CIVector *color) {
+        CTakiModel::CWork *work = (CTakiModel::CWork *)0x70000190;
+        CTakiModel::CParam *param = (CTakiModel::CParam *)&p->line[0].v;
+        ee_copy_matrix(work->wsm, GameGbl.wsm);
+        ee_copy_qword(work->camera, GameGbl.cam.posi);
+        SetUp();
+        func_002D24C8(model, pp, param, 0, color, work);
+        for (s32 i = 1; i < 3; i++) {
+            func_002D1FC0(model, pp, param, i, color, work);
+        }
+        return true;
+    }
+};
+
+struct TakiManager : ParticleDraw<TakiADraw, 15, 6, 0x700002C8, 0x700002F0, 0x18B0, 0x1A0> {
+    static Particle *Begin(Pool *curr) {
+        Iterator first = Iterator((Particle *)((Block *)curr)->begin) + (-1);
+        return Next(curr, first);
+    }
+
+    s32 Draw(void *owner, OBJWORK *objw) {
+        State *work = (State *)owner;
+        WorkList::iterator it = work->list.begin();
+        ParticleBounds *bounds = &work->bounds;
+        Packet pack;
+        CGifPacket *pp = &pack;
+        s32 flip = 0;
+        s32 block = 0;
+        f32 *min = work->bounds.min;
+        if (bounds->enabled) {
+            work->visible = Check(min, work, bounds, objw) != 0;
+            if (!work->visible) return 0;
+        }
+
+        s32 alpha = 48;
+        u128 *command = work->command;
+        sceDmaSync(DmaChtoSPR, 0, 0);
+        volatile u32 *dma = D9_CHCR;
+        dma[0x80 / 4] = 0xF0000180;
+        dma[0x10 / 4] = (u32)command;
+        dma[0x20 / 4] = 15;
+        dma[0] = 0x100;
+        sceDmaSync(DmaChtoSPR, 0, 0);
+        if (Model()) {
+            sceDmaSync(DmaChtoSPR, 0, 0);
+            dma[0x80 / 4] = 0xF0000270;
+            dma[0x10 / 4] = (u32)Model();
+            dma[0x20 / 4] = 6;
+            dma[0] = 0x100;
+        }
+
+        WorkList::Node *firstNode = it;
+        ((Pool *)firstNode)->CopyToSPAD((void *)(0x70003450 + block * 0x1A0), (Pool *)0x700002C8 + block);
+        ResetPacket(pp, flip);
+        flip = 1;
+        CTakiModel *model = DrawEnv(pp, (void *)0x70000270);
+        sceDmaSync(DmaChGIF, 0, 0);
+        pp->SendFromSPAD();
+        for (; it != work->list.end(); it++) {
+            if (NextNode(it, 1) != work->list.end()) {
+                WorkList::Node *source = NextNode(it, 1);
+                s32 next = block ^ 1;
+                ((Pool *)source)->CopyToSPAD((void *)(0x70003450 + next * 0x1A0), (Pool *)0x700002C8 + next);
+            } else {
+                sceDmaSync(DmaChtoSPR, 0, 0);
+            }
+            ResetPacket(pp, flip);
+            s32 count = 0;
+            Pool *curr = (Pool *)0x700002C8 + block;
+            for (Particle *p = Begin(curr); p; p = Next((Pool *)0x700002C8 + block, p)) {
+                sceVu0IVECTOR rgba;
+                rgba[0] = 128;
+                rgba[1] = 128;
+                rgba[2] = 128;
+                rgba[3] = alpha;
+                CIVector *color = (CIVector *)rgba;
+                if (!MakePacket(p, (void *)0x70000180, model, pp, color)) {
+                    pp->m_end = pp->m_giftag0 + 1;
+                } else {
+                    count++;
+                }
+            }
+            if (count > 0) {
+                flip ^= 1;
+                sceDmaSync(DmaChGIF, 0, 0);
+                pp->SendFromSPAD();
+            }
+            block ^= 1;
+        }
+        sceDmaSync(DmaChGIF, 0, 0);
+        ResetPacket(pp, flip);
+        SetDrawEnv(pp);
+        sceDmaSync(DmaChGIF, 0, 0);
+        pp->SendFromSPAD();
+        sceDmaSync(DmaChGIF, 0, 0);
+        return 1;
+    }
+};
+
+extern "C" s32 func_002D0F80(CObjTakiA *work, OBJWORK *objw) {
+    TakiManager draw;
+    return draw.Draw(work, objw);
+}
+
 extern "C" void func_002D1E50(TakiWork *pool, s32 n) {
     pool->Reset(n);
 }
@@ -395,44 +559,9 @@ extern "C" void func_002D1FA8(void *p) {
     freemem(p);
 }
 
-extern "C" void func_002D0F80(CObjTakiA *, OBJWORK *);
-
 extern "C" void func_002D1FB0(OBJWORK *objw) {
     func_002D0F80((CObjTakiA *)objw->work, objw);
 }
-
-struct CTakiModel {
-    struct CParam {
-        TakiVertex point[20];
-        f32 width[2];
-        f32 st[3][2];
-        f32 delta[3][2];
-        s8 end;
-    };
-
-    struct Regs {
-        f32 s, t, q, pad;
-        sceVu0IVECTOR color, xyz;
-    };
-
-    struct CWork {
-        sceVu0FMATRIX wsm;
-        sceVu0FVECTOR camera;
-        sceVu0FVECTOR row[2];
-        sceVu0FVECTOR pos;
-        sceVu0FVECTOR side[2];
-        sceVu0FVECTOR normal;
-        Regs *src;
-        u8 pad[12];
-        sceVu0FVECTOR up;
-    };
-
-    u64 header;
-    u64 tex0[3];
-    s16 texid[3];
-    u64 alpha[3];
-    u64 test[3];
-};
 
 struct FENV {
     f32 x, y, w, h, tw, th;

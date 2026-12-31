@@ -9,19 +9,43 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 25B, wave 10)
+### Now (Stage 26B, wave 4)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 493 of 493 |
-| Compared functions | 7,692 |
-| EXACT | 7,678, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 12 / 2 |
-| Verified ledger | 7,655 of 7,655 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,655 of 8,730 (87.69%) |
-| Mapped bytes | 1,956,920 of 2,285,324 (85.63%) |
+| Compared functions | 7,693 |
+| EXACT | 7,680, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 11 / 2 |
+| Verified ledger | 7,657 of 7,657 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,657 of 8,730 (87.71%) |
+| Mapped bytes | 1,971,512 of 2,285,324 (86.27%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+### Stage 26B matching
+
+Two unflagged EXACT additions cover 14,592 mapped bytes. Against
+integrated 52b67de, `kl2.py compare` changes only these two results.
+`verify` passed 7,657/7,657. No new flags or link diagnostics.
+
+- Jigen (0x280EE8, 10,800 bytes). In the old draft, `-da` showed
+  one line note for both VU subtractions by local allocation. Reload
+  then inserted the move at +0xC20. The audited in-place subtraction
+  keeps both endpoint uses and a separate STABS line. Three isolated
+  SDK trials each passed verify and changed no full-check result.
+  Naming the X rotation rows before the scratchpad pointers restored
+  +0x290. Writing the scale diagonal in XYZ and ZYX order left a
+  shared Y store in `.jump2` and fixed +0x184.
+- Taki A (0x2D0F80, 3,788 bytes plus four bytes of padding).
+  Taking the colour address after the four stack stores kept it
+  in s3 across both calls. Initialising alpha after the visibility
+  check restored the order of LH and SW at +0x58 and +0x64.
+- The two remaining Taki A drafts stayed private. See
+  [Near misses](#near-misses) for the stops at 0x2D24C8 and 0x2D00C8.
+- Both CI modes passed. Private WSL pytest passed 1,166 with zero
+  skips. Read-only ownership and provider checks rejected both TUs
+  for incompatible text bases. No Gold link or admission ran.
 
 ### Stage 25B matching
 
@@ -1093,8 +1117,7 @@ and all 1,016 tests passed without skips.
   or scheduling controls outside the hardware helper policy in the forms
   tested. `OkReLoad_tim` is three words away. The `abAreaInit` draft still
   has three map notes and seven undefined C++ calls. See [Near misses](#near-misses).
-- `abJigenDraw` still has its placeholder. The closest unflagged full
-  draft differed by 242 of 2,700 words. `ab_util.cc` still lacks 4,888
+- Stage 26B matched `abJigenDraw`. `ab_util.cc` still lacks 4,888
   bytes at 0x002D8570. See [Near misses](#near-misses) for the stops.
 - `raycrs.c` has a single base, but the 104-byte `StTriFloat` still uses
   flagged assembly. `tk_2de630.cc` lacks 1,040 bytes across three gaps.
@@ -5022,7 +5045,6 @@ the function matches.
 - `abAreaInit` | 0x00278C80 | 0 with three notes | two new C++ definitions reduced missing calls from nine to seven | 0x0024D328 is unconfirmed and 0x00240960 shares the Bosshit name with 0x00241470. The draft still lacks six particle initialisers and CObjAnime::Initialize | 2026-12-30
 - `OkReLoad_tim` | 0x001D2E98 | 3 | CLUT last bit, table pointer, preloaded width and inline helper | lui for the table above the 64 KiB buffer follows both lhu instructions at +0x1D8..+0x1E0. Retail issues it first. Nine further variants gave no gain | 2026-12-30
 - `StTriFloat` | 0x001B1CB8 | 0 flagged | C loop with a VU memory helper emits two addiu instructions and a nop | retail uses two trapping addi instructions and bne with zero first, outside the hardware allowlist | 2026-12-30
-- `abJigenDraw` | 0x00280EE8 | 242 unflagged, 176 flagged | 10,800 bytes, no notes, 29/32 calls aligned, identical rounds 30/32/37 | projection and texture register lifetimes differ, second subtraction loses its STABS line in the flagged draft | 2026-12-30
 - `func_002D8570` | 0x002D8570 | 305 | 4,888 bytes, 21/22 calls aligned, identical rounds 15/16/22 | strip address follows the static guard and leaves six .bss placement notes | 2026-12-30
 - `func_002DF1A8` | 0x002DF1A8 | 53 in 15C, 101 in 16B | ten rounds with the adjacent UV and colour tables, 640 bytes and one placement note | fp holds the manager where retail keeps texdeb and reloads the manager | 2026-12-30
 - `func_002DF428` | 0x002DF428 | 65 | inline age reference restored the 0x70 frame, 324 bytes for a 320-byte span, identical rounds 4/11/12 | age offset applied to index instead of base and first product stays live across vector copy | 2026-12-30
@@ -5073,7 +5095,6 @@ the function matches.
 - `vtInitFire` | 0x0021D5B8 | 8 | alternate epilogue | nop placement | 2026-12-27
 - `Bubble A initialisation` | 0x00244628 | 4 | texture ID and position variants | texture load order | 2026-12-27
 - `ObjMain`, `nkBalloonHit` (Viking) | 0x00228E00 / 0x00228C70 | 7 / 51 | route and collision variants | route registers exchanged, filled COP1 slot blocks collision callback | 2026-12-30
-- `func_002D0F80` | 0x002D0F80 | 946 | eight-corner projection and dual SPAD queue | frame and DMA order differ | 2026-12-27
 - `Lightning allocation and search` | 0x00293050 / 0x00293110 / 0x002931F0 / 0x002935B0 / 0x00293698 / 0x002938C0 | 21 / 23 / 95 / 13 / 23 / 53 | cursor rotation, allocation and traversal | search spills and end reuse | 2026-12-27
 - `abSetLightningB` | 0x00293540 | 0 | local match | Create lacks a definition at link time | 2026-12-27
 - `abSetJetimoA` | 0x0027F230 | 3 | varied pool allocation and iterator temporaries | cursor store scheduling | 2026-12-27
@@ -5092,13 +5113,13 @@ the function matches.
 - `print_vu1_ControlRegister` | 0x0022BCA0 | 68 | last three identical with split read and label copies | stack address before vlqi leaves an extra nop | 2026-12-27
 - `LinerInterPolateMatrixBuff` | 0x0020A1B8 | 57 | last three mask loop probes identical | addiu instead of addi, blend weights reloaded in loop | 2026-12-27
 - `func_0027F228`, `func_002D4318`, `abRotTransPers` | 0x0027F228, 0x002D4318, 0x002D30A0 | ambiguous | tail jumps to 0x002D9998 | multiple addresses for abRotTransPers | 2026-12-27
-- `func_002D00C8` | 0x002D00C8 | 97 | three identical 420-byte results | interleaving texture writes did not restore TEX0 reloads | 2026-12-27
+- `func_002D00C8` | 0x002D00C8 | 24 | 436 bytes plus padding, TEX0 before IDs | t3/t4 reversed from +0xC4. The model store issues at +0x1A0 instead of +0x154. Ten rounds without improvement, identical outputs in 2, 5 and 10 | 2026-12-31
 - `func_002D0348` | 0x002D0348 | 32 | 404 of 416 bytes | indexed sign extension becomes lb and a running pointer, literal gap before abSetTakiA | 2026-12-27
 - `func_002D0B78` | 0x002D0B78 | 33 | explicit cursor | top spills across the search despite the 0x60 frame | 2026-12-27
 - `func_002D1E50` | 0x002D1E50 | 14 | 196 of 200 bytes | end stays live instead of reloading after Delete | 2026-12-27
 - `func_002D1F18` | 0x002D1F18 | 30 | cursor copies | missing temporaries in the 0x50 frame | 2026-12-27
 - `func_002D1FC0` | 0x002D1FC0 | 93 | 1,284 bytes plus alignment | TEX0, CLAMP and UV delta registers differ | 2026-12-27
-- `func_002D24C8` | 0x002D24C8 | 697 | two row loops and projection | 2,776 of 2,832 bytes, different frame and loop branches | 2026-12-27
+- `func_002D24C8` | 0x002D24C8 | 14 | 2,832 bytes, CLAMP reuse and independent row addresses fixed +0x888 and +0x98C | reload reuses sp+0x48 instead of spilling to +0x50 at +0x290. Side iteration still copies s1 at +0x708. Identical outputs in rounds 6, 8 and 14 | 2026-12-31
 - `CObjTakiB::OnDrEff` | 0x002D3110 | 61 | camera vector copy and matrix scopes, ten unsuccessful refinements | seven spill/preload words at +0x50..6C and 54 s0/s1 differences | 2026-12-30
 - `abLensFlaer` | 0x00291470 | 465 | 2,044 of 2,024 bytes | recovering the 0x1A0 frame and two projection spills did not restore the three vertex passes | 2026-12-27
 - `func_0025B178` | 0x0025B178 | 2 | 15 random vectors | compiler counts from 14 with bgez, retail from 15 with bnez | 2026-12-27
