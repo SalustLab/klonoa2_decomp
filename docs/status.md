@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 3)
+### Now (Stage 23B, wave 4)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 492 of 492 |
-| Compared functions | 7,645 |
-| EXACT | 7,630, including 23 flagged for inline assembly |
+| Compared functions | 7,647 |
+| EXACT | 7,632, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 12 / 3 |
-| Verified ledger | 7,607 of 7,607 in 487 TUs (360 C, 127 C++) |
-| Functions | 7,607 of 8,729 (87.15%) |
-| Mapped bytes | 1,948,552 of 2,285,324 (85.26%) |
+| Verified ledger | 7,609 of 7,609 in 487 TUs (360 C, 127 C++) |
+| Functions | 7,609 of 8,729 (87.17%) |
+| Mapped bytes | 1,948,584 of 2,285,324 (85.27%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -57,6 +57,14 @@ The mixed link above is unchanged from 23A.
   reload in abSetShadow2 (best ten). 0x2B4368 reversed ADDU and SW
   three times. Byte offsets and a fan at top + 2 gave 452 at 0x2B4538,
   still above 420 with a 0x220 frame instead of 0x240.
+
+- Wave 4 added two PtEff accessors (32 mapped bytes). ADDIU from
+  gp at 0x2AAF90 and 0x2AAFA0 proves 0x3FC730 and 0x3FC728 respectively.
+  No sizes inferred. The map alone reproduced wave 3 JSON byte for byte.
+- Ptmodel 0x2AC5D8 retains the LH/ADDIU reversal at +0x280/284.
+  The model wrappers still need their strip callees (12/12/14/22 best).
+  All five strips use VITOF12 vf1,vf2 rather than vf5,vf8. A private
+  DrawNormal test gave 768 of 776 bytes, flagged and 189 words away.
 
 ### Earlier stages
 

@@ -958,6 +958,18 @@ extern "C" void func_002AAEE8() {
     SetOrigin(*++origin, 0, 0, 50);
 }
 
+// The gp-relative returns establish the addresses only, as in ab_smoke_b.cc.
+extern "C" u8 D_3FC730;
+extern "C" u8 D_3FC728;
+
+extern "C" void *func_002AAF90() {
+    return &D_3FC730;
+}
+
+extern "C" void *func_002AAFA0() {
+    return &D_3FC728;
+}
+
 extern "C" void func_002AAFB0(CGifPacket *pack) {
     pack->m_buf->quad = 0;
     pack->m_buf->word[0] = (pack->m_end - pack->m_buf - 2) | 0x70000000;

@@ -6424,6 +6424,8 @@ address	symbol	source	size
 0x002AAEA0	func_002AAEA0	src/abe/ab_pteff.cc	8
 0x002AAEA8	func_002AAEA8	src/abe/ab_pteff.cc	64
 0x002AAEE8	func_002AAEE8	src/abe/ab_pteff.cc	168
+0x002AAF90	func_002AAF90	src/abe/ab_pteff.cc	12
+0x002AAFA0	func_002AAFA0	src/abe/ab_pteff.cc	12
 0x002AAFB0	func_002AAFB0	src/abe/ab_pteff.cc	156
 0x002AB050	func_002AB050	src/abe/ab_pteff.cc	28
 0x002AB070	func_002AB070	src/abe/ab_pteff.cc	8
