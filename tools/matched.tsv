@@ -6851,6 +6851,7 @@ address	symbol	source	size
 0x002D1F18	func_002D1F18	src/abe/ab_taki_a.cc	140
 0x002D1FA8	func_002D1FA8	src/abe/ab_taki_a.cc	8
 0x002D1FB0	func_002D1FB0	src/abe/ab_taki_a.cc	12
+0x002D1FC0	func_002D1FC0	src/abe/ab_taki_a.cc	1284
 0x002D2FD8	func_002D2FD8	src/abe/ab_taki_a.cc	156
 0x002D3078	func_002D3078	src/abe/ab_taki_a.cc	28
 0x002D3098	hSeKeyOn3	src/abe/ab_taki_a.cc	8

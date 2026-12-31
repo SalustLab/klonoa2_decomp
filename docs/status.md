@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 4)
+### Now (Stage 23B, wave 5)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 492 of 492 |
-| Compared functions | 7,647 |
-| EXACT | 7,632, including 23 flagged for inline assembly |
+| Compared functions | 7,648 |
+| EXACT | 7,633, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 12 / 3 |
-| Verified ledger | 7,609 of 7,609 in 487 TUs (360 C, 127 C++) |
-| Functions | 7,609 of 8,729 (87.17%) |
-| Mapped bytes | 1,948,584 of 2,285,324 (85.27%) |
+| Verified ledger | 7,610 of 7,610 in 487 TUs (360 C, 127 C++) |
+| Functions | 7,610 of 8,729 (87.18%) |
+| Mapped bytes | 1,949,872 of 2,285,324 (85.32%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -65,6 +65,14 @@ The mixed link above is unchanged from 23A.
   The model wrappers still need their strip callees (12/12/14/22 best).
   All five strips use VITOF12 vf1,vf2 rather than vf5,vf8. A private
   DrawNormal test gave 768 of 776 bytes, flagged and 189 words away.
+
+- Wave 5 added 0x2D1FC0 (1,288 mapped bytes). Naming the X coordinate
+  isolated a single LW at +0x2B8. Reading the unsigned halfword matches
+  retail LHU. The model setup at 0x2D00C8 reached 24 with TEX0 before
+  IDs. Its masks and last stores still differ.
+- Taki A 0x2D0F80 retains 12 in the DMA sequence. The new 0x2D24C8 row
+  layout still exceeds 87. Taki B 0x2D3110 retains 61 (s0/s1). Its
+  0x2D4248 wrapper matches alone but still lacks an OnDrEff definition.
 
 ### Earlier stages
 
