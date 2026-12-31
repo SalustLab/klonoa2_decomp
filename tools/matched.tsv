@@ -5786,7 +5786,12 @@ address	symbol	source	size
 0x0027AC98	func_0027AC98	src/abe/ab_init.cc	160
 0x0027AD38	func_0027AD38	src/abe/ab_init.cc	140
 0x0027ADC8	Initialize__12CGateManager	src/abe/ab_init.cc	52
+0x0027AE00	func_0027AE00	src/abe/ab_init.cc	12
 0x0027AE10	Instance__11CTexManager	src/abe/ab_tex.cc	12
+0x0027AE20	func_0027AE20	src/abe/ab_init.cc	156
+0x0027AEC0	func_0027AEC0	src/abe/ab_init.cc	28
+0x0027AEE0	func_0027AEE0	src/abe/ab_init.cc	8
+0x0027AEE8	func_0027AEE8	src/abe/ab_init.cc	8
 0x0027AEF0	Initialize__18CParticleItemptclA	src/abe/ab_itemptcl_a.cc	1280
 0x0027B3F0	MakeDrawEnv__18CParticleItemptclAP10CGifPacketP16CBillBoardSprite	src/abe/ab_itemptcl_a.cc	652
 0x0027B680	Init__18CParticleItemptclAP11ItemCommand	src/abe/ab_itemptcl_a.cc	192
@@ -6833,6 +6838,7 @@ address	symbol	source	size
 0x002CEF90	Initialize__14CSwitchManager	src/abe/ab_switch_a.cc	788
 0x002CF2A8	Update__14CSwitchManager	src/abe/ab_switch_a.cc	580
 0x002CF4F0	func_002CF4F0	src/abe/ab_switch_a.cc	68
+0x002CF538	_GLOBAL_$I$_16CParticleSwitchA$ptclModelData	src/abe/ab_switch_a.cc	196
 0x002CF600	func_002CF600	src/abe/ab_switch_events.cc	16
 0x002CF610	func_002CF610	src/abe/ab_switch_events.cc	76
 0x002CF660	func_002CF660	src/abe/ab_switch_events.cc	44

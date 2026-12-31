@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 11)
+### Now (Stage 23B, wave 12)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 493 of 493 |
-| Compared functions | 7,684 |
-| EXACT | 7,669, including 23 flagged for inline assembly |
+| Compared functions | 7,690 |
+| EXACT | 7,675, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 12 / 3 |
-| Verified ledger | 7,646 of 7,646 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,646 of 8,730 (87.58%) |
-| Mapped bytes | 1,956,352 of 2,285,324 (85.61%) |
+| Verified ledger | 7,652 of 7,652 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,652 of 8,730 (87.65%) |
+| Mapped bytes | 1,956,776 of 2,285,324 (85.62%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -79,7 +79,8 @@ The mixed link above is unchanged from 23A.
   abSetBoardEffectA, but without both predecessors .lit4 starts at
   0x3F98C8 instead of 0x3F98C0. They retain two (+0xD4/DC) and four
   (a1/a2/t0) differences. No evidence for the unused 0x110 frame at
-  0x263730. The larger Exp01 draw still needs its texture references.
+  0x263730. Retail-only triage at 0x2615A0 found a 0x140 frame and
+  scratch at 0x70002220. The texture references remain unresolved.
 - Separate basis vectors gave 49 differences three times at 0x2A6C10.
   Packet CData and an independent side counter brought 0x2A7048 to
   431. Its 0x180 frame lacks the 0x190 frame's SQ/LQ spill at sp+0xA0.
@@ -101,7 +102,7 @@ The mixed link above is unchanged from 23A.
   bytes. The projected buffers still have different lifetimes.
   One queued Shougrd trial also ran past the three-result stop and was discarded.
 
-- Wave 9 added 17 functions (4,216 mapped bytes). The six particle
+- Wave 9 added 17 functions (4,008 mapped bytes). The six particle
   initialisers use u64 TEX0 to recover the second load. Kiryu A,
   Shibuki A and Shizuku A use textures 79, 25 and 53. The other three
   use 16. The two calls at 0x278DB0/B8 and the model store at 0x2409A8
@@ -153,6 +154,39 @@ The mixed link above is unchanged from 23A.
 - The 36-byte kitVu0InnerProduct result failed STABS attribution three
   times. No helper retained for it. The two title projections use
   VCALLMS and 0x2340E0 uses an ADDI loop outside the helper rules.
+
+- Wave 12 added six functions (424 mapped bytes). The constructor list
+  at 0x33194C selects 0x2CF538. Eight 24-byte vtables from 0x3F16E0
+  point to the matching RTTI routines in ab_switch_events.cc. The
+  Switch A constructor initialises three EnergyForge and eight
+  SoundEvect objects. The final map alone reproduced wave 11 JSON.
+- ADDIU from gp at 0x27AE00 gives 0x3FC658. The five new matches at
+  0x27AE00 and 0x27AE20..0x27AEEF follow the ab_init.cc tail recorded
+  below. The existing 0x27AE10 match in ab_tex.cc is unchanged.
+- Reusing the squared distance sum cut nkKuLightObj to five differences
+  (f0/f1 at +0x78..88). A volatile length in RayCrsObj keeps the transfer
+  at +0x84 but spills at +0x88 and grows the frame from 0x110 to 0x120
+  (43 differences). The COP1 branches at 0x222F68 and 0x226E18 still
+  block nkGetGimDist and nkDrawActTatto.
+- The store at 0x2286DC places 0x228268 with Train. The Flare C type 64
+  group at 0x26DEB8, Fire B call to 0x268190 at 0x268C3C, Hanabi A
+  pointer at 0x3FBF24 written by 0x272520 and read by 0x273F30, and
+  0x30-byte slot operations at 0x2D43E0/0x2D4488 before ab_tool
+  all point outside the listed owners. No unrelated TUs changed.
+
+Across 12 waves the ledger gained 46 unflagged EXACT functions, 8,176
+code bytes and 8,296 mapped bytes. The only changed baseline function
+was DecodeVpo2. The other 45 results are new. All previous ledger
+entries survived, the same 28 results carry flags and there were no
+link diagnostics. Verification passed for 7,652 entries. Both CI checks
+passed and pytest passed 1,083 tests with no skips. Two independent
+Phase 3A BFD builds agreed on 67/67 files and the retail SHA-1.
+
+Read-only screening found a single text base for 14 of 18 changed TUs.
+ab_init, ab_pteff, ab_taki_a and okcam still imply multiple bases.
+Thirteen passed batch.provider. The Switch A constructor has a reserved
+symbol name. No Gold link or admission was attempted. Per-wave receipts
+and the screening table are in local/stage23b/report.md.
 
 ### Earlier stages
 
