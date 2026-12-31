@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 5)
+### Now (Stage 23B, wave 6)
 
 | Measure | Current |
 |---|---|
@@ -70,9 +70,18 @@ The mixed link above is unchanged from 23A.
   isolated a single LW at +0x2B8. Reading the unsigned halfword matches
   retail LHU. The model setup at 0x2D00C8 reached 24 with TEX0 before
   IDs. Its masks and last stores still differ.
-- Taki A 0x2D0F80 retains 12 in the DMA sequence. The new 0x2D24C8 row
-  layout still exceeds 87. Taki B 0x2D3110 retains 61 (s0/s1). Its
+- Taki A 0x2D0F80 retains 12 at +0xB20..BEC. Reusing the CLAMP read
+  and byte offsets cut 0x2D24C8 from 87 to 21. Taki B 0x2D3110 retains 61 (s0/s1). Its
   0x2D4248 wrapper matches alone but still lacks an OnDrEff definition.
+
+- Wave 6 added no matches. A palette byte offset recovered every word of
+  abSetBoardEffectA, but without both predecessors .lit4 starts at
+  0x3F98C8 instead of 0x3F98C0. They retain two (+0xD4/DC) and four
+  (a1/a2/t0) differences. No evidence for the unused 0x110 frame at
+  0x263730. The larger Exp01 draw still needs its texture references.
+- Separate basis vectors gave 49 differences three times at 0x2A6C10.
+  Packet CData and an independent side counter brought 0x2A7048 to
+  431. Its 0x180 frame lacks the 0x190 frame's SQ/LQ spill at sp+0xA0.
 
 ### Earlier stages
 
