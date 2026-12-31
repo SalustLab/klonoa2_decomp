@@ -6663,6 +6663,7 @@ address	symbol	source	size
 0x002BF810	func_002BF810	src/abe/ab_shizuku_a.cc	8
 0x002BF818	func_002BF818	src/abe/ab_shizuku_a.cc	8
 0x002BF820	func_002BF820	src/abe/ab_shizuku_a.cc	8
+0x002BF828	func_002BF828	src/abe/ab_shougrd_a.cc	3096
 0x002C0440	func_002C0440	src/abe/ab_shougrd_a.cc	12
 0x002C0450	func_002C0450	src/abe/ab_shougrd_a.cc	648
 0x002C06D8	func_002C06D8	src/abe/ab_shougrd_a.cc	276
