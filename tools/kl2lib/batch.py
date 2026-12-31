@@ -11,7 +11,7 @@ from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
 
-from . import binary, compare, elf_symbols, gold, hilo_proof, mixed, ownership, rebuild, retained_fields, scalars, stage6, ui_fields
+from . import binary, compare, constructors, elf_symbols, gold, hilo_proof, mixed, ownership, rebuild, retained_fields, scalars, stage6, ui_fields
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LITERAL, R_MIPS_LO16
 from .ownership import require, section
 
@@ -145,7 +145,11 @@ def cpp_symbol(retail, name, ledger, *, definition=None):
     """Join a raw name to one map entry. The ledger keeps the full signature
     even when the map only has a readable label at the verified address.
     """
-    matches = retail.by_name.get(identifier(name), [])
+    return _cpp_mapping(retail, identifier(name), ledger, definition)
+
+
+def _cpp_mapping(retail, name, ledger, definition=None):
+    matches = retail.by_name.get(name, [])
     entries = [e for e in ledger if e.symbol == name]
     if not matches and len(entries) == 1:
         matches = retail.at.get(entries[0].address, [])
@@ -167,8 +171,12 @@ def cpp_symbol(retail, name, ledger, *, definition=None):
 
 
 def binding(retail, name, declared, *, cpp_ledger=None, quoted=False):
-    matches = (retail.by_name.get(identifier(name, quoted=quoted), []) if cpp_ledger is None
-               else [cpp_symbol(retail, name, cpp_ledger)])
+    return _binding(retail, identifier(name, quoted=quoted and cpp_ledger is None), declared, cpp_ledger, quoted)
+
+
+def _binding(retail, name, declared, cpp_ledger, quoted):
+    matches = (retail.by_name.get(name, []) if cpp_ledger is None
+               else [_cpp_mapping(retail, name, cpp_ledger)])
     require(len(matches) == 1, f"missing or ambiguous import {name}")
     mapped = matches[0]
     sec = retail.section_of(mapped.address)
@@ -548,6 +556,9 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
     symbols, imports, markers = [], [], []
     unmapped, resized = [], []
     common = []
+    # Only a complete assisted C++ object can supply a counted initialiser.
+    # Its additional names remain provisional until the whole proof succeeds.
+    ctor = cpp and assisted and any(constructors.initialiser(e.symbol) for e in entries)
     unused, globals_seen = [], set()
     for i, sym in enumerate(table.iter_symbols()):
         sh, info, n = sym["st_shndx"], sym["st_info"], sym.name
@@ -575,6 +586,8 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
             require(not local and not word and not value and kind == "STT_NOTYPE", f"invalid import {n}")
             if allow_unused and i not in referenced:
                 unused.append((identifier(n), length))
+            elif ctor and constructors.vtable(n):
+                imports.append(_binding(retail, n, length, ledger, False))
             else:
                 imports.append(binding(retail, n, length, cpp_ledger=ledger if cpp else None, quoted=assisted))
         elif sh in data_indices:
@@ -605,7 +618,9 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         else:
             require((word and kind == "STT_OBJECT" and sh == item["input_section"]) or
                     (not word and kind == "STT_FUNC" and sh == idx), f"unexpected definition {n}")
-            symbols.append(Symbol(identifier(n), base + value, length, name, str(path), kind, local))
+            if not (ctor and constructors.initialiser(n)):
+                identifier(n)
+            symbols.append(Symbol(n, base + value, length, name, str(path), kind, local))
     gcc, c, cxx = compare.COMPILER_MARKERS
     require(tuple(markers) == (gcc, cxx if cpp else c), "compiler markers")
     internal = tail = 0
@@ -616,7 +631,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         body = text.data()
         for s in functions:
             mapped = retail.function_at.get(s.address)
-            expected_name = cpp_symbol(retail, s.name, ledger, definition=s.address).name if cpp else s.name
+            expected_name = _cpp_mapping(retail, s.name, ledger, definition=s.address).name if cpp else s.name
             require(mapped and mapped.name == expected_name and len(retail.at[s.address]) == 1 and s.size > 0
                     and not s.size % 4 and s.address == (cursor+7) & ~7, f"function placement {s.name}")
             gap = s.address - cursor
@@ -638,8 +653,23 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
                 require(paired_array(retail, sym, data_pieces, symbols, relocations, row.get("callers", ())),
                         f"unproven data extent {sym.name}")
         data_pieces += tuple(Piece(".bss", s.address, s.size, s.obj, "COMMON") for s in common)
-    return Unit(source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports),
+    unit = Unit(source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports),
                 relocations, data_pieces, gp0, tuple(unused))
+    return checked_handlers(retail, unit) if ctor else unit
+
+
+class _HandlerSymbol(Symbol):
+    """Only the verified constructor and its read-only imports may carry these names."""
+
+
+def checked_handlers(retail, unit):
+    constructors.verify(retail, unit)
+
+    def mark(items, predicate):
+        return tuple(_HandlerSymbol(**vars(s)) if predicate(s.name) else s for s in items)
+
+    return replace(unit, symbols=mark(unit.symbols, constructors.initialiser),
+                   imports=mark(unit.imports, constructors.vtable))
 
 
 def hilo(code, targets, *, retail=None):
@@ -1155,6 +1185,10 @@ class UnprovenReference(ValueError):
 
 def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=None):
     """A scalar needs a structural witness that covers its storage class."""
+    for u in units:
+        if any(constructors.initialiser(s.name) for s in u.symbols):
+            require(retail is not None, "missing constructor evidence")
+            constructors.verify_graph(retail, u, units)
     numeric = scalars.evidence(image, retail, units) if retail is not None else {}
     if retail is not None and proof:
         require(proof.retail is retail, "unbound UI proof")
@@ -1265,6 +1299,11 @@ def plan(units, layout):
 
 
 def symbol_name(s, quoted):
+    if quoted and isinstance(s, _HandlerSymbol) and not s.local:
+        if s.obj != RETAINED and s.kind == "STT_FUNC" and constructors.initialiser(s.name):
+            return s.name
+        if s.obj == RETAINED and s.kind == "STT_OBJECT" and constructors.vtable(s.name):
+            return s.name
     return identifier(s.name, quoted=quoted and s.obj == RETAINED and s.kind == "STT_OBJECT" and s.size > 0)
 
 

@@ -2,6 +2,8 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 25A](#stage-25a).** Both experimental Gold links reproduced retail with 419 providers (71.6937%).
+
 > **[Stage 24A](#stage-24a).** Both experimental Gold links reproduced retail with 418 providers (71.4308%).
 
 > **[Stage 23A](#stage-23a).** Both experimental Gold links reproduced retail with 415 providers (70.6646%).
@@ -4236,3 +4238,80 @@ packages and both BFD builds matched SHA-1
 with the integrated Stage 23A snapshot found zero changed results,
 new flags or link diagnostics. Both CI checks passed. The private WSL
 test run passed 1,124 tests, including 41 new cases, with zero skips.
+
+## Stage 25A
+
+The two experimental Gold links reproduced the NTSC-U package with 419
+providers and 1,638,440 of 2,285,332 text bytes (71.6937%). Phase 3A BFD
+remains the sole operational build.
+
+### Provider changes
+
+The Stage 24A manifest already included two of the three newly completed
+units. The object for `h_movie.cc` grew from 276 to 804 text bytes and
+`randmt_2db760.cc` grew from 312 to 1,176. Only `ab_smoke_tk.cc` entered
+the graph for the first time. Its 11 functions occupy 564 bytes with
+20 bytes of internal padding.
+
+| Group | Units | Additional .text | Additional REL sites |
+|---|---:|---:|---:|
+| Smoke TK | 1 | 584 | 16 |
+| Movie and RandMT | 2 | 1,392 | 58 |
+| Bosshit A, Kiryu A, Shibuki A, Shizuku A | 4 | 2,400 | 32 |
+| Shibuki C and Tsumuji A | 2 | 1,024 | 16 |
+| Smoke and aoVU1pkt | 2 | 408 | 5 |
+| Switch A | 1 | 200 | 28 |
+| Renumbered local symbols | 5 | 0 | 0 |
+| Total | 17 | 6,008 | 155 |
+
+The 6,008 bytes comprise 5,916 function bytes and 92 bytes of padding.
+Five further object digests changed in `ab_hahen_a.cc`, `ab_itemptcl_a.cc`,
+`ab_sparc_a.cc`, `okmmis00.c` and `okzbios.c`. Only the contents of
+`.mdebug` and `.strtab` changed. All five went through the same controls
+as the expanded objects.
+
+### Counted constructor
+
+The thirteenth word of the 20-entry `__sn_cpp_structors` array at
+0x0033191C is at 0x0033194C. It points to the 196-byte initialiser at
+0x002CF538. Retail stores the list in `.data`. The input object supplies
+no `.ctors` section. The reader still rejects an extra allocated section.
+
+The assisted C++ path checks the counted table, a unique slot, the
+static member behind the raw name and the complete final function
+through its return slot. Its 28 relocations place eight vtables and
+the storage for six individual handlers and two arrays. The loops
+install pointers at offset four in three EnergyForge and eight
+SoundEvect elements of stride 12. The object owns 176 bytes of `.data`
+at 0x003BE660 and 40 bytes of `.sdata` at 0x003FC028.
+
+The eight 24-byte vtables start at 0x003F16E0 through 0x003F1788.
+Each RTTI routine passes the corresponding qualified name to
+`__rtti_si`. All 24 method entries resolve to the compiled
+`ab_switch_events.cc` object. Its original relocations also establish
+the type strings and calls. The slot and vtables remain in retained
+storage. Only verified symbols reach Gold with these spellings.
+The general identifier grammar and the matching checker are unchanged.
+
+### Validation
+
+Against integrated main `441dfdc`, both fresh caches agreed on 493
+checker rows and 1,479 intermediate hashes. All 418 earlier providers
+and all 48,133 previous relocation sites, kinds and targets survived.
+There are now 48,288 sites. The graph excludes all 14 reserved units
+and `ab_particle_model.cc`. The additional BFD label at 0x0012EB78
+changed the control object digest. The section bytes and all 41,342
+decoded text relocations agreed with the previous control.
+
+Both Gold runs agreed byte for byte on manifests, maps, edges, raw
+links, scripts, retained assembly, retained objects and packages.
+Removing each of the 17 inputs in turn broke the link. Recompiling
+each isolated one-byte source edit changed just the predicted byte in
+both the raw link and the package. Both retail comparisons rejected
+each mutation. The independent BFD runs agreed on 67/67 files.
+Both readers and both BFD builds reproduced retail SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+
+`kl2.py verify` passed 7,652/7,652. The full checker comparison against
+integrated main found zero changes, new flags or link diagnostics.
+Both CI modes passed. Private WSL pytest passed 1,157 tests with zero skips.
