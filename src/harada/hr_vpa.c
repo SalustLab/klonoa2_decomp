@@ -69,15 +69,14 @@ static void (*read_animetbl[27])(ANMINFO *anm) = {
 void DecodeVpo2(/* a0 4 */ u32 *vpo_top, /* a1 5 */ VPOINFO *vpoi) {
     /* a2 6 */ u32 addr;
     /* v1 3 */ u32 i;
-    /* a0 4 */ qword *tagptr;
 
     vpoi->ntag = *vpo_top;
-    addr = (u32)vpo_top;
+    addr = (u32)vpo_top++;
     vpoi->data_top = (u32 *)addr;
-    tagptr = (qword *)vpo_top + 1;
-    vpoi->dmatag = tagptr;
-    for (i = 0; i < vpoi->ntag; i++, tagptr++) {
-        (*tagptr)[1] += addr;
+    vpo_top += 3;
+    vpoi->dmatag = (qword *)vpo_top;
+    for (i = 0; i < vpoi->ntag; i++, vpo_top += 4) {
+        vpo_top[1] += addr;
     }
 }
 

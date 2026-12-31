@@ -802,6 +802,7 @@ address	symbol	source	size
 0x0011DE98	hr_to_motionSFRM	src/harada/hr_tobc.c	8
 0x0011DEA0	hr_set_hobject2	src/harada/hr_tobc.c	140
 0x0011DF30	hr_set_hobject3	src/harada/hr_tobc.c	124
+0x0011DFB0	DecodeVpo2	src/harada/hr_vpa.c	72
 0x0011DFF8	DecodeVpo2Tag	src/harada/hr_vpa.c	64
 0x0011E038	DecodeVpo2S	src/harada/hr_vpa.c	24
 0x0011E050	hr_anmVPA_init_s	src/harada/hr_vpa.c	88

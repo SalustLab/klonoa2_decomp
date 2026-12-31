@@ -9,19 +9,41 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23A)
+### Now (Stage 23B, wave 1)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 492 of 492 |
 | Compared functions | 7,645 |
-| EXACT | 7,629, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 13 / 3 |
-| Verified ledger | 7,606 of 7,606 in 487 TUs (360 C, 127 C++) |
-| Functions | 7,606 of 8,729 (87.13%) |
-| Mapped bytes | 1,948,480 of 2,285,324 (85.26%) |
+| EXACT | 7,630, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 12 / 3 |
+| Verified ledger | 7,607 of 7,607 in 487 TUs (360 C, 127 C++) |
+| Functions | 7,607 of 8,729 (87.15%) |
+| Mapped bytes | 1,948,552 of 2,285,324 (85.26%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+### Stage 23B matching
+
+Each wave runs \`kl2.py verify\`, \`check --all --json\` and \`compare\` against both
+the preceding wave and post-stage23a-main.json (e8adebd). Only unflagged
+EXACT gains are recorded. Distances refer to differing words in local trials.
+The mixed link above is unchanged from 23A.
+
+- Wave 1 added DecodeVpo2 (72 bytes). Saving the base with post-increment
+  after reading the count, then skipping three words, recovered SW a2 at
+  +0xC and kept the four-word stride used by DecodeVpo2Tag.
+- OkChkKloHit still folds the result to MOVZ in three flag and pointer
+  forms. Caching CLUT depth in OkReLoad_tim changed register allocation
+  (20 differences). The three-word frame-address schedule remains best.
+- GimLoad loads an unsigned halfword then sign extends it when forced to
+  reread cbp. Retail uses LH. In 0x2FC620 moving timing past rand still
+  leaves a NOP at +0xC4 and two vtables complicate RTTI placement.
+- Lightning A 0x292200 needs the three ADDIUs for 176, 8 and -7 in that
+  order. Sharing the width gave 16 differences three times. 0x2923D0,
+  0x2925C8 and 0x292CB8 still depend on its 0.8f at 0x3F9D98.
+
+### Earlier stages
 
 **23A** matched the 1,584-byte reflection packet builder at 0x002AF3C0.
 The whole TU now passes `kl2.py check` (6/6). Against 0d5a6eb this was
