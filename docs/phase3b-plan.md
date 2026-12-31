@@ -2,6 +2,8 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 23A](#stage-23a).** Both experimental Gold links reproduced retail with 415 providers (70.6646%).
+
 > **[Stage 21A](#stage-21a).** Experimental Gold reproduced retail twice with 411 providers (69.8972%).
 
 > **[Stage 20A](#stage-20a) (2026-12-30).** Both experimental Gold links
@@ -4084,3 +4086,73 @@ graph and the pinned reader. No family supplied a complete new proof.
   The census also reserves `interfac.c`. In contrast, `kitwavemain.c`
   has HI16/LO16 at +0x628/+0x62C for `D_331878` in non-allocated
   `.reginfo`. No ownership or checker rule changed.
+
+## Stage 23A
+
+The experimental Gold reader linked 1,614,920 of 2,285,332 bytes of
+`.text` from compiled objects (70.6646%). The increase over Stage 21A
+was 17,536 bytes. Phase 3A BFD remains the only operational build.
+
+### Provider changes
+
+| New provider | EXACT functions | Text bytes |
+|---|---:|---:|
+| `src/abe/ab_jetimo_a.cc` | 15 | 7,352 |
+| `src/take/effsub.c` | 4 | 608 |
+| `src/okanoyo/okmenu.c` | 2 | 696 |
+| `src/taka/tk_2f6688.cc` | 5 | 732 |
+
+All 411 providers from Stage 21A retained their function placements and
+47,427 relocation sites, kinds and targets. Comparing object SHA-256
+digests identified 68 changed inputs. Nine grew by 8,148 bytes in total.
+
+| Requalified provider | Previous bytes | Current bytes |
+|---|---:|---:|
+| `ab_buppystone_a.cc` | 8,664 | 10,352 |
+| `ab_objfunc.cc` | 35,880 | 36,688 |
+| `ab_reflection.cc` | 1,352 | 2,952 |
+| `gpdoor0.c` | 300 | 532 |
+| `rtdoor1.c` | 64 | 544 |
+| `s2bridge.c` | 304 | 896 |
+| `tk_accel.cc` | 1,280 | 2,368 |
+| `tk_line.cc` | 4,020 | 5,044 |
+| `vu1dump.c` | 716 | 1,352 |
+
+The current compiled spans of all three gimmick objects were requalified.
+Two HI/LO pairs in `gpdoor0.c` and `s2bridge.c` now refer to local data at
+the same targets. The 14 Stage 8 reservations and `ab_particle_model.cc`
+remain excluded.
+
+### Reflection and scalar evidence
+
+`kl2.py check src/abe/ab_reflection.cc --record` closed the gap between
+0x002AF3C0 and 0x002AF9F0. The base pass advances the packet before the
+vertex index. Clearing W through the floating view places the zero store
+after the second texture load. The reflected pass walks the four points
+with a pointer. All six functions matched with a 0xE0 frame in the packet
+builder. The two existing tail jumps now share the same text base.
+
+Two words resembled interior addresses in the newly compiled Jetimo code.
+The following checks require the original instructions and compiled
+relocations. They cannot authorise a function entry or text padding.
+
+* At 0x00334FB8, `hr_mapexpl_set` selects a 48-byte record. The callback
+  passes its pointer through the work item to `hr_route_clip`. The count
+  and relocated array agree with the full object size. `hr_route_clipM`
+  advances by 16 and compares the signed upper limit at offset 8. The
+  first record of `rt0704tow` has upper limit 0x00280000.
+* At 0x003FAEC8, all three GP-relative uses pass the same four-byte
+  object as argument three of `kz_Set_Box_VGrad`. The callee loads two
+  halfwords, 340 and 40, and applies them separately to the coordinates.
+
+### Validation
+
+Two independent checker caches produced identical reports and intermediate
+digests. `kl2.py compare` against the integrated Stage 22B snapshot found
+only the new unflagged EXACT function. `kl2.py verify` proved 7,606/7,606.
+Two pinned readers produced identical manifests, maps, raw links and
+packages. Each package matched retail byte for byte (SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`). Removing each of the 72
+new or changed inputs prevented linking. Each independently recompiled
+one-byte mutation produced exactly the predicted byte change and failed
+both retail comparisons. Independent BFD builds agreed on 67/67 files.

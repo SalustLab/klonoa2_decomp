@@ -904,3 +904,60 @@ def evidence(image, retail, units):
             require(pc not in result, f"ambiguous scalar at {pc:#x}")
             result[pc] = kind
     return result
+
+
+def compiled_route_limit(retail, units, site):
+    """Prove the signed upper bound of a counted array of route intervals."""
+    owners = [u for u in units if any(p.section == ".data" and p.obj == u.obj
+              and p.start <= site and site+4 <= p.start+p.size for p in u.data)]
+    if len(owners) != 1:
+        return False
+    owner, = owners
+    funcs = {s.name: s for s in owner.symbols if s.obj == owner.obj
+             and s.section == ".text" and s.kind == "STT_FUNC"}
+    names = ("hr_mapexpl_set", "hr_mapexpl_after", "hr_route_clip", "hr_route_clipM")
+    if not all(name in funcs for name in names):
+        return False
+    setter, after, clip, check = (funcs[name] for name in names)
+    if setter.size < 44 or after.size < 24 or clip.size < 56 or check.size != 80:
+        return False
+    rels = {(pc, kind, dest) for pc, kind, _, dest in owner.relocations}
+    # The work item receives a pointer to a 48-byte record. Its callback
+    # forwards that pointer to the clipper, which passes count and array.
+    if not ({(after.address+16, R_MIPS_26, clip.address),
+             (clip.address+48, R_MIPS_26, check.address)} <= rels
+            and sequence(retail, after.address+12, 0x0080802d, 0x0c000000 | clip.address >> 2, 0x8e0400c4)
+            and retail.word(clip.address+16) == 0x0080802d
+            and sequence(retail, clip.address+36, 0x8e040024, 0x8e050020, 0x0040302d,
+                         0x0c000000 | check.address >> 2, 0x8e27008c)):
+        return False
+    # The loop compares route number, lower and upper limits, advances
+    # by 16 bytes and returns a one-based index or zero.
+    if not sequence(retail, check.address, 0x18a00011, 0x0000182d, 0x8c820000, 0x54c2000b,
+                    0x24630001, 0x8c820004, 0x00e2102a, 0x54400007, 0x24630001, 0x8c820008,
+                    0x0047102a, 0x54400003, 0x24630001, 0x03e00008, 0x24620001, 0x0065102a,
+                    0x1440fff1, 0x24840010, 0x03e00008, 0x0000102d):
+        return False
+    objects = [s for s in owner.symbols if s.obj == owner.obj and s.kind == "STT_OBJECT"
+               and s.section == ".data" and s.size and any(p.section == ".data" and p.obj == owner.obj
+               and p.start <= s.address and s.address+s.size <= p.start+p.size for p in owner.data)]
+    arrays = [s for s in objects if s.address <= site < s.address+s.size]
+    if len(arrays) != 1:
+        return False
+    array, = arrays
+    start = array.address
+    if (array.size % 16 or (site-start) % 16 != 8
+            or any(start <= pc < start+array.size for pc, _, _ in rels)):
+        return False
+    for table in objects:
+        addr = table.address
+        if (table.size % 48 or (setter.address+28, R_MIPS_HI16, addr) not in rels
+                or (setter.address+32, R_MIPS_LO16, addr) not in rels
+                or not sequence(retail, setter.address+16, 0x0080802d, 0x24020030, 0x00a22818,
+                                *address_pair(addr, 2), 0x00a21021, 0xae0200c4)):
+            continue
+        for record in range(addr, addr+table.size, 48):
+            if ((record+36, R_MIPS_32, start) in rels and retail.word(record+36) == start
+                    and retail.word(record+32) == array.size//16):
+                return True
+    return False

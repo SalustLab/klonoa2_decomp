@@ -1168,6 +1168,12 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
                             if kind is None and ui_fields.compiled_vector(retail, units, pc):
                                 numeric[pc] = "vector halfwords"
                                 proven = True
+                            elif kind is None and ui_fields.gradient_size(retail, units, pc):
+                                numeric[pc] = "gradient dimensions"
+                                proven = True
+                            elif kind is None and scalars.compiled_route_limit(retail, units, pc):
+                                numeric[pc] = "route upper limit"
+                                proven = True
                             elif scalars.compiled_route_distance(retail, units, pc):
                                 numeric[pc] = "route distance"
                                 proven = True
