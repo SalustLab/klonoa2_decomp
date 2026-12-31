@@ -1,6 +1,8 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_ripple_draw.h"
+#include "abe/ab_particle_reserve.h"
+#include "abe/ab_particle_update.h"
 
 extern "C" void (*ObjJTbl[])(OBJWORK *);
 
@@ -1076,6 +1078,7 @@ struct JetimoCommand {
     sceVu0IVECTOR color;
     OBJWORK *parent;
     f32 zoom;
+    s16 alpha;
 };
 
 static inline void UpdateJetimo(RippleParticle *p, JetimoCommand *cmd) {
@@ -1661,4 +1664,77 @@ extern "C" void func_0029F3B8(OBJWORK *objw) {
 
 extern "C" void func_0029F400(void *ptr) {
     freemem(ptr);
+}
+
+extern "C" Particle30 *func_002538D0(ParticleStorage<Particle30> *, Particle30 *);
+typedef ParticleReserve<Particle30, ParticleStorage<Particle30>, func_002538D0> JetimoEmission;
+
+// D_3BCCC8 places 0x0029F408 between the two other Jetimo callbacks.
+struct JetimoSlots {
+    typedef RippleParticle Particle;
+    typedef ParticlePool<Particle30> Pool;
+    static Particle *Next(Pool *pool, Particle *p) {
+        return (Particle *)func_00253960(pool, (Particle30 *)p);
+    }
+};
+
+struct JetimoUpdate : ParticleUpdate<JetimoSlots, JetimoCommand> {
+    JetimoUpdate();
+    u8 clip[0x40];
+    s16 timer;
+    s16 reset;
+};
+
+extern "C" void func_0029F408(JetimoUpdate *work, OBJWORK *objw) {
+    if (work->timer-- < 0) {
+        if (work->cmd.alpha < 64) {
+            work->cmd.alpha -= 6;
+        }
+        if (work->cmd.alpha < 6 && objw) {
+            objw->bun0 = 2;
+        }
+        work->timer = work->reset;
+        RippleParticle *p = (RippleParticle *)((JetimoEmission *)work)->Reserve();
+        if (p) {
+            SETVEC(p->pos, 0, 0, 0, 1);
+            SETVEC(p->normal, 0, 1.5f, 0, 0);
+            p->alpha = work->cmd.alpha;
+            p->size = 0.0f;
+        }
+    }
+    for (RippleParticle *p = work->Begin(); p; p = work->Next(p)) {
+        UpdateJetimo(p, &work->cmd);
+    }
+}
+
+extern "C" void func_0029F658(void *ptr) {
+    freemem(ptr);
+}
+
+extern "C" void func_0029F660(CGifPacket *pp) {
+    pp->m_buf->quad = 0;
+    pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;
+    if (pp->m_end - pp->m_buf > 2) {
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, (void *)((u32)pp->m_buf | 0x80000000));
+    }
+}
+
+extern "C" void func_0029F700(CGifPacket *pp, void *buf) {
+    pp->m_buf = (CGifPacket::CData *)buf;
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+}
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_0029F720(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_0029F728(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
 }

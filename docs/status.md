@@ -13,13 +13,13 @@ need, hit a blocker or give up on a function. Keep it short:
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 487 of 487 |
-| Compared functions | 7,591 |
-| EXACT | 7,575, including 23 flagged for inline assembly |
+| Compiling TUs | 488 of 488 |
+| Compared functions | 7,611 |
+| EXACT | 7,595, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 13 / 3 |
-| Verified ledger | 7,552 of 7,552 in 482 TUs (359 C, 123 C++) |
-| Functions | 7,552 of 8,727 (86.54%) |
-| Mapped bytes | 1,922,688 of 2,285,324 (84.13%) |
+| Verified ledger | 7,572 of 7,572 in 483 TUs (360 C, 123 C++) |
+| Functions | 7,572 of 8,727 (86.77%) |
+| Mapped bytes | 1,929,528 of 2,285,324 (84.43%) |
 | [Stage 21A mixed link](phase3b-plan.md#stage-21a) | 411 TUs, 1,597,384 of 2,285,332 text bytes (69.8972%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -77,13 +77,59 @@ link diagnostics. Stop counts below include previous attempts where noted.
 - Kazedama B retained 43. The colour forms from the matched sibling
   at 0x24AFD8 gave 45, hoisting sp+32 from +0x1EC to +0x180.
 
+- Wave 2 added 20 functions (6,840 mapped bytes) and used three isolated checks (draw names and MenuGbl, Stone A
+  initialiser name, then VU1 helpers). Each verified 7,552 entries
+  and changed zero function results from wave 1. All starts stayed
+  in place. The six Objfunc and three Reflection starts already
+  exist in symbol_addrs_all.txt, despite older Demo alignment spans.
+- Demo okmenu.c and stores at 0x1D880C..18 identify MenuGbl at
+  0x6421E0. The pointer pair at 0x395020 selects the two menu functions.
+  At 0x22BCD0..D8 the destination address forms between VLQI and SQC2.
+  Separate SDK helpers recover this order and the switch strings place
+  the later packet diagnostics at 0x3F0A10, 0x3F0A30 and 0x3F0A68.
+- Retail stores at 0x221638, 0x2242FC and 0x224944 disambiguate
+  draw callbacks 0x2214A0, 0x224168 and 0x2244F8. The dispatch pairs
+  at 0x3BC3E0, 0x3BC4D0 and 0x3BC4D8 confirm ownership. Separate
+  model pointer scopes fixed S2Bridge (29 to zero). All three draws,
+  0x1F9800 and nkObjPolyHit retain filled COP1 slots (0x221530,
+  0x224204, 0x224728, 0x1F99E0 and 0x223258).
+- Demo hpobj.c and the GetHitBlocks sibling identify the inverse
+  transform, grid and scan in GetHitBlocks2. Local block indices
+  retain three zero-divisor checks before retail resets the bounds.
+  RayCrsObj drops the unused length transfer at +0x84 (51, three
+  identical). In nkKuLightObj reusing distance for the light range
+  moved the six register differences from attenuation to the sum.
+- 0x249B34 writes the model pointer used at 0x24AFB8, D_3FBE84.
+  Demo globals put Stone A's table between Buppy B and Stone A's
+  selected model. Three 0xB0-byte models use textures 47..49.
+  A u64 TEX0 field recovered three loads (404 to 7), then assigning
+  TEX0 before the texture ID matched CParticleBuppyStoneA::Initialize.
+- The 0x3BCCC8 Jetimo callbacks and Demo OnMain identify Objfunc's
+  0x29F408. Setting alpha before size after both vectors resolved
+  the last two words. Reflection's two tail jumps match, but its
+  projection still spills a result (267, frame 0xF0 vs 0xE0).
+  CamCCD and CamAngFollow retain fptodp delay slot conflicts.
+- Demo 0x24FCA0 places MimizuDraw in ab_kazedama_b.cc. RGB
+  temporaries helped (174 to 166), but MOVN folds the needed shift.
+
 #### Stage 23A screening
 
-| Wave | New zero-gap TU | Single text base | Provider screen |
-|---|---|---|---|
-| 1 | None | — | — |
+`ownership.text_base` and `batch.provider` test the compiled span.
+A pass does not imply full original TU coverage or admission.
 
-Screening only. No Gold link or admission.
+| Wave | Zero-gap compiled span | Single text base | Provider screen | Scope |
+|---|---|---|---|---|
+| 1 | None | — | — | |
+| 2 | okmenu.c | 0x1D87E8 | Pass | New TU |
+| 2 | gpdoor0.c | 0x221618 | Pass | Draw missing before base |
+| 2 | rtdoor1.c | 0x2242D8 | Pass | Draw missing before base |
+| 2 | s2bridge.c | 0x2248B8 | Pass | Draw missing before base |
+| 2 | vu1dump.c | 0x22B9D0 | Pass | Extended |
+| 2 | ab_buppystone_a.cc | 0x249AE8 | Pass | Extended |
+| 2 | ab_objfunc.cc | 0x2967E0 | Pass | Extended |
+
+hpobj.c and ab_reflection.cc still have multiple bases. No Gold link
+or admission was performed.
 
 ### Stage 21B matching sweep
 

@@ -62,3 +62,59 @@ void print_vu1_IntRegister(void) {
     }
     printf("\n");
 }
+
+void print_vu1_ControlRegister(void) {
+    s32 i;
+    char c[9];
+    sceVu0IVECTOR vi;
+
+    printf("\033[44mV U 1  C o n t r o l  R e g i s t e r\033[m\n");
+    printf("\033[1m          [31       15      ]\033[m\n");
+    ee_vu1_seek(0x430);
+    for (i = 0; i < 16; i++) {
+        ee_vu1_fetch();
+        ee_vu1_store(vi);
+        switch (i) {
+            case 0: strcpy(c, "STATUS  "); break;
+            case 1: strcpy(c, "MAC     "); break;
+            case 2: strcpy(c, "CLIPING "); break;
+            case 4: strcpy(c, "R Reg   "); break;
+            case 5: strcpy(c, "I Reg   "); break;
+            case 6: strcpy(c, "Q Reg   "); break;
+            case 7: strcpy(c, "P Reg   "); break;
+            case 10: strcpy(c, "TPC     "); break;
+            default: strcpy(c, "reserved"); break;
+        }
+        printf("\033[1m%s\033[m: [%08x %08x]\n", c, vi[1], vi[0]);
+    }
+    printf("\n");
+}
+
+void print_pkt(u32 *pos, s32 num) {
+    s32 i;
+    u32 *p = pos;
+
+    for (i = 0; i < num; i++) {
+        u64 a = *p++;
+        u64 b = *p++;
+        u64 c = *p++;
+        u64 d = *p++;
+        printf("%2d: %08lx %08lx %08lx %08lx\n", i, a, b, c, d);
+    }
+    printf("\n");
+}
+
+void func_0022BE70(s32 *addr, u32 num) {
+    s32 *pos = addr;
+    u32 i;
+    s32 j;
+
+    printf("   ADDR : <128 - 96>< 95 - 64>< 63 - 32>< 31 -  0>\n");
+    for (i = 0; i < num; i++) {
+        printf("%08x:  %08x  %08x  %08x  %08x\n", pos, pos[3], pos[2], pos[1], pos[0]);
+        pos += 4;
+        for (j = 0; j < 256; j++) {
+            FlushCache(0);
+        }
+    }
+}

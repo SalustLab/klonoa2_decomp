@@ -366,7 +366,16 @@ static inline void ee_vu1_seek(int offset) {
     __asm__ volatile("ctc2 %0, $vi1" : : "r" (offset));
 }
 
-/* 0x0022BB78..7C and 0x0022BC58..5C and 0x0022BCD0..D8 read one quadword and advance vi1. */
+/* 0x0022BCD0..D8 forms the destination address between the VU1 read and store. */
+static inline void ee_vu1_fetch(void) {
+    __asm__ volatile("vlqi.xyzw $vf2, ($vi1++)");
+}
+
+static inline void ee_vu1_store(void *dst) {
+    __asm__ volatile("sqc2 $vf2, 0(%0)\n" : : "r" (dst) : "memory");
+}
+
+/* 0x0022BB78..7C and 0x0022BC58..5C read one quadword and advance vi1. */
 static inline void ee_vu1_read(void *dst) {
     __asm__ volatile("vlqi.xyzw $vf2, ($vi1++)");
     __asm__ volatile("sqc2 $vf2, 0(%0)\n" : : "r" (dst) : "memory");

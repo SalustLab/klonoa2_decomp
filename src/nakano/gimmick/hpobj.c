@@ -5,6 +5,141 @@
 
 extern u32 *HitBlocksList2[32];
 
+s32 GetHitBlocks2(sceVu0FVECTOR v0, sceVu0FVECTOR v1, HR_HPMK *hpo, sceVu0FMATRIX mat) {
+    sceVu0FVECTOR ray;
+    sceVu0FVECTOR fw0;
+    sceVu0FVECTOR fw1;
+    sceVu0FVECTOR vf0;
+    sceVu0FVECTOR vf1;
+    sceVu0FVECTOR vmin;
+    sceVu0FVECTOR vmax;
+    sceVu0FVECTOR stb; // start block
+    sceVu0FVECTOR edb; // end block
+    sceVu0IVECTOR vi;
+    sceVu0FVECTOR vf;
+    f32 lpx;
+    f32 lpy;
+    f32 lpz;
+    s32 cnt;
+    f32 gw, gh;
+    sceVu0FVECTOR hps;
+    sceVu0FMATRIX invm;
+    u32 *hpadr;
+
+    sceVu0InversMatrix(invm, mat);
+    sceVu0ApplyMatrix(vf0, invm, v0);
+    sceVu0ApplyMatrix(vf1, invm, v1);
+
+    sceVu0SubVector(ray, vf1, vf0);
+    SETVEC(hps, hpo->xs, hpo->ys, hpo->zs, 1.0f);
+    fw0[0] = vf0[0] - hps[0];
+    fw0[1] = vf0[1] - hps[1];
+    fw0[2] = vf0[2] - hps[2];
+    fw1[0] = vf1[0] - hps[0];
+    fw1[1] = vf1[1] - hps[1];
+    fw1[2] = vf1[2] - hps[2];
+
+    if (fw0[0] > fw1[0]) {
+        vmax[0] = fw0[0];
+        vmin[0] = fw1[0];
+    } else {
+        vmax[0] = fw1[0];
+        vmin[0] = fw0[0];
+    }
+
+    if (fw0[1] > fw1[1]) {
+        vmax[1] = fw0[1];
+        vmin[1] = fw1[1];
+    } else {
+        vmax[1] = fw1[1];
+        vmin[1] = fw0[1];
+    }
+
+    if (fw0[2] > fw1[2]) {
+        vmax[2] = fw0[2];
+        vmin[2] = fw1[2];
+    } else {
+        vmax[2] = fw1[2];
+        vmin[2] = fw0[2];
+    }
+
+    gw = hpo->gsize;
+    gh = hpo->gsizey;
+
+    stb[0] = vmin[0] / gw;
+    stb[1] = vmin[1] / gh;
+    stb[2] = vmin[2] / gw;
+    sceVu0FTOI0Vector(vi, stb);
+    vi[0] *= hpo->gsize;
+    vi[1] *= hpo->gsizey;
+    vi[2] *= hpo->gsize;
+    sceVu0ITOF0Vector(stb, vi);
+
+    edb[0] = vmax[0] / gw;
+    edb[1] = vmax[1] / gh;
+    edb[2] = vmax[2] / gw;
+    sceVu0FTOI0Vector(vi, edb);
+    vi[0] *= hpo->gsize;
+    vi[1] *= hpo->gsizey;
+    vi[2] *= hpo->gsize;
+    sceVu0ITOF0Vector(edb, vi);
+
+    cnt = 0;
+
+    if (stb[0] < 0.0)
+        stb[0] = 0.0f;
+    if (stb[1] < 0.0)
+        stb[1] = 0.0f;
+    if (stb[2] < 0.0)
+        stb[2] = 0.0f;
+
+    vf[0] = hpo->gsize * hpo->gcntx;
+    vf[1] = hpo->gsizey * hpo->gcnty;
+    vf[2] = hpo->gsize * hpo->gcntz;
+    if (edb[0] >= vf[0])
+        edb[0] = vf[0] - gw;
+    if (edb[1] >= vf[1])
+        edb[1] = vf[1] - gh;
+    if (edb[2] >= vf[2])
+        edb[2] = vf[2] - gw;
+
+    {
+        // The retail build still checks the three grid divisions for zero.
+        s32 block0 = (s32)stb[0] / hpo->gsize;
+        s32 block1 = (s32)stb[1] / hpo->gsizey;
+        s32 block2 = (s32)stb[2] / hpo->gsize;
+    }
+
+    stb[0] = hpo->xs;
+    stb[1] = hpo->ys;
+    stb[2] = hpo->zs;
+    edb[0] = hpo->gsize * hpo->gcntx + stb[0];
+    edb[1] = hpo->gsizey * hpo->gcnty + stb[1];
+    edb[2] = hpo->gsize * hpo->gcntz + stb[2];
+
+    for (lpz = stb[2]; lpz <= edb[2]; lpz += gw) {
+        for (lpy = stb[1]; lpy <= edb[1]; lpy += gh) {
+            for (lpx = stb[0]; lpx <= edb[0]; lpx += gw) {
+                GdCheck(ray[0], fw0[0], lpx, lpx + gw);
+                GdCheck(ray[1], fw0[1], lpy, lpy + gh);
+                GdCheck(ray[2], fw0[2], lpz, lpz + gw);
+                hpadr = hr_hpmk(
+                    lpx + gw / 2.0f + hps[0],
+                    lpy + gh / 2.0f + hps[1],
+                    lpz + gw / 2.0f + hps[2],
+                    (u32 *)hpo
+                );
+                if (hpadr != NULL) {
+                    HitBlocksList2[cnt] = hpadr;
+                    cnt++;
+                }
+            }
+        }
+    }
+
+    return cnt;
+}
+
 f32 ChkHpObj(sceVu0FVECTOR vec, sceVu0FMATRIX mat, u32 *prim) {
     s32 *p_pd;
     sceVu0FVECTOR trans;

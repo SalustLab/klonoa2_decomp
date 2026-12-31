@@ -3867,6 +3867,8 @@ address	symbol	source	size
 0x001D70B8	func_001D70B8	src/okanoyo/okmcam00.c	844
 0x001D7408	func_001D7408	src/okanoyo/okmcam01.c	2204
 0x001D7CA8	func_001D7CA8	src/okanoyo/okmcam02.c	2876
+0x001D87E8	OkMenuInit	src/okanoyo/okmenu.c	168
+0x001D8890	OkMenuMain	src/okanoyo/okmenu.c	528
 0x001D8AA0	OkFreeOBJWORKMini	src/okanoyo/okmmis00.c	64
 0x001D8AE0	getMoveTime	src/okanoyo/okmmis00.c	184
 0x001D8B98	getrouteRectangular	src/okanoyo/okmmis00.c	92
@@ -4726,6 +4728,7 @@ address	symbol	source	size
 0x00221368	gmRotMoveRtCnt	src/nakano/gimmick/gimsys.c	188
 0x00221428	GetGimWork	src/nakano/gimmick/gimsys.c	60
 0x00221468	gmGetGimType	src/nakano/gimmick/gimsys.c	52
+0x00221618	ObjInit	src/nakano/gimmick/gpdoor0.c	228
 0x00221700	ObjMain	src/nakano/gimmick/gpdoor0.c	140
 0x00221790	ObjGimGpDoor0	src/nakano/gimmick/gpdoor0.c	52
 0x002217C8	SetGimGpDoor0	src/nakano/gimmick/gpdoor0.c	100
@@ -4736,6 +4739,7 @@ address	symbol	source	size
 0x00221C00	func_00221C00	src/nakano/gimmick/gussys.c	332
 0x002220D8	ObjGusSystem	src/nakano/gimmick/gussys.c	52
 0x00222110	SetGusSystem	src/nakano/gimmick/gussys.c	92
+0x00222170	GetHitBlocks2	src/nakano/gimmick/hpobj.c	1696
 0x00222810	ChkHpObj	src/nakano/gimmick/hpobj.c	1164
 0x00222CA0	nkGetGimList	src/nakano/gimmick/hpobj.c	420
 0x00222FD0	nkObjPhInit	src/nakano/gimmick/hpobj.c	64
@@ -4751,7 +4755,11 @@ address	symbol	source	size
 0x00224020	RtDoor0Main	src/nakano/gimmick/rtdoor0.c	204
 0x002240F0	ObjGimRtDoor0	src/nakano/gimmick/rtdoor0.c	52
 0x00224128	SetGimRtDoor0	src/nakano/gimmick/rtdoor0.c	64
+0x002242D8	ObjInit	src/nakano/gimmick/rtdoor1.c	256
+0x002243D8	ObjMain	src/nakano/gimmick/rtdoor1.c	164
+0x00224480	ObjGimRtDoor1	src/nakano/gimmick/rtdoor1.c	52
 0x002244B8	SetGimRtDoor1	src/nakano/gimmick/rtdoor1.c	64
+0x002248B8	ObjInit	src/nakano/gimmick/s2bridge.c	592
 0x00224B08	ObjMain	src/nakano/gimmick/s2bridge.c	192
 0x00224BC8	ObjGimS2Bridge	src/nakano/gimmick/s2bridge.c	52
 0x00224C00	SetGimS2Bridge	src/nakano/gimmick/s2bridge.c	56
@@ -4870,6 +4878,9 @@ address	symbol	source	size
 0x0022BA70	print_vu1_Micro	src/vtusr/ao/vu1dump.c	184
 0x0022BB28	print_vu1_FloatRegister	src/vtusr/ao/vu1dump.c	248
 0x0022BC20	print_vu1_IntRegister	src/vtusr/ao/vu1dump.c	124
+0x0022BCA0	print_vu1_ControlRegister	src/vtusr/ao/vu1dump.c	316
+0x0022BDE0	print_pkt	src/vtusr/ao/vu1dump.c	140
+0x0022BE70	func_0022BE70	src/vtusr/ao/vu1dump.c	168
 0x0022BF18	func_0022BF18	src/vtusr/kit/kitfirecpu.c	44
 0x0022BF48	func_0022BF48	src/vtusr/kit/kitfirecpu.c	124
 0x0022BFC8	func_0022BFC8	src/vtusr/kit/kitfirecpu.c	44
@@ -5216,6 +5227,7 @@ address	symbol	source	size
 0x00249AB8	func_00249AB8	src/abe/ab_buppy_b.cc	28
 0x00249AD8	func_00249AD8	src/abe/ab_buppy_b.cc	8
 0x00249AE0	func_00249AE0	src/abe/ab_buppy_b.cc	8
+0x00249AE8	Initialize__20CParticleBuppyStoneA	src/abe/ab_buppystone_a.cc	1688
 0x0024A180	func_0024A180	src/abe/ab_buppystone_a.cc	788
 0x0024A498	func_0024A498	src/abe/ab_buppystone_a.cc	624
 0x0024A708	func_0024A708	src/abe/ab_buppystone_a.cc	44
@@ -6282,6 +6294,12 @@ address	symbol	source	size
 0x0029F370	func_0029F370	src/abe/ab_objfunc.cc	68
 0x0029F3B8	func_0029F3B8	src/abe/ab_objfunc.cc	68
 0x0029F400	func_0029F400	src/abe/ab_objfunc.cc	8
+0x0029F408	func_0029F408	src/abe/ab_objfunc.cc	588
+0x0029F658	func_0029F658	src/abe/ab_objfunc.cc	8
+0x0029F660	func_0029F660	src/abe/ab_objfunc.cc	156
+0x0029F700	func_0029F700	src/abe/ab_objfunc.cc	28
+0x0029F720	func_0029F720	src/abe/ab_objfunc.cc	8
+0x0029F728	func_0029F728	src/abe/ab_objfunc.cc	8
 0x0029F730	func_0029F730	src/abe/ab_ougu_a.cc	596
 0x0029F988	func_0029F988	src/abe/ab_ougu_a.cc	800
 0x0029FCA8	func_0029FCA8	src/abe/ab_ougu_a.cc	268
@@ -6440,6 +6458,8 @@ address	symbol	source	size
 0x002AEE78	Init__Q211CReflection6CParamR11CReflectionRA3_A3_f	src/abe/ab_reflection.cc	244
 0x002AEF70	func_002AEF70	src/abe/ab_reflection.cc	212
 0x002AF048	func_002AF048	src/abe/ab_reflection.cc	888
+0x002AF9F0	func_002AF9F0	src/abe/ab_reflection.cc	8
+0x002AF9F8	func_002AF9F8	src/abe/ab_reflection.cc	8
 0x002AFA00	Initialize__20CParticleRikriStoneA	src/abe/ab_rikristone.cc	8
 0x002AFA08	func_002AFA08	src/abe/ab_rikristone.cc	232
 0x002AFAF0	func_002AFAF0	src/abe/ab_rikristone.cc	1024
