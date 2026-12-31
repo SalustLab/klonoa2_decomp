@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stages 21A and 21B)
+### Now (Stage 22B matching, Stage 21A link)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 487 of 487 |
 | Compared functions | 7,591 |
-| EXACT | 7,574, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 14 / 3 |
-| Verified ledger | 7,551 of 7,551 in 482 TUs (359 C, 123 C++) |
-| Functions | 7,551 of 8,727 (86.52%) |
-| Mapped bytes | 1,922,112 of 2,285,324 (84.11%) |
+| EXACT | 7,575, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 13 / 3 |
+| Verified ledger | 7,552 of 7,552 in 482 TUs (359 C, 123 C++) |
+| Functions | 7,552 of 8,727 (86.54%) |
+| Mapped bytes | 1,922,688 of 2,285,324 (84.13%) |
 | [Stage 21A mixed link](phase3b-plan.md#stage-21a) | 411 TUs, 1,597,384 of 2,285,332 text bytes (69.8972%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -42,6 +42,48 @@ Phase 3A BFD reproduced 67/67 files. Against `0d8820f`, `kl2.py compare`
 found all 7,478 function results unchanged with no new inline assembly
 flags or link diagnostics. `verify` confirmed all 7,356 ledger entries.
 CI checks and all 1,057 WSL tests passed without skips.
+
+### Stage 22B matching
+
+Starting at e69e95d, each wave runs `kl2.py verify`, `check --all --json`
+and `compare` against post-stage21ab-main.json. Gains use mapped spans.
+No boundary changes. Only unflagged EXACT improvements, with no new
+link diagnostics. Stop counts below include previous attempts where noted.
+
+- Wave 1 gained 576 bytes in hr_anmVPA_draw_M1 (0x11E750, 22 words
+  to zero). Moving the second block advance to each path increased
+  blk references from 30 to 36 against 32 for anm (GCC -da, .greg).
+  DecodeVpo2 still needs SW a2 rather than a0 at +0xC. Its absence
+  from the ledger blocks text_base despite no internal address gaps.
+- OkChkKloHit (0x1F51A0) produced MOVZ at +0x18 for both return
+  orders and a switch. OkReLoad_tim retained three words at +0x1D8
+  (frame address after both LHU). GimLoad retained nine as CSE kept
+  cbp live across the CLUT branch instead of reloading it at +0x380.
+- Retail hm_vpclip masks vi16 before JR. The helper cannot contain
+  ANDI and C fills the return slot. The COP1 branches at 0x228D4C
+  and 0x222F68 have filled slots, unlike all 447 immediate compare
+  and branch pairs in the baseline ledger. Viking ObjMain (7) also
+  needs the preceding hit routine's three literals at 0x3F9478.
+- Lightning A needs 0.8f at 0x3F9D98 for three dependent bodies.
+  Changing the lifetime of the two endpoints retained the three-word
+  best at 0x292200. Interleaving width stores changed the float
+  registers and gave six differences.
+- Shadow (14/10) lost the height reload when the matrix reference
+  was split from the count increment. The copy at 0x2B4368 repeated
+  the same ADDU/SW reversal in three forms (two words).
+- Wpole 0x2FC620 improved from 21 to 9 (+0xC4..+0xE4) with a timing
+  pointer and two quadword copies. The split constant across the rand
+  call and a 0x50-byte RTTI placement conflict remain.
+- Kazedama B retained 43. The colour forms from the matched sibling
+  at 0x24AFD8 gave 45, hoisting sp+32 from +0x1EC to +0x180.
+
+#### Stage 23A screening
+
+| Wave | New zero-gap TU | Single text base | Provider screen |
+|---|---|---|---|
+| 1 | None | — | — |
+
+Screening only. No Gold link or admission.
 
 ### Stage 21B matching sweep
 

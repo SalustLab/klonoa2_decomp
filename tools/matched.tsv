@@ -814,6 +814,7 @@ address	symbol	source	size
 0x0011E498	vpa_dbmpg	src/harada/hr_vpa.c	112
 0x0011E508	vpa_vcolscale	src/harada/hr_vpa.c	256
 0x0011E608	hr_anmVPA_draw_M	src/harada/hr_vpa.c	328
+0x0011E750	hr_anmVPA_draw_M1	src/harada/hr_vpa.c	576
 0x0011E990	hr_anmVPA_draw	src/harada/hr_vpa.c	236
 0x0011EA80	read_anime_end	src/harada/hr_vpa.c	16
 0x0011EA90	read_anime_jmp	src/harada/hr_vpa.c	24
