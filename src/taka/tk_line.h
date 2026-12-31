@@ -39,7 +39,8 @@ struct CLineMan : CTkEffect {
 
 extern "C" s32 func_002ECF00(CLineMan *man, s32 tick);
 
-// Derived effects inline these constructors. Only tk_line.cc emits standalone copies.
+#ifndef TK_LINE_IMPLEMENTATION
+// Derived effects inline the constructors emitted out of line in tk_line.cc.
 #pragma interface
 inline CLine::CLine() {
     active = 0;
@@ -52,4 +53,5 @@ inline CLineMan::CLineMan() {
     batchSize = 16;
 }
 
+#endif
 #endif
