@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 3)
+### Now (Stage 24B, wave 4)
 
 | Measure | Current |
 |---|---|
@@ -59,6 +59,12 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   passed verify and full comparison alone. In-place subtraction
   recovered the line but reduced the frame to 0x170 and split ITOF4
   blocks instead. No header or caller retained.
+
+- Wave 4. No additions. Moving Shougrd colour before the matrix
+  retained 87 differences. Keeping the matrix across particles gave
+  471. A separate Sparc projection restored the 0x100 frame and
+  1,840 bytes but raised the distance from 260 to 445. The history
+  point and packet still have different lifetimes.
 
 ### Stage 23B matching
 
