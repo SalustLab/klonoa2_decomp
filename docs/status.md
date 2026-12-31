@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 7)
+### Now (Stage 24B, wave 8)
 
 | Measure | Current |
 |---|---|
@@ -91,6 +91,15 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   recovered the 0x240 frame but added copies (867 differences).
   Initialising GridAngle in Y/Z/W/X order recovered +0x1C4 and
   +0x1D0 at 0x2D8570 (111 to 109). Four spills still rotate.
+
+- Wave 8. No additions. In Smoke a named screen matrix retained
+  26 differences and the asm flag. Passing position separately
+  cleared the flag but gave 1,498. Hahen colour access kept five,
+  moving conversion storage outside the loop gave eight. Three
+  initialisers retained nine (s2/s3). Hamon status and position
+  stayed six apart three times. Sharing only Z with the scale
+  matrix reduced 0x26F898 to 607 with a 0x2F0 frame, still 16 bytes
+  larger than retail.
 
 ### Stage 23B matching
 
