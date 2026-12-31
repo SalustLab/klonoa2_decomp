@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 9)
+### Now (Stage 24B, wave 10)
 
 | Measure | Current |
 |---|---|
@@ -108,6 +108,33 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   Direct Z and 0.8f times the length held 0x2CC128 at 32. Swapping locals
   took Taki B OnDrEff from 61 to 71. The 0x2D4248 wrapper matches the words
   but needs the missing OnDrEff definition in the object.
+
+- Wave 10. No additions. Lightning A still rotates the 176, 8 and -7
+  loads. Removing 0x292200 leaves 0x2923D0, 0x2925C8 and 0x292CB8
+  with conflicting .lit4 bases. OkReLoad_tim retains the LUI after
+  both dimension loads. Ptmodel 0x2AC5D8 still swaps LH and ADDIU.
+  Counted traversal reduced DrawNormal at 0x2AB388 from 16 to 12.
+  The other wrappers gave 12, 16 and 64. The isolated vf2 to vf1
+  ITOF12 helper passed a full comparison and removed the strip flag,
+  but the 768-byte draft still differed in 189 words. Particle model
+  matrix placement gave 50 against 49, and reversing point indices
+  reduced 0x2A7048 to 429 with a 0x180 frame instead of 0x190.
+  Calls and data still associate 0x26DEB8..0x26E090 with the Flare
+  group, 0x268190 with Fire B and 0x272520 with Hanabi A. No evidence
+  supports moving them into Gate, File or Hamon B.
+
+Stage 24B gained three unflagged EXACT functions, 140 code bytes
+and 144 mapped bytes. All 7,655 ledger entries passed. Both CI runs
+and 1,083 private WSL tests passed with zero skips. Read-only Stage
+26A screening passed for ab_container. Enemywave A still lacks a
+main2__Fv ledger entry. Shadow has incompatible text bases. No Gold
+link or admission ran.
+
+The trial guard counted consecutive identical outputs. Of 144 serial
+targeted trials across 44 addresses, one exceeded a cumulative count
+of three identical results. At 0x2CAF30 trials 2, 5 and 6 matched
+each other. Trial 7 was worse and was discarded. No trial followed
+three consecutive identical results or ten rounds without improvement.
 
 ### Stage 23B matching
 
