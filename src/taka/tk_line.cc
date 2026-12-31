@@ -1,5 +1,5 @@
 #include "tk_rtti.h"
-#pragma implementation "tk_line.h"
+#define TK_LINE_IMPLEMENTATION
 #include "tk_line.h"
 #include "tk_gif.h"
 #include "sdk/ee_qword.h"
@@ -226,6 +226,10 @@ CLine *func_002EDB60(CLineMan *man, sceVu0FVECTOR start, sceVu0FVECTOR end, s32 
 
 }
 
+CLineMan::CLineMan() {
+    batchSize = 16;
+}
+
 extern "C" {
 
 extern DerivedTypeInfo D_6657F8;
@@ -272,6 +276,17 @@ u16 func_002EDD58(CLine *line) {
 s32 func_002EDD60(CLine *line) {
     return line->active != 0;
 }
+
+}
+
+CLine::CLine() {
+    active = 0;
+    age = 0;
+    life = 0;
+    unk03 = 0;
+}
+
+extern "C" {
 
 // CLine::Draw calls these adjacent copies at 0x002ECAF4 and 0x002ECB00.
 TypeInfo *func_002EDD98() {
