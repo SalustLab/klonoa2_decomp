@@ -4,8 +4,78 @@
 #include "tk_gif.h"
 #include "sdk/ee_qword.h"
 #include <libdma.h>
+#include "gbl.h"
+#include "sdk/ee_vu0_geometry.h"
+#include "taka_spr.h"
+
+extern s32 D_3FC110;
 
 extern "C" {
+
+void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+void thunk_FUN_002eddd8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+GifAD *func_002E64B8(GifPacket *packet);
+GifAD *func_002ED580(GifPacket *packet, u16 prim, s32 vertices);
+
+struct LineMatrix {
+    sceVu0FMATRIX matrix;
+    LineMatrix(sceVu0FMATRIX m) { func_002EDDD8(matrix, m); }
+};
+
+struct LinePoint {
+    sceVu0IVECTOR v;
+    LinePoint() {}
+    s32 &operator[](s32 n) { return v[n]; }
+
+    SpriteXYZ XYZ() const {
+        SpriteXYZ xyz;
+        xyz.Set(v[0], v[1], v[2]);
+        return xyz;
+    }
+} __attribute__((aligned(16)));
+
+static inline s32 ClipLine(LinePoint *p) {
+    s32 mask = 0;
+    for (s32 i = 0; i < 2; i++) {
+        if (p[i][3] >= D_3FC110) mask |= 1;
+        if (p[i][0] >= 0x6C00) mask |= 2;
+        if (p[i][0] <= 0x9400) mask |= 4;
+        if (p[i][1] >= 0x7900) mask |= 8;
+        if (p[i][1] <= 0x8700) mask |= 16;
+    }
+    return mask != 31;
+}
+
+// CLine's draw slot is at 0x003F241C.
+void func_002ECA88(CLine *line, GifPacket *packet) {
+    LinePoint p[2];
+    sceVu0FMATRIX matrix;
+    {
+        LineMatrix world(GameGbl.wsm);
+        thunk_FUN_002eddd8(matrix, world.matrix);
+    }
+    ee_project_corner(p[0].v, matrix, line->start);
+    ee_project_corner(p[1].v, matrix, line->end);
+    if (ClipLine(p) == 1) {
+        return;
+    }
+    if (line->unk03 == 0) {
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(0, 2, 0, 1, 0);
+    } else if (line->unk03 == 1) {
+        ((SpriteAlpha *)func_002E64B8(packet))->Set(1, 2, 0, 1, 0);
+    }
+    SpriteVertex *vertices = (SpriteVertex *)func_002ED580(packet, 0xC0, 1);
+    vertices[0].xyz = p[0].XYZ();
+    vertices[0].color = *(SpriteColor *)&line->colors[0];
+    vertices[1].xyz = p[1].XYZ();
+    vertices[1].color = *(SpriteColor *)&line->colors[1];
+    if (p[0][3] < D_3FC110 + 32.0f) {
+        vertices[0].color.a = (s32)(line->colors[0].a * ((p[0][3] - (f32)D_3FC110) / 32.0f));
+    }
+    if (p[1][3] < D_3FC110 + 32.0f) {
+        vertices[1].color.a = (s32)(line->colors[1].a * ((p[1][3] - (f32)D_3FC110) / 32.0f));
+    }
+}
 
 void func_002E6860(CTkEffect *effect, s32 id);
 

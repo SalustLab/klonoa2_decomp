@@ -13,13 +13,13 @@ need, hit a blocker or give up on a function. Keep it short:
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 488 of 488 |
-| Compared functions | 7,611 |
-| EXACT | 7,595, including 23 flagged for inline assembly |
+| Compiling TUs | 489 of 489 |
+| Compared functions | 7,620 |
+| EXACT | 7,604, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 13 / 3 |
-| Verified ledger | 7,572 of 7,572 in 483 TUs (360 C, 123 C++) |
-| Functions | 7,572 of 8,727 (86.77%) |
-| Mapped bytes | 1,929,528 of 2,285,324 (84.43%) |
+| Verified ledger | 7,581 of 7,581 in 484 TUs (360 C, 124 C++) |
+| Functions | 7,581 of 8,729 (86.85%) |
+| Mapped bytes | 1,933,336 of 2,285,324 (84.60%) |
 | [Stage 21A mixed link](phase3b-plan.md#stage-21a) | 411 TUs, 1,597,384 of 2,285,332 text bytes (69.8972%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -47,7 +47,7 @@ CI checks and all 1,057 WSL tests passed without skips.
 
 Starting at e69e95d, each wave runs `kl2.py verify`, `check --all --json`
 and `compare` against post-stage21ab-main.json. Gains use mapped spans.
-No boundary changes. Only unflagged EXACT improvements, with no new
+Only unflagged EXACT improvements, with no new
 link diagnostics. Stop counts below include previous attempts where noted.
 
 - Wave 1 gained 576 bytes in hr_anmVPA_draw_M1 (0x11E750, 22 words
@@ -112,6 +112,43 @@ link diagnostics. Stop counts below include previous attempts where noted.
 - Demo 0x24FCA0 places MimizuDraw in ab_kazedama_b.cc. RGB
   temporaries helped (174 to 166), but MOVN folds the needed shift.
 
+- Wave 3 added nine functions (3,808 mapped bytes) and corrected two missing boundaries inside 0x2F6710..0x2F6968.
+  Retail returns at 0x2F678C and 0x2F6874 precede new argument
+  moves and stack frames at 0x2F6798 and 0x2F6880. The 600-byte
+  span becomes 136 + 232 + 232. Functions 8,727 to 8,729 (+2),
+  bytes unchanged at 2,285,324. The map alone verified 7,572/7,572
+  with zero compare changes from wave 2.
+- The provisional name tk_2f6688.cc covers the complete scratchpad
+  manager between Smoke and Ssmk. Line and Partman callers agree
+  on 16 pointers and five fields. Wave calls the allocator five times.
+  The stores at 0x2F66B8/C8 and reads confined to both DMA routines
+  identify 0x3FC150 and 0x3FC14C. The second routine waits on fromSPR
+  but still clears toSPR control bits. All five functions match.
+- The two Veil routines now match (0x2DF1A8, 0x2DF428). TEX0 before
+  UVs, an indexed age reference and the point arrays at 0x3C0450
+  and 0x3C0470 restore the loop registers and .data order.
+  The proposed ctor rename at 0x2E02F0 broke CreateEff at 0x2DDFC8
+  (7,571/7,572). The object also needs an undefined __11TakaBarrier
+  despite the RTTI proof of the derived vtable at 0x3F1D60. Both
+  trial map edits and the draft were dropped. The restored maps verified
+  7,572 entries with zero changes from wave 2.
+- The sprite .lit4 sequence spans 24 loads from 0x3FA1C8.
+  0x2E32D0 still needs ADDIU instead of ANDI at +0x54 (best one,
+  three repeated trials at eight). Its missing 0.31415927f leaves
+  a pool conflict even when 0x2E2248, the Barrier constructor and
+  0x2E3180 have zero word differences. Closing angles and shared
+  trig temporaries improved 0x2E0EF8 and 0x2E25A8 to 311 and 231.
+  0x2E1480 retained 301 and 0x2E1FD0 still lacks a second fptodp.
+- The acceleration loop at 0x2E4E98..B4 needs two full quadword
+  inputs and one output per VU addition to preserve the scale loads.
+  Both SDK trials verified 7,572 entries and changed zero previous
+  results. Only the helper with explicit memory operands was kept.
+- CLine at 0x2ECA88 now matches. A projected point pair and testing
+  the clipping result against one recovered ADDIU at +0x16C. This
+  expands the Stage 21A provider backwards and needs requalification.
+  Wave's branch at 0x2FB338 targets the delay slot of 0x2FB3D0.
+  Earlier drafts insert a NOP there. No startplate retest was triggered.
+
 #### Stage 23A screening
 
 `ownership.text_base` and `batch.provider` test the compiled span.
@@ -127,8 +164,11 @@ A pass does not imply full original TU coverage or admission.
 | 2 | vu1dump.c | 0x22B9D0 | Pass | Extended |
 | 2 | ab_buppystone_a.cc | 0x249AE8 | Pass | Extended |
 | 2 | ab_objfunc.cc | 0x2967E0 | Pass | Extended |
+| 3 | tk_accel.cc | 0x2E4E20 | Pass | Extended |
+| 3 | tk_line.cc | 0x2ECA88 | Pass | Extended |
+| 3 | tk_2f6688.cc | 0x2F6688 | Pass | New provisional TU |
 
-hpobj.c and ab_reflection.cc still have multiple bases. No Gold link
+hpobj.c, ab_reflection.cc and tk_2de630.cc still have multiple bases. No Gold link
 or admission was performed.
 
 ### Stage 21B matching sweep

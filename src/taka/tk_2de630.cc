@@ -203,6 +203,77 @@ extern "C" void func_002DF0E0(TakaEffElement *effect, TakaOT *ot) {
 TakaEffVeil::TakaEffVeil() {
 }
 
+static sceVu0FVECTOR veilPoints[2] = {
+    {-64, -64, 0, 1}, {64, 64, 0, 1}
+};
+static sceVu0FVECTOR elmesPoints[4] = {
+    {-0.5f, 0, 0, 1}, {0.5f, 0, 0, 1}, {-1.5f, -12, 0, 1}, {2, -16, 0, 1}
+};
+static u8 elmesColors[4][4] = {
+    {40, 128, 40, 200}, {100, 100, 20, 200}, {128, 40, 40, 200}, {40, 40, 128, 200}
+};
+static TakaSprUV veilUV[4][2] = {};
+
+static inline s32 &VeilAge(s32 *ages, s32 i) {
+    return ages[i];
+}
+
+extern "C" void func_002DF1A8(TakaEffVeil *effect, s32 id) {
+    s32 *ages = effect->age;
+    IENV env;
+    s32 indices[4] = {384, 385, 386, 387};
+    CTexManager *manager = &CTexManager::m_instance;
+    for (s32 i = 0; i < 4; i++) {
+        Get(&env, indices[i]);
+        ElementTex0 tex;
+        *(u64 *)&tex = texinfo[manager->Index(indices[i])].tex0;
+        tex.tcc = 1;
+        tex.tfx = 0;
+        s32 y = env.y & 0xFFFF, x = env.x & 0xFFFF;
+        s32 width = env.w, height = env.h;
+        for (s32 j = 0; j < 2; j++) {
+            veilUV[i][j].Set((x << 4) + 8, (y << 4) + 8);
+            y = height - 1 + y;
+            x = width - 1 + x;
+        }
+        effect->sprites[i].alpha.Set(0, 1, 0, 1, 128);
+        effect->sprites[i].points = veilPoints;
+        *(ElementTex0 *)&effect->sprites[i].tex = tex;
+        VeilAge(ages, i) = -1;
+        effect->sprites[i].uv = veilUV[i];
+    }
+    effect->age[0] = 0;
+    effect->type = 14;
+    effect->unk220 = 0;
+}
+
+extern "C" void func_002DF428(TakaEffVeil *effect) {
+    if (effect->param.particle.flags) {
+        effect->type = 0;
+        return;
+    }
+    s32 i = 0;
+    s32 *ages = effect->age;
+    for (; i < 4; i++) {
+        if (VeilAge(ages, i) >= 0) {
+            sceVu0CopyVector(&GetX(effect->sprites[i].pos), effect->pos);
+            if (VeilAge(ages, i) < 30) {
+                effect->sprites[i].color.a = VeilAge(ages, i) * 2;
+            } else if (VeilAge(ages, i) >= 150) {
+                if (VeilAge(ages, i) < 180) {
+                    if (VeilAge(ages, i) == 150 && i < 3)
+                        VeilAge(ages, i + 1) = 0;
+                    effect->sprites[i].color.a = 60 - (VeilAge(ages, i) - 150) * 2;
+                } else {
+                    VeilAge(ages, i) = -1;
+                }
+            }
+            if (VeilAge(ages, i) >= 0)
+                VeilAge(ages, i)++;
+        }
+    }
+}
+
 extern "C" void func_002DF568(TakaEffVeil *effect, TakaOT *ot) {
     for (s32 i = 0; i < 4; i++) {
         if (effect->age[i] >= 0)
@@ -211,16 +282,10 @@ extern "C" void func_002DF568(TakaEffVeil *effect, TakaOT *ot) {
 }
 
 extern "C" void func_002DF5D8(TakaElmes *sprites) {
-    static sceVu0FVECTOR points[4] = {
-        {-0.5f, 0, 0, 1}, {0.5f, 0, 0, 1}, {-1.5f, -12, 0, 1}, {2, -16, 0, 1}
-    };
-    static u8 colors[4][4] = {
-        {40, 128, 40, 200}, {100, 100, 20, 200}, {128, 40, 40, 200}, {40, 40, 128, 200}
-    };
     for (s32 i = 0; i < 4; i++) {
         sprites[i].alpha.Set(0, 2, 0, 1, 128);
-        sprites[i].points = points;
-        sprites[i].colors[0].Set(colors[i][0], colors[i][1], colors[i][2], colors[i][3]);
+        sprites[i].points = elmesPoints;
+        sprites[i].colors[0].Set(elmesColors[i][0], elmesColors[i][1], elmesColors[i][2], elmesColors[i][3]);
         sprites[i].colors[1] = sprites[i].colors[0];
         sprites[i].colors[1].a = 0;
         sprites[i].angle = i * 1.57079637f - 3.14159274f;

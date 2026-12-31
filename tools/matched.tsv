@@ -7017,6 +7017,8 @@ address	symbol	source	size
 0x002DECB8	func_002DECB8	src/taka/tk_2de630.cc	1060
 0x002DF0E0	func_002DF0E0	src/taka/tk_2de630.cc	60
 0x002DF120	__11TakaEffVeil	src/taka/tk_2de630.cc	132
+0x002DF1A8	func_002DF1A8	src/taka/tk_2de630.cc	640
+0x002DF428	func_002DF428	src/taka/tk_2de630.cc	320
 0x002DF568	func_002DF568	src/taka/tk_2de630.cc	108
 0x002DF5D8	func_002DF5D8	src/taka/tk_2de630.cc	248
 0x002DF6D0	func_002DF6D0	src/taka/tk_2de630.cc	92
@@ -7100,6 +7102,7 @@ address	symbol	source	size
 0x002E4C58	func_002E4C58	src/taka/tk_2e4bc0.cc	152
 0x002E4CF0	func_002E4CF0	src/taka/tk_2e4bc0.cc	152
 0x002E4D88	func_002E4D88	src/taka/tk_2e4bc0.cc	152
+0x002E4E20	func_002E4E20	src/taka/tk_accel.cc	1084
 0x002E5260	__9CAccelMan	src/taka/tk_accel.cc	156
 0x002E5300	func_002E5300	src/taka/tk_accel.cc	308
 0x002E5438	func_002E5438	src/taka/tk_accel.cc	424
@@ -7209,6 +7212,7 @@ address	symbol	source	size
 0x002EC9E0	func_002EC9E0	src/taka/tk_flash.cc	32
 0x002ECA00	func_002ECA00	src/taka/tk_flash.cc	76
 0x002ECA50	func_002ECA50	src/taka/tk_flash.cc	52
+0x002ECA88	func_002ECA88	src/taka/tk_line.cc	1024
 0x002ECE88	func_002ECE88	src/taka/tk_line.cc	120
 0x002ECF00	func_002ECF00	src/taka/tk_line.cc	248
 0x002ECFF8	func_002ECFF8	src/taka/tk_line.cc	1108
@@ -7389,6 +7393,11 @@ address	symbol	source	size
 0x002F65E0	func_002F65E0	src/taka/tk_smoke.cc	80
 0x002F6630	func_002F6630	src/taka/tk_smoke.cc	76
 0x002F6680	func_002F6680	src/taka/tk_smoke.cc	8
+0x002F6688	func_002F6688	src/taka/tk_2f6688.cc	76
+0x002F66D8	func_002F66D8	src/taka/tk_2f6688.cc	52
+0x002F6710	func_002F6710	src/taka/tk_2f6688.cc	132
+0x002F6798	func_002F6798	src/taka/tk_2f6688.cc	228
+0x002F6880	func_002F6880	src/taka/tk_2f6688.cc	228
 0x002F6968	__8CSsmkMan	src/taka/tk_ssmk.cc	152
 0x002F6D18	func_002F6D18	src/taka/tk_ssmk.cc	656
 0x002F7198	func_002F7198	src/taka/tk_ssmk.cc	8
