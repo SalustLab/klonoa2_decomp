@@ -9,19 +9,43 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 12)
+### Now (Stage 24B, wave 1)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 493 of 493 |
-| Compared functions | 7,690 |
-| EXACT | 7,675, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 12 / 3 |
-| Verified ledger | 7,652 of 7,652 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,652 of 8,730 (87.65%) |
-| Mapped bytes | 1,956,776 of 2,285,324 (85.62%) |
+| Compared functions | 7,691 |
+| EXACT | 7,677, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 12 / 2 |
+| Verified ledger | 7,654 of 7,654 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,654 of 8,730 (87.67%) |
+| Mapped bytes | 1,956,848 of 2,285,324 (85.63%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+### Stage 24B matching
+
+Distances below count differing words from local compiler trials. Each
+wave ran `kl2.py verify`, `check --all --json` and `compare` against both
+23B wave 12 (dc40b8d) and the previous wave. No new flags, regressions
+or link diagnostics. The mixed link above still refers to Stage 23A.
+
+- Wave 1. Two additions (72 mapped bytes). Retail calls 0x24D328
+  and Smoke B separately at 0x278CF8 and 0x278D18. The empty return
+  fills the eight bytes between the container loop and its thunk.
+  The pointer at 0x331924 selects the two colour stores at 0x25DC88.
+  The pinned compiler emitted an EXACT 60-byte initializer there.
+  Its main2-derived name identifies this object only. It does not
+  establish the original spelling or a retail main2.
+  Isolated map checks changed only the constructor. Two independent
+  Phase 3A BFD builds agreed on 67/67 files and the retail SHA-1.
+- abAreaInit compiled EXACT (1,420 bytes) but link_problems reported
+  missing Initialize__9CObjAnime. The sole clear at 0x243510 is
+  between Bosshit and Bosslight. Keep the caller out pending ownership.
+  Finishing Y before loading Z in OkZWalkSetRot3 fixed +0x74 but moved
+  X into the branch delay slot (eight differences three times).
+  Typed renderer tables recovered vtInitFire except for the +0x1F4
+  alignment NOP (eight differences in three identical epilogues).
 
 ### Stage 23B matching
 

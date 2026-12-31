@@ -5271,6 +5271,7 @@ address	symbol	source	size
 0x0024D1C0	func_0024D1C0	src/abe/ab_container.cc	120
 0x0024D238	func_0024D238	src/abe/ab_container.cc	120
 0x0024D2B0	func_0024D2B0	src/abe/ab_container.cc	120
+0x0024D328	func_0024D328	src/abe/ab_container.cc	8
 0x0024D330	thunk_FUN_0024d048	src/abe/ab_container.cc	8
 0x0024D338	func_0024D338	src/abe/ab_container.cc	116
 0x0024D3B0	func_0024D3B0	src/abe/ab_container.cc	156
@@ -5471,6 +5472,7 @@ address	symbol	source	size
 0x0025D9B8	abSetEbWaveA2	src/abe/ab_enemywave_a.cc	268
 0x0025DAC8	abSetEcWaveA	src/abe/ab_enemywave_a.cc	216
 0x0025DBA0	abSetShabonWave	src/abe/ab_enemywave_a.cc	232
+0x0025DC88	_GLOBAL_$I$main2__Fv	src/abe/ab_enemywave_a.cc	60
 0x0025DCC8	func_0025DCC8	src/abe/ab_enemywave_a.cc	12
 0x0025DCD8	func_0025DCD8	src/abe/ab_enemywave_a.cc	12
 0x0025DCE8	MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii	src/abe/ab_enemywave_a.cc	812
