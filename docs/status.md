@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 9)
+### Now (Stage 23B, wave 10)
 
 | Measure | Current |
 |---|---|
@@ -119,6 +119,18 @@ The mixed link above is unchanged from 23A.
   save t9 at sp+0x90. The index from sp+0x7C selects an eight-byte
   entry at 0x3F1660 and the pointer at sp+0x78 supplies four colour
   words at 0x2CBB80. The two passes need distinct cursor lifetimes.
+
+- Wave 10 added no matches. Inlining the distance expression restored
+  both fptodp calls at 0x2E1FD0. With 0x2E2248, the Barrier constructor
+  and 0x2E3180 all four have zero word differences, but the clean subset
+  places .lit4 at 0x3FA1D8/E0/E4. Fade still emits ANDI at +0x54.
+  The three sprite draws gave 311/307/231. The 0x2E02F0 constructor
+  cannot call an undefined Barrier constructor.
+- CWave still jumps from 0x2FB338 into the delay slot at 0x2FB3D4.
+  No Startplate retest was triggered. The table entries at 0x3F2BA4
+  and 0x3F2E2C place 0x2FC410 and 0x2FCE90 with Wpole and Wsmk.
+  Inlining the Wpole age update left three differences at rand. Wsmk
+  was outside this track.
 
 ### Earlier stages
 
