@@ -50,7 +50,9 @@ def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
             if sec["sh_type"] not in ("SHT_NULL", "SHT_REL", "SHT_SYMTAB", "SHT_STRTAB"):
                 expected["", i, 0, 0, "STT_SECTION", True] += 1
     for sym in definitions:
-        if linked:
+        if sym.section == ".reginfo" and sym.obj == KEEP:
+            idx, value = "SHN_ABS", sym.address
+        elif linked:
             idx, value = elf.get_section_index(sym.section), sym.address
         elif sym.obj == KEEP:
             p = _part(parts, sym.address)
@@ -205,7 +207,7 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
     section_refs = {}
     pairs = {}
     addresses = {a for p in owned for a in range(p.start, p.start+p.size)}
-    for high, low, target, indirect in batch.hilo(code, addresses):
+    for high, low, target, indirect in batch.hilo(code, addresses, retail=proof.retail if proof else None):
         if target not in addresses:
             continue
         a, b = _find(parts, high), _find(parts, low)
@@ -286,6 +288,33 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
     require(not fields and not references, "extra REL or missing reference")
 
 
+def vu_limits(units, definitions, sections, code):
+    """The rounded-down byte difference describes only complete VU quadwords."""
+    limits = [s for s in definitions if s.section == ".reginfo"]
+    uses = [(u, s) for u in units for s in u.imports if s.section == ".reginfo"]
+    require(Counter(limits) == Counter(s for _, s in uses), "missing or shared VU limit")
+    for unit, limit in uses:
+        meta = [s for s in sections if s.name == ".reginfo"]
+        pair = batch.vu_range(unit, limit, sections)
+        require(pair and len(meta) == 1 and meta[0].kind == 0x70000006 and not meta[0].flags
+                and meta[0].size == 24 and meta[0].addr+8 == limit.address
+                and not any(s.loaded and s.addr <= limit.address < s.addr+s.size for s in sections),
+                "unproven VU endpoint")
+        pc, start = pair
+        starts = [s for s in unit.imports if s.section == ".vutext" and s.address == start]
+        require(len(starts) == 1 and definitions.count(starts[0]) == 1, "missing VU start")
+        # subu / srl 4, DMA REF tag with the start in its upper word, then
+        # a count tag. Check through the return slot to exclude any other use.
+        end = limit.address
+        expected = struct.pack("<24I",
+            0x3c020000 | (end+32768) >> 16, 0x24420000 | end & 65535,
+            0x3c050000 | (start+32768) >> 16, 0x24a50000 | start & 65535,
+            0x451023, 0x21102, 0x3c033000, 0x431025, 0x2103c, 0x2103e, 0x5283c, 0x451025,
+            0xfc820000, 0xac800008, 0x3c051100, 0xac85000c, 0x24830010, 0x3c021000,
+            0xfc820010, 0x3c021500, 0xac620008, 0xac65000c, 0x3e00008, 0x24820020)
+        require(pc >= BASE and code[pc-BASE:pc-BASE+96] == expected, "invalid DMA range computation")
+
+
 def retained(data, image, pieces, definitions, references, labels, *, proof=None, literals=(), units=()):
     """Prove the input partition and every retained word before invoking Gold."""
     elf = ELFFile(io.BytesIO(data))
@@ -336,6 +365,7 @@ def retained(data, image, pieces, definitions, references, labels, *, proof=None
     _data(elf, parts, image, layout, owned, exports, fields, pending, symbols,
           definitions=definitions, proof=proof, literals=literals, compiled=compiled, units=units)
     s = layout[".text"]
+    vu_limits(units, definitions, rebuild.sections(image), image[s.offset:s.offset+s.size])
     _text(elf, parts, image[s.offset:s.offset+s.size], small, owned, exports, fields, pending, symbols, proof, units)
 
 
@@ -382,7 +412,7 @@ def _map(mapping, layout, pieces, definitions, metadata):
         rows.extend((p.selector, p.start, p.size, p.obj, p.section) for p in pieces if p.section == s.name)
     # Compare the raw spelling, including GCC 2 signatures and '$' symbols.
     names = {batch.symbol_name(s, True): (s.address, s.obj, s.section)
-             for s in definitions if not s.local and s != pooled}
+             for s in definitions if not s.local and s != pooled and s.section != ".reginfo"}
     names[ENTRY] = (0x100008, KEEP, ".text")
     body = re.sub(r"^( ?\.\S+)\n +(?=0x)", r"\1 ", body, flags=re.M)
     current = None
