@@ -1,4 +1,6 @@
 #include "hato.h"
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_geometry.h"
 #include "nakano/main.h"
 #include "okanoyo/okmain.h"
 
@@ -10,7 +12,6 @@ typedef struct {
     u32 nloop;
 } htGifPacket;
 
-extern void htRotTrans(sceVu0FVECTOR dst, sceVu0FMATRIX mat, sceVu0FVECTOR src);
 extern void htTexEnvSet0(s32 tex, s32 f_abe, s32 alpha);
 extern void htGetTWTH(s32 tex, s32 *tw, s32 *th);
 extern void htTexEnvSet3(s32 tex, s32 f_abe);
@@ -68,6 +69,16 @@ f32 htCalcDist(sceVu0FVECTOR a, sceVu0FVECTOR b) {
 
     dist = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     return sqrtf(dist);
+}
+
+void htRotTrans(sceVu0FVECTOR dst, sceVu0FMATRIX mat, sceVu0FVECTOR src) {
+    ee_load_matrix(mat);
+    ee_transform_homogeneous(dst, src);
+}
+
+void htNormalVectorFromPos3(sceVu0FVECTOR norm, sceVu0FVECTOR p0, sceVu0FVECTOR p1, sceVu0FVECTOR p2) {
+    ee_load_unit_edges(p0, p1, p2);
+    ee_store_unit_cross(norm);
 }
 
 s32 htClipPos(sceVu0IVECTOR vi, sceVu0FVECTOR pos, sceVu0FMATRIX mat, sceVu0IVECTOR clip) {

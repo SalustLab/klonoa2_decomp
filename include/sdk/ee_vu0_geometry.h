@@ -126,4 +126,25 @@ static inline void ee_project_corner(int *dst, sceVu0FMATRIX m, sceVu0FVECTOR po
     __asm__ volatile("lqc2 $vf4, 0(%1)\nlqc2 $vf5, 16(%1)\nlqc2 $vf6, 32(%1)\nlqc2 $vf7, 48(%1)\nlqc2 $vf8, 0(%2)\nvmulax.xyzw ACC, $vf4, $vf8x\nvmadday.xyzw ACC, $vf5, $vf8y\nvmaddaz.xyzw ACC, $vf6, $vf8z\nvmaddw.xyzw $vf12, $vf7, $vf8w\nvdiv Q, $vf0w, $vf12w\nvwaitq\nvmulq.xyz $vf12, $vf12, Q\nvftoi4.xyzw $vf13, $vf12\nvftoi0.zw $vf13, $vf12\nsqc2 $vf13, 0(%0)\n" : : "r" (dst), "r" (m), "r" (point) : "memory");
 }
 
+/* htRotTrans, 0x00129E50..0x00129E64. Use the columns in vf4..vf7
+ * loaded by ee_load_matrix and retain the input w component. */
+static inline void ee_transform_homogeneous(sceVu0FVECTOR dst, sceVu0FVECTOR src) {
+    __asm__ volatile("lqc2 $vf8, 0(%1)\nvmulax.xyzw ACC, $vf4, $vf8x\nvmadday.xyzw ACC, $vf5, $vf8y\nvmaddaz.xyzw ACC, $vf6, $vf8z\nvmaddw.xyzw $vf9, $vf7, $vf8w\nsqc2 $vf9, 0(%0)\n" : : "r" (dst), "r" (src) : "memory");
+}
+
+/* htNormalVectorFromPos3, 0x00129E70..0x00129ED0. Normalize both
+ * differences with separate square roots and divisions. */
+static inline void ee_load_unit_edges(sceVu0FVECTOR p0, sceVu0FVECTOR p1, sceVu0FVECTOR p2) {
+    __asm__ volatile("lqc2 $vf4, 0(%0)\nlqc2 $vf5, 0(%1)\nlqc2 $vf6, 0(%2)\nvsub.xyzw $vf10, $vf4, $vf5\nvsub.xyzw $vf13, $vf4, $vf6\n" : : "r" (p0), "r" (p1), "r" (p2) : "memory");
+    __asm__ volatile("vmul.xyz $vf11, $vf10, $vf10\nvaddy.x $vf11, $vf11, $vf11y\nvaddz.x $vf11, $vf11, $vf11z\nvsqrt Q, $vf11x\nvwaitq\nvaddq.x $vf11, $vf0, Q\nvdiv Q, $vf0w, $vf11x\nvsub.xyzw $vf12, $vf0, $vf0\nvwaitq\nvmulq.xyz $vf12, $vf10, Q\n" : :);
+    __asm__ volatile("vmul.xyz $vf14, $vf13, $vf13\nvaddy.x $vf14, $vf14, $vf14y\nvaddz.x $vf14, $vf14, $vf14z\nvsqrt Q, $vf14x\nvwaitq\nvaddq.x $vf14, $vf0, Q\nvdiv Q, $vf0w, $vf14x\nvsub.xyzw $vf15, $vf0, $vf0\nvwaitq\nvmulq.xyz $vf15, $vf13, Q\n" : :);
+}
+
+/* htNormalVectorFromPos3, 0x00129ED4..0x00129F08. Store the unit
+ * cross product of vf12 and vf15 with w cleared. */
+static inline void ee_store_unit_cross(sceVu0FVECTOR dst) {
+    __asm__ volatile("vopmula.xyz ACC, $vf12, $vf15\nvopmsub.xyz $vf16, $vf15, $vf12\nvsub.w $vf16, $vf16, $vf16\n" : :);
+    __asm__ volatile("vmul.xyz $vf17, $vf16, $vf16\nvaddy.x $vf17, $vf17, $vf17y\nvaddz.x $vf17, $vf17, $vf17z\nvsqrt Q, $vf17x\nvwaitq\nvaddq.x $vf17, $vf0, Q\nvdiv Q, $vf0w, $vf17x\nvsub.xyzw $vf7, $vf0, $vf0\nvwaitq\nvmulq.xyz $vf7, $vf16, Q\nsqc2 $vf7, 0(%0)\n" : : "r" (dst) : "memory");
+}
+
 #endif

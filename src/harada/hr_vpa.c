@@ -36,7 +36,7 @@ static void read_anime_rotax(ANMINFO *anm);
 static void read_anime_rotay(ANMINFO *anm);
 static void read_anime_camy(ANMINFO *anm);
 
-static void (*read_animetbl[26])(ANMINFO *anm) = {
+static void (*read_animetbl[27])(ANMINFO *anm) = {
     read_anime_end,
     read_anime_jmp,
     read_anime_pat,
@@ -57,6 +57,7 @@ static void (*read_animetbl[26])(ANMINFO *anm) = {
     read_anime_rot,
     read_anime_rotx,
     read_anime_roty,
+    read_anime_rots,
     read_anime_rotsx,
     read_anime_rotsy,
     read_anime_rota,

@@ -8,14 +8,10 @@
 #include "hoshino/h_menu.h"
 #include "hoshino/h_test.h"
 
-KLTABLE *KlTable = NULL; // ?
-PPTTABLE *PptTable = NULL;
-BGMTABLE *BgmTable = NULL;
-
 hBGMDATA BgmData = {};
 hBGMDATA* bD = NULL;
-hPPTDATA PptData;
-hPPTDATA* pD;
+hPPTDATA PptData = {};
+hPPTDATA* pD = NULL;
 hAC3DATA Ac3Data = {};
 hAC3DATA* aD = NULL;
 
@@ -863,6 +859,10 @@ void hPptReset() {
     hPptWorkClear();
 }
 
+void hPptSetVol(f32 vol) {
+    sD->pptMVol = vol;
+}
+
 void hPptPause() {
     bD->Command |= 0x40;
 }
@@ -1004,7 +1004,7 @@ void hStrInfo() {
         case 0:
             break;
         case 1:
-            volf *= 1.0f - sD->pptFadeCnt * 0.15f / 60.0f;
+            volf *= 1.0f - sD->pptFadeCnt * (1.0f - 0.85f) / 60.0f;
             sD->pptFadeCnt++;
             if (sD->pptFadeCnt >= 60.0f)
                 sD->pptFade = 2;
@@ -1013,7 +1013,7 @@ void hStrInfo() {
             volf *= 0.85f;
             break;
         case 3:
-            volf *= 0.85f + sD->pptFadeCnt * 0.15f / 60.0f;
+            volf *= 0.85f + sD->pptFadeCnt * (1.0f - 0.85f) / 60.0f;
             sD->pptFadeCnt++;
             if (sD->pptFadeCnt >= 60.0f)
                 sD->pptFade = 0;
