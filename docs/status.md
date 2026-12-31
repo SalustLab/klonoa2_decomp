@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 6)
+### Now (Stage 24B, wave 7)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 493 of 493 |
-| Compared functions | 7,691 |
-| EXACT | 7,677, including 23 flagged for inline assembly |
+| Compared functions | 7,692 |
+| EXACT | 7,678, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 12 / 2 |
-| Verified ledger | 7,654 of 7,654 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,654 of 8,730 (87.67%) |
-| Mapped bytes | 1,956,848 of 2,285,324 (85.63%) |
+| Verified ledger | 7,655 of 7,655 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,655 of 8,730 (87.69%) |
+| Mapped bytes | 1,956,920 of 2,285,324 (85.63%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -83,6 +83,14 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   Three Wpole masks missed the SRA in the rand slot and two following
   words. Loading radius before rand retained nine differences and
   conflicting .rodata at 0x2FC620.
+
+- Wave 7. One addition (72 bytes). Reserving the next matrix in
+  CShadowTable::Next before ee_copy_matrix restored ADDU before SW
+  at 0x2B4368. The two setters kept 13 and ten differences across
+  three identical results each. Extra projected corners at 0x2B4538
+  recovered the 0x240 frame but added copies (867 differences).
+  Initialising GridAngle in Y/Z/W/X order recovered +0x1C4 and
+  +0x1D0 at 0x2D8570 (111 to 109). Four spills still rotate.
 
 ### Stage 23B matching
 
