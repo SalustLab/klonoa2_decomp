@@ -85,13 +85,13 @@ void DecodeVpo2Tag(/* a0 4 */ u32 *vpo_top) {
     /* a2 6 */ u32 addr;
     /* v1 3 */ u32 i;
     /* a1 5 */ u32 ntag;
-    /* a0 4 */ qword *tagptr;
 
-    addr = (u32)vpo_top;
     ntag = *vpo_top;
+    addr = (u32)vpo_top;
     vpo_top += 4;
-    tagptr = (qword *)vpo_top;
-    for (i = 0; i < ntag; (*tagptr)[1] += addr, i++, tagptr++);
+    for (i = 0; i < ntag; i++, vpo_top += 4) {
+        vpo_top[1] += addr;
+    }
 }
 
 void DecodeVpo2S(u32 *vpo_top, VPOINFO *vpoi) {

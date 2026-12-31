@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stages 20A and 20B)
+### Now (Stage 21B)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 485 of 485 |
 | Compared functions | 7,558 |
-| EXACT | 7,519, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 35 / 4 |
-| Verified ledger | 7,496 of 7,496 in 480 TUs (357 C, 123 C++) |
-| Functions | 7,496 of 8,727 (85.89%) |
-| Mapped bytes | 1,913,648 of 2,285,324 (83.74%) |
+| EXACT | 7,541, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 14 / 3 |
+| Verified ledger | 7,518 of 7,518 in 480 TUs (357 C, 123 C++) |
+| Functions | 7,518 of 8,727 (86.15%) |
+| Mapped bytes | 1,917,528 of 2,285,324 (83.91%) |
 | [Stage 20A mixed link](phase3b-plan.md#stage-20a) | 408 TUs, 1,591,356 of 2,285,332 text bytes (69.6335%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -35,6 +35,38 @@ Phase 3A BFD reproduced 67/67 files. Against `0d8820f`, `kl2.py compare`
 found all 7,478 function results unchanged with no new inline assembly
 flags or link diagnostics. `verify` confirmed all 7,356 ledger entries.
 CI checks and all 1,057 WSL tests passed without skips.
+
+### Stage 21B matching sweep
+
+No function boundaries changed. Gains use mapped spans including padding.
+The baseline is 186ed88. Each wave uses verify, check --all --json and
+compare against post-stage20ab-main.json.
+
+- Wave 1 added 22 functions (3,880 mapped bytes, 3,840 code bytes).
+  Two isolated map checks each verified 7,496 entries with no changes.
+  Retail 0x205E9C and 0x205F4C use gp-0x2398 for D_3FBCD8. The 25
+  records at thing_00395cd8 have stride 12 and frame offset 8.
+  hCdInit (0x16630C) stores FileData at gp-0x3840, where hCdGetSize
+  reads it, separate from cD/cQ. Adding the alias for kldataSectors
+  and importing FileData closes all 18 outstanding h_cdvd functions.
+  nkMapFileRead uses "Map" at 0x3FB9D8. DecodeVpo2Tag advances four
+  words per tag. GetMem advances on the occupied block before breaking.
+- CTexManager::Initialize has no separate mapped body. The call at
+  0x278BC0 is inside abGimInit. Lightning's three dependent matches
+  need the 0.8f pool entry from 0x292200. Life order variants repeated
+  16 differences, previous best 3 (constant order). OkReLoad_tim remains
+  at 3 (frame LUI after two LHU, nine prior variants). hm_vpclip is
+  flagged, its ANDI cannot be in a hardware helper and C schedules it
+  in the return slot. GimLoad still reuses cbp at +0x380 (9 differences).
+  DecodeVpo2 reached one store register difference at +0xC. M1 retains
+  22 differences from anm/blk allocation. No partial drafts retained.
+
+
+| Wave | New zero-gap TU | Single text base | Stage 22A provider screen |
+|---|---|---:|---|
+| 1 | h_cdvd.c | 0x165A20 | Blocked by SHN_COMMON cb_stack |
+| 1 | mapview.c | 0x1A3AB8 | Pass |
+| 1 | effsub.c | 0x205E38 | Pass |
 
 ### Stage 20B sweep
 
