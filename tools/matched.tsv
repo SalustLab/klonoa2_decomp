@@ -6685,6 +6685,10 @@ address	symbol	source	size
 0x002C5A18	Delete__H1Z11CWorkSmokeA_4HeapPX01_v	src/abe/ab_smoke.cc	8
 0x002C5A20	deallocate__Q23ntlt9allocator1Z9CParticleP9CParticle	src/abe/ab_smoke.cc	8
 0x002C5A28	SendFromSPAD__15CGifPacketMfifo	src/abe/ab_smoke.cc	108
+0x002C5A98	func_002C5A98	src/abe/ab_smoke.cc	156
+0x002C5B38	func_002C5B38	src/abe/ab_smoke.cc	28
+0x002C5B58	func_002C5B58	src/abe/ab_smoke.cc	8
+0x002C5B60	abVu0OuterProduct	src/abe/ab_smoke.cc	8
 0x002C5B68	Initialize__15CParticleSmokeB	src/abe/ab_smoke_b.cc	852
 0x002C5EC0	Func__15CParticleSmokeB	src/abe/ab_smoke_b.cc	388
 0x002C6048	func_002C6048	src/abe/ab_smoke_b.cc	2836

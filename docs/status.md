@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 7)
+### Now (Stage 23B, wave 8)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 492 of 492 |
-| Compared functions | 7,648 |
-| EXACT | 7,633, including 23 flagged for inline assembly |
+| Compared functions | 7,652 |
+| EXACT | 7,637, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 12 / 3 |
-| Verified ledger | 7,610 of 7,610 in 487 TUs (360 C, 127 C++) |
-| Functions | 7,610 of 8,729 (87.18%) |
-| Mapped bytes | 1,949,872 of 2,285,324 (85.32%) |
+| Verified ledger | 7,614 of 7,614 in 487 TUs (360 C, 127 C++) |
+| Functions | 7,614 of 8,729 (87.23%) |
+| Mapped bytes | 1,950,080 of 2,285,324 (85.33%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -89,6 +89,15 @@ The mixed link above is unchanged from 23A.
   at 10,800 bytes but three 18-word trials failed STABS attribution on
   VU subtraction. Rotation at +0x184 and scratch reuse at +0x290 remain.
   The unflagged best is still 43.
+
+- Wave 8 added four Smoke A tails (208 mapped bytes). The 160/32-byte
+  spans at 0x2C5A98 and 0x2C5B38 duplicate the methods
+  at 0x23DCA8/0x23DD48. Local names distinguish the copies. The map
+  alone reproduced wave 7 JSON byte for byte.
+- Smoke A 0x2C0DD8 still has 26 stack offsets and missing STABS evidence.
+  Passing position restores the line but grows the code to 9,732 bytes.
+  Shougrd A reached 87 at retail size and Sparc A reached 260 at 1,836
+  bytes. The projected buffers still have different lifetimes.
 
 ### Earlier stages
 
