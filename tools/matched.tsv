@@ -6492,6 +6492,7 @@ address	symbol	source	size
 0x002B43B0	MakePacket__t7CMatrix1Zf	src/abe/ab_shadow.cc	68
 0x002B43F8	abDrawAllShadows	src/abe/ab_shadow.cc	292
 0x002B4520	func_002B4520__FRP12CShadowTableT0	src/abe/ab_shadow.cc	20
+0x002B5770	_GLOBAL_$I$abInitializeShadow	src/abe/ab_shadow.cc	192
 0x002B5830	func_002B5830	src/abe/ab_shadow.cc	156
 0x002B58D0	func_002B58D0	src/abe/ab_shadow.cc	28
 0x002B58F0	func_002B58F0	src/abe/ab_shadow.cc	8

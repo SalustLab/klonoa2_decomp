@@ -14,12 +14,12 @@ need, hit a blocker or give up on a function. Keep it short:
 | Measure | Current |
 |---|---|
 | Compiling TUs | 487 of 487 |
-| Compared functions | 7,590 |
-| EXACT | 7,573, including 23 flagged for inline assembly |
+| Compared functions | 7,591 |
+| EXACT | 7,574, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 14 / 3 |
-| Verified ledger | 7,550 of 7,550 in 482 TUs (359 C, 123 C++) |
-| Functions | 7,550 of 8,727 (86.51%) |
-| Mapped bytes | 1,921,920 of 2,285,324 (84.10%) |
+| Verified ledger | 7,551 of 7,551 in 482 TUs (359 C, 123 C++) |
+| Functions | 7,551 of 8,727 (86.52%) |
+| Mapped bytes | 1,922,112 of 2,285,324 (84.11%) |
 | [Stage 20A mixed link](phase3b-plan.md#stage-20a) | 408 TUs, 1,591,356 of 2,285,332 text bytes (69.6335%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -90,6 +90,34 @@ compare against post-stage20ab-main.json.
   to reopen them. Wpole (21) needs LUI in the rand slot, Kazedama B
   (43) hoists the colour address and Taki B (61) differs in spills
   and s0/s1 allocation.
+
+- Wave 3 added the 192-byte shadow initialiser at 0x2B5770. The two
+  16-point rows, three colours and two 128-entry tables of four rows
+  account for the constructor loops. Both maps now use the compiler
+  name _GLOBAL_$I$abInitializeShadow at the same address. The isolated
+  map check verified 7,550 entries with zero changes from wave 2.
+  The draw-count increment and basis addresses leave abSetShadow and
+  abSetShadow2 at 14 and 10 with the result in the caller. 0x2B4368
+  swaps ADDU/SW (2). 0x2B4538 passed screening but the 4,664-byte DMA
+  path through 0x70000440 and three projections remains unreconstructed.
+- Exp01 repeated 2, 4 and 1 differences at 0x2632C8, 0x263408 and
+  0x263528 (velocity and RGB stores, 96/64 registers, reversed SP/S4).
+  No evidence identifies the 0x110 local at 0x263730. ee_rotation_z
+  covers 0x261A20, but the 5,224-byte packet routine remains open.
+
+- Hato sphere screening found ordinary sqrtf expansion and conversions.
+  Demo RSYM assigns pp to s3 and rr to s2. The previous textured body
+  reverses those registers (17 words). Rechecking the other two without
+  it gave 3 and 6 differences, including conflicting .rodata bases
+  0x3EB0F0 and 0x3EB100.
+- Taki A still has no new evidence for the indexed byte extension at
+  0x2D0348 (32), projection and DMA order at 0x2D0F80 (946), UV
+  allocation at 0x2D1FC0 (93) or row loops at 0x2D24C8 (697).
+  The Taka manager at 0x2DF1A8 needs texdeb in fp (53). Age accessors
+  at 0x2DF428 gave 65 differences after ten trials. The call at
+  0x2E0324 requires the missing barrier constructor and vtable.
+  CWave::Draw still needs a branch target inside the delay slot at
+  0x2FB3D4 (227 and four notes). No startplate retest was triggered.
 
 ### Stage 20B sweep
 
