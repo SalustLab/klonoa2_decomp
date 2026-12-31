@@ -814,6 +814,7 @@ address	symbol	source	size
 0x0011E498	vpa_dbmpg	src/harada/hr_vpa.c	112
 0x0011E508	vpa_vcolscale	src/harada/hr_vpa.c	256
 0x0011E608	hr_anmVPA_draw_M	src/harada/hr_vpa.c	328
+0x0011E750	hr_anmVPA_draw_M1	src/harada/hr_vpa.c	576
 0x0011E990	hr_anmVPA_draw	src/harada/hr_vpa.c	236
 0x0011EA80	read_anime_end	src/harada/hr_vpa.c	16
 0x0011EA90	read_anime_jmp	src/harada/hr_vpa.c	24
@@ -1031,6 +1032,9 @@ address	symbol	source	size
 0x00129E70	htNormalVectorFromPos3	src/hato/ht_bdraw.c	164
 0x00129F18	htClipPos	src/hato/ht_bdraw.c	228
 0x0012A000	htCheckNormal	src/hato/ht_bdraw.c	164
+0x0012A0A8	htDrawSphere	src/hato/ht_bdraw.c	2256
+0x0012A978	htDrawSphereNoTex	src/hato/ht_bdraw.c	1916
+0x0012B0F8	func_0012B0F8	src/hato/ht_bdraw.c	2172
 0x0012B978	func_0012B978	src/hato/ht_bdraw.c	1532
 0x0012BF78	htDrawObi2	src/hato/ht_bdraw.c	1508
 0x0012C560	htDrawObi3	src/hato/ht_bdraw.c	1508
@@ -3866,6 +3870,8 @@ address	symbol	source	size
 0x001D70B8	func_001D70B8	src/okanoyo/okmcam00.c	844
 0x001D7408	func_001D7408	src/okanoyo/okmcam01.c	2204
 0x001D7CA8	func_001D7CA8	src/okanoyo/okmcam02.c	2876
+0x001D87E8	OkMenuInit	src/okanoyo/okmenu.c	168
+0x001D8890	OkMenuMain	src/okanoyo/okmenu.c	528
 0x001D8AA0	OkFreeOBJWORKMini	src/okanoyo/okmmis00.c	64
 0x001D8AE0	getMoveTime	src/okanoyo/okmmis00.c	184
 0x001D8B98	getrouteRectangular	src/okanoyo/okmmis00.c	92
@@ -4725,6 +4731,7 @@ address	symbol	source	size
 0x00221368	gmRotMoveRtCnt	src/nakano/gimmick/gimsys.c	188
 0x00221428	GetGimWork	src/nakano/gimmick/gimsys.c	60
 0x00221468	gmGetGimType	src/nakano/gimmick/gimsys.c	52
+0x00221618	ObjInit	src/nakano/gimmick/gpdoor0.c	228
 0x00221700	ObjMain	src/nakano/gimmick/gpdoor0.c	140
 0x00221790	ObjGimGpDoor0	src/nakano/gimmick/gpdoor0.c	52
 0x002217C8	SetGimGpDoor0	src/nakano/gimmick/gpdoor0.c	100
@@ -4735,6 +4742,7 @@ address	symbol	source	size
 0x00221C00	func_00221C00	src/nakano/gimmick/gussys.c	332
 0x002220D8	ObjGusSystem	src/nakano/gimmick/gussys.c	52
 0x00222110	SetGusSystem	src/nakano/gimmick/gussys.c	92
+0x00222170	GetHitBlocks2	src/nakano/gimmick/hpobj.c	1696
 0x00222810	ChkHpObj	src/nakano/gimmick/hpobj.c	1164
 0x00222CA0	nkGetGimList	src/nakano/gimmick/hpobj.c	420
 0x00222FD0	nkObjPhInit	src/nakano/gimmick/hpobj.c	64
@@ -4750,7 +4758,11 @@ address	symbol	source	size
 0x00224020	RtDoor0Main	src/nakano/gimmick/rtdoor0.c	204
 0x002240F0	ObjGimRtDoor0	src/nakano/gimmick/rtdoor0.c	52
 0x00224128	SetGimRtDoor0	src/nakano/gimmick/rtdoor0.c	64
+0x002242D8	ObjInit	src/nakano/gimmick/rtdoor1.c	256
+0x002243D8	ObjMain	src/nakano/gimmick/rtdoor1.c	164
+0x00224480	ObjGimRtDoor1	src/nakano/gimmick/rtdoor1.c	52
 0x002244B8	SetGimRtDoor1	src/nakano/gimmick/rtdoor1.c	64
+0x002248B8	ObjInit	src/nakano/gimmick/s2bridge.c	592
 0x00224B08	ObjMain	src/nakano/gimmick/s2bridge.c	192
 0x00224BC8	ObjGimS2Bridge	src/nakano/gimmick/s2bridge.c	52
 0x00224C00	SetGimS2Bridge	src/nakano/gimmick/s2bridge.c	56
@@ -4869,6 +4881,9 @@ address	symbol	source	size
 0x0022BA70	print_vu1_Micro	src/vtusr/ao/vu1dump.c	184
 0x0022BB28	print_vu1_FloatRegister	src/vtusr/ao/vu1dump.c	248
 0x0022BC20	print_vu1_IntRegister	src/vtusr/ao/vu1dump.c	124
+0x0022BCA0	print_vu1_ControlRegister	src/vtusr/ao/vu1dump.c	316
+0x0022BDE0	print_pkt	src/vtusr/ao/vu1dump.c	140
+0x0022BE70	func_0022BE70	src/vtusr/ao/vu1dump.c	168
 0x0022BF18	func_0022BF18	src/vtusr/kit/kitfirecpu.c	44
 0x0022BF48	func_0022BF48	src/vtusr/kit/kitfirecpu.c	124
 0x0022BFC8	func_0022BFC8	src/vtusr/kit/kitfirecpu.c	44
@@ -5215,6 +5230,7 @@ address	symbol	source	size
 0x00249AB8	func_00249AB8	src/abe/ab_buppy_b.cc	28
 0x00249AD8	func_00249AD8	src/abe/ab_buppy_b.cc	8
 0x00249AE0	func_00249AE0	src/abe/ab_buppy_b.cc	8
+0x00249AE8	Initialize__20CParticleBuppyStoneA	src/abe/ab_buppystone_a.cc	1688
 0x0024A180	func_0024A180	src/abe/ab_buppystone_a.cc	788
 0x0024A498	func_0024A498	src/abe/ab_buppystone_a.cc	624
 0x0024A708	func_0024A708	src/abe/ab_buppystone_a.cc	44
@@ -5824,6 +5840,7 @@ address	symbol	source	size
 0x0027F608	func_0027F608	src/abe/ab_jetimo_a.cc	140
 0x0027F698	func_0027F698	src/abe/ab_jetimo_a.cc	80
 0x0027F6E8	CopyToSPAD__t8CObjwork1Z16CParticleJetimoAPvPt8CObjwork1Z16CParticleJetimoA	src/abe/ab_jetimo_a.cc	252
+0x0027F7E8	func_0027F7E8	src/abe/ab_jetimo_a.cc	4672
 0x00280A28	func_00280A28	src/abe/ab_jetimo_a.cc	144
 0x00280AB8	func_00280AB8	src/abe/ab_jetimo_a.cc	32
 0x00280AD8	func_00280AD8	src/abe/ab_jetimo_a.cc	12
@@ -6281,6 +6298,12 @@ address	symbol	source	size
 0x0029F370	func_0029F370	src/abe/ab_objfunc.cc	68
 0x0029F3B8	func_0029F3B8	src/abe/ab_objfunc.cc	68
 0x0029F400	func_0029F400	src/abe/ab_objfunc.cc	8
+0x0029F408	func_0029F408	src/abe/ab_objfunc.cc	588
+0x0029F658	func_0029F658	src/abe/ab_objfunc.cc	8
+0x0029F660	func_0029F660	src/abe/ab_objfunc.cc	156
+0x0029F700	func_0029F700	src/abe/ab_objfunc.cc	28
+0x0029F720	func_0029F720	src/abe/ab_objfunc.cc	8
+0x0029F728	func_0029F728	src/abe/ab_objfunc.cc	8
 0x0029F730	func_0029F730	src/abe/ab_ougu_a.cc	596
 0x0029F988	func_0029F988	src/abe/ab_ougu_a.cc	800
 0x0029FCA8	func_0029FCA8	src/abe/ab_ougu_a.cc	268
@@ -6369,6 +6392,7 @@ address	symbol	source	size
 0x002A69D0	func_002A69D0	src/abe/ab_pool_a.cc	32
 0x002A69F0	func_002A69F0	src/abe/ab_pool_a.cc	532
 0x002A6C08	func_002A6C08	src/abe/ab_pool_a.cc	8
+0x002A7A88	func_002A7A88	src/abe/ab_particle_model.cc	8
 0x002A7A90	Initialize__15PtEffectManager	src/abe/ab_pteff.cc	84
 0x002A7AE8	Search__15PtEffectManageri	src/abe/ab_pteff.cc	48
 0x002A7B18	Search__15PtEffectManageriUs	src/abe/ab_pteff.cc	68
@@ -6439,6 +6463,8 @@ address	symbol	source	size
 0x002AEE78	Init__Q211CReflection6CParamR11CReflectionRA3_A3_f	src/abe/ab_reflection.cc	244
 0x002AEF70	func_002AEF70	src/abe/ab_reflection.cc	212
 0x002AF048	func_002AF048	src/abe/ab_reflection.cc	888
+0x002AF9F0	func_002AF9F0	src/abe/ab_reflection.cc	8
+0x002AF9F8	func_002AF9F8	src/abe/ab_reflection.cc	8
 0x002AFA00	Initialize__20CParticleRikriStoneA	src/abe/ab_rikristone.cc	8
 0x002AFA08	func_002AFA08	src/abe/ab_rikristone.cc	232
 0x002AFAF0	func_002AFAF0	src/abe/ab_rikristone.cc	1024
@@ -6725,6 +6751,24 @@ address	symbol	source	size
 0x002CAA20	func_002CAA20	src/abe/ab_sparc_a.cc	156
 0x002CAAC0	func_002CAAC0	src/abe/ab_sparc_a.cc	28
 0x002CAAE0	func_002CAAE0	src/abe/ab_sparc_a.cc	8
+0x002CAAE8	func_002CAAE8	src/abe/ab_2caae8.cc	232
+0x002CABD0	func_002CABD0	src/abe/ab_2caae8.cc	852
+0x002CAF28	thunk_FUN_002cabd0	src/abe/ab_2caae8.cc	8
+0x002CBEB0	func_002CBEB0	src/abe/ab_2caae8.cc	76
+0x002CBF00	func_002CBF00	src/abe/ab_2caae8.cc	156
+0x002CBFA0	func_002CBFA0	src/abe/ab_2caae8.cc	28
+0x002CBFC0	func_002CBFC0	src/abe/ab_2caae8.cc	8
+0x002CBFC8	func_002CBFC8	src/abe/ab_2caae8.cc	8
+0x002CBFD0	func_002CBFD0	src/abe/ab_2cbfd0.cc	240
+0x002CC0C0	func_002CC0C0	src/abe/ab_2cbfd0.cc	12
+0x002CC0D0	func_002CC0D0	src/abe/ab_2cbfd0.cc	48
+0x002CC100	func_002CC100	src/abe/ab_2cbfd0.cc	40
+0x002CC420	func_002CC420	src/abe/ab_2cbfd0.cc	316
+0x002CC560	func_002CC560	src/abe/ab_2cbfd0.cc	20
+0x002CC578	func_002CC578	src/abe/ab_2cbfd0.cc	8
+0x002CC580	func_002CC580	src/abe/ab_2cbfd0.cc	12
+0x002CC590	func_002CC590	src/abe/ab_2cbfd0.cc	8
+0x002CC598	func_002CC598	src/abe/ab_2cbfd0.cc	8
 0x002CC5A0	Initialize__16CParticleSwitchA	src/abe/ab_switch_a.cc	216
 0x002CC678	func_002CC678	src/abe/ab_switch_a.cc	776
 0x002CC980	Init__16CParticleSwitchAPQ216CParticleSwitchA8CCommand	src/abe/ab_switch_a.cc	108
@@ -6788,6 +6832,7 @@ address	symbol	source	size
 0x002CFB70	Initialize__5AbSys	src/abe/ab_sys.cc	224
 0x002CFC50	Update__5AbSys	src/abe/ab_sys.cc	1144
 0x002D0280	func_002D0280	src/abe/ab_taki_a.cc	196
+0x002D0348	func_002D0348	src/abe/ab_taki_a.cc	412
 0x002D04E8	Func__14CParticleTakiA	src/abe/ab_taki_a.cc	1008
 0x002D08D8	func_002D08D8	src/abe/ab_taki_a.cc	156
 0x002D0978	func_002D0978	src/abe/ab_taki_a.cc	8
@@ -6996,6 +7041,8 @@ address	symbol	source	size
 0x002DECB8	func_002DECB8	src/taka/tk_2de630.cc	1060
 0x002DF0E0	func_002DF0E0	src/taka/tk_2de630.cc	60
 0x002DF120	__11TakaEffVeil	src/taka/tk_2de630.cc	132
+0x002DF1A8	func_002DF1A8	src/taka/tk_2de630.cc	640
+0x002DF428	func_002DF428	src/taka/tk_2de630.cc	320
 0x002DF568	func_002DF568	src/taka/tk_2de630.cc	108
 0x002DF5D8	func_002DF5D8	src/taka/tk_2de630.cc	248
 0x002DF6D0	func_002DF6D0	src/taka/tk_2de630.cc	92
@@ -7079,6 +7126,7 @@ address	symbol	source	size
 0x002E4C58	func_002E4C58	src/taka/tk_2e4bc0.cc	152
 0x002E4CF0	func_002E4CF0	src/taka/tk_2e4bc0.cc	152
 0x002E4D88	func_002E4D88	src/taka/tk_2e4bc0.cc	152
+0x002E4E20	func_002E4E20	src/taka/tk_accel.cc	1084
 0x002E5260	__9CAccelMan	src/taka/tk_accel.cc	156
 0x002E5300	func_002E5300	src/taka/tk_accel.cc	308
 0x002E5438	func_002E5438	src/taka/tk_accel.cc	424
@@ -7188,6 +7236,7 @@ address	symbol	source	size
 0x002EC9E0	func_002EC9E0	src/taka/tk_flash.cc	32
 0x002ECA00	func_002ECA00	src/taka/tk_flash.cc	76
 0x002ECA50	func_002ECA50	src/taka/tk_flash.cc	52
+0x002ECA88	func_002ECA88	src/taka/tk_line.cc	1024
 0x002ECE88	func_002ECE88	src/taka/tk_line.cc	120
 0x002ECF00	func_002ECF00	src/taka/tk_line.cc	248
 0x002ECFF8	func_002ECFF8	src/taka/tk_line.cc	1108
@@ -7368,6 +7417,11 @@ address	symbol	source	size
 0x002F65E0	func_002F65E0	src/taka/tk_smoke.cc	80
 0x002F6630	func_002F6630	src/taka/tk_smoke.cc	76
 0x002F6680	func_002F6680	src/taka/tk_smoke.cc	8
+0x002F6688	func_002F6688	src/taka/tk_2f6688.cc	76
+0x002F66D8	func_002F66D8	src/taka/tk_2f6688.cc	52
+0x002F6710	func_002F6710	src/taka/tk_2f6688.cc	132
+0x002F6798	func_002F6798	src/taka/tk_2f6688.cc	228
+0x002F6880	func_002F6880	src/taka/tk_2f6688.cc	228
 0x002F6968	__8CSsmkMan	src/taka/tk_ssmk.cc	152
 0x002F6D18	func_002F6D18	src/taka/tk_ssmk.cc	656
 0x002F7198	func_002F7198	src/taka/tk_ssmk.cc	8

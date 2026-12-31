@@ -366,7 +366,16 @@ static inline void ee_vu1_seek(int offset) {
     __asm__ volatile("ctc2 %0, $vi1" : : "r" (offset));
 }
 
-/* 0x0022BB78..7C and 0x0022BC58..5C and 0x0022BCD0..D8 read one quadword and advance vi1. */
+/* 0x0022BCD0..D8 forms the destination address between the VU1 read and store. */
+static inline void ee_vu1_fetch(void) {
+    __asm__ volatile("vlqi.xyzw $vf2, ($vi1++)");
+}
+
+static inline void ee_vu1_store(void *dst) {
+    __asm__ volatile("sqc2 $vf2, 0(%0)\n" : : "r" (dst) : "memory");
+}
+
+/* 0x0022BB78..7C and 0x0022BC58..5C read one quadword and advance vi1. */
 static inline void ee_vu1_read(void *dst) {
     __asm__ volatile("vlqi.xyzw $vf2, ($vi1++)");
     __asm__ volatile("sqc2 $vf2, 0(%0)\n" : : "r" (dst) : "memory");
@@ -530,6 +539,10 @@ static inline float ee_inner_product_xyz(const sceVu0FVECTOR a, const sceVu0FVEC
 
 /* func_002DFCD0 at 0x002DFF44..0x002DFF64 normalises XYZ in place and clears W. */
 static inline void ee_normalize_xyz(sceVu0FVECTOR v) { __asm__ volatile("lqc2 $vf4, 0(%0)\nvmul.xyz $vf5, $vf4, $vf4\nvaddy.x $vf5, $vf5, $vf5y\nvaddz.x $vf5, $vf5, $vf5z\nvrsqrt Q, $vf0w, $vf5x\nvsub.xyzw $vf7, $vf0, $vf0\nvwaitq\nvmulq.xyz $vf7, $vf4, Q\nsqc2 $vf7, 0(%0)" : : "r" (v) : "memory"); }
+
+/* 0x002E4E98..B4 advances position and velocity while preserving W.
+ * Both loads and the store cover a full quadword. The scale stays live across the loop. */
+static inline void ee_add_xyz_qword(sceVu0FVECTOR dst, const sceVu0FVECTOR a, const sceVu0FVECTOR b) { __asm__ volatile("lqc2 $vf4, 0(%2)\nlqc2 $vf5, 0(%3)\nvadd.xyz $vf4, $vf4, $vf5\nsqc2 $vf4, 0(%1)" : "=m" (*(u_long128 *)dst) : "r" (dst), "r" (a), "r" (b), "m" (*(const u_long128 *)a), "m" (*(const u_long128 *)b)); }
 
 /* 0x002F4020..0x002F403C and 0x002F52DC..0x002F52F8 add XYZ,
  * retaining the first input's W when storing the whole of vf4. */

@@ -1,6 +1,7 @@
 #include "tk_partman.h"
 #include "gbl.h"
 #include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
 
 struct AccelVector {
     f32 x, y, z, w;
@@ -17,6 +18,25 @@ struct AccelColor {
     u8 r, g, b, a;
     f32 q;
 
+    u8 Blend(s32 from, s32 to, s32 age, s32 life) {
+        s32 n = (to - from) * age / life + from;
+        n = n > 255 ? 255 : n;
+        return n < 0 ? 0 : n;
+    }
+
+    AccelColor Interpolate(AccelColor from, AccelColor to, s32 age, s32 life) {
+        // Retail leaves q untouched and copies the whole unwritten result for zero life (0x2E4F24).
+        AccelColor result;
+        if (life <= 0) {
+            return result;
+        }
+        result.r = Blend(from.r, to.r, age, life);
+        result.g = Blend(from.g, to.g, age, life);
+        result.b = Blend(from.b, to.b, age, life);
+        result.a = Blend(from.a, to.a, age, life);
+        return result;
+    }
+
     void Set(u8 r, u8 g, u8 b, u8 a) {
         this->r = r;
         this->g = g;
@@ -31,6 +51,15 @@ struct CAccelPart : CPart {
     AccelVector accel;
     AccelVector scale;
     AccelColor colors[4];
+
+    s32 Advance(s32 tick) {
+        age += tick;
+        if (life && age >= life) {
+            active = 0;
+            return 0;
+        }
+        return 1;
+    }
 
     virtual s32 Execute(s32 tick);
 };
@@ -51,6 +80,28 @@ struct CAccelMan : CPartMan {
     virtual CPart *GetPart(s32 index);
     virtual s32 GetCount();
 };
+
+// CAccelPart::Execute is the first virtual method at 0x003F211C.
+extern "C" s32 func_002E4E20(CAccelPart *part, s32 tick) {
+    if (!tick) {
+        return 1;
+    }
+    s32 active = part->Advance(tick);
+    if (active) {
+        for (s32 i = 0; i < tick; ++i) {
+            ee_add_xyz_qword((f32 *)(part->unk08 + 8), (f32 *)(part->unk08 + 8), &part->velocity.x);
+            ee_add_xyz_qword(&part->velocity.x, &part->velocity.x, &part->accel.x);
+            part->velocity.x *= part->scale.x;
+            part->velocity.y *= part->scale.y;
+            part->velocity.z *= part->scale.z;
+        }
+        *(AccelColor *)(part->unk1C + 4) =
+            part->colors[0].Interpolate(part->colors[0], part->colors[2], part->age, part->life);
+        *(AccelColor *)(part->unk24 + 4) =
+            part->colors[1].Interpolate(part->colors[1], part->colors[3], part->age, part->life);
+    }
+    return active;
+}
 
 CAccelMan::CAccelMan() {
     emitting = 1;

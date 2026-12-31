@@ -123,6 +123,365 @@ f32 htCheckNormal(sceVu0FVECTOR p0, sceVu0FVECTOR p1, sceVu0FVECTOR p2, sceVu0FV
     return sceVu0InnerProduct(a, b);
 }
 
+void htDrawSphere(sceVu0FVECTOR center, sceVu0FVECTOR rot, f32 len, s32 tex, s32 x_max, s32 y_max, s32 f_abe) {
+    htGifPacket packet;
+    htGifPacket *pack;
+    sceVu0FMATRIX lmat, lsm, lvm;
+    sceVu0IVECTOR vi;
+    sceVu0FVECTOR light0 = {1.5f, -1.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR light1 = {1.5f, -0.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR light2 = {-1.5f, -0.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR col0 = {0.3f, 0.3f, 1.0f, 1.0f};
+    sceVu0FVECTOR col1 = {0.5f, 1.0f, 0.5f, 1.0f};
+    sceVu0FVECTOR col2 = {0.8f, 0.3f, 0.3f, 1.0f};
+    sceVu0FVECTOR ambient = {0.2f, 0.2f, 0.2f, 0.0f};
+    sceVu0FMATRIX nlm, lcm, lightmat;
+    sceVu0FVECTOR light, pos, normal;
+    sceVu0IVECTOR clip;
+    s32 i, j, adc, r, g, b;
+    f32 s, t, q, angle, sn, cs, prev_sn, prev_cs, radius, dist, diffuse, spec, col;
+
+    htTexEnvSet3(tex, f_abe);
+    sceVu0UnitMatrix(lmat);
+    sceVu0RotMatrixZ(lmat, lmat, rot[2]);
+    sceVu0RotMatrixY(lmat, lmat, rot[1]);
+    sceVu0RotMatrixX(lmat, lmat, rot[0]);
+    sceVu0NormalLightMatrix(nlm, light0, light1, light2);
+    sceVu0LightColorMatrix(lcm, col0, col1, col2, ambient);
+    sceVu0MulMatrix(lightmat, nlm, lmat);
+    sceVu0MulMatrix(lightmat, GameGbl.wvm, lightmat);
+    sceVu0TransMatrix(lmat, lmat, center);
+    sceVu0MulMatrix(lsm, GameGbl.wsm, lmat);
+    sceVu0MulMatrix(lvm, GameGbl.wvm, lmat);
+    sceVu0Normalize(light, light0);
+
+    SETVEC(clip, 0x8000, 0x8000, 0, 0);
+    sn = 0.0f;
+    cs = 1.0f;
+    packet.buf = SPR_MEM;
+    for (i = 0; i < x_max; i++) {
+        pack = htGifPacketInit(&packet, SPR_MEM);
+        prev_sn = sn;
+        prev_cs = cs;
+        angle = (i + 1) * M_TWOPIf / x_max;
+        sn = sinf(angle);
+        cs = cosf(angle);
+        for (j = 0; j < y_max; j++) {
+            pos[1] = len * sinf(j * M_PIf / y_max - M_PI_2f);
+            dist = len * len - pos[1] * pos[1];
+            radius = sqrtf(dist);
+            pos[0] = radius * prev_sn;
+            pos[2] = radius * prev_cs;
+            pos[3] = 1.0f;
+            sceVu0RotTransPers(vi, lsm, pos, 1);
+            adc = htClipPos(vi, pos, lvm, clip);
+            q = 16.0f / vi[3];
+            sceVu0Normalize(normal, pos);
+            s = (normal[0] + 1.0f) * 0.5f;
+            s = s * 0.5f + 0.5f;
+            s *= q;
+            t = (normal[1] + 1.0f) * 0.5f;
+            t = t * 0.25f + 0.5f;
+            t *= q;
+            diffuse = sceVu0InnerProduct(normal, light);
+            diffuse = diffuse < 0.0f ? 0.0f : diffuse;
+            spec = diffuse * diffuse;
+            spec *= spec;
+            spec *= spec;
+            spec *= spec;
+            col = diffuse * col0[0] + spec * col1[0] + col0[0] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            r = col * 255.0f;
+            col = diffuse * col0[1] + spec * col1[1] + col0[1] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            g = col * 255.0f;
+            col = diffuse * col0[2] + spec * col1[2] + col0[2] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            b = col * 255.0f;
+            htGifPacketAdd4(pack, *(u32 *)&s, *(u32 *)&t, *(u32 *)&q, 0);
+            htGifPacketAdd4(pack, r, g, b, 0x80);
+            htGifPacketAdd4E(pack, vi[0], vi[1], vi[2], adc);
+
+            pos[1] = len * sinf((j + 1) * M_PIf / y_max - M_PI_2f);
+            dist = len * len - pos[1] * pos[1];
+            radius = sqrtf(dist);
+            pos[0] = radius * sn;
+            pos[2] = radius * cs;
+            pos[3] = 1.0f;
+            sceVu0RotTransPers(vi, lsm, pos, 1);
+            adc = htClipPos(vi, pos, lvm, clip);
+            q = 16.0f / vi[3];
+            sceVu0Normalize(normal, pos);
+            s = (normal[0] + 1.0f) * 0.5f;
+            s = s * 0.5f + 0.5f;
+            s *= q;
+            t = (normal[1] + 1.0f) * 0.5f;
+            t = t * 0.25f + 0.5f;
+            t *= q;
+            diffuse = sceVu0InnerProduct(normal, light);
+            diffuse = diffuse < 0.0f ? 0.0f : diffuse;
+            spec = diffuse * diffuse;
+            spec *= spec;
+            spec *= spec;
+            spec *= spec;
+            col = diffuse * col0[0] + spec * col1[0] + col0[0] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            r = col * 255.0f;
+            col = diffuse * col0[1] + spec * col1[1] + col0[1] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            g = col * 255.0f;
+            col = diffuse * col0[2] + spec * col1[2] + col0[2] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            b = col * 255.0f;
+            htGifPacketAdd4(pack, *(u32 *)&s, *(u32 *)&t, *(u32 *)&q, 0);
+            htGifPacketAdd4(pack, r, g, b, 0x80);
+            htGifPacketAdd4E(pack, vi[0], vi[1], vi[2], adc);
+        }
+
+        pack->giftag->u_u64[0] = SCE_GIF_SET_TAG(pack->nloop, 1, 1, SCE_GS_SET_PRIM(4, 1, 1, 0, f_abe, 0, 0, 1, 0), 0, 3);
+        pack->giftag->u_u64[1] = 0x512;
+        pack->dmatag->u_u32[0] = DMAend | (pack->size - 1);
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, SPR_SRC(pack->dmatag));
+        sceDmaSync(DmaChGIF, 0, 0);
+    }
+}
+
+void htDrawSphereNoTex(sceVu0FVECTOR center, sceVu0FVECTOR rot, f32 len, s32 x_max, s32 y_max, s32 f_abe) {
+    htGifPacket packet;
+    htGifPacket *pack;
+    sceVu0FMATRIX lmat, lsm, lvm;
+    sceVu0IVECTOR vi;
+    sceVu0FVECTOR light0 = {1.5f, -1.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR light1 = {1.5f, -0.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR light2 = {-1.5f, -0.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR col0 = {0.6f, 0.2f, 0.0f, 1.0f};
+    sceVu0FVECTOR col1 = {0.5f, 1.0f, 0.5f, 1.0f};
+    sceVu0FVECTOR col2 = {0.8f, 0.3f, 0.3f, 1.0f};
+    sceVu0FVECTOR ambient = {0.2f, 0.2f, 0.2f, 0.0f};
+    sceVu0FMATRIX nlm, lcm, lightmat;
+    sceVu0FVECTOR light, pos, normal;
+    sceVu0IVECTOR clip;
+    s32 i, j, adc, r, g, b;
+    f32 angle, sn, cs, prev_sn, prev_cs, radius, dist, diffuse, spec, col;
+
+    htTexEnvSet3(0, f_abe);
+    sceVu0UnitMatrix(lmat);
+    sceVu0RotMatrixZ(lmat, lmat, rot[2]);
+    sceVu0RotMatrixY(lmat, lmat, rot[1]);
+    sceVu0RotMatrixX(lmat, lmat, rot[0]);
+    sceVu0NormalLightMatrix(nlm, light0, light1, light2);
+    sceVu0LightColorMatrix(lcm, col0, col1, col2, ambient);
+    sceVu0MulMatrix(lightmat, nlm, lmat);
+    sceVu0MulMatrix(lightmat, GameGbl.wvm, lightmat);
+    sceVu0TransMatrix(lmat, lmat, center);
+    sceVu0MulMatrix(lsm, GameGbl.wsm, lmat);
+    sceVu0MulMatrix(lvm, GameGbl.wvm, lmat);
+    sceVu0Normalize(light, light0);
+
+    SETVEC(clip, 0x8000, 0x8000, 0, 0);
+    sn = 0.0f;
+    cs = 1.0f;
+    for (i = 0; i < x_max; i++) {
+        pack = htGifPacketInit(&packet, SPR_MEM);
+        prev_sn = sn;
+        prev_cs = cs;
+        angle = (i + 1) * M_TWOPIf / x_max;
+        sn = sinf(angle);
+        cs = cosf(angle);
+        for (j = 0; j < y_max; j++) {
+            pos[1] = len * sinf(j * M_PIf / y_max - M_PI_2f);
+            dist = len * len - pos[1] * pos[1];
+            radius = sqrtf(dist);
+            pos[0] = radius * prev_sn;
+            pos[2] = radius * prev_cs;
+            pos[3] = 1.0f;
+            sceVu0RotTransPers(vi, lsm, pos, 1);
+            adc = htClipPos(vi, pos, lvm, clip);
+            sceVu0Normalize(normal, pos);
+            diffuse = sceVu0InnerProduct(normal, light);
+            diffuse = diffuse < 0.0f ? 0.0f : diffuse;
+            spec = diffuse * diffuse;
+            spec *= spec;
+            spec *= spec;
+            spec *= spec;
+            col = diffuse * col0[0] + spec * col1[0] + col0[0] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            r = col * 255.0f;
+            col = diffuse * col0[1] + spec * col1[1] + col0[1] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            g = col * 255.0f;
+            col = diffuse * col0[2] + spec * col1[2] + col0[2] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            b = col * 255.0f;
+            htGifPacketAdd4(pack, r, g, b, 0x80);
+            htGifPacketAdd4E(pack, vi[0], vi[1], vi[2], adc);
+
+            pos[1] = len * sinf((j + 1) * M_PIf / y_max - M_PI_2f);
+            dist = len * len - pos[1] * pos[1];
+            radius = sqrtf(dist);
+            pos[0] = radius * sn;
+            pos[2] = radius * cs;
+            pos[3] = 1.0f;
+            sceVu0RotTransPers(vi, lsm, pos, 1);
+            adc = htClipPos(vi, pos, lvm, clip);
+            sceVu0Normalize(normal, pos);
+            diffuse = sceVu0InnerProduct(normal, light);
+            diffuse = diffuse < 0.0f ? 0.0f : diffuse;
+            spec = diffuse * diffuse;
+            spec *= spec;
+            spec *= spec;
+            spec *= spec;
+            col = diffuse * col0[0] + spec * col1[0] + col0[0] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            r = col * 255.0f;
+            col = diffuse * col0[1] + spec * col1[1] + col0[1] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            g = col * 255.0f;
+            col = diffuse * col0[2] + spec * col1[2] + col0[2] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            b = col * 255.0f;
+            htGifPacketAdd4(pack, r, g, b, 0x80);
+            htGifPacketAdd4E(pack, vi[0], vi[1], vi[2], adc);
+        }
+
+        pack->giftag->u_u64[0] = SCE_GIF_SET_TAG(pack->nloop, 1, 1, SCE_GS_SET_PRIM(4, 1, 0, 0, f_abe, 0, 0, 1, 0), 0, 2);
+        pack->giftag->u_u64[1] = 0x51;
+        pack->dmatag->u_u32[0] = DMAend | (pack->size - 1);
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, SPR_SRC(pack->dmatag));
+        sceDmaSync(DmaChGIF, 0, 0);
+    }
+}
+
+void func_0012B0F8(sceVu0FVECTOR center, sceVu0FVECTOR rot, f32 len, s32 x_max, s32 y_max, s32 f_abe, f32 mix) {
+    htGifPacket packet;
+    htGifPacket *pack;
+    sceVu0FMATRIX lmat, lsm, lvm;
+    sceVu0IVECTOR vi;
+    sceVu0FVECTOR light0 = {1.5f, -1.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR light1 = {1.5f, -0.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR light2 = {-1.5f, -0.5f, 0.5f, 0.0f};
+    sceVu0FVECTOR col0 = {0.0f, 0.0f, 0.0f, 1.0f};
+    sceVu0FVECTOR col1 = {0.5f, 1.0f, 0.5f, 1.0f};
+    sceVu0FVECTOR col2 = {0.8f, 0.3f, 0.3f, 1.0f};
+    sceVu0FVECTOR from = {0.6f, 0.2f, 0.0f, 1.0f};
+    sceVu0FVECTOR to = {0.0f, 0.4f, 0.6f, 1.0f};
+    sceVu0FVECTOR ambient = {0.2f, 0.2f, 0.2f, 0.0f};
+    sceVu0FMATRIX nlm, lcm, lightmat;
+    sceVu0FVECTOR light, pos, normal;
+    sceVu0IVECTOR clip;
+    s32 i, j, adc, r, g, b;
+    f32 angle, sn, cs, prev_sn, prev_cs, radius, dist, diffuse, spec, col;
+
+    htTexEnvSet3(0, f_abe);
+    if (mix == 0.0f) {
+        for (j = 0; j < 4; j++) {
+            col0[j] = from[j];
+        }
+    }
+    if (mix == 1.0f) {
+        for (j = 0; j < 4; j++) {
+            col0[j] = to[j];
+        }
+    } else {
+        for (j = 0; j < 4; j++) {
+            f32 delta = to[j] - from[j];
+
+            col0[j] = delta * mix + from[j];
+        }
+    }
+    sceVu0UnitMatrix(lmat);
+    sceVu0RotMatrixZ(lmat, lmat, rot[2]);
+    sceVu0RotMatrixY(lmat, lmat, rot[1]);
+    sceVu0RotMatrixX(lmat, lmat, rot[0]);
+    sceVu0NormalLightMatrix(nlm, light0, light1, light2);
+    sceVu0LightColorMatrix(lcm, col0, col1, col2, ambient);
+    sceVu0MulMatrix(lightmat, nlm, lmat);
+    sceVu0MulMatrix(lightmat, GameGbl.wvm, lightmat);
+    sceVu0TransMatrix(lmat, lmat, center);
+    sceVu0MulMatrix(lsm, GameGbl.wsm, lmat);
+    sceVu0MulMatrix(lvm, GameGbl.wvm, lmat);
+    sceVu0Normalize(light, light0);
+
+    SETVEC(clip, 0x8000, 0x8000, 0, 0);
+    sn = 0.0f;
+    cs = 1.0f;
+    for (i = 0; i < x_max; i++) {
+        pack = htGifPacketInit(&packet, SPR_MEM);
+        prev_sn = sn;
+        prev_cs = cs;
+        angle = (i + 1) * M_TWOPIf / x_max;
+        sn = sinf(angle);
+        cs = cosf(angle);
+        for (j = 0; j < y_max; j++) {
+            pos[1] = len * sinf(j * M_PIf / y_max - M_PI_2f);
+            dist = len * len - pos[1] * pos[1];
+            radius = sqrtf(dist);
+            pos[0] = radius * prev_sn;
+            pos[2] = radius * prev_cs;
+            pos[3] = 1.0f;
+            sceVu0RotTransPers(vi, lsm, pos, 1);
+            adc = htClipPos(vi, pos, lvm, clip);
+            sceVu0Normalize(normal, pos);
+            diffuse = sceVu0InnerProduct(normal, light);
+            diffuse = diffuse < 0.0f ? 0.0f : diffuse;
+            spec = diffuse * diffuse;
+            spec *= spec;
+            spec *= spec;
+            spec *= spec;
+            col = diffuse * col0[0] + spec * col1[0] + col0[0] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            r = col * 255.0f;
+            col = diffuse * col0[1] + spec * col1[1] + col0[1] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            g = col * 255.0f;
+            col = diffuse * col0[2] + spec * col1[2] + col0[2] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            b = col * 255.0f;
+            htGifPacketAdd4(pack, r, g, b, 0x80);
+            htGifPacketAdd4E(pack, vi[0], vi[1], vi[2], adc);
+
+            pos[1] = len * sinf((j + 1) * M_PIf / y_max - M_PI_2f);
+            dist = len * len - pos[1] * pos[1];
+            radius = sqrtf(dist);
+            pos[0] = radius * sn;
+            pos[2] = radius * cs;
+            pos[3] = 1.0f;
+            sceVu0RotTransPers(vi, lsm, pos, 1);
+            adc = htClipPos(vi, pos, lvm, clip);
+            sceVu0Normalize(normal, pos);
+            diffuse = sceVu0InnerProduct(normal, light);
+            diffuse = diffuse < 0.0f ? 0.0f : diffuse;
+            spec = diffuse * diffuse;
+            spec *= spec;
+            spec *= spec;
+            spec *= spec;
+            col = diffuse * col0[0] + spec * col1[0] + col0[0] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            r = col * 255.0f;
+            col = diffuse * col0[1] + spec * col1[1] + col0[1] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            g = col * 255.0f;
+            col = diffuse * col0[2] + spec * col1[2] + col0[2] * 0.2f;
+            col = col > 1.0f ? 1.0f : col;
+            b = col * 255.0f;
+            htGifPacketAdd4(pack, r, g, b, 0x80);
+            htGifPacketAdd4E(pack, vi[0], vi[1], vi[2], adc);
+        }
+
+        pack->giftag->u_u64[0] = SCE_GIF_SET_TAG(pack->nloop, 1, 1, SCE_GS_SET_PRIM(4, 1, 0, 0, f_abe, 0, 0, 1, 0), 0, 2);
+        pack->giftag->u_u64[1] = 0x51;
+        pack->dmatag->u_u32[0] = DMAend | (pack->size - 1);
+        FlushCache(0);
+        DmaChGIF->chcr.TTE = 1;
+        sceDmaSend(DmaChGIF, SPR_SRC(pack->dmatag));
+        sceDmaSync(DmaChGIF, 0, 0);
+    }
+}
+
 void func_0012B978(sceVu0FVECTOR center, sceVu0FVECTOR rot, f32 radius, f32 height, s32 *tex, s32 div, s32 f_abe, s32 alpha) {
     htGifPacket packet;
     htGifPacket *pack;

@@ -1,9 +1,32 @@
+#include "nakano/gimmick/gimsys.h"
 #include "nakano/objfunc.h"
 #include "nakano/route.h"
 #include "hoshino/h_gamesnd.h"
+#include "okanoyo/okio.h"
+#include "take/motsys.h"
+#include "take/object.h"
 
-// Retail still supplies the table at 0x003BC3E0 (ObjInit, ObjMain).
-extern void (*D_3BC3E0[])(OBJWORK *);
+extern void func_002214A0(OBJWORK *objw);
+
+static void ObjInit(OBJWORK *objw) {
+    PsfxMODEL *model;
+    SFXOBJ *pObj;
+
+    objw->draw = func_002214A0;
+    objw->prim = getmem(sizeof(PsfxMODEL));
+    model = objw->prim;
+    pObj = GetSfxObjectData(37);
+    model->pObj = pObj;
+    model->ActNum = 1;
+    SETVEC(model->Scale, 6.6666665f, 6.6666665f, 6.6666665f, 0.0f);
+    pObj->Condition = 1;
+    SetAct(pObj, model->ActNum);
+    SetBaseMatrix(pObj, model->Rot, model->Trans, 0);
+    SETVEC(objw->posi, 796.4f, -454.1f, 1759.6f, 1.0f);
+    SETVEC(objw->ang, 0.0f, 0.6719516f, 0.0f, 1.0f);
+    objw->reg0 = 0;
+    objw->bun0++;
+}
 
 static void ObjMain(OBJWORK *objw) {
     OBJWORK *klobj = GameGbl.klonoa;
@@ -13,6 +36,8 @@ static void ObjMain(OBJWORK *objw) {
         hSeKeyOn((s32)0x84A09600, objw->posi, 0);
     }
 }
+
+static void (*D_3BC3E0[])(OBJWORK *) = { ObjInit, ObjMain };
 
 void ObjGimGpDoor0(OBJWORK *objw) {
     D_3BC3E0[objw->bun0](objw);

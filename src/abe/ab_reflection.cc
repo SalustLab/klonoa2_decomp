@@ -124,3 +124,15 @@ extern "C" void func_002AF048(CReflection *model, s32 id_base, s32 id_reflect) {
     model->m_tex0 = texinfo[CTexManager::m_instance.Index(id_reflect)].tex0;
     Get(&model->m_fenv, id_reflect);
 }
+
+extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
+
+extern "C" void func_002AF9F0(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
+    abRotTransPers(dst, matrix, src);
+}
+
+extern "C" void sceVu0OuterProduct(sceVu0FVECTOR, sceVu0FVECTOR, sceVu0FVECTOR);
+
+extern "C" void func_002AF9F8(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
+    sceVu0OuterProduct(dst, a, b);
+}

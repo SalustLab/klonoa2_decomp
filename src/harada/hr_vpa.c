@@ -344,9 +344,9 @@ static void hr_anmVPA_draw_M1() {
             blk = anm->blk;
             flag2 = 0;
 
-            for (j = 0, pos = anm->pos; j < anm->npos; blk++, j++) {
+            for (j = 0, pos = anm->pos; j < anm->npos; j++) {
                 if (!check_vpmblock(*blk++)) {
-                    pos += *blk;
+                    pos += *blk++;
                 } else {
                     if (flag == 0) {
                         vpa_dbmpg(anm);
@@ -382,6 +382,7 @@ static void hr_anmVPA_draw_M1() {
 
                         pos++;
                     }
+                    blk++;
                 }
             }
         }
