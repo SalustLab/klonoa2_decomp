@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 1)
+### Now (Stage 23B, wave 2)
 
 | Measure | Current |
 |---|---|
@@ -25,7 +25,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ### Stage 23B matching
 
-Each wave runs \`kl2.py verify\`, \`check --all --json\` and \`compare\` against both
+Each wave runs `kl2.py verify`, `check --all --json` and `compare` against both
 the preceding wave and post-stage23a-main.json (e8adebd). Only unflagged
 EXACT gains are recorded. Distances refer to differing words in local trials.
 The mixed link above is unchanged from 23A.
@@ -42,6 +42,15 @@ The mixed link above is unchanged from 23A.
 - Lightning A 0x292200 needs the three ADDIUs for 176, 8 and -7 in that
   order. Sharing the width gave 16 differences three times. 0x2923D0,
   0x2925C8 and 0x292CB8 still depend on its 0.8f at 0x3F9D98.
+
+- Wave 2 added no matches. Hoisting Hahen A colour fixes +0x164..184
+  but keeps it live across rotations (218 differences against five).
+  The initializer still swaps s2/s3 in nine words. Hamon A 0x270530
+  reached six (status and position). Delaying Z until after construction
+  brought 0x26F898 to 616 with a 0x300 frame instead of 0x2E0.
+- At 0x2CC128 the 0x2CABD0 basis gives 76 and a named forward vector
+  gives 34 against 32. Kazedama B colour arrays still hoist the call
+  address. MimizuDraw folds the shift into MOVN across three widths.
 
 ### Earlier stages
 
