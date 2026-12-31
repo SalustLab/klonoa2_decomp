@@ -9,19 +9,132 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 12)
+### Now (Stage 24B, wave 10)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 493 of 493 |
-| Compared functions | 7,690 |
-| EXACT | 7,675, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 12 / 3 |
-| Verified ledger | 7,652 of 7,652 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,652 of 8,730 (87.65%) |
-| Mapped bytes | 1,956,776 of 2,285,324 (85.62%) |
+| Compared functions | 7,692 |
+| EXACT | 7,678, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 12 / 2 |
+| Verified ledger | 7,655 of 7,655 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,655 of 8,730 (87.69%) |
+| Mapped bytes | 1,956,920 of 2,285,324 (85.63%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+### Stage 24B matching
+
+Distances below count differing words from local compiler trials. Each
+wave ran `kl2.py verify`, `check --all --json` and `compare` against both
+23B wave 12 (dc40b8d) and the previous wave. No new flags, regressions
+or link diagnostics. The mixed link above still refers to Stage 23A.
+
+- Wave 1. Two additions (72 mapped bytes). Retail calls 0x24D328
+  and Smoke B separately at 0x278CF8 and 0x278D18. The empty return
+  fills the eight bytes between the container loop and its thunk.
+  The pointer at 0x331924 selects the two colour stores at 0x25DC88.
+  The pinned compiler emitted an EXACT 60-byte initializer there.
+  Its main2-derived name identifies this object only. It does not
+  establish the original spelling or a retail main2.
+  Isolated map checks changed only the constructor. Two independent
+  Phase 3A BFD builds agreed on 67/67 files and the retail SHA-1.
+- abAreaInit compiled EXACT (1,420 bytes) but link_problems reported
+  missing Initialize__9CObjAnime. The sole clear at 0x243510 is
+  between Bosshit and Bosslight. Keep the caller out pending ownership.
+  Finishing Y before loading Z in OkZWalkSetRot3 fixed +0x74 but moved
+  X into the branch delay slot (eight differences three times).
+  Typed renderer tables recovered vtInitFire except for the +0x1F4
+  alignment NOP (eight differences in three identical epilogues).
+
+- Wave 2. No additions. At 0x2D24C8 the independent cross-product
+  row restored 21 differences at 2,832 bytes. Reusing the row lost
+  four bytes. At 0x2D0F80 extending the colour temporary gave 17
+  differences against 12. Earlier model publication at 0x2D00C8
+  gave 33 against 24. The mask registers still disagree.
+
+- Wave 3. No additions. The 10,800-byte Jigen draft still has 18
+  differences and a flag. The move at +0xC20 interrupts two VU
+  subtractions without a new STABS line. Both isolated SDK variants
+  passed verify and full comparison alone. In-place subtraction
+  recovered the line but reduced the frame to 0x170 and split ITOF4
+  blocks instead. No header or caller retained.
+
+- Wave 4. No additions. Moving Shougrd colour before the matrix
+  retained 87 differences. Keeping the matrix across particles gave
+  471. A separate Sparc projection restored the 0x100 frame and
+  1,840 bytes but raised the distance from 260 to 445. The history
+  point and packet still have different lifetimes.
+
+- Wave 5. No additions. Named RGB channels put speed at +0xD4
+  but exchanged v1/t2 (four differences three times). The zero
+  offset still displaced a1/a2 at 0x263408. Material offset before
+  palette base restored every board word, still .lit4 0x3F98C8
+  versus 0x3F98C0. No call or pointer explained the unused 0x110
+  frame at 0x263730. A prefix trial at 0x2615A0 covered camrev,
+  translation and three projections only. The setup at 0x261BBC
+  addresses CTexManager, texdeb and texinfo. Packet passes remain.
+
+- Wave 6. No additions. In the four-function sprite subset the fade
+  literal aligned Barrier with the tail at 0x3FA1E0, but Bachi2
+  still needs 0x3FA1D8. Three fade forms lost the second 128 load.
+  Paired endpoints gave 350/286/246 at 0x2E0EF8/1480/25A8.
+  No Barrier constructor landed to trigger 0x2E02F0.
+  Three Wpole masks missed the SRA in the rand slot and two following
+  words. Loading radius before rand retained nine differences and
+  conflicting .rodata at 0x2FC620.
+
+- Wave 7. One addition (72 bytes). Reserving the next matrix in
+  CShadowTable::Next before ee_copy_matrix restored ADDU before SW
+  at 0x2B4368. The two setters kept 13 and ten differences across
+  three identical results each. Extra projected corners at 0x2B4538
+  recovered the 0x240 frame but added copies (867 differences).
+  Initialising GridAngle in Y/Z/W/X order recovered +0x1C4 and
+  +0x1D0 at 0x2D8570 (111 to 109). Four spills still rotate.
+
+- Wave 8. No additions. In Smoke a named screen matrix retained
+  26 differences and the asm flag. Passing position separately
+  cleared the flag but gave 1,498. Hahen colour access kept five,
+  moving conversion storage outside the loop gave eight. Three
+  initialisers retained nine (s2/s3). Hamon status and position
+  stayed six apart three times. Sharing only Z with the scale
+  matrix reduced 0x26F898 to 607 with a 0x2F0 frame, still 16 bytes
+  larger than retail.
+
+- Wave 9. No additions. The three-pass 0x2CAF30 draft uses GameGbl.d_vsm,
+  four point rows and the +0x74, +0x78 and +0x7C stack slots. It fell from
+  732 to 687 words at 3,904 bytes. The cursor still spills at +0xC0 instead
+  of +0x90. Publishing once per ring reached +0xB0 but cost nine words.
+  Direct Z and 0.8f times the length held 0x2CC128 at 32. Swapping locals
+  took Taki B OnDrEff from 61 to 71. The 0x2D4248 wrapper matches the words
+  but needs the missing OnDrEff definition in the object.
+
+- Wave 10. No additions. Lightning A still rotates the 176, 8 and -7
+  loads. Removing 0x292200 leaves 0x2923D0, 0x2925C8 and 0x292CB8
+  with conflicting .lit4 bases. OkReLoad_tim retains the LUI after
+  both dimension loads. Ptmodel 0x2AC5D8 still swaps LH and ADDIU.
+  Counted traversal reduced DrawNormal at 0x2AB388 from 16 to 12.
+  The other wrappers gave 12, 16 and 64. The isolated vf2 to vf1
+  ITOF12 helper passed a full comparison and removed the strip flag,
+  but the 768-byte draft still differed in 189 words. Particle model
+  matrix placement gave 50 against 49, and reversing point indices
+  reduced 0x2A7048 to 429 with a 0x180 frame instead of 0x190.
+  Calls and data still associate 0x26DEB8..0x26E090 with the Flare
+  group, 0x268190 with Fire B and 0x272520 with Hanabi A. No evidence
+  supports moving them into Gate, File or Hamon B.
+
+Stage 24B gained three unflagged EXACT functions, 140 code bytes
+and 144 mapped bytes. All 7,655 ledger entries passed. Both CI runs
+and 1,083 private WSL tests passed with zero skips. Read-only Stage
+26A screening passed for ab_container. Enemywave A still lacks a
+main2__Fv ledger entry. Shadow has incompatible text bases. No Gold
+link or admission ran.
+
+The trial guard counted consecutive identical outputs. Of 144 serial
+targeted trials across 44 addresses, one exceeded a cumulative count
+of three identical results. At 0x2CAF30 trials 2, 5 and 6 matched
+each other. Trial 7 was worse and was discarded. No trial followed
+three consecutive identical results or ten rounds without improvement.
 
 ### Stage 23B matching
 

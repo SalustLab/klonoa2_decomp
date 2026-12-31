@@ -5271,6 +5271,7 @@ address	symbol	source	size
 0x0024D1C0	func_0024D1C0	src/abe/ab_container.cc	120
 0x0024D238	func_0024D238	src/abe/ab_container.cc	120
 0x0024D2B0	func_0024D2B0	src/abe/ab_container.cc	120
+0x0024D328	func_0024D328	src/abe/ab_container.cc	8
 0x0024D330	thunk_FUN_0024d048	src/abe/ab_container.cc	8
 0x0024D338	func_0024D338	src/abe/ab_container.cc	116
 0x0024D3B0	func_0024D3B0	src/abe/ab_container.cc	156
@@ -5471,6 +5472,7 @@ address	symbol	source	size
 0x0025D9B8	abSetEbWaveA2	src/abe/ab_enemywave_a.cc	268
 0x0025DAC8	abSetEcWaveA	src/abe/ab_enemywave_a.cc	216
 0x0025DBA0	abSetShabonWave	src/abe/ab_enemywave_a.cc	232
+0x0025DC88	_GLOBAL_$I$main2__Fv	src/abe/ab_enemywave_a.cc	60
 0x0025DCC8	func_0025DCC8	src/abe/ab_enemywave_a.cc	12
 0x0025DCD8	func_0025DCD8	src/abe/ab_enemywave_a.cc	12
 0x0025DCE8	MakePacket__11CSonicModelP10CGifPacketPt7CMatrix1ZfPt7CVector1ZiT3ii	src/abe/ab_enemywave_a.cc	812
@@ -6532,6 +6534,7 @@ address	symbol	source	size
 0x002B3848	abInitializeShadow	src/abe/ab_shadow.cc	360
 0x002B39B0	abClearShadowMatrixTable	src/abe/ab_shadow.cc	44
 0x002B41F0	func_002B41F0	src/abe/ab_shadow.cc	372
+0x002B4368	func_002B4368	src/abe/ab_shadow.cc	72
 0x002B43B0	MakePacket__t7CMatrix1Zf	src/abe/ab_shadow.cc	68
 0x002B43F8	abDrawAllShadows	src/abe/ab_shadow.cc	292
 0x002B4520	func_002B4520__FRP12CShadowTableT0	src/abe/ab_shadow.cc	20

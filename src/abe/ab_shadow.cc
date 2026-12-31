@@ -18,6 +18,7 @@ struct CShadowTable {
     } matrix[128];
     s32 draw_num;
     bool Full() { return draw_num == 128; }
+    Matrix *Next() { return matrix + draw_num++; }
     void Clear() { draw_num = 0; }
 };
 
@@ -106,6 +107,13 @@ extern "C" void func_002B41F0(f32 *pos, f32 *x, f32 *y, f32 *scale) {
     ee_copy_qword((void *)0x70000090, y);
     ee_copy_qword((void *)0x700000A0, z);
     ee_translate_matrix(dst, *(sceVu0FMATRIX *)0x70000080, pos);
+}
+
+extern "C" void func_002B4368(sceVu0FMATRIX src) {
+    CShadowTable *table = D_3FC764;
+    if (table->Full())
+        return;
+    ee_copy_matrix(table->Next(), src);
 }
 
 template<class T> class CMatrix;

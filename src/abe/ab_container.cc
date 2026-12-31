@@ -96,6 +96,9 @@ extern "C" void func_0024D2B0(CObjectContainer *container, OBJWORK *objw) {
     }
 }
 
+extern "C" void func_0024D328() {
+}
+
 extern "C" void thunk_FUN_0024d048(CDistortionContainer *container) {
     func_0024D048(container);
 }
