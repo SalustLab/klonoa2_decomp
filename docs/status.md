@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 2)
+### Now (Stage 23B, wave 3)
 
 | Measure | Current |
 |---|---|
@@ -51,6 +51,12 @@ The mixed link above is unchanged from 23A.
 - At 0x2CC128 the 0x2CABD0 basis gives 76 and a named forward vector
   gives 34 against 32. Kazedama B colour arrays still hoist the call
   address. MimizuDraw folds the shift into MOVN across three widths.
+
+- Wave 3 added no Shadow matches. Selecting the destination after up[0]
+  reduced abSetShadow from 14 to 13. Separate locals lost the height
+  reload in abSetShadow2 (best ten). 0x2B4368 reversed ADDU and SW
+  three times. Byte offsets and a fan at top + 2 gave 452 at 0x2B4538,
+  still above 420 with a 0x220 frame instead of 0x240.
 
 ### Earlier stages
 
