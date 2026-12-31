@@ -9,19 +9,28 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 22B matching, Stage 21A link)
+### Now (Stage 23A)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 492 of 492 |
-| Compared functions | 7,644 |
-| EXACT | 7,628, including 23 flagged for inline assembly |
+| Compared functions | 7,645 |
+| EXACT | 7,629, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 13 / 3 |
-| Verified ledger | 7,605 of 7,605 in 487 TUs (360 C, 127 C++) |
-| Functions | 7,605 of 8,729 (87.12%) |
-| Mapped bytes | 1,946,896 of 2,285,324 (85.19%) |
-| [Stage 21A mixed link](phase3b-plan.md#stage-21a) | 411 TUs, 1,597,384 of 2,285,332 text bytes (69.8972%) |
+| Verified ledger | 7,606 of 7,606 in 487 TUs (360 C, 127 C++) |
+| Functions | 7,606 of 8,729 (87.13%) |
+| Mapped bytes | 1,948,480 of 2,285,324 (85.26%) |
+| [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+**23A** matched the 1,584-byte reflection packet builder at 0x002AF3C0.
+The whole TU now passes `kl2.py check` (6/6). Against 0d5a6eb this was
+the only new EXACT result, with no new flags or link diagnostics.
+Both experimental Gold links matched retail. The four additions and
+68 requalified objects passed all 72 omissions and all 72 one-byte
+controls. All 411 prior providers remain, with 0/14 reserved and
+`ab_particle_model.cc` still outside the link. Independent Phase 3A
+builds agreed on 67/67 files.
 
 **21A** added Kazuya’s `menu.c`, `tk_warp.cc` and `tk_line.cc` (+6,028 text bytes).
 Both Gold links matched retail with 408/408 previous providers and 0/14 reserved TUs.
@@ -106,8 +115,8 @@ link diagnostics. Stop counts below include previous attempts where noted.
   TEX0 before the texture ID matched CParticleBuppyStoneA::Initialize.
 - The 0x3BCCC8 Jetimo callbacks and Demo OnMain identify Objfunc's
   0x29F408. Setting alpha before size after both vectors resolved
-  the last two words. Reflection's two tail jumps match, but its
-  projection still spills a result (267, frame 0xF0 vs 0xE0).
+  the last two words. Reflection's two tail jumps matched. Stage 23A
+  subsequently closed the projection gap.
   CamCCD and CamAngFollow retain fptodp delay slot conflicts.
 - Demo 0x24FCA0 places MimizuDraw in ab_kazedama_b.cc. RGB
   temporaries helped (174 to 166), but MOVN folds the needed shift.
@@ -4744,7 +4753,6 @@ the function matches.
 - `nkBalloonHit (Pendulum)` | 0x00223810 | 18 | inline angle mask, square and both audited square roots | missing mov.s at +0x78 and extra nop at +0xBC, splitting the angle restores the move but yields 396 bytes and 62 differences | 2026-12-28
 - `RtDoor0Draw` | 0x00223DC8 | 9 | depth tests at 144 and 1000 | branch order | 2026-12-27
 - `ab_tsumuji_a` | 0x002D6068 / 0x002D8550 | 10/unresolved | TEX0 setup and tail call | ambiguous abRotTransPers tail | 2026-12-27
-- `ab_reflection` | 0x002AF048 / 0x002AEE78 / 0x002AEF70 / 0x002AF3C0 | 2/60/52/364 | texid store and addiu at +0x2C | induction register and packet locals | 2026-12-27
 - `Energy Forge draw callbacks` | 0x0025E428 / 0x0025E438 | 0/0 | isolated matches | CObjTakiB::OnDrEff is undefined at link time | 2026-12-27
 - `func_00268190` | 0x00268190 | 67 | particle spawn | precedes the placed Fire B text at 0x002683D0 | 2026-12-27
 - `ab_kiryu_a` | 0x0028B1A0 / 0x0028CB78 / 0x0028CC40 | 10/0/0 | texture lookup and pool methods | held with 0x0028C570 | 2026-12-28
