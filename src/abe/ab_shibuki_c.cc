@@ -7,6 +7,7 @@
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "okanoyo/okio.h"
 }
 
 extern "C" sceVu0FMATRIX camrev;
@@ -18,13 +19,67 @@ struct ShibukiCCommand {
     sceVu0FVECTOR m_speed;
 };
 
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    struct TEX0 {
+        unsigned long : 26;
+        unsigned long TW : 4;
+        unsigned long TH : 4;
+        unsigned long : 30;
+    };
+    TEX0 *tex = (TEX0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
 struct CShibukiCModel {
     CGifPacket::CData *m_regs;
     u8 unk04[0xC];
     sceVu0FVECTOR m_point[2];
     sceVu0FVECTOR m_uv[2];
-    unsigned long m_tex0;
+    u64 m_tex0;
     s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_uv[0][0] = x;
+            m_uv[0][1] = y;
+            m_uv[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_uv[1][0] = x;
+            m_uv[1][1] = y;
+            m_uv[1][2] = 1.0f;
+        }
+        m_point[0][0] = -0.5f;
+        m_point[0][1] = -0.5f;
+        m_point[0][2] = 0;
+        m_point[0][3] = 1;
+        m_point[1][0] = 0.5f;
+        m_point[1][1] = 0.5f;
+        m_point[1][2] = 0;
+        m_point[1][3] = 1;
+    }
 
     bool Valid(s32 *v) {
         return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
@@ -36,11 +91,19 @@ struct CShibukiCModel {
 
 class CParticleShibukiC : public CObject {
 public:
+    static void Initialize();
     s16 m_alpha;
     f32 m_zoom;
     sceVu0FVECTOR m_pos;
     sceVu0FVECTOR m_speed;
 } __attribute__((aligned(16)));
+
+extern "C" CShibukiCModel *D_3FBFF4;
+
+void CParticleShibukiC::Initialize() {
+    D_3FBFF4 = (CShibukiCModel *)getBuff(1, sizeof(CShibukiCModel), NULL, NULL);
+    D_3FBFF4->Init(16);
+}
 
 extern "C" void func_002B9788(CGifPacket *pp, CShibukiCModel *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x48);
@@ -361,7 +424,6 @@ extern "C" CParticleShibukiC *func_002BA648(ParticlePool<CParticleShibukiC> *poo
 #include "abe/ab_particle_draw.h"
 
 extern "C" {
-extern CShibukiCModel *D_3FBFF4;
 ParticleSlot<0x30> *func_0029B708(ParticlePool<ParticleSlot<0x30> > *, ParticleSlot<0x30> *);
 }
 

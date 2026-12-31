@@ -7,6 +7,33 @@ extern void abDeleteKiryuA(void);
 extern void CamCCD(OBJWORK *objw);
 extern void CamAngFollow(OBJWORK *objw);
 
+// Demo testJL (0x19E828) lists the vector locals. Retail writes only vec.w.
+void func_001BE188(OBJWORK *objw, ZM_WORK *zmw) {
+    sceVu0FMATRIX mx;
+    sceVu0FVECTOR vec, tmp, rot, p0, p1;
+    sceVu0FVECTOR a0, a1, a2, a3, a4, a5;
+    s32 i;
+
+    for (i = 0; i < objw->reg4; i++, zmw++) {
+        zmw->p0[0] = zmw->pos[0];
+        zmw->p0[1] = zmw->pos[1] - 80.0f;
+        zmw->p0[2] = zmw->pos[2];
+        zmw->p0[3] = 1.0f;
+        zmw->p1[0] = zmw->pos[0];
+        zmw->p1[1] = zmw->pos[1] + 80.0f;
+        zmw->p1[2] = zmw->pos[2];
+        zmw->p1[3] = 1.0f;
+        vec[3] = 1.0f;
+        sceVu0UnitMatrix(mx);
+        sceVu0ScaleVectorXYZ(mx[0], mx[0], 100.0f);
+        sceVu0ScaleVectorXYZ(mx[1], mx[1], 100.0f);
+        sceVu0ScaleVectorXYZ(mx[2], mx[2], 100.0f);
+        sceVu0TransMatrix(mx, mx, zmw->pos);
+        sceVu0ApplyMatrix(vec, mx, vec);
+    }
+}
+
+
 f32 OkfMoveSetPos(s32 mcn0, s32 mcn1, s32 now) {
     return (f32)(now - mcn0) / (mcn1 - mcn0);
 }

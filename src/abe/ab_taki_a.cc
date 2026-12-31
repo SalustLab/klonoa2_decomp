@@ -401,6 +401,110 @@ extern "C" void func_002D1FB0(OBJWORK *objw) {
     func_002D0F80((CObjTakiA *)objw->work, objw);
 }
 
+struct CTakiModel {
+    struct CParam {
+        TakiVertex point[20];
+        f32 width[2];
+        f32 st[3][2];
+        f32 delta[3][2];
+        s8 end;
+    };
+
+    struct Regs {
+        f32 s, t, q, pad;
+        sceVu0IVECTOR color, xyz;
+    };
+
+    struct CWork {
+        sceVu0FMATRIX wsm;
+        sceVu0FVECTOR camera;
+        sceVu0FVECTOR row[2];
+        sceVu0FVECTOR pos;
+        sceVu0FVECTOR side[2];
+        sceVu0FVECTOR normal;
+        Regs *src;
+        u8 pad[12];
+        sceVu0FVECTOR up;
+    };
+
+    u64 header;
+    u64 tex0[3];
+    s16 texid[3];
+    u64 alpha[3];
+    u64 test[3];
+};
+
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    struct TEX0 {
+        unsigned long : 26;
+        unsigned long TW : 4;
+        unsigned long TH : 4;
+        unsigned long : 30;
+    };
+    TEX0 *tex = (TEX0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
+}
+
+extern "C" bool func_002D1FC0(CTakiModel *model, CGifPacket *pp, CTakiModel::CParam *param,
+                               s32 id, CIVector *color, CTakiModel::CWork *work) {
+    FENV env;
+    Get(&env, model->texid[id]);
+    f32 adds = param->delta[id][0] * env.w;
+    f32 addt = param->delta[id][1] * env.h;
+    pp->Add(SCE_GS_ALPHA_2, model->alpha[id]);
+    pp->Add(SCE_GS_TEST_2, model->test[id]);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, model->tex0[id]);
+    IENV bounds;
+    s32 texid = CTexManager::m_instance.Index(model->texid[id]);
+    TEXINFO *info = &texinfo[texid];
+    bounds.tw = 1 << ((info->tex0 >> 26) & 15);
+    bounds.th = 1 << ((info->tex0 >> 30) & 15);
+    s32 x = *(u16 *)&info->px;
+    bounds.x = x;
+    s16 height = Ph(texid);
+    bounds.y = info->py;
+    bounds.w = Pw(texid);
+    bounds.h = height;
+    unsigned long clamp = SCE_GS_SET_CLAMP(3, 3, bounds.w - 1, bounds.x, bounds.h - 1, bounds.y);
+    pp->Add(SCE_GS_CLAMP_2, clamp);
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    CTakiModel::Regs *regs = (CTakiModel::Regs *)pp->m_end;
+    CTakiModel::Regs *src = work->src;
+    s32 end = param->end;
+    f32 t = param->st[id][1] * env.h;
+    for (s32 i = 0; i < end; i++) {
+        f32 s = param->st[id][0] * env.w;
+        for (s32 j = 0; j < 2; j++) {
+            f32 q = src->q;
+            regs->t = t * q;
+            regs->s = s * q;
+            regs->q = q;
+            ee_copy_qword(regs->color, src->color);
+            regs->color[3] = 0;
+            ee_copy_qword(regs->xyz, src->xyz);
+            regs++;
+            src++;
+            s += adds;
+        }
+        t += addt;
+    }
+    pp->m_end = (CGifPacket::CData *)regs;
+    pp->Terminate(0x412, 3, 0x25C);
+    return true;
+}
+
 extern "C" void func_002D2FD8(CGifPacket *pp) {
     pp->m_buf->quad = 0;
     pp->m_buf->word[0] = (pp->m_end - pp->m_buf - 2) | 0x70000000;

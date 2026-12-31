@@ -9,19 +9,186 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23A)
+### Now (Stage 23B, wave 12)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 492 of 492 |
-| Compared functions | 7,645 |
-| EXACT | 7,629, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 13 / 3 |
-| Verified ledger | 7,606 of 7,606 in 487 TUs (360 C, 127 C++) |
-| Functions | 7,606 of 8,729 (87.13%) |
-| Mapped bytes | 1,948,480 of 2,285,324 (85.26%) |
+| Compiling TUs | 493 of 493 |
+| Compared functions | 7,690 |
+| EXACT | 7,675, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 12 / 3 |
+| Verified ledger | 7,652 of 7,652 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,652 of 8,730 (87.65%) |
+| Mapped bytes | 1,956,776 of 2,285,324 (85.62%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+### Stage 23B matching
+
+Each wave runs `kl2.py verify`, `check --all --json` and `compare` against both
+the preceding wave and post-stage23a-main.json (e8adebd). Only unflagged
+EXACT gains are recorded. Distances refer to differing words in local trials.
+The mixed link above is unchanged from 23A.
+
+- Wave 1 added DecodeVpo2 (72 bytes). Saving the base with post-increment
+  after reading the count, then skipping three words, recovered SW a2 at
+  +0xC and kept the four-word stride used by DecodeVpo2Tag.
+- OkChkKloHit still folds the result to MOVZ in three flag and pointer
+  forms. Caching CLUT depth in OkReLoad_tim changed register allocation
+  (20 differences). The three-word frame-address schedule remains best.
+- GimLoad loads an unsigned halfword then sign extends it when forced to
+  reread cbp. Retail uses LH. In 0x2FC620 moving timing past rand still
+  leaves a NOP at +0xC4 and two vtables complicate RTTI placement.
+- Lightning A 0x292200 needs the three ADDIUs for 176, 8 and -7 in that
+  order. Sharing the width gave 16 differences three times. 0x2923D0,
+  0x2925C8 and 0x292CB8 still depend on its 0.8f at 0x3F9D98.
+  One queued replay ran past the three identical results. It was discarded.
+
+- Wave 2 added no matches. Hoisting Hahen A colour fixes +0x164..184
+  but keeps it live across rotations (218 differences against five).
+  The initializer still swaps s2/s3 in nine words. Hamon A 0x270530
+  reached six (status and position). Delaying Z until after construction
+  brought 0x26F898 to 616 with a 0x300 frame instead of 0x2E0.
+- At 0x2CC128 the 0x2CABD0 basis gives 76 and a named forward vector
+  gives 34 against 32. Kazedama B colour arrays still hoist the call
+  address. MimizuDraw folds the shift into MOVN across three widths.
+
+- Wave 3 added no Shadow matches. Selecting the destination after up[0]
+  reduced abSetShadow from 14 to 13. Separate locals lost the height
+  reload in abSetShadow2 (best ten). 0x2B4368 reversed ADDU and SW
+  three times. Byte offsets and a fan at top + 2 gave 452 at 0x2B4538,
+  still above 420 with a 0x220 frame instead of 0x240.
+
+- Wave 4 added two PtEff accessors (32 mapped bytes). ADDIU from
+  gp at 0x2AAF90 and 0x2AAFA0 proves 0x3FC730 and 0x3FC728 respectively.
+  No sizes inferred. The map alone reproduced wave 3 JSON byte for byte.
+- Ptmodel 0x2AC5D8 retains the LH/ADDIU reversal at +0x280/284.
+  The model wrappers still need their strip callees (12/12/14/22 best).
+  All five strips use VITOF12 vf1,vf2 rather than vf5,vf8. A private
+  DrawNormal test gave 768 of 776 bytes, flagged and 189 words away.
+
+- Wave 5 added 0x2D1FC0 (1,288 mapped bytes). Naming the X coordinate
+  isolated a single LW at +0x2B8. Reading the unsigned halfword matches
+  retail LHU. The model setup at 0x2D00C8 reached 24 with TEX0 before
+  IDs. Its masks and last stores still differ.
+- Taki A 0x2D0F80 retains 12 at +0xB20..BEC. Reusing the CLAMP read
+  and byte offsets cut 0x2D24C8 from 87 to 21. Taki B 0x2D3110 retains 61 (s0/s1). Its
+  0x2D4248 wrapper matches alone but still lacks an OnDrEff definition.
+
+- Wave 6 added no matches. A palette byte offset recovered every word of
+  abSetBoardEffectA, but without both predecessors .lit4 starts at
+  0x3F98C8 instead of 0x3F98C0. They retain two (+0xD4/DC) and four
+  (a1/a2/t0) differences. No evidence for the unused 0x110 frame at
+  0x263730. Retail-only triage at 0x2615A0 found a 0x140 frame and
+  scratch at 0x70002220. The texture references remain unresolved.
+- Separate basis vectors gave 49 differences three times at 0x2A6C10.
+  Packet CData and an independent side counter brought 0x2A7048 to
+  431. Its 0x180 frame lacks the 0x190 frame's SQ/LQ spill at sp+0xA0.
+
+- Wave 7 added no matches. A four-component zero constructor resolved
+  the static guard and .bss conflict in 0x2D8570 (111 differences).
+  Y and W now swap at +0x1C4/+0x1D0. Jigen recovered all stack offsets
+  at 10,800 bytes but three 18-word trials failed STABS attribution on
+  VU subtraction. Rotation at +0x184 and scratch reuse at +0x290 remain.
+  The unflagged best is still 43.
+
+- Wave 8 added four Smoke A tails (208 mapped bytes). The 160/32-byte
+  spans at 0x2C5A98 and 0x2C5B38 duplicate the methods
+  at 0x23DCA8/0x23DD48. Local names distinguish the copies. The map
+  alone reproduced wave 7 JSON byte for byte.
+- Smoke A 0x2C0DD8 still has 26 stack offsets and missing STABS evidence.
+  Passing position restores the line but grows the code to 9,732 bytes.
+  Shougrd A reached 87 at retail size and Sparc A reached 260 at 1,836
+  bytes. The projected buffers still have different lifetimes.
+  One queued Shougrd trial also ran past the three-result stop and was discarded.
+
+- Wave 9 added 17 functions (4,008 mapped bytes). The six particle
+  initialisers use u64 TEX0 to recover the second load. Kiryu A,
+  Shibuki A and Shizuku A use textures 79, 25 and 53. The other three
+  use 16. The two calls at 0x278DB0/B8 and the model store at 0x2409A8
+  distinguish Bosshit A particle and object initialisation.
+- Smoke TK is a provisional filename for the complete 0x2C8D20..0x2C8F68
+  group between Smoke B's last wrapper and Sonic A. The type 70 callback
+  triple at 0x3BCF54/5C/64 corrects the OnInit spelling. The effect
+  table call at 0x255608 passes position, direction and two counters.
+  All 11 functions match. The two name fixes alone reproduced wave 8 JSON.
+- abAreaInit now has zero word differences and one unresolved name at
+  +0x78 (0x24D328 inside ab_container.cc). The isolated clear at
+  0x243510 writes 0x3FBE74. TU ownership remains unclear, so no
+  Anime definition was added. The Enemywave constructor at 0x25DC88
+  is selected by 0x331924 but named for main2 in the current object.
+- Kazedama 0x286A88 reached 412 with colour before radius, still
+  flagged. Retail analysis only for 0x2CAF30. The three projections
+  save t9 at sp+0x90. The index from sp+0x7C selects an eight-byte
+  entry at 0x3F1660 and the pointer at sp+0x78 supplies four colour
+  words at 0x2CBB80. The two passes need distinct cursor lifetimes.
+
+- Wave 10 added no matches. Inlining the distance expression restored
+  both fptodp calls at 0x2E1FD0. With 0x2E2248, the Barrier constructor
+  and 0x2E3180 all four have zero word differences, but the clean subset
+  places .lit4 at 0x3FA1D8/E0/E4. Fade still emits ANDI at +0x54.
+  The three sprite draws gave 311/307/231. The 0x2E02F0 constructor
+  cannot call an undefined Barrier constructor.
+- CWave still jumps from 0x2FB338 into the delay slot at 0x2FB3D4.
+  No Startplate retest was triggered. The table entries at 0x3F2BA4
+  and 0x3F2E2C place 0x2FC410 and 0x2FCE90 with Wpole and Wsmk.
+  Inlining the Wpole age update left three differences at rand. Wsmk
+  was outside this track.
+
+- Wave 11 added 15 functions (2,264 mapped bytes). The return and stack
+  restore at 0x12EB6C, padding at 0x12EB74 and separate JR/NOP at
+  0x12EB78 split the old 120-byte Hato span into 112 and eight bytes.
+  The denominator is now 8,730 functions over the same 2,285,324 bytes.
+  Both the split alone and four SDK helpers before their callers
+  reproduced wave 10 JSON byte for byte.
+- All six movie functions match with the chained FBP assignment. Three
+  RandMT routines and two AO routines use the audited VU operations.
+  The demo testJL locals at 0x19E828 explain the vector frame in
+  0x1BE188. Retail initialises only W before the transform.
+- OkfGetDis emits 44 bytes against 40. The JR at 0x1BE31C shares a
+  slot with oktest. CamCCD and CamAngFollow still need the fptodp
+  schedule. Splitting height before the XZ root gave 51/67 differences
+  for GetMichiRotXY2/21. OkZWalkSetRot3 is down to two at +0x74/78
+  (store Y versus load Z). kzOWM_Get_Rot_OnMove gave 35 with a filled
+  slot at +0xF0. vtInitFire gave eight with a missing NOP at +0x1F4.
+- The 36-byte kitVu0InnerProduct result failed STABS attribution three
+  times. No helper retained for it. The two title projections use
+  VCALLMS and 0x2340E0 uses an ADDI loop outside the helper rules.
+
+- Wave 12 added six functions (424 mapped bytes). The constructor list
+  at 0x33194C selects 0x2CF538. Eight 24-byte vtables from 0x3F16E0
+  point to the matching RTTI routines in ab_switch_events.cc. The
+  Switch A constructor initialises three EnergyForge and eight
+  SoundEvect objects. The final map alone reproduced wave 11 JSON.
+- ADDIU from gp at 0x27AE00 gives 0x3FC658. The five new matches at
+  0x27AE00 and 0x27AE20..0x27AEEF follow the ab_init.cc tail recorded
+  below. The existing 0x27AE10 match in ab_tex.cc is unchanged.
+- Reusing the squared distance sum cut nkKuLightObj to five differences
+  (f0/f1 at +0x78..88). A volatile length in RayCrsObj keeps the transfer
+  at +0x84 but spills at +0x88 and grows the frame from 0x110 to 0x120
+  (43 differences). The COP1 branches at 0x222F68 and 0x226E18 still
+  block nkGetGimDist and nkDrawActTatto.
+- The store at 0x2286DC places 0x228268 with Train. The Flare C type 64
+  group at 0x26DEB8, Fire B call to 0x268190 at 0x268C3C, Hanabi A
+  pointer at 0x3FBF24 written by 0x272520 and read by 0x273F30, and
+  0x30-byte slot operations at 0x2D43E0/0x2D4488 before ab_tool
+  all point outside the listed owners. No unrelated TUs changed.
+
+Across 12 waves the ledger gained 46 unflagged EXACT functions, 8,176
+code bytes and 8,296 mapped bytes. The only changed baseline function
+was DecodeVpo2. The other 45 results are new. All previous ledger
+entries survived, the same 28 results carry flags and there were no
+link diagnostics. Verification passed for 7,652 entries. Both CI checks
+passed and pytest passed 1,083 tests with no skips. Two independent
+Phase 3A BFD builds agreed on 67/67 files and the retail SHA-1.
+
+Read-only screening found a single text base for 14 of 18 changed TUs.
+ab_init, ab_pteff, ab_taki_a and okcam still imply multiple bases.
+Thirteen passed batch.provider. The Switch A constructor has a reserved
+symbol name. No Gold link or admission was attempted. Per-wave receipts
+and the screening table are in local/stage23b/report.md.
+
+### Earlier stages
 
 **23A** matched the 1,584-byte reflection packet builder at 0x002AF3C0.
 The whole TU now passes `kl2.py check` (6/6). Against 0d5a6eb this was

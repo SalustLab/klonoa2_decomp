@@ -548,4 +548,27 @@ static inline void ee_add_xyz_qword(sceVu0FVECTOR dst, const sceVu0FVECTOR a, co
  * retaining the first input's W when storing the whole of vf4. */
 static inline void ee_add_xyz_vf4(sceVu0FVECTOR dst, const sceVu0FVECTOR a, const sceVu0FVECTOR b) { __asm__ volatile("lqc2 $vf4, 0(%1)\nlqc2 $vf5, 0(%2)\nvadd.xyz $vf4, $vf4, $vf5\nsqc2 $vf4, 0(%0)" : : "r" (dst), "r" (a), "r" (b) : "memory"); }
 
+/* 0x002DB8F8..0x002DB900. The source is a four-word temporary.
+ * The C++ compiler attributes the block to the closing line. */
+static inline void ee_itof0_words(float *dst, const int *src) {
+    __asm__ volatile("lqc2 $vf8, 0(%1)\nvitof0.xyzw $vf5, $vf8\nsqc2 $vf5, 0(%0)" : : "r" (dst), "r" (src) : "memory");
+}
+
+/* 0x002DBBA4..0x002DBBB0 transfers both input and result through a2. */
+static inline float ee_sqrt_scalar_a2(float x) {
+    register float q __asm__("$6");
+    __asm__ volatile("qmtc2 %0, $vf4\nvsqrt Q, $vf4x\nvwaitq\ncfc2 %0, $vi22" : "=r" (q) : "0" (x));
+    return q;
+}
+
+/* 0x0022AB1C..0x0022AB38. Both final rotations read vf5. */
+static inline void ee_clip_basis(sceVu0FMATRIX dst) {
+    __asm__ volatile("vmul.xyzw $vf4, $vf0, $vf0\nvmr32.xyzw $vf5, $vf0\nvmr32.xyzw $vf6, $vf5\nvmr32.xyzw $vf7, $vf5\nsqc2 $vf7, 0(%0)\nsqc2 $vf6, 16(%0)\nsqc2 $vf5, 32(%0)\nsqc2 $vf4, 48(%0)" : : "r" (dst) : "memory");
+}
+
+/* 0x0022B9A4..0x0022B9B8. The caller consumes only the X component. */
+static inline void ee_dist_squared_xz(sceVu0FVECTOR dst, const sceVu0FVECTOR a, const sceVu0FVECTOR b) {
+    __asm__ volatile("lqc2 $vf4, 0(%1)\nlqc2 $vf5, 0(%2)\nvsub.xz $vf6, $vf4, $vf5\nvmul.xz $vf7, $vf6, $vf6\nvaddz.x $vf8, $vf7, $vf7z\nsqc2 $vf8, 0(%0)" : : "r" (dst), "r" (a), "r" (b) : "memory");
+}
+
 #endif

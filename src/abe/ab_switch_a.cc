@@ -205,13 +205,36 @@ struct CSoundEvect : CSwitch {
         sound = key;
     }
 };
+
+struct CRain : CSwitch {
+    void On();
+    void Off();
+};
+
+struct CNormalHoushi : CSwitch {
+    void On();
+    void Off();
+};
+
+struct CDokuHoushi : CSwitch {
+    void On();
+    void Off();
+};
+
+struct CSnow : CSwitch {
+    void On();
+    void Off();
+};
 }
 
-extern CSwitch D_3FC030, D_3FC038, D_3FC040, D_3FC048;
-extern abe_switch_handler::CBridge D_3BE660;
-extern abe_switch_handler::CHinoko D_3BE670;
-extern abe_switch_handler::CEnergyForge D_3BE688, D_3BE694, D_3BE6A0;
-extern abe_switch_handler::CSoundEvect D_3BE6B0;
+abe_switch_handler::CBridge D_3BE660;
+abe_switch_handler::CRain D_3FC030;
+abe_switch_handler::CNormalHoushi D_3FC038;
+abe_switch_handler::CDokuHoushi D_3FC040;
+abe_switch_handler::CHinoko D_3BE670;
+abe_switch_handler::CSnow D_3FC048;
+abe_switch_handler::CEnergyForge D_3BE688[3];
+abe_switch_handler::CSoundEvect D_3BE6B0[8];
 
 class CSwitchManager {
     s32 m_enable;
@@ -742,28 +765,28 @@ void CSwitchManager::Initialize() {
     case 9:
         switch (GameGbl.vision & 0xFF) {
         case 5:
-            D_3BE688.Init(16, 1);
-            Add(&D_3BE688);
+            D_3BE688[0].Init(16, 1);
+            Add(&D_3BE688[0]);
             D_3BE660.Init(16, 21);
             Add(&D_3BE660);
-            D_3BE6B0.Init(16, 0xCA0BA01);
-            Add(&D_3BE6B0);
+            D_3BE6B0[0].Init(16, 0xCA0BA01);
+            Add(&D_3BE6B0[0]);
             break;
         case 6:
-            D_3BE694.Init(18, 2);
-            Add(&D_3BE694);
+            D_3BE688[1].Init(18, 2);
+            Add(&D_3BE688[1]);
             D_3BE660.Init(18, 22);
             Add(&D_3BE660);
-            D_3BE6B0.Init(18, 0xCA0BA01);
-            Add(&D_3BE6B0);
+            D_3BE6B0[0].Init(18, 0xCA0BA01);
+            Add(&D_3BE6B0[0]);
             break;
         case 7:
-            D_3BE6A0.Init(17, 3);
-            Add(&D_3BE6A0);
+            D_3BE688[2].Init(17, 3);
+            Add(&D_3BE688[2]);
             D_3BE660.Init(17, 23);
             Add(&D_3BE660);
-            D_3BE6B0.Init(17, 0xCA0BA01);
-            Add(&D_3BE6B0);
+            D_3BE6B0[0].Init(17, 0xCA0BA01);
+            Add(&D_3BE6B0[0]);
             break;
         }
         break;
@@ -772,16 +795,16 @@ void CSwitchManager::Initialize() {
         Add(&D_3BE670);
         switch (GameGbl.vision & 0xFF) {
         case 5:
-            D_3BE688.Init(16, 1);
-            Add(&D_3BE688);
+            D_3BE688[0].Init(16, 1);
+            Add(&D_3BE688[0]);
             break;
         case 6:
-            D_3BE694.Init(18, 2);
-            Add(&D_3BE694);
+            D_3BE688[1].Init(18, 2);
+            Add(&D_3BE688[1]);
             break;
         case 7:
-            D_3BE6A0.Init(17, 3);
-            Add(&D_3BE6A0);
+            D_3BE688[2].Init(17, 3);
+            Add(&D_3BE688[2]);
             break;
         }
         break;

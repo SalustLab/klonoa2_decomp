@@ -1,4 +1,5 @@
 #include "vtusr.h"
+#include <ee_vu0.h>
 #include "taro.h"
 #include "harada/h_vpm2.h"
 #include "nakano/route.h"
@@ -53,6 +54,17 @@ static void increment_ptcl(u32 i, aoWaveStruct *ao);
 static void check_timing(u32 i, aoWaveStruct *ao);
 static void sort_obj(aoWaveStruct *ao);
 static void combsort(s32 left, s32 right);
+
+void aoVu0ViewClipMatrix(sceVu0FMATRIX m, f32 width, f32 height, f32 scr, f32 near_z, f32 far_z) {
+    f32 depth = far_z - near_z;
+    ee_clip_basis(m);
+    m[0][0] = 2.0f * scr / width;
+    m[1][1] = 2.0f * scr / height;
+    m[2][2] = (far_z + near_z) / depth;
+    m[3][2] = -2.0f * far_z * near_z / depth;
+    m[2][3] = 1.0f;
+    m[3][3] = 0.0f;
+}
 
 u32 *DrawParticle(u32 *pkt, aoWaveStruct *ao) {
     u32 *tag;
@@ -353,4 +365,10 @@ s32 SetParam(vtDataPtr *ptr) {
     h_vp_init(&data.clip, GameGbl.cam.scr_z, 0.0f, 65536.0f, -512.0f, 0.0f, -1024.0f, 1);
     data.scr_z = GameGbl.cam.scr_z;
     return count;
+}
+
+s32 calc_dist_vu0(sceVu0FVECTOR pos, sceVu0FVECTOR cam) {
+    sceVu0FVECTOR dist;
+    ee_dist_squared_xz(dist, pos, cam);
+    return (s32)dist[0];
 }
