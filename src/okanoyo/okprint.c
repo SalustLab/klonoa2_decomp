@@ -3,7 +3,7 @@
 #include "okanoyo/okmain.h"
 #include "hoshino/h_file.h"
 
-u8 testfont[8192];
+u8 testfont[8192] __attribute__((section(".bss")));
 
 void OkSetIDprofile() {
     fontDispID = profile.fontID;
