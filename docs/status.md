@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 5)
+### Now (Stage 24B, wave 6)
 
 | Measure | Current |
 |---|---|
@@ -74,6 +74,15 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   frame at 0x263730. A prefix trial at 0x2615A0 covered camrev,
   translation and three projections only. The setup at 0x261BBC
   addresses CTexManager, texdeb and texinfo. Packet passes remain.
+
+- Wave 6. No additions. In the four-function sprite subset the fade
+  literal aligned Barrier with the tail at 0x3FA1E0, but Bachi2
+  still needs 0x3FA1D8. Three fade forms lost the second 128 load.
+  Paired endpoints gave 350/286/246 at 0x2E0EF8/1480/25A8.
+  No Barrier constructor landed to trigger 0x2E02F0.
+  Three Wpole masks missed the SRA in the rand slot and two following
+  words. Loading radius before rand retained nine differences and
+  conflicting .rodata at 0x2FC620.
 
 ### Stage 23B matching
 
