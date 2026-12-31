@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 10)
+### Now (Stage 25B, wave 10)
 
 | Measure | Current |
 |---|---|
@@ -22,6 +22,37 @@ need, hit a blocker or give up on a function. Keep it short:
 | Mapped bytes | 1,956,920 of 2,285,324 (85.63%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+### Stage 25B matching
+
+Bounded decomp-permuter searches on 13 functions in eight TUs produced
+52,056 trials. The compiler accepted 51,062 and rejected 994.
+No target reached unflagged EXACT. Distances
+below are differing words from full-TU checks against SLUS_201.51.
+
+- Lightning A stayed at three. The 80-byte draft .lit4 matches retail
+  at 0x3F9D90. 0x2923D0, 0x2925C8 and 0x292CB8 require the 0x292200
+  draft, which still loads 8, -7, 176 instead of 176, 8, -7.
+- OkReLoad_tim fell from three to two by reading CLUT width before
+  height. LHU and the frame LUI remain reversed at +0x1D8/1E0.
+- In `taka_spr.cc`, the fade still masks at +0x54. The draft `.lit4` pool
+  lacks eight bytes. Retail loads at 0x2E2774 and 0x2E2894
+  in 0x2E25A8 read +pi/-pi at 0x3FA1F4 and 0x3FA1F8. Those eight bytes
+  separate Bachi2 and Barrier even with 0.31415927f at 0x3FA214.
+- Exp01 stayed at two for 0x2632C8. At 0x263408, clearing Y before X
+  fixed the colour registers but displaced three stack accesses.
+  The combined drafts place 28 bytes at 0x3F98C0 and make
+  abSetBoardEffectA EXACT only in that context.
+- OkZWalkSetRot3 stayed at two. Loading Z after storing Y still
+  changes the branch at +0x4C. Wpole retained three and nine around
+  rand, plus conflicting .rodata bases for 0x2FC620.
+- CBasicModel_MakePacket retained the LH/ADDIU reversal. DrawNormal
+  and 0x2AB7B0 kept 12 prologue differences each. Matrix reservation
+  via CShadowTable::Next and basis aliases left abSetShadow2 at ten
+  and abSetShadow at 13.
+- verify passed 7,655/7,655. Full comparison against integrated
+  e324835 found zero changes and no link diagnostics. Both CI
+  checks passed. Private WSL pytest passed 1,157 with zero skips.
 
 ### Stage 24B matching
 
