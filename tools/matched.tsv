@@ -5864,6 +5864,7 @@ address	symbol	source	size
 0x00280E20	func_00280E20	src/abe/ab_jetimo_a.cc	156
 0x00280EC0	func_00280EC0	src/abe/ab_jetimo_a.cc	28
 0x00280EE0	func_00280EE0	src/abe/ab_jetimo_a.cc	8
+0x00280EE8	abJigenDraw	src/abe/ab_jigen_a.cc	10800
 0x00283918	ObjInit	src/abe/ab_jigen_a.cc	32
 0x00283938	ObjMain	src/abe/ab_jigen_a.cc	1048
 0x00283D50	ObjDelete	src/abe/ab_jigen_a.cc	8
