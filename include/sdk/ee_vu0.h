@@ -119,6 +119,12 @@ static inline void ee_sub_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR
     __asm__ volatile("lqc2 $vf3, 0(%2)\nlqc2 $vf2, 0(%1)\nvsub.xyzw $vf1, $vf2, $vf3\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b));
 }
 
+/* abJigenDraw +0xC24..0xC30. The second face edge overwrites its endpoint.
+ * Both the input and the result use the endpoint address. */
+static inline void ee_sub_assign_xyzw(sceVu0FVECTOR point, const sceVu0FVECTOR origin) {
+    __asm__ volatile("lqc2 $vf3, 0(%2)\nlqc2 $vf2, 0(%1)\nvsub.xyzw $vf1, $vf2, $vf3\nsqc2 $vf1, 0(%0)\n" : : "r" (point), "r" (point), "r" (origin));
+}
+
 /* Pool A at 0x002A2488..0x002A2494 broadcasts the scale in vf3.x. */
 static inline void ee_scale_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, float scale) {
     __asm__ volatile("qmtc2 %2, $vf3\nlqc2 $vf2, 0(%1)\nvmulx.xyzw $vf1, $vf2, $vf3x\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (scale));
