@@ -24,10 +24,12 @@ struct TakiVertex {
 class CParticleTakiA : public CObject {
 public:
     TakiVertex line[20];
-    s32 unk150;
+    f32 startWidth;
     f32 m_width;
     f32 st[3][2];
-    u8 unk170[0x20];
+    f32 scale[3][2];
+    u8 strips;
+    u8 unk189[7];
     s32 timer;
     s32 count;
     s32 Func();
@@ -176,6 +178,39 @@ extern "C" void func_002D0280(CGifPacket *pp) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+extern "C" void func_002D0348(CParticleTakiA *p, CObjTakiA::Command *cmd) {
+    s32 n = cmd->end;
+    p->timer = 0;
+    p->count = n - 2;
+    p->strips = p->count;
+    sceVu0FVECTOR d, sq;
+    ee_sub_xyzw(d, cmd->line[0], cmd->line[1]);
+    ee_mul_xyzw(sq, d, d);
+    p->startWidth = _sqrt(sq[0] + sq[1] + sq[2]) * 0.5f;
+    ee_sub_xyzw(d, cmd->line[n - 3], cmd->line[n - 2]);
+    ee_mul_xyzw(sq, d, d);
+    p->m_width = _sqrt(sq[0] + sq[1] + sq[2]) * 0.5f;
+    p->st[0][0] = 3.0f;
+    p->st[1][0] = 3.0f;
+    p->st[2][0] = 3.0f;
+    p->st[0][1] = 3.0f;
+    p->st[1][1] = 3.0f;
+    p->scale[0][0] = 1.0f;
+    p->scale[1][0] = 0.9f;
+    p->scale[2][0] = 1.1f;
+    p->scale[0][1] = 0.5f;
+    p->scale[1][1] = 0.4f;
+    p->st[2][1] = 3.0f;
+    p->scale[2][1] = 0.6f;
+    u8 count = p->strips;
+    s32 i = 0;
+    if ((s8)count > 0) {
+        do {
+            ee_copy_vector_qword(p->line[i].v, cmd->line[i + 1]);
+        } while (++i < (s8)count);
+    }
+}
+
 s32 CParticleTakiA::Func() {
     // Retail copies the wrap limits from 0x003FC050 and scroll rates from 0x003F18E0.
     f32 limits[2] = {3.0f, 3.0f};
@@ -266,7 +301,6 @@ extern "C" void func_002D0980(CObjTakiA *work) {
 }
 
 extern "C" CParticleTakiA *func_002D1F18(TakiWork *, CParticleTakiA *);
-extern "C" void func_002D0348(CParticleTakiA *, CObjTakiA::Command *);
 
 static inline CParticleTakiA *ReserveParticle(CObjTakiA *work, CParticleTakiA *top) {
     CParticleTakiA *p = NULL;

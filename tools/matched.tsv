@@ -6388,6 +6388,7 @@ address	symbol	source	size
 0x002A69D0	func_002A69D0	src/abe/ab_pool_a.cc	32
 0x002A69F0	func_002A69F0	src/abe/ab_pool_a.cc	532
 0x002A6C08	func_002A6C08	src/abe/ab_pool_a.cc	8
+0x002A7A88	func_002A7A88	src/abe/ab_particle_model.cc	8
 0x002A7A90	Initialize__15PtEffectManager	src/abe/ab_pteff.cc	84
 0x002A7AE8	Search__15PtEffectManageri	src/abe/ab_pteff.cc	48
 0x002A7B18	Search__15PtEffectManageriUs	src/abe/ab_pteff.cc	68
@@ -6809,6 +6810,7 @@ address	symbol	source	size
 0x002CFB70	Initialize__5AbSys	src/abe/ab_sys.cc	224
 0x002CFC50	Update__5AbSys	src/abe/ab_sys.cc	1144
 0x002D0280	func_002D0280	src/abe/ab_taki_a.cc	196
+0x002D0348	func_002D0348	src/abe/ab_taki_a.cc	412
 0x002D04E8	Func__14CParticleTakiA	src/abe/ab_taki_a.cc	1008
 0x002D08D8	func_002D08D8	src/abe/ab_taki_a.cc	156
 0x002D0978	func_002D0978	src/abe/ab_taki_a.cc	8
