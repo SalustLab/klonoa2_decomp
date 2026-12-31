@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 4)
+### Now (Stage 24B, wave 5)
 
 | Measure | Current |
 |---|---|
@@ -65,6 +65,15 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   471. A separate Sparc projection restored the 0x100 frame and
   1,840 bytes but raised the distance from 260 to 445. The history
   point and packet still have different lifetimes.
+
+- Wave 5. No additions. Named RGB channels put speed at +0xD4
+  but exchanged v1/t2 (four differences three times). The zero
+  offset still displaced a1/a2 at 0x263408. Material offset before
+  palette base restored every board word, still .lit4 0x3F98C8
+  versus 0x3F98C0. No call or pointer explained the unused 0x110
+  frame at 0x263730. A prefix trial at 0x2615A0 covered camrev,
+  translation and three projections only. The setup at 0x261BBC
+  addresses CTexManager, texdeb and texinfo. Packet passes remain.
 
 ### Stage 23B matching
 
