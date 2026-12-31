@@ -11,8 +11,8 @@ struct Laser1208 {
     sceVu0FVECTOR direction;
     sceVu0IVECTOR colour;
     u8 unk20[0xC];
-    f32 width;
     f32 length;
+    f32 width;
     u8 unk34[0xC];
     f32 factor;
     f32 speed;
@@ -38,14 +38,17 @@ struct Laser1208 {
     }
 };
 
+// Type 66 shares the first 0x40 bytes with the type 63 beam.
+struct BeamWork;
+
 extern "C" {
-void func_002CBFD0(Laser1208 *, f32 *, s32, f32, f32, f32, s32 *);
+void func_002CBFD0(BeamWork *, f32 *, f32, s32, f32, f32, s32 *);
 void thunk_FUN_002cabd0(f32 *, f32 *, s32 *, f32, f32);
 void func_0028EA20(f32 *, f32 *, s32 *, f32, f32, s32);
 void func_0028E028(OBJWORK *);
 
 void func_0028DD60(Laser1208 *w, f32 *dir, s32 cycle, f32 width, f32 length, s32 *colour, s32 flare) {
-    func_002CBFD0(w, dir, cycle, 0.0f, width, length, colour);
+    func_002CBFD0((BeamWork *)w, dir, 0.0f, cycle, width, length, colour);
     w->factor = 0.0f;
     w->speed = 1.0f / cycle;
     w->flare = flare;
@@ -62,8 +65,8 @@ void func_0028DDE0(Laser1208 *w, OBJWORK *objw) {
 
 void func_0028DE10(Laser1208 *w, OBJWORK *objw) {
     CIVector colour(128, 128, 128, 192);
-    thunk_FUN_002cabd0(objw->posi, w->direction, &colour.x, w->length * 2, w->width * w->factor * w->factor);
-    func_0028EA20(objw->posi, w->direction, w->colour, w->length, w->width * w->factor * w->factor, w->flare);
+    thunk_FUN_002cabd0(objw->posi, w->direction, &colour.x, w->width * 2, w->length * w->factor * w->factor);
+    func_0028EA20(objw->posi, w->direction, w->colour, w->width, w->length * w->factor * w->factor, w->flare);
 }
 
 OBJWORK *func_0028DEA8(f32 *pos, f32 *target, s32 cycle, f32 width, f32 length, s32 *colour, s32 flare) {

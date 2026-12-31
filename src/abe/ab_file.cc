@@ -43,7 +43,7 @@ struct CObjPoolA {
 extern "C" void abLoadTakiA(void *, s32 *);
 extern "C" void func_002D00C8(s32, s32);
 extern "C" void func_002D0978();
-extern "C" void func_002CC420(f32 *, f32 *, s32, f32, f32, f32, s32 *);
+extern "C" OBJWORK *func_002CC420(f32 *, f32 *, f32, s32, f32, f32, s32 *);
 extern "C" void func_002841B8(s32 *, sceVu0IVECTOR *, s32 *);
 extern "C" void abSetPoolA(f32 *, f32 *, f32, s32, s32);
 
@@ -118,12 +118,12 @@ extern "C" void abEffectLoad(void *data) {
         v[0] = 200.0f;
         v[1] = -200.0f;
         v[2] = 100.0f;
-        func_002CC420(p, vel, 240, 0.4f, 100.0f, 1200.0f, color);
+        func_002CC420(p, vel, 0.4f, 240, 100.0f, 1200.0f, color);
         abSetVector(p, 600.0f, -500.0f, -300.0f, 1.0f);
         v[0] = 300.0f;
         v[1] = -200.0f;
         v[2] = 100.0f;
-        func_002CC420(p, vel, 240, 0.5f, 100.0f, 1200.0f, color);
+        func_002CC420(p, vel, 0.5f, 240, 100.0f, 1200.0f, color);
         break;
     }
     }

@@ -6929,6 +6929,7 @@ D_3BCF50 = 0x003BCF50; // type:symbol size:0x18
 D_3BCF68 = 0x003BCF68; // type:symbol size:0x18
 defaultGsRegs = 0x003BCFD0; // type:symbol size:0x10
 gs_alpha = 0x003BE500; // type:symbol size:0x18
+D_3BE530 = 0x003BE530; // type:symbol size:0x130
 _14CSwitchManager$m_instance = 0x003BE710; // type:symbol size:0x1
 _11CTexManager$m_instance = 0x003BE7A8; // type:symbol size:0xA80
 camrev = 0x003BF230; // type:symbol size:0x40

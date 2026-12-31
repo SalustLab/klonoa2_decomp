@@ -174,7 +174,7 @@ CObjBubbleA *func_00245DE8(f32 *, f32, f32, f32, s32);
 OBJWORK *func_0028DEA8(f32 *, f32 *, s32, f32, f32, s32 *, s32);
 s32 TkAddPpEffect(s32, sceVu0FVECTOR);
 // abSetPtEffect keeps the three return values at 0x002A88B8, 0x002A88D8 and 0x002A8900.
-OBJWORK *func_002CC420(f32 *, f32 *, s32, f32, f32, f32, s32 *);
+OBJWORK *func_002CC420(f32 *, f32 *, f32, s32, f32, f32, s32 *);
 void func_0025FAF8(f32 *, f32, f32, s32, s32);
 OBJWORK *func_00257180(OBJWORK *, f32, s32, sceVu0FVECTOR, sceVu0IVECTOR, sceVu0IVECTOR, f32, s32);
 OBJWORK *func_00268EA0(f32 *, f32 *, f32, f32, s32 *);
@@ -430,9 +430,9 @@ OBJWORK *abSetPtEffect(PTEFC id, sceVu0FVECTOR posi) {
             sceVu0FVECTOR target;
             SETVEC(target, 0.0f, -1.0f, 0.01f, 1.0f);
             ee_add_xyz(target, posi, target);
-            objw = func_002CC420(posi, target, 120, 0.08f, 1800.0f, 25000.0f, color0);
-            objw2 = func_002CC420(posi, target, 230, 0.05f, 1800.0f, 25000.0f, color1);
-            objw3 = func_002CC420(posi, target, 130, 0.08f, 1800.0f, 25000.0f, color2);
+            objw = func_002CC420(posi, target, 0.08f, 120, 1800.0f, 25000.0f, color0);
+            objw2 = func_002CC420(posi, target, 0.05f, 230, 1800.0f, 25000.0f, color1);
+            objw3 = func_002CC420(posi, target, 0.08f, 130, 1800.0f, 25000.0f, color2);
             break;
         }
         case PT1502_BAKUH:

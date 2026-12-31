@@ -13,13 +13,13 @@ need, hit a blocker or give up on a function. Keep it short:
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 490 of 490 |
-| Compared functions | 7,622 |
-| EXACT | 7,606, including 23 flagged for inline assembly |
+| Compiling TUs | 492 of 492 |
+| Compared functions | 7,644 |
+| EXACT | 7,628, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 13 / 3 |
-| Verified ledger | 7,583 of 7,583 in 485 TUs (360 C, 125 C++) |
-| Functions | 7,583 of 8,729 (86.87%) |
-| Mapped bytes | 1,933,760 of 2,285,324 (84.62%) |
+| Verified ledger | 7,605 of 7,605 in 487 TUs (360 C, 127 C++) |
+| Functions | 7,605 of 8,729 (87.12%) |
+| Mapped bytes | 1,946,896 of 2,285,324 (85.19%) |
 | [Stage 21A mixed link](phase3b-plan.md#stage-21a) | 411 TUs, 1,597,384 of 2,285,332 text bytes (69.8972%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -213,6 +213,52 @@ link diagnostics. Stop counts below include previous attempts where noted.
   before the vector constructors. The 0x2F0 frame should be 0x2E0
   and projection starts at +0x5FC instead of +0x61C.
 
+- Wave 5 added 22 functions (13,136 mapped bytes). The three
+  ht_bdraw spheres now match. Normalising each UV, scaling it and
+  multiplying by Q increased the pack lifetime from 337 to 352
+  in the compiler dumps, restoring s2/s3 and the tag shift.
+- Jetimo A matches after modelling the command colour at +16.
+  LQ/SQ at 0x2805C8/CC copy from 0x70000190 to 0x70000040.
+  The typed helper keeps the source address in the right loop.
+  Separating the flip flag and using Aura C's TW/TH fields resolved
+  the last two words. The SDK change alone verified 7,583 entries
+  and changed no results. So did the preceding model map change.
+- Retail resolves the old 0x2CAAE8..0x2CC5A0 ownership question.
+  The filenames ab_2caae8.cc and ab_2cbfd0.cc are provisional.
+  Sparc A ends in its own projection wrapper at 0x2CAAE0. The next
+  rendering unit uses one model, D_3BE530, at 0x2CAAF8 and 0x2CAEE8.
+  The 19-qword transfer at 0x2CAFC4..D0 and the constructor entry
+  at 0x331948 identify 16 vertices, two colours and two heights.
+  Its packet, projection and outer product copies end at 0x2CBFD0
+  in the same order as Laser A. Separating the three basis vectors
+  and naming the forward pointer after the cross product recovered
+  the matrix at 0x2CABD0 (207 to zero).
+- Draw 0x2CAF30 is still open. The DMA waits at +0x78 and +0x46C
+  bracket packet setup. The matrix at 0x366A00 feeds three
+  projection passes (+0x594, +0x784, +0x914) with 16 points per
+  ring. The 0x6C00/0x7900 to 0x9400/0x8700 bounds, spilled cursor
+  at sp+0x70 and indexed alpha pair at 0x3F1660 need joint recovery.
+  This body received block analysis only.
+- The second unit has a different outer product copy (0x2CC598
+  versus 0x2CBFC8), a separate .lit4 run from 0x3FA064, type 63
+  allocation and callback, and shared action entries in 0x3BCEA8
+  and 0x3BCEF0. Type 66 calls 0x2CBFD0 with the same 0x40-byte prefix.
+  Spread precedes cycle in both functions. This fixed 12 words at
+  0x2CC420. Adjusted declarations and arguments preserved all 60
+  matches in ab_file, ab_pteff and ab_laser1208. Length is at +0x2C,
+  width at +0x30. Type 66 passes zero spread to the retail reciprocal.
+  The draw at 0x2CC128 retains 32 differences (third axis, colour
+  and width/length loads).
+- Shadow retained the historic 420-word best. The 4,660-byte test
+  with row references left 508 and a 0x220 frame instead of 0x240.
+  The main differences are in the ring and fan after the DMA setup.
+- Camera grid 0x2D8570 improved from 305 and six notes to 112 and
+  one at the correct size. Using the camera pointer for translation
+  and subtraction aligned all 22 calls. The strip reference and
+  packet constructor keep the early address and GIF setup. Two
+  stores at +0x1C8 and +0x1CC still reverse the static guard and
+  disturb .bss placement. The 109-word variant runs eight bytes long.
+
 #### Stage 23A screening
 
 `ownership.text_base` and `batch.provider` test the compiled span.
@@ -232,8 +278,13 @@ A pass does not imply full original TU coverage or admission.
 | 3 | tk_line.cc | 0x2ECA88 | Pass | Extended |
 | 3 | tk_2f6688.cc | 0x2F6688 | Pass | New provisional TU |
 | 4 | ab_particle_model.cc | 0x2A7A88 | Pass | Provisional name, 8-byte suffix only |
+| 5 | ht_bdraw.c | 0x129CA8 | Pass | All 23 functions |
+| 5 | ab_jetimo_a.cc | 0x27F230 | Pass | All 15 functions |
 
-hpobj.c, ab_reflection.cc, tk_2de630.cc and ab_taki_a.cc still have multiple bases. No Gold link
+hpobj.c, ab_reflection.cc, tk_2de630.cc, ab_taki_a.cc, ab_2caae8.cc and
+ab_2cbfd0.cc still have multiple bases. The three caller-only changes
+added no matches. ab_file and ab_laser1208 passed again, ab_pteff
+still has multiple bases. No Gold link
 or admission was performed.
 
 ### Stage 21B matching sweep

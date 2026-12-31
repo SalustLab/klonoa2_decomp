@@ -9405,6 +9405,7 @@ defaultGsRegs = 0x003BCFD0; // type:symbol size:0x10
 D_3BCFE0 = 0x003BCFE0; // type:symbol size:0x1500
 D_3BE4E0 = 0x003BE4E0; // type:symbol size:0xC
 gs_alpha = 0x003BE500; // type:symbol size:0x18
+D_3BE530 = 0x003BE530; // type:symbol size:0x130
 D_3BE660 = 0x003BE660; // type:symbol
 D_3BE670 = 0x003BE670; // type:symbol
 D_3BE688 = 0x003BE688; // type:symbol
