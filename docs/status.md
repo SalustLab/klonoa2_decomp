@@ -13,13 +13,13 @@ need, hit a blocker or give up on a function. Keep it short:
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 485 of 485 |
-| Compared functions | 7,558 |
-| EXACT | 7,541, including 23 flagged for inline assembly |
+| Compiling TUs | 487 of 487 |
+| Compared functions | 7,590 |
+| EXACT | 7,573, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 14 / 3 |
-| Verified ledger | 7,518 of 7,518 in 480 TUs (357 C, 123 C++) |
-| Functions | 7,518 of 8,727 (86.15%) |
-| Mapped bytes | 1,917,528 of 2,285,324 (83.91%) |
+| Verified ledger | 7,550 of 7,550 in 482 TUs (359 C, 123 C++) |
+| Functions | 7,550 of 8,727 (86.51%) |
+| Mapped bytes | 1,921,920 of 2,285,324 (84.10%) |
 | [Stage 20A mixed link](phase3b-plan.md#stage-20a) | 408 TUs, 1,591,356 of 2,285,332 text bytes (69.6335%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -67,6 +67,29 @@ compare against post-stage20ab-main.json.
 | 1 | h_cdvd.c | 0x165A20 | Blocked by SHN_COMMON cb_stack |
 | 1 | mapview.c | 0x1A3AB8 | Pass |
 | 1 | effsub.c | 0x205E38 | Pass |
+| 2 | wm_job.c | 0x189090 | Pass |
+
+- Wave 2 added 32 functions and 4,392 mapped bytes. Demo corr.tsv
+  places the player helpers in okzklo.c and the map jobs in wm_job.c.
+  The retail dispatch table at 0x365690 confirms the latter. Retail
+  0x1F51F0 stores OkGetKlomcn at gp-0x1BA8 (D_3FC4C8). The route
+  animation pointer at gp-0x1C2C (D_3FC444) is written at 0x18932C
+  and read at 0x189368. Both map checks verified 7,519 entries before
+  recording either new TU. ChkHpObj follows the raycrs.c strip walk
+  with ee_itof4 and the supplied matrix. nkGetGimDist retained 31
+  differences with either comparison order and 65 with a conditional.
+- OkChkKloHit repeated MOVZ instead of BNEL at +0x18 three times.
+  CamCCD and CamAngFollow belong to okcam.c per corr.tsv. The prior
+  scalar attempts (14/20) and VU versions (295/174) lack new evidence
+  for the fptodp schedule. The sprite fade at 0x2E32D0 repeated 8
+  differences (historical best 1). Without it the pool at 0x3FA1FC
+  conflicts with 0x3FA200. Earlier sprite gaps retain 342, 301, 270,
+  40 and a placement failure. No isolated additions survived.
+- The Viking COP1 branch at 0x228D4C has a filled slot. ObjMain (7)
+  needs the preceding literals. Other stopped trials had no new evidence
+  to reopen them. Wpole (21) needs LUI in the rand slot, Kazedama B
+  (43) hoists the colour address and Taki B (61) differs in spills
+  and s0/s1 allocation.
 
 ### Stage 20B sweep
 
