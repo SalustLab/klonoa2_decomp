@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 1)
+### Now (Stage 24B, wave 2)
 
 | Measure | Current |
 |---|---|
@@ -46,6 +46,12 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   X into the branch delay slot (eight differences three times).
   Typed renderer tables recovered vtInitFire except for the +0x1F4
   alignment NOP (eight differences in three identical epilogues).
+
+- Wave 2. No additions. At 0x2D24C8 the independent cross-product
+  row restored 21 differences at 2,832 bytes. Reusing the row lost
+  four bytes. At 0x2D0F80 extending the colour temporary gave 17
+  differences against 12. Earlier model publication at 0x2D00C8
+  gave 33 against 24. The mask registers still disagree.
 
 ### Stage 23B matching
 
