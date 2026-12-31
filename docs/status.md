@@ -119,6 +119,20 @@ compare against post-stage20ab-main.json.
   CWave::Draw still needs a branch target inside the delay slot at
   0x2FB3D4 (227 and four notes). No startplate retest was triggered.
 
+- Wave 4 added no functions. The COP1 comparisons at 0x19A384 and
+  0x19B890 in the two Klonoa paths need immediate branches. Permitted
+  helpers insert a NOP. Both pre-existing flags remain. Jetimo retains
+  264 differences (stack load at +0x880, TEX0 masks and colour address).
+  The utility strip at 0x2D8570 retains 305 and six .bss conflicts
+  after the static guard. Jigen still has 32 calls. The best unflagged
+  draft aligned 29 with 242 differences in projection and texture
+  lifetimes. No new evidence superseded the three identical outputs
+  in each of those prior searches. No stopped draft was reinstated.
+- Across four checkpoints the ledger gained 55 functions and 8,464
+  mapped bytes. All changed results are unflagged EXACT. The single-base
+  and provider checks above are Stage 22A screening only. No Gold link
+  or admission was performed.
+
 ### Stage 20B sweep
 
 Stage 20B started at 0d8820f. Below 0x002FF760 the ledger covers 7,496 of
@@ -4357,8 +4371,8 @@ Taken on 2026-12-03, at the end of Phase 0. Changing any of them is again a main
 - **A separate inline-asm status**: its evidence rules, if one is wanted.
 - **Who defines retail's 0x003FA830 to 0x003FA838, and under which names** (Phase 2; narrowed in Phase 2C,
   Findings, "Phase 2C, the 0x003FA830 block"): the three table pointers that `hCdInit` writes. `h_cdvd.c`
-  defines the first as `FileData`, and `h_str.c` now imports the pointers. The
-  link order rules both files out; the map calls the first `kldataSectors`. Moving the definitions
+  imports `FileData` as of Stage 21B, and `h_str.c` imports the pointers. The
+  link order rules both files out. The map retains `kldataSectors` as an alias. Moving the definitions
   affected about 53 functions in separate probes (Near misses). The demo has `FileData` as a 1,600-byte array in `h_cdvd.c`
   and `PptTable` and `BgmTable` as static arrays in `h_str.c`, so it does not answer for retail.
 - **Sound table ownership**. Stage 20B removed the misplaced definitions from
@@ -4600,9 +4614,6 @@ the function matches.
   0x001A4DE0 | 0 (ERROR) | code byte-identical; removed from the ledger when the placement rule stopped
   accepting distances alone | each needs retail or map evidence of its file's data place, for example a
   name for one of the statics there that does not come from this placement | 2026-12-04
-- `h_cdvd.c`, 18 functions DIFFER, 15 in 0 words in Wave 4 | from 0x00165D38 | 0 | `FileData` sits at `.sdata+0` here,
-  retail has it at 0x003FA830; with `extern KLTABLE *FileData;`, 18 EXACT instead of 4 (reverted);
-  `hCdInit`'s table order was fixed in Phase 2B | same block as `h_str.c` | 2026-12-05
 - `object.c` | - | - | moving the globals after the last function, as for `hr_main.c`, left 26 EXACT
   unchanged (reverted); the same move fixed `hr_pall.c` once its missing `"u.bin"` string and two misplaced
   definitions were found (Phase 2B) | another data item is out of place; not found | 2026-12-05
