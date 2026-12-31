@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 24B, wave 2)
+### Now (Stage 24B, wave 3)
 
 | Measure | Current |
 |---|---|
@@ -52,6 +52,13 @@ or link diagnostics. The mixed link above still refers to Stage 23A.
   four bytes. At 0x2D0F80 extending the colour temporary gave 17
   differences against 12. Earlier model publication at 0x2D00C8
   gave 33 against 24. The mask registers still disagree.
+
+- Wave 3. No additions. The 10,800-byte Jigen draft still has 18
+  differences and a flag. The move at +0xC20 interrupts two VU
+  subtractions without a new STABS line. Both isolated SDK variants
+  passed verify and full comparison alone. In-place subtraction
+  recovered the line but reduced the frame to 0x170 and split ITOF4
+  blocks instead. No header or caller retained.
 
 ### Stage 23B matching
 
