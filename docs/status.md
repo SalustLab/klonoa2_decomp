@@ -259,6 +259,28 @@ link diagnostics. Stop counts below include previous attempts where noted.
   stores at +0x1C8 and +0x1CC still reverse the static guard and
   disturb .bss placement. The 109-word variant runs eight bytes long.
 
+- Wave 6 added no ledger entries. In a private abJigenDraw
+  experiment, typed VU subtraction and scoped TEX0 TW/TH fields
+  reduced the unflagged difference from 242 to 101 words. Using
+  byte offsets for projected rows, writing packet flags through
+  CGifPacket::CData and deriving the fan start from top + 1
+  brought it to 43 at 10,800 bytes. Rotation scheduling at +0x184
+  and the spill order at sp+0x6C..78 remain. Three variants gave
+  the same best output. No experimental helper was integrated.
+- Demo ObjDraw at 0x294800 is in ab_smoke.cc. The retail abSetSmokeA
+  store at 0x2C39B8 selects 0x2C0DD8. Calls at 0x2C1A08, 0x2C2CA8
+  and 0x2C3138 use the Smoke A iterator. Both paths check up to two boxes
+  before rotation and projection. GIF batches up to ten visible particles.
+  The MFIFO back edge at 0x2C1EB4 reuses the current particle.
+  With the current initializer, local and parameter forms of camrev
+  reproduced the same 26 stack offsets in all three trials. The second
+  matrix product also lacks a STABS line. The draft was removed.
+- In klmot.c the three retail branches at 0x19A388, 0x19B894 and
+  0x19C564 follow C.LT.S immediately and put ADDIU v0,zero,1 in
+  the delay slot. The compiler switches to noreorder too late.
+  The existing projection directive remains outside the allowlist.
+  All three were excluded at triage (928/2/2, already flagged).
+
 #### Stage 23A screening
 
 `ownership.text_base` and `batch.provider` test the compiled span.
@@ -280,6 +302,7 @@ A pass does not imply full original TU coverage or admission.
 | 4 | ab_particle_model.cc | 0x2A7A88 | Pass | Provisional name, 8-byte suffix only |
 | 5 | ht_bdraw.c | 0x129CA8 | Pass | All 23 functions |
 | 5 | ab_jetimo_a.cc | 0x27F230 | Pass | All 15 functions |
+| 6 | None | — | — | |
 
 hpobj.c, ab_reflection.cc, tk_2de630.cc, ab_taki_a.cc, ab_2caae8.cc and
 ab_2cbfd0.cc still have multiple bases. The three caller-only changes
