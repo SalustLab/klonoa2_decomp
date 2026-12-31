@@ -1159,3 +1159,39 @@ void htDrawBezierLine(sceVu0FVECTOR *point, s32 div, s32 f_abe) {
     sceDmaSend(DmaChGIF, SPR_SRC(pack->dmatag));
     sceDmaSync(DmaChGIF, 0, 0);
 }
+
+void htDrawBezierAbeEffect(sceVu0FVECTOR *point, s32 div, s32 f_abe, sceVu0FVECTOR *pos) {
+    s32 i, j;
+    f32 t, dt, u;
+
+    if (div > 16)
+        div = 16;
+    dt = 1.0f / div;
+    t = 0.0f;
+    for (i = 0; i <= div; i++, t += dt) {
+        u = 1.0f - t;
+        for (j = 0; j < 3; j++) {
+            pos[i][j] = u * u * u * point[0][j] + 3.0f * u * u * t * point[1][j]
+                      + 3.0f * u * t * t * point[2][j] + t * t * t * point[3][j];
+        }
+        pos[i][3] = 1.0f;
+    }
+}
+
+extern OBJWORK *htGetObjworkMem(s32 size);
+
+void func_0012EB08(sceVu0FVECTOR pos) {
+    OBJWORK *objw = htGetObjworkMem(0);
+    if (objw != NULL) {
+        objw->stat0 = 7;
+        objw->stat1 = 27;
+        objw->bun0 = 1;
+        objw->posi[0] = pos[0];
+        objw->posi[1] = pos[1];
+        objw->posi[2] = pos[2];
+        objw->posi[3] = 1.0f;
+    }
+}
+
+void func_0012EB78(void) {
+}

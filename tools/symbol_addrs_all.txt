@@ -1053,6 +1053,7 @@ htDrawSprite = 0x0012E568; // type:func
 htDrawBezierLine = 0x0012E758; // type:func
 htDrawBezierAbeEffect = 0x0012EA18; // type:func
 func_0012EB08 = 0x0012EB08; // type:func
+func_0012EB78 = 0x0012EB78; // type:func
 htDrawEffBoss71BG = 0x0012EB80; // type:func
 htBoss71BGInit = 0x0012EBE0; // type:func
 htBoss71BGMain = 0x0012EC00; // type:func

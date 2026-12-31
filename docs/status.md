@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 10)
+### Now (Stage 23B, wave 11)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 493 of 493 |
-| Compared functions | 7,669 |
-| EXACT | 7,654, including 23 flagged for inline assembly |
+| Compared functions | 7,684 |
+| EXACT | 7,669, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 12 / 3 |
-| Verified ledger | 7,631 of 7,631 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,631 of 8,729 (87.42%) |
-| Mapped bytes | 1,954,088 of 2,285,324 (85.51%) |
+| Verified ledger | 7,646 of 7,646 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,646 of 8,730 (87.58%) |
+| Mapped bytes | 1,956,352 of 2,285,324 (85.61%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -42,6 +42,7 @@ The mixed link above is unchanged from 23A.
 - Lightning A 0x292200 needs the three ADDIUs for 176, 8 and -7 in that
   order. Sharing the width gave 16 differences three times. 0x2923D0,
   0x2925C8 and 0x292CB8 still depend on its 0.8f at 0x3F9D98.
+  One queued replay ran past the three identical results. It was discarded.
 
 - Wave 2 added no matches. Hoisting Hahen A colour fixes +0x164..184
   but keeps it live across rotations (218 differences against five).
@@ -98,6 +99,7 @@ The mixed link above is unchanged from 23A.
   Passing position restores the line but grows the code to 9,732 bytes.
   Shougrd A reached 87 at retail size and Sparc A reached 260 at 1,836
   bytes. The projected buffers still have different lifetimes.
+  One queued Shougrd trial also ran past the three-result stop and was discarded.
 
 - Wave 9 added 17 functions (4,216 mapped bytes). The six particle
   initialisers use u64 TEX0 to recover the second load. Kiryu A,
@@ -131,6 +133,26 @@ The mixed link above is unchanged from 23A.
   and 0x3F2E2C place 0x2FC410 and 0x2FCE90 with Wpole and Wsmk.
   Inlining the Wpole age update left three differences at rand. Wsmk
   was outside this track.
+
+- Wave 11 added 15 functions (2,264 mapped bytes). The return and stack
+  restore at 0x12EB6C, padding at 0x12EB74 and separate JR/NOP at
+  0x12EB78 split the old 120-byte Hato span into 112 and eight bytes.
+  The denominator is now 8,730 functions over the same 2,285,324 bytes.
+  Both the split alone and four SDK helpers before their callers
+  reproduced wave 10 JSON byte for byte.
+- All six movie functions match with the chained FBP assignment. Three
+  RandMT routines and two AO routines use the audited VU operations.
+  The demo testJL locals at 0x19E828 explain the vector frame in
+  0x1BE188. Retail initialises only W before the transform.
+- OkfGetDis emits 44 bytes against 40. The JR at 0x1BE31C shares a
+  slot with oktest. CamCCD and CamAngFollow still need the fptodp
+  schedule. Splitting height before the XZ root gave 51/67 differences
+  for GetMichiRotXY2/21. OkZWalkSetRot3 is down to two at +0x74/78
+  (store Y versus load Z). kzOWM_Get_Rot_OnMove gave 35 with a filled
+  slot at +0xF0. vtInitFire gave eight with a missing NOP at +0x1F4.
+- The 36-byte kitVu0InnerProduct result failed STABS attribution three
+  times. No helper retained for it. The two title projections use
+  VCALLMS and 0x2340E0 uses an ADDI loop outside the helper rules.
 
 ### Earlier stages
 

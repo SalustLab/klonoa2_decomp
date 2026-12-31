@@ -1046,6 +1046,9 @@ address	symbol	source	size
 0x0012E030	func_0012E030	src/hato/ht_bdraw.c	1332
 0x0012E568	htDrawSprite	src/hato/ht_bdraw.c	496
 0x0012E758	htDrawBezierLine	src/hato/ht_bdraw.c	700
+0x0012EA18	htDrawBezierAbeEffect	src/hato/ht_bdraw.c	236
+0x0012EB08	func_0012EB08	src/hato/ht_bdraw.c	108
+0x0012EB78	func_0012EB78	src/hato/ht_bdraw.c	8
 0x0012EB80	htDrawEffBoss71BG	src/hato/ht_bg71.c	96
 0x0012EBE0	htBoss71BGInit	src/hato/ht_bg71.c	28
 0x0012EC00	htBoss71BGMain	src/hato/ht_bg71.c	84
@@ -3614,6 +3617,7 @@ address	symbol	source	size
 0x001BDEC8	OkBSe	src/okanoyo/okbman.c	140
 0x001BDF58	BossManMain	src/okanoyo/okbman.c	528
 0x001BE168	B_Man00	src/okanoyo/okbman.c	28
+0x001BE188	func_001BE188	src/okanoyo/okcam.c	316
 0x001BE2C8	OkfMoveSetPos	src/okanoyo/okcam.c	44
 0x001BE320	oktest	src/okanoyo/okcam.c	40
 0x001BE348	OkCamDisp2	src/okanoyo/okcam.c	36
@@ -4870,6 +4874,7 @@ address	symbol	source	size
 0x0022A8E8	aoWaveInit	src/vtusr/ao/aoParticle.c	452
 0x0022AAB0	aoExecWave	src/vtusr/ao/aoParticle.c	92
 0x0022AB10	aoWaveEnd	src/vtusr/ao/aoParticle.c	8
+0x0022AB18	aoVu0ViewClipMatrix	src/vtusr/ao/aoVU1pkt.c	144
 0x0022ABA8	DrawParticle	src/vtusr/ao/aoVU1pkt.c	728
 0x0022AE80	set_common_data	src/vtusr/ao/aoVU1pkt.c	560
 0x0022B0B0	set_particle	src/vtusr/ao/aoVU1pkt.c	500
@@ -4878,6 +4883,7 @@ address	symbol	source	size
 0x0022B5C0	sort_obj	src/vtusr/ao/aoVU1pkt.c	352
 0x0022B720	combsort	src/vtusr/ao/aoVU1pkt.c	220
 0x0022B800	SetParam	src/vtusr/ao/aoVU1pkt.c	412
+0x0022B9A0	calc_dist_vu0	src/vtusr/ao/aoVU1pkt.c	48
 0x0022B9D0	print_vu1_Mem	src/vtusr/ao/vu1dump.c	156
 0x0022BA70	print_vu1_Micro	src/vtusr/ao/vu1dump.c	184
 0x0022BB28	print_vu1_FloatRegister	src/vtusr/ao/vu1dump.c	248
@@ -6938,6 +6944,12 @@ address	symbol	source	size
 0x002D9DF0	InitXsi_Ppt__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124
 0x002D9E70	InitXsi_Gra__FPQ211CBasicModel7CHeader	src/abe/ab_xsi.cc	124
 0x002D9EF0	Load__11CXsiManageri	src/abe/ab_xsi.cc	360
+0x002DA058	hMovSync	src/hoshino/h_movie.cc	12
+0x002DA068	func_002DA068	src/hoshino/h_movie.cc	20
+0x002DA080	func_002DA080	src/hoshino/h_movie.cc	44
+0x002DA0B0	hMovStart	src/hoshino/h_movie.cc	236
+0x002DA1A0	func_002DA1A0	src/hoshino/h_movie.cc	12
+0x002DA1B0	hMovRun	src/hoshino/h_movie.cc	180
 0x002DA268	hMovInit	src/hoshino/h_movie.cc	72
 0x002DA2B0	hMovRunTest	src/hoshino/h_movie.cc	204
 0x002DA380	Makeup__10CAnalogPadii	src/nakano/cpad.cc	556
@@ -6978,10 +6990,13 @@ address	symbol	source	size
 0x002DB710	nkGetPrep	src/nakano/nkpad.cc	28
 0x002DB730	nkGetPlooks	src/nakano/nkpad.cc	28
 0x002DB750	nkGetPad	src/nakano/nkpad.cc	16
+0x002DB760	func_002DB760	src/okanoyo/randmt_2db760.cc	452
 0x002DB928	func_002DB928	src/okanoyo/randmt_2db760.cc	88
 0x002DB980	func_002DB980	src/okanoyo/randmt_2db760.cc	80
 0x002DB9D0	func_002DB9D0	src/okanoyo/randmt_2db760.cc	48
 0x002DBA00	func_002DBA00	src/okanoyo/randmt_2db760.cc	96
+0x002DBA60	func_002DBA60	src/okanoyo/randmt_2db760.cc	264
+0x002DBB68	func_002DBB68	src/okanoyo/randmt_2db760.cc	144
 0x002DBBF8	func_002DBBF8	src/taka/taka_eff.cc	16
 0x002DBC08	__14TakaEffJishin2	src/taka/taka_eff.cc	132
 0x002DBC90	func_002DBC90	src/taka/taka_eff.cc	496
