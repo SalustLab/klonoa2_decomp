@@ -2,6 +2,8 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 26A](#stage-26a).** Both experimental Gold links reproduced retail with 429 providers (74.2388%).
+
 > **[Stage 25A](#stage-25a).** Both experimental Gold links reproduced retail with 419 providers (71.6937%).
 
 > **[Stage 24A](#stage-24a).** Both experimental Gold links reproduced retail with 418 providers (71.4308%).
@@ -4315,3 +4317,89 @@ Both readers and both BFD builds reproduced retail SHA-1
 `kl2.py verify` passed 7,652/7,652. The full checker comparison against
 integrated main found zero changes, new flags or link diagnostics.
 Both CI modes passed. Private WSL pytest passed 1,157 tests with zero skips.
+
+## Stage 26A
+
+The maintainer released the 14 Stage 8 holdouts for experimental Gold
+admission from Stage 26A onwards. Each still needs full proof and
+controls. The Stage 8 census and the Stage 10B replay retain the original
+reservation. Phase 3A BFD remains the sole operational build.
+
+### Admissions
+
+Both fresh caches reproduced the Stage 25A cohort on integrated main
+`e324835`. All 419 input objects and all 48,288 prior relocation sites,
+kinds and targets survived. Nine released units and the newly complete
+`ab_container.cc` added 58,164 bytes and 2,335 relocations. This brings
+the experimental link to 429 providers, 1,696,604 of 2,285,332 text
+bytes (74.2388%) and 50,623 relocations.
+
+| Incremental input | Functions | .text bytes | REL sites |
+|---|---:|---:|---:|
+| `abe/ab_container.cc` | 14 | 1,124 | 9 |
+| `harada/hr_obcon4.c` | 6 | 972 | 48 |
+| `kazuya/obj_klo.c` | 9 | 2,092 | 113 |
+| `okanoyo/okzroute.c` | 15 | 2,560 | 64 |
+| `nakano/mapview.c` | 7 | 3,924 | 248 |
+| `kazuya/wm_job.c` | 12 | 1,700 | 177 |
+| `harada/hr_vpa.c` | 46 | 5,032 | 173 |
+| `hoshino/h_str.c` | 52 | 8,624 | 509 |
+| `kazuya/bios.c` | 55 | 11,952 | 435 |
+| `hato/ht_bdraw.c` | 26 | 20,184 | 559 |
+| Total | 242 | 58,164 | 2,335 |
+
+The 242 functions were already in the ledger. Their 57,768 bytes and
+396 internal alignment bytes include 1,104 function bytes and 20
+alignment bytes in `ab_container.cc`.
+
+### Two proofs for bios.c
+
+At 0x0036EA04 the bytes 12, 22, 23, 0 read as 0x0017160C, inside
+`kz_Set_TileFT4UV`. They form the second RGBA row at offset 28 in
+the retained 40-byte light preset at 0x0036E9E8. The pinned listing
+and local object identify six words and 16 bytes. The HI16/LO16 pair
+at 0x001A1CFC in `_nkLightInit` selects the record. The existing
+preset proof follows the saved base to the loop that reads three rows
+of four unsigned bytes and divides each by 255. The new check requires
+a unique mapped record and a strict function interior. Neither a
+function entry nor text padding qualifies.
+
+At 0x00180F34 in `kzTD_Job_Wmp_Main`, the LUI feeds the load of
+`gamdat + 112` in the call slot at 0x00180F3C. The six instructions
+of `kzWM_Get_PointInfo` at 0x0018A1D0 start by overwriting v0 and
+return `Points[point]`. The accesses at 0x00181028 and 0x00181030
+use that result. The scanner preserves the actual HI16/LO16 pair and
+stops the incoming v0 only after the slot. It keeps possible uses
+through a saved copy or an alternate entry into the slot.
+
+### Five excluded candidates
+
+| Input | First barrier |
+|---|---|
+| `hoshino/h_cdvd.c` | Gold starts COMMON at 0x003FC900. The 8,192-byte `cb_stack` belongs at 0x00338670. |
+| `kazuya/interfac.c` | Four SCOMMON definitions, starting with `klworks_flag`. The others are `dl_status`, `ret_gameread` and `klwcnt`. |
+| `nakano/gimmick/hpobj.c` | Three functions imply 0x00222170 and `nkObjPhInit` implies 0x002222F8. |
+| `okanoyo/okzklo.c` | Sixteen functions imply 0x001F4BE0 and the final three imply 0x001F4C10. |
+| `take/sfxbios.c` | `GimLoad` differs by nine words and lacks a ledger entry. |
+
+The eight-byte partial suffix keeps `abe/ab_particle_model.cc` outside
+Gold. The definition and uses of `klwcnt` are unchanged.
+
+### Validation
+
+Two independent `prepare-gold --reader` builds reproduced the pinned
+reader using GCC 13.3.0-6ubuntu2~24.04.1 in private WSL namespaces.
+The host revision 24.04.2 produced a different digest and was rejected.
+All ten incremental links matched retail. The final runs agreed byte for
+byte on the manifest, map, edges, raw ELF, script, retained assembly,
+retained object and package. Each omission broke the link. Each isolated
+one-byte source mutation changed only the predicted byte in the object,
+raw ELF and package, and failed both retail comparisons.
+
+The two Phase 3A builds agreed on 67/67 files. All four positive
+packages reproduced SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+
+`kl2.py verify` passed 7,655/7,655. The full checker comparison with
+integrated main found zero changes. Both CI modes passed. Private WSL
+pytest passed 1,166 tests with zero skips, including the historical
+Stage 10B tests and the Stage 26A selection and proof tests.

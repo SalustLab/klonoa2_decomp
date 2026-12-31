@@ -1183,6 +1183,19 @@ class UnprovenReference(ValueError):
         super().__init__(reason)
 
 
+def retained_light_row(proof, pc, target, data, compiled, functions):
+    """The proven three-row byte loop also consumes the second RGBA word."""
+    base = pc-28
+    records = overlaps_map(proof.retail, base, 40)
+    if (len(records) != 1 or records[0].is_func or records[0].address != base or records[0].size != 40
+            or proof.retail.word(pc) != target or any(s.address == target for s in functions)
+            or not any(s.address < target < s.address+s.size for s in functions)):
+        return False
+    # retained_literal takes the first row at +24. It checks the whole
+    # record, the paired RELs and the complete 3 x 4 normalisation loop.
+    return bool(scalars.retained_literal(proof, base+24, ".data", data, compiled))
+
+
 def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=None):
     """A scalar needs a structural witness that covers its storage class."""
     for u in units:
@@ -1233,6 +1246,11 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
                             require(evidence is not None and retail.word(pc) == addr, "missing scalar evidence")
                             kind = ("compiled " if pc in data else "") + numeric[pc]
                             evidence.append((pc, addr, kind))
+                            continue
+                        if (proof and retail is not None and evidence is not None and sec.name == ".data"
+                                and pc not in data and pc not in numeric
+                                and retained_light_row(proof, pc, addr, data, owned, functions)):
+                            evidence.append((pc, addr, "retained light second row"))
                             continue
                         raise UnprovenReference(owned[addr], f"stored interior reference at {pc:#x} to {addr:#x}")
                     result.append((pc, addr, starts[addr]))
