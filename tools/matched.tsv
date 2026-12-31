@@ -6463,6 +6463,7 @@ address	symbol	source	size
 0x002AEE78	Init__Q211CReflection6CParamR11CReflectionRA3_A3_f	src/abe/ab_reflection.cc	244
 0x002AEF70	func_002AEF70	src/abe/ab_reflection.cc	212
 0x002AF048	func_002AF048	src/abe/ab_reflection.cc	888
+0x002AF3C0	func_002AF3C0	src/abe/ab_reflection.cc	1584
 0x002AF9F0	func_002AF9F0	src/abe/ab_reflection.cc	8
 0x002AF9F8	func_002AF9F8	src/abe/ab_reflection.cc	8
 0x002AFA00	Initialize__20CParticleRikriStoneA	src/abe/ab_rikristone.cc	8
