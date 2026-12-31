@@ -9,7 +9,7 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stages 20A and 20B)
+### Now (Stage 21A)
 
 | Measure | Current |
 |---|---|
@@ -20,7 +20,7 @@ need, hit a blocker or give up on a function. Keep it short:
 | Verified ledger | 7,496 of 7,496 in 480 TUs (357 C, 123 C++) |
 | Functions | 7,496 of 8,727 (85.89%) |
 | Mapped bytes | 1,913,648 of 2,285,324 (83.74%) |
-| [Stage 20A mixed link](phase3b-plan.md#stage-20a) | 408 TUs, 1,591,356 of 2,285,332 text bytes (69.6335%) |
+| [Stage 21A mixed link](phase3b-plan.md#stage-21a) | 409 TUs, 1,592,088 of 2,285,332 text bytes (69.6655%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
 **20A** added `ab_shibuki_b.cc`, Kazuya’s `sinit.c` and `tk_wsmk.cc`

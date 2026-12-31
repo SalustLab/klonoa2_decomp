@@ -2,6 +2,8 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Stage 21A](#stage-21a).** Experimental Gold reproduced retail twice with 409 providers (69.6655%).
+
 > **[Stage 20A](#stage-20a) (2026-12-30).** Both experimental Gold links
 > reproduced retail with 408 providers and 1,591,356 compiled text bytes
 > (69.6335%). Phase 3A BFD remains the sole operational build.
@@ -4018,3 +4020,19 @@ Phase 3A BFD reproduced all 67 files and remains the only operational build.
 
 Private manifest SHA-256 for 408 providers
 `22e7d20507c125e9dccfebf8f3337efb25fa175430ebc98d839e2d6f6d4ddf55`
+
+## Stage 21A
+
+Starting at `186ed88`, the pinned Stage 8 census rejected the five-way
+selection in both runs. It reserves `kazuya/bios.c`, `hoshino/h_str.c`,
+`kazuya/obj_klo.c` and `okanoyo/okzroute.c`. The maintainer authorised
+continuation below 70% with all 14 exclusions intact.
+
+Two independent Gold reader links admitted `src/kazuya/menu.c` at
+0x001773F0. Both maps attribute 732 text bytes to it, leaving four bytes
+of the mapped span outside the input. Its eight data bytes also disappeared
+on omission. Changing 12 to 13 in the initialisation call in a private
+mirror changed one predicted byte in both outputs. All 408 previous
+objects kept their digests. Both packages matched retail byte for byte.
+The 409 providers supply 1,592,088 of 2,285,332 text bytes (69.6655%).
+Phase 3A BFD remains the sole operational build.
