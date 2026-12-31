@@ -9,17 +9,17 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 23B, wave 8)
+### Now (Stage 23B, wave 9)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 492 of 492 |
-| Compared functions | 7,652 |
-| EXACT | 7,637, including 23 flagged for inline assembly |
+| Compiling TUs | 493 of 493 |
+| Compared functions | 7,669 |
+| EXACT | 7,654, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 12 / 3 |
-| Verified ledger | 7,614 of 7,614 in 487 TUs (360 C, 127 C++) |
-| Functions | 7,614 of 8,729 (87.23%) |
-| Mapped bytes | 1,950,080 of 2,285,324 (85.33%) |
+| Verified ledger | 7,631 of 7,631 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,631 of 8,729 (87.42%) |
+| Mapped bytes | 1,954,088 of 2,285,324 (85.51%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
@@ -98,6 +98,27 @@ The mixed link above is unchanged from 23A.
   Passing position restores the line but grows the code to 9,732 bytes.
   Shougrd A reached 87 at retail size and Sparc A reached 260 at 1,836
   bytes. The projected buffers still have different lifetimes.
+
+- Wave 9 added 17 functions (4,216 mapped bytes). The six particle
+  initialisers use u64 TEX0 to recover the second load. Kiryu A,
+  Shibuki A and Shizuku A use textures 79, 25 and 53. The other three
+  use 16. The two calls at 0x278DB0/B8 and the model store at 0x2409A8
+  distinguish Bosshit A particle and object initialisation.
+- Smoke TK is a provisional filename for the complete 0x2C8D20..0x2C8F68
+  group between Smoke B's last wrapper and Sonic A. The type 70 callback
+  triple at 0x3BCF54/5C/64 corrects the OnInit spelling. The effect
+  table call at 0x255608 passes position, direction and two counters.
+  All 11 functions match. The two name fixes alone reproduced wave 8 JSON.
+- abAreaInit now has zero word differences and one unresolved name at
+  +0x78 (0x24D328 inside ab_container.cc). The isolated clear at
+  0x243510 writes 0x3FBE74. TU ownership remains unclear, so no
+  Anime definition was added. The Enemywave constructor at 0x25DC88
+  is selected by 0x331924 but named for main2 in the current object.
+- Kazedama 0x286A88 reached 412 with colour before radius, still
+  flagged. Retail analysis only for 0x2CAF30. The three projections
+  save t9 at sp+0x90. The index from sp+0x7C selects an eight-byte
+  entry at 0x3F1660 and the pointer at sp+0x78 supplies four colour
+  words at 0x2CBB80. The two passes need distinct cursor lifetimes.
 
 ### Earlier stages
 

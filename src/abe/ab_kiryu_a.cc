@@ -11,16 +11,93 @@ extern "C" {
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "okanoyo/okio.h"
 #include "abe/ab_access.h"
+}
+
+struct FENV {
+    f32 x, y, w, h, tw, th;
+};
+
+static inline void Get(FENV *env, s32 index) {
+    CTexManager *manager = &CTexManager::m_instance;
+    TEXINFO *info = &texinfo[manager->Index(index)];
+    struct TEX0 {
+        unsigned long : 26;
+        unsigned long TW : 4;
+        unsigned long TH : 4;
+        unsigned long : 30;
+    };
+    TEX0 *tex = (TEX0 *)&info->tex0;
+    env->tw = 1 << tex->TW;
+    env->th = 1 << tex->TH;
+    env->x = info->px / env->tw;
+    env->y = info->py / env->th;
+    env->w = Pw(manager->Index(index)) / env->tw;
+    env->h = Ph(manager->Index(index)) / env->th;
 }
 
 struct CKiryuAModel {
     u8 unk[0x10];
     sceVu0FVECTOR m_point[4];
     sceVu0FVECTOR m_uv[4];
-    unsigned long m_tex0;
+    u64 m_tex0;
     u8 unk98[8];
     s16 m_texid;
+
+    void Init(s32 id) {
+        CTexManager *manager = &CTexManager::m_instance;
+        m_texid = id;
+        m_tex0 = texinfo[manager->Index(id)].tex0;
+        FENV env;
+        Get(&env, id);
+        f32 w = env.w;
+        f32 h = env.h;
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + 0.0f;
+            m_uv[0][0] = x;
+            m_uv[0][1] = y;
+            m_uv[0][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + 0.0f;
+            m_uv[1][0] = x;
+            m_uv[1][1] = y;
+            m_uv[1][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + 0.0f;
+            f32 y = env.y + h;
+            m_uv[2][0] = x;
+            m_uv[2][1] = y;
+            m_uv[2][2] = 1.0f;
+        }
+        {
+            f32 x = env.x + w;
+            f32 y = env.y + h;
+            m_uv[3][0] = x;
+            m_uv[3][1] = y;
+            m_uv[3][2] = 1.0f;
+        }
+        m_point[0][0] = -0.5f;
+        m_point[0][1] = -0.5f;
+        m_point[0][2] = 0;
+        m_point[0][3] = 1;
+        m_point[1][0] = 0.5f;
+        m_point[1][1] = -0.5f;
+        m_point[1][2] = 0;
+        m_point[1][3] = 1;
+        m_point[2][0] = -0.5f;
+        m_point[2][1] = 0.5f;
+        m_point[2][2] = 0;
+        m_point[2][3] = 1;
+        m_point[3][0] = 0.5f;
+        m_point[3][1] = 0.5f;
+        m_point[3][2] = 0;
+        m_point[3][3] = 1;
+    }
     bool Valid(s32 *v) {
         return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0;
     }
@@ -33,6 +110,7 @@ extern "C" sceVu0FMATRIX camrev;
 
 class CParticleKiryuA : public CObject {
 public:
+    static void Initialize();
     sceVu0FVECTOR m_pos;
     sceVu0FVECTOR m_local;
     sceVu0FVECTOR m_previous;
@@ -254,6 +332,13 @@ public:
 };
 
 OBJWORK *CObjKiryuA::m_instance;
+
+extern "C" CKiryuAModel *D_3FBF94;
+
+void CParticleKiryuA::Initialize() {
+    D_3FBF94 = (CKiryuAModel *)getBuff(1, sizeof(CKiryuAModel), NULL, NULL);
+    D_3FBF94->Init(79);
+}
 
 extern "C" void func_0028B3F8(CGifPacket *pp, CKiryuAModel *model) {
     pp->Add(SCE_GS_ALPHA_2, 0x48);
@@ -560,8 +645,6 @@ void CObjwork<CParticleKiryuA>::CopyToSPAD(void *addr, CObjwork<CParticleKiryuA>
 }
 
 #include "abe/ab_particle_draw.h"
-
-extern "C" CKiryuAModel *D_3FBF94;
 
 struct KiryuADraw {
     typedef CParticleKiryuA Particle;

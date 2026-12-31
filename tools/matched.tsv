@@ -5111,6 +5111,7 @@ address	symbol	source	size
 0x00240898	func_00240898	src/abe/ab_aura_c.cc	156
 0x00240938	func_00240938	src/abe/ab_aura_c.cc	28
 0x00240958	func_00240958	src/abe/ab_aura_c.cc	8
+0x00240960	Initialize__17CParticleBosshitA	src/abe/ab_bosshit_a.cc	596
 0x00240BB8	func_00240BB8	src/abe/ab_bosshit_a.cc	800
 0x00240ED8	func_00240ED8	src/abe/ab_bosshit_a.cc	284
 0x00240FF8	func_00240FF8	src/abe/ab_bosshit_a.cc	88
@@ -5944,6 +5945,7 @@ address	symbol	source	size
 0x0028B170	func_0028B170	src/abe/ab_kazedama_c.cc	28
 0x0028B190	func_0028B190	src/abe/ab_kazedama_c.cc	8
 0x0028B198	func_0028B198	src/abe/ab_kazedama_c.cc	8
+0x0028B1A0	Initialize__15CParticleKiryuA	src/abe/ab_kiryu_a.cc	596
 0x0028B3F8	func_0028B3F8	src/abe/ab_kiryu_a.cc	800
 0x0028B718	func_0028B718	src/abe/ab_kiryu_a.cc	264
 0x0028B820	func_0028B820	src/abe/ab_kiryu_a.cc	324
@@ -6527,6 +6529,7 @@ address	symbol	source	size
 0x002B58D0	func_002B58D0	src/abe/ab_shadow.cc	28
 0x002B58F0	func_002B58F0	src/abe/ab_shadow.cc	8
 0x002B58F8	func_002B58F8	src/abe/ab_shadow.cc	8
+0x002B5900	Initialize__17CParticleShibukiA	src/abe/ab_shibuki_a.cc	596
 0x002B5B58	func_002B5B58	src/abe/ab_shibuki_a.cc	768
 0x002B5E58	func_002B5E58	src/abe/ab_shibuki_a.cc	620
 0x002B60C8	func_002B60C8	src/abe/ab_shibuki_a.cc	128
@@ -6591,6 +6594,7 @@ address	symbol	source	size
 0x002B9568	func_002B9568	src/abe/ab_shibuki_b.cc	12
 0x002B9578	func_002B9578	src/abe/ab_shibuki_b.cc	8
 0x002B9580	func_002B9580	src/abe/ab_shibuki_b.cc	8
+0x002B9588	Initialize__17CParticleShibukiC	src/abe/ab_shibuki_c.cc	508
 0x002B9788	func_002B9788	src/abe/ab_shibuki_c.cc	800
 0x002B9AA8	func_002B9AA8	src/abe/ab_shibuki_c.cc	156
 0x002B9B48	func_002B9B48	src/abe/ab_shibuki_c.cc	104
@@ -6610,6 +6614,7 @@ address	symbol	source	size
 0x002BB658	func_002BB658	src/abe/ab_shibuki_c.cc	156
 0x002BB6F8	func_002BB6F8	src/abe/ab_shibuki_c.cc	28
 0x002BB718	func_002BB718	src/abe/ab_shibuki_c.cc	8
+0x002BB720	Initialize__17CParticleShizukuA	src/abe/ab_shizuku_a.cc	596
 0x002BB978	func_002BB978	src/abe/ab_shizuku_a.cc	792
 0x002BBC90	func_002BBC90	src/abe/ab_shizuku_a.cc	88
 0x002BBCE8	func_002BBCE8	src/abe/ab_shizuku_a.cc	1404
@@ -6730,6 +6735,17 @@ address	symbol	source	size
 0x002C8C58	func_002C8C58	src/abe/ab_smoke_b.cc	156
 0x002C8CF8	func_002C8CF8	src/abe/ab_smoke_b.cc	28
 0x002C8D18	func_002C8D18	src/abe/ab_smoke_b.cc	8
+0x002C8D20	Init__11CObjSmokeTKPfT1ii	src/abe/ab_smoke_tk.cc	36
+0x002C8D48	OnInit__11CObjSmokeTKP7OBJWORK	src/abe/ab_smoke_tk.cc	12
+0x002C8D58	OnMain__11CObjSmokeTKP7OBJWORK	src/abe/ab_smoke_tk.cc	144
+0x002C8DE8	OnDelete__11CObjSmokeTKP7OBJWORK	src/abe/ab_smoke_tk.cc	40
+0x002C8E10	func_002C8E10	src/abe/ab_smoke_tk.cc	8
+0x002C8E18	func_002C8E18	src/abe/ab_smoke_tk.cc	268
+0x002C8F28	abDeleteSmokeTK	src/abe/ab_smoke_tk.cc	20
+0x002C8F40	func_002C8F40	src/abe/ab_smoke_tk.cc	8
+0x002C8F48	func_002C8F48	src/abe/ab_smoke_tk.cc	12
+0x002C8F58	func_002C8F58	src/abe/ab_smoke_tk.cc	8
+0x002C8F60	func_002C8F60	src/abe/ab_smoke_tk.cc	8
 0x002C8F68	Initialize__10CObjSonicA	src/abe/ab_sonic_a.cc	216
 0x002C9040	Init__10CObjSonicAfi	src/abe/ab_sonic_a.cc	36
 0x002C9068	OnInit__10CObjSonicAP7OBJWORK	src/abe/ab_sonic_a.cc	12
@@ -6884,6 +6900,7 @@ address	symbol	source	size
 0x002D6038	func_002D6038	src/abe/ab_tool.cc	28
 0x002D6058	func_002D6058	src/abe/ab_tool.cc	8
 0x002D6060	func_002D6060	src/abe/ab_tool.cc	8
+0x002D6068	Initialize__17CParticleTsumujiA	src/abe/ab_tsumuji_a.cc	508
 0x002D6268	func_002D6268	src/abe/ab_tsumuji_a.cc	800
 0x002D6588	func_002D6588	src/abe/ab_tsumuji_a.cc	28
 0x002D65A8	func_002D65A8	src/abe/ab_tsumuji_a.cc	72
