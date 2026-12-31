@@ -2,7 +2,7 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
-> **[Stage 21A](#stage-21a).** Experimental Gold reproduced retail twice with 409 providers (69.6655%).
+> **[Stage 21A](#stage-21a).** Experimental Gold reproduced retail twice with 411 providers (69.8972%).
 
 > **[Stage 20A](#stage-20a) (2026-12-30).** Both experimental Gold links
 > reproduced retail with 408 providers and 1,591,356 compiled text bytes
@@ -4036,3 +4036,21 @@ mirror changed one predicted byte in both outputs. All 408 previous
 objects kept their digests. Both packages matched retail byte for byte.
 The 409 providers supply 1,592,088 of 2,285,332 text bytes (69.6655%).
 Phase 3A BFD remains the sole operational build.
+
+### Constructor placement
+
+The unflagged EXACT scan found 28 eligible multi-base objects after
+excluding the reserved set and the exhausted `tk_partman.cc`. For each,
+the original ELF offsets matched consecutive function sizes rounded up
+to eight bytes. Replaying those sizes in increasing retail address order
+still left 2–8 bases in 26 objects. Even the smallest hole, eight bytes
+at 0x0024D328 in `ab_container.cc`, exceeds alignment padding.
+
+Moving three standalone constructors to their retail positions closed
+both contiguous layouts. The derived effects keep inline definitions.
+The checker confirmed 6/6 functions in `tk_warp.cc` (constructor +0x440)
+and 29/29 in `tk_line.cc` (+0xDA8 and +0xEE8). Their Gold inputs supply
+1,276 and 4,020 text bytes respectively. Both links reproduced retail
+with 411 providers. All three additions and the requalified
+`tk_effectman.cc` passed omission and predicted one-byte controls.
+The earlier 408 inputs retained their placements and 47,286 relocations.

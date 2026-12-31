@@ -19,10 +19,7 @@ struct CWarpMan : CTkEffect {
     sceVu0FVECTOR end;
 
 #pragma interface "tk_warp.cc"
-    CWarpMan() {
-        unk800 = 0;
-        unk804 = 0;
-    }
+    CWarpMan();
     virtual void Init(s32 id);
     virtual s32 Execute(s32 tick);
 };
@@ -170,6 +167,11 @@ extern "C" s32 func_002F9A38(WarpState *man, s32 tick) {
         }
     }
     return 1;
+}
+
+CWarpMan::CWarpMan() {
+    unk800 = 0;
+    unk804 = 0;
 }
 
 extern "C" {
