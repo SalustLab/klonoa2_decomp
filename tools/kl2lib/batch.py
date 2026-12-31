@@ -855,6 +855,20 @@ def literal_proof(proof, pc, section, target, owned, compiled, definitions, *, p
             witness = retained_fields.private_word(proof, pc, section, owned, units)
             if witness and (target % 4 or witness[0] == "menu label") and field_map(proof.retail, pc, witness[0]):
                 return pc, target, *witness
+        elif section == ".sdata" and target % 4:
+            witness = retained_fields.type_name(proof.retail, pc)
+            if witness:
+                kind, base, high, dest = witness
+                size = pc+4-base
+                fields = provider.relocations
+                if (Piece(section, base, size, provider.obj, section) in provider.data
+                        and len(overlaps_map(proof.retail, base, size)) == 1
+                        and provider.start <= high and high+20 <= provider.start+provider.size
+                        and (high, R_MIPS_HI16, section, base) in fields
+                        and (high+12, R_MIPS_26, "__rtti_si", dest) in fields
+                        and (high+16, R_MIPS_LO16, section, base) in fields
+                        and not any(base <= site < pc+4 for site, *_ in fields)):
+                    return pc, target, "compiled " + kind, base, high, dest, section
         if not target % 4 or overlaps_map(proof.retail, pc, 4):
             return None
         witness = scalars.retained_literal(proof, pc, section, owned, compiled, provider=provider)
