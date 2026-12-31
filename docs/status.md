@@ -27,6 +27,8 @@ need, hit a blocker or give up on a function. Keep it short:
 Both Gold links matched retail with 408/408 previous providers and 0/14 reserved TUs.
 All three additions and `tk_effectman.cc` passed both controls. The checker
 reported no function changes against the integrated Stage 20 baseline.
+The retained HI/LO, private data and COMMON checks yielded no further admissions.
+See [placement evidence](phase3b-plan.md#retained-references-and-data-placement).
 
 **20A** added `ab_shibuki_b.cc`, Kazuya’s `sinit.c` and `tk_wsmk.cc`
 (6,592 text bytes). The [RTTI proof](phase3b-plan.md#compiled-rtti-name)

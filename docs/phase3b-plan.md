@@ -4054,3 +4054,33 @@ and 29/29 in `tk_line.cc` (+0xDA8 and +0xEE8). Their Gold inputs supply
 with 411 providers. All three additions and the requalified
 `tk_effectman.cc` passed omission and predicted one-byte controls.
 The earlier 408 inputs retained their placements and 47,286 relocations.
+
+### Retained references and data placement
+
+The following checks used the two fresh checker snapshots, the 411-input
+graph and the pinned reader. No family supplied a complete new proof.
+
+* `batch.hilo` and `hilo_proof.Callers` left 22 unresolved paths into
+  `game.c` and 12 into `gim_test2.c`. At 0x0012A258 the same upper
+  reaches 0x00366900 directly and again at 0x0012A290 across three calls.
+  The checker supplies no exact caller for that pair. Other uppers such
+  as 0x0022383C also reach addresses outside the claimed object.
+  At 0x0031BB48 a direct low yields 0x003F5150. The apparent accesses to
+  0x003F0000 and 0x003F0001 follow a call and a copy of its return register.
+  Treating all calls as preserving or killing the upper would lose evidence.
+* `readelf -sWr` shows a four-byte private `.sbss` slot for `hrpt_vcntid`
+  in `hr_prm.c` without a relocation. The retail image contains no
+  `8TakaPrim` string to anchor the `taka_ot.cc` pool.
+* A synthetic link with `*(.bss) *(COMMON)` put 0x500 common bytes at
+  0x003FC900 before 0x40 ordinary bytes. The mixed map starts with a
+  retained 0x160-byte range there. The mapped starts for `SndPacket`,
+  `ObjWorkBuff` and `testfont` are 0x00417300, 0x00366BB0 and 0x006421F0.
+  The objects for `h_event.c` and `h_menu.c` mix five and three commons
+  with 0x50 and 0x20 bytes of ordinary BSS respectively. The mapped
+  `EvRestart` extent is 16 bytes against 10,240 in the object. In
+  Nakano's `main.c`, the two-MiB `PsfxWorkBuff` lacks a matching extent
+  and would cover the mapped start of `p1_packet_buff`.
+* `disp.c`, `td_job.c`, `interfac.c` and Nakano's `init.c` emit SCOMMON.
+  The census also reserves `interfac.c`. In contrast, `kitwavemain.c`
+  has HI16/LO16 at +0x628/+0x62C for `D_331878` in non-allocated
+  `.reginfo`. No ownership or checker rule changed.
