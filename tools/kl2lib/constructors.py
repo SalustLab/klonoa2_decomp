@@ -1,0 +1,142 @@
+"""Evidence for a counted SN initialiser installing GCC 2 handler vtables."""
+import re
+import struct
+
+from . import binary, scalars, stage6
+from .compare import R_MIPS_26, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
+from .ownership import require
+from .ui_fields import sequence
+
+
+def initialiser(name):
+    match = re.fullmatch(r"_GLOBAL_\$I\$(_([1-9][0-9]*)([A-Za-z_]\w*)\$[A-Za-z_]\w*)", name, re.ASCII)
+    return match and match[2] == str(len(match[3]))
+
+
+def vtable(name):
+    match = re.fullmatch(r"_vt\$Q2([1-9][0-9]*)([A-Za-z_]+)([1-9][0-9]*)([A-Za-z_]+)", name)
+    return match and match[1] == str(len(match[2])) and match[3] == str(len(match[4]))
+
+
+def mapped(retail, name, section):
+    entries = retail.by_name.get(name, ())
+    require(len(entries) == 1, f"missing or ambiguous {name}")
+    item, = entries
+    require(retail.at[item.address] == entries and retail.section_of(item.address) == retail.section(section)
+            and item.is_func == (section == ".text"), f"invalid placement of {name}")
+    return item
+
+
+def registration(retail, pc):
+    count = mapped(retail, "__sn_cpp_structors_count", ".data")
+    table = mapped(retail, "__sn_cpp_structors", ".data")
+    require(count.size == 4 and count.address % 4 == 0 and count.address+4 == table.address
+            and table.size == 4*retail.word(count.address) and table.size > 0
+            and retail.read(table.address, table.size) is not None, "invalid constructor table")
+    slots = [a for a in range(table.address, table.address+table.size, 4) if retail.word(a) == pc]
+    require(len(slots) == 1, "missing or duplicate constructor slot")
+    return slots[0]
+
+
+def type_string(retail, pc):
+    return ((retail.word(pc+36) & 65535) << 16) + stage6.signed(retail.word(pc+52))
+
+
+def check_table(retail, sym, rtti):
+    addr = sym.address
+    require(vtable(sym.name) and not sym.local and sym.kind == "STT_OBJECT" and sym.section == ".rodata"
+            and sym.size == 24 and not addr % 4 and mapped(retail, sym.name, ".rodata")
+            == binary.Symbol(sym.name, addr, False, 24), "unproven handler vtable")
+    raw = retail.read(addr, 24)
+    require(raw is not None, "truncated vtable")
+    a, fn, b, on, c, off = struct.unpack("<6I", raw)
+    require(a == b == c == 0 and all(p in retail.function_at and len(retail.at[p]) == 1 for p in (fn, on, off))
+            and retail.function_at[fn].span >= 76, "invalid handler entries")
+    # The RTTI routine passes the qualified name in a1, completing it in the JAL slot.
+    high, low = retail.word(fn+36), retail.word(fn+52)
+    string = type_string(retail, fn)
+    tag = sym.name[4:].encode("ascii") + b"\0"
+    require(high >> 16 == 0x3c05 and low >> 16 == 0x24a5 and retail.word(fn+40) == 0x0200202d
+            and retail.word(fn+44) >> 16 == 0x2786 and retail.word(fn+48) == 0x0c000000 | (rtti >> 2)
+            and retail.section_of(string) == retail.section(".rodata") and retail.read(string, len(tag)) == tag,
+            "wrong handler RTTI")
+
+
+def verify(retail, unit):
+    """Prove the entire tail function, including every store, loop and input REL."""
+    ctors = [s for s in unit.symbols if initialiser(s.name)]
+    require(len(ctors) == 1, "expected a single initialiser")
+    ctor, = ctors
+    pc = ctor.address
+    require(ctor.kind == "STT_FUNC" and not ctor.local and ctor.section == unit.section == ".text"
+            and ctor.obj == unit.obj and ctor.size == 196 and unit.start <= pc
+            and pc+196 == unit.start+unit.size, "invalid constructor extent")
+    slot = registration(retail, pc)
+    parts = {p.section: p for p in unit.data if p.section in (".data", ".sdata")}
+    require(len(parts) == 2 and all(p.obj == unit.obj and p.selector == p.section for p in parts.values())
+            and parts[".data"].size == 176 and parts[".sdata"].size == 40, "wrong handler sections")
+    data, small = parts[".data"].start, parts[".sdata"].start
+    members = [s for s in unit.symbols if s.section in parts]
+    expected = {(".data", data+i, n) for i, n in ((0, 12), (16, 24), (40, 36), (80, 96))}
+    expected.update((".sdata", small+i, 8) for i in (8, 16, 24, 32))
+    expected.add((".sdata", small, 4))
+    require(len(members) == len(expected) and all(s.obj == unit.obj and not s.local and s.kind == "STT_OBJECT"
+                                                 for s in members)
+            and {(s.section, s.address, s.size) for s in members} == expected
+            and any(s.address == small and "_GLOBAL_$I$"+s.name == ctor.name for s in members),
+            "unproven handler ownership")
+
+    tables = sorted((s for s in unit.imports if vtable(s.name)), key=lambda s: s.address)
+    require(len(tables) == 8 and all(s.address == tables[0].address+24*i for i, s in enumerate(tables)),
+            "incomplete handler tables")
+    rtti = mapped(retail, "__rtti_si", ".text").address
+    fields = []
+    pairs = []
+    for s, (hi, lo, reg) in zip(tables, ((33, 36, 3), (17, 19, 2), (6, 13, 9), (5, 8, 3),
+                                         (4, 12, 8), (3, 11, 7), (2, 10, 6), (0, 7, 5))):
+        check_table(retail, s, rtti)
+        pairs.append(scalars.address_pair(s.address, reg))
+        fields.extend([(pc+4*hi, R_MIPS_HI16, s.name, s.address), (pc+4*lo, R_MIPS_LO16, s.name, s.address)])
+    for hi, lo, offset in ((1, 14, 4), (9, 16, 20), (15, 21, 40), (34, 35, 80)):
+        fields.extend([(pc+4*hi, R_MIPS_HI16, ".data", data+offset),
+                       (pc+4*lo, R_MIPS_LO16, ".data", data+offset)])
+    fields.extend((pc+4*i, R_MIPS_GPREL16, ".sdata", small+j) for i, j in ((18, 12), (20, 20), (22, 28), (24, 36)))
+    require(sorted(r for r in unit.relocations if pc <= r[0] < pc+196) == sorted(fields),
+            "unexpected constructor relocations")
+
+    a, b, c, d, e, f, g, h = pairs
+    x, y = scalars.address_pair(data+40, 10), scalars.address_pair(data+80, 2)
+    gp = small-retail.gp
+    require(-32768 <= gp+12 <= gp+36 < 32768 and sequence(retail, pc,
+        h[0], scalars.address_pair(data+4, 2)[0], g[0], f[0], e[0], d[0], c[0], h[1], d[1],
+        scalars.address_pair(data+20, 4)[0], g[1], f[1], e[1], c[1], 0xac450000 | (data+4) & 65535,
+        x[0], 0xac830000 | (data+20) & 65535, b[0], 0xaf860000 | (gp+12) & 65535, b[1],
+        0xaf870000 | (gp+20) & 65535, x[1], 0xaf880000 | (gp+28) & 65535, 0x24030002,
+        0xaf890000 | (gp+36) & 65535, 0x2404ffff, 0xad420004, 0x2463ffff, 0x254a000c, 0, 0,
+        0x1464fffa, 0, a[0], y[0], y[1], a[1], 0x24040007, 0x2405ffff, 0, 0xac430004, 0x2484ffff,
+        0x2442000c, 0, 0, 0x1485fffa, 0, 0x03e00008, 0), "invalid constructor stores")
+    return slot
+
+
+def verify_graph(retail, unit, units):
+    """The SN slot and vtables stay retained. One compiled peer owns the methods and RTTI strings."""
+    slot = verify(retail, unit)
+    tables = [s for s in unit.imports if vtable(s.name)]
+    ranges = [(slot, slot+4)] + [(s.address, s.address+s.size) for s in tables]
+    require(not any(p.start < end and start < p.start+p.size for u in units for p in u.data
+                    for start, end in ranges), "compiled constructor table or vtable")
+    targets = {retail.word(t.address+i) for t in tables for i in (4, 12, 20)}
+    peers = [u for u in units if u.obj != unit.obj and targets <= {
+        s.address for s in u.symbols if s.obj == u.obj and s.kind == "STT_FUNC" and not s.local}]
+    require(len(peers) == 1, "unproven handler methods")
+    peer, = peers
+    rtti = mapped(retail, "__rtti_si", ".text").address
+    for t in tables:
+        pc = retail.word(t.address+4)
+        string = type_string(retail, pc)
+        require(any(p.obj == peer.obj and p.section == ".rodata" and p.start <= string
+                    and string+len(t.name[4:])+1 <= p.start+p.size for p in peer.data)
+                and (pc+36, R_MIPS_HI16, ".rodata", string) in peer.relocations
+                and (pc+52, R_MIPS_LO16, ".rodata", string) in peer.relocations
+                and (pc+48, R_MIPS_26, "__rtti_si", rtti) in peer.relocations,
+                "missing RTTI owner relocations")
