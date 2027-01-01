@@ -4403,3 +4403,103 @@ packages reproduced SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
 integrated main found zero changes. Both CI modes passed. Private WSL
 pytest passed 1,166 tests with zero skips, including the historical
 Stage 10B tests and the Stage 26A selection and proof tests.
+
+## Stage 27A
+
+On integrated main `4380abe`, the experimental Gold reader linked
+429 providers and 50,660 relocations. They supply 1,699,700 of 2,285,332
+text bytes (74.3743%). Reaching 75% would require another 14,299 bytes.
+Phase 3A BFD remains the only operational build.
+
+### Requalification
+
+| Input | Functions | Previous text | Current text | Previous REL | Current REL |
+|---|---:|---:|---:|---:|---:|
+| `src/abe/ab_shougrd_a.cc` | 17 | 2,456 | 5,552 | 50 | 87 |
+
+Stage 26A already owned the suffix starting at 0x002C0440. The new
+3,096-byte draw at 0x002BF828 extends that provider backwards. The
+28 internal padding bytes are unchanged. The object also supplies
+20 bytes of .lit4 at 0x003F9FB0 and eight bytes of .sdata at 0x003FC000.
+The HI16 and LO16 at 0x002C092C and 0x002C0934 now resolve through
+.text instead of the imported `func_002BF828`, with the same target.
+
+Comparing both manifests with Stage 26A preserved all 429 providers,
+previous function placements and 50,623 relocation sites, kinds and
+targets. Of the other 428 objects, 354 kept their digests, 68 changed
+only in .mdebug and six changed in .mdebug and .strtab. All 75 changed
+objects went through full controls. No additional TU qualified.
+
+### Retained selector positions
+
+`batch.stored_entries` first stopped at 0x003649C0. In 27 selectors
+the little-endian pair (280, 44) reads as 0x002C0118, inside the new
+draw. The proof in `ui_fields.selector_origins` follows the HI16/LO16
+relocations in `kzTD_Draw_Selector` to `Selectors` and checks every
+pointer back to its 48-byte record. It requires dispatch through the
+callback at offset 44 with the same record as the first argument.
+Only rows pointing to `kzTD_Draw_Mark_Std` qualify. At 0x00186D9C
+and 0x00186DAC the callback reads the two unsigned halfwords, adds
+the respective offsets and stores the pair on the stack for the
+relocated call to `kzGIM_Draw`. Neither the coordinate values nor
+the candidate function select the rows. The existing strict interior
+check still rejects text padding.
+
+### Census and stopping points
+
+The private `probe.py` and `recheck.py` ran `ownership.text_base` and
+`batch.provider` on the 64 other TUs, then tested each successful
+provider with the 429 inputs. Four objects had empty text, 17 lacked
+ledger entries, 29 implied conflicting bases and 14 had one base.
+
+`ab_jigen_a.cc` has 11 EXACT functions. Comparing `readelf -sW` with
+the ledger shows a change in order. The first seven functions imply
+0x00280EE8. Retail places the 76-byte static initialiser at 0x002840B8,
+before the three functions at 0x00284108, 0x002841A8 and 0x002841B0.
+The object puts those three at offsets 0x31D0, 0x3270 and 0x3278,
+then the initialiser at 0x3280. They imply 0x00280F38 and 0x00280E38
+respectively. This accounts for the split without a missing function.
+A single intact .text section cannot reproduce that order.
+
+| Stage 8 remainder | Measured barrier |
+|---|---|
+| `hoshino/h_cdvd.c` | The 8,192-byte COMMON `cb_stack` maps to stored .data at 0x00338670. The reader starts COMMON in .bss at 0x003FC900. |
+| `kazuya/interfac.c` | Four SCOMMON definitions remain, including `klworks_flag`, `dl_status`, `ret_gameread` and `klwcnt`. The definition in `disp.c` is unchanged. |
+| `nakano/gimmick/hpobj.c` | Three functions imply 0x00222170. `nkObjPhInit` implies 0x002222F8. |
+| `okanoyo/okzklo.c` | Sixteen functions imply 0x001F4BE0 and the final three imply 0x001F4C10. |
+| `take/sfxbios.c` | `GimLoad` still differs by nine words and lacks a ledger entry. |
+
+Among the remaining single-base objects, `h_event.c`, `h_menu.c`,
+`h_sound.c`, `init.c` and `main.c` lack a proven COMMON layout.
+`disp.c` and `td_job.c` contain SCOMMON. No unique base places
+`hrpt_vcntid` in `hr_prm.c` or the `8TakaPrim` pool in `taka_ot.cc`.
+The retained HI/LO scan found 18 unproven indirect pairs into
+`game.c`, starting at 0x0019A86C. For `gim_test2.c`, the upper at
+0x0031BB4C reaches a backward load at 0x0031BB30 in the scan.
+Two more paths start at 0x00323440 and 0x00323558 in `_vfprintf_r`.
+The eight-byte partial suffix in `ab_particle_model.cc` stays excluded.
+
+### Controls
+
+Two clean WSL caches agreed on the complete checker report and 1,479
+intermediates. Two private `prepare-gold --reader` builds with GCC
+13.3.0-6ubuntu2~24.04.1 reproduced the pinned reader. The positive
+runs agreed byte for byte on the manifest, map, edges, raw ELF,
+linker script, retained assembly, retained object and package.
+Both Gold packages and both independent Phase 3A BFD builds reproduced
+retail SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. BFD agreed
+on 67/67 files.
+
+All 75 omissions broke the link. For each isolated one-byte source
+change, recompilation changed only the predicted object byte and
+relinking changed only the predicted byte in the raw ELF and package.
+Both retail comparisons rejected every mutation. For Shougrd the
+texture width shift changed from 26 to 27. Byte BA became FA at
+object offset 0x6A4 and file offset 0x1C0E94 in both outputs.
+
+`kl2.py verify` passed 7,658/7,658. Comparing `check --all --json`
+with integrated `post-stage27b-main.json` found zero changes, new flags
+or link diagnostics. Both CI modes passed. Private WSL pytest passed
+1,167 tests with zero skips, including Stage 10B and the new selector
+proof test. The private census, per-object controls and receipts are
+under `local/stage27a/` in the Stage 27A worktree.
