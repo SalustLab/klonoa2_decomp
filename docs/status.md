@@ -23,6 +23,40 @@ need, hit a blocker or give up on a function. Keep it short:
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
+### Stage 28B-Sniper
+
+Full-TU checks with `ee-gcc 2.9-ee-991111-01 -da` on `4380abe` left
+two unflagged near misses with no checker notes. Each stopped at ten
+cumulative trials without improvement. No text occurred three times,
+including the initial outputs. Drafts and dumps are private under
+`local/stage28b-sniper/`. The ledger and SDK are unchanged.
+
+- Smoke A (`func_002C0DD8`, 9,716 bytes plus four padding bytes) went
+  from 26 to 9 differing words in s5. Testing W as a boolean at all
+  eight corners changed the `.gcse` expression table from 943 to 971
+  buckets. The MFIFO index now spills at sp+0x100. Three PRE values
+  survive `.lreg` and rotate slots in `.greg`. The GIF index (1887),
+  rotation pointer (1895) and count plus one (1899) use sp+0xF8,
+  +0x108 and +0x10C respectively. Retail uses +0x108, +0x10C and
+  +0xF8. The in-place matrix helper passed isolated verification and
+  comparison with zero changes and was removed after the trials.
+- Shadow (`func_002B4538`, 4,660 bytes plus four padding bytes) went
+  from 420 to 323 differing words in h11 and h12. An aligned origin
+  passed by value recovered the copy from sp+0x60 to sp+0x70. Reusing
+  the centre pointer for the clamp removed the extra sp+0x90 base.
+  The frame is 0x210 instead of 0x240. At UIDs 1024 and 1044, `.gcse`
+  replaces row pseudo 377 with 361. Both remain live across the cap
+  projection. The first two projection calls are four bytes late at
+  +0x578 and +0x784. The fan call matches at +0x95C.
+- `verify` passed 7,658/7,658. `check --all --json` and `compare`
+  against `post-stage27b-main.json` found no changes across 7,694
+  functions, no new flags and no link diagnostics. Both CI modes
+  passed and private WSL pytest passed 1,166 tests with zero skips.
+  Read-only `ownership.text_base` and `batch.provider` gave the same
+  results before and after. Smoke passed at 0x2C33D0. Both rejected
+  Shadow for incompatible bases (0x2B3848, 0x2B4058, 0x2B51C0 and
+  0x2B5350). No Gold link or admission ran.
+
 ### Stage 27B-Sniper 1
 
 - Shougrd A (0x2BF828, 3,096 bytes) is unflagged EXACT. Keeping
