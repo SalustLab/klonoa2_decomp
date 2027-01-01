@@ -9,19 +9,46 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 26B, wave 4)
+### Now (Stage 29B-Smoke)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 493 of 493 |
-| Compared functions | 7,693 |
-| EXACT | 7,680, including 23 flagged for inline assembly |
+| Compared functions | 7,695 |
+| EXACT | 7,682, including 23 flagged for inline assembly |
 | DIFFER / ERROR | 11 / 2 |
-| Verified ledger | 7,657 of 7,657 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,657 of 8,730 (87.71%) |
-| Mapped bytes | 1,971,512 of 2,285,324 (86.27%) |
+| Verified ledger | 7,659 of 7,659 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,659 of 8,730 (87.73%) |
+| Mapped bytes | 1,984,328 of 2,285,324 (86.83%) |
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+### Stage 29B-Smoke
+
+- `check src/abe/ab_smoke.cc -f func_002C0DD8 --diff` confirmed
+  unflagged EXACT at 0x002C0DD8 (9,716 bytes plus four bytes of
+  padding). `--record` added only this function. The in-place VU0
+  matrix product alone passed `verify` (7,658/7,658) and changed
+  none of the 7,694 results against `post-stage28b-main.json` on
+  `d3795d6`.
+- With `ee-gcc 2.9-ee-991111-01 -O2 -gstabs -fno-exceptions -da`,
+  the initial draft and four trials differed by 9, 7, 7, 202 and
+  0 words. Only s1 and s2 produced identical text. Loading both
+  coordinates by value in s3 moved the Y load ahead of the X test.
+  Binding them by const reference in s4 kept the Y load at +0x124
+  after the branch at +0x118. Dumps are in `local/stage29b-smoke/`.
+- The `.gcse` table stayed at 971 buckets. Count plus one moved
+  from bucket 917 to 362 and the GIF index from 384 to 592, just
+  before the rotation pointer at 596. Their PRE pseudos 2301, 2312
+  and 2313 survived `.lreg`. In `.greg` they spilled at sp+0xF8,
+  +0x108 and +0x10C respectively. MFIFO stayed at sp+0x100.
+- `verify` passed 7,659/7,659. `check --all --json` and `compare`
+  found only the new match, with no regressions, new flags or link
+  diagnostics. Read-only Gold screening passed for all 31 functions
+  in Smoke (`ownership.text_base` 0x2C0DD8, `batch.provider` OK).
+  No Gold link or admission ran.
+  Both CI modes passed. Private WSL pytest passed 1,167 tests
+  with zero skips.
 
 ### Stage 28B-Sniper
 

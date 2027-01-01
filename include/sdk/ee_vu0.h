@@ -165,6 +165,12 @@ static inline void ee_mul_matrix(sceVu0FMATRIX dst, sceVu0FMATRIX a, sceVu0FMATR
     __asm__ volatile("lqc2 $vf8, 0(%1)\nlqc2 $vf9, 16(%1)\nlqc2 $vf10, 32(%1)\nlqc2 $vf11, 48(%1)\nlqc2 $vf12, 0(%2)\nlqc2 $vf13, 16(%2)\nlqc2 $vf14, 32(%2)\nlqc2 $vf15, 48(%2)\nvmulax.xyzw ACC, $vf8, $vf12x\nvmadday.xyzw ACC, $vf9, $vf12y\nvmaddaz.xyzw ACC, $vf10, $vf12z\nvmaddw.xyzw $vf4, $vf11, $vf12w\nvmulax.xyzw ACC, $vf8, $vf13x\nvmadday.xyzw ACC, $vf9, $vf13y\nvmaddaz.xyzw ACC, $vf10, $vf13z\nvmaddw.xyzw $vf5, $vf11, $vf13w\nvmulax.xyzw ACC, $vf8, $vf14x\nvmadday.xyzw ACC, $vf9, $vf14y\nvmaddaz.xyzw ACC, $vf10, $vf14z\nvmaddw.xyzw $vf6, $vf11, $vf14w\nvmulax.xyzw ACC, $vf8, $vf15x\nvmadday.xyzw ACC, $vf9, $vf15y\nvmaddaz.xyzw ACC, $vf10, $vf15z\nvmaddw.xyzw $vf7, $vf11, $vf15w\nsqc2 $vf4, 0(%0)\nsqc2 $vf5, 16(%0)\nsqc2 $vf6, 32(%0)\nsqc2 $vf7, 48(%0)\n" : : "r" (dst), "r" (a), "r" (b));
 }
 
+/* Smoke A +0xDE8..0xE54 and +0x20A4..0x2110. The right matrix
+ * supplies all four input rows before the result replaces them. */
+static inline void ee_premul_matrix(sceVu0FMATRIX dst, const sceVu0FMATRIX left) {
+    __asm__ volatile("lqc2 $vf8, 0(%1)\nlqc2 $vf9, 16(%1)\nlqc2 $vf10, 32(%1)\nlqc2 $vf11, 48(%1)\nlqc2 $vf12, 0(%2)\nlqc2 $vf13, 16(%2)\nlqc2 $vf14, 32(%2)\nlqc2 $vf15, 48(%2)\nvmulax.xyzw ACC, $vf8, $vf12x\nvmadday.xyzw ACC, $vf9, $vf12y\nvmaddaz.xyzw ACC, $vf10, $vf12z\nvmaddw.xyzw $vf4, $vf11, $vf12w\nvmulax.xyzw ACC, $vf8, $vf13x\nvmadday.xyzw ACC, $vf9, $vf13y\nvmaddaz.xyzw ACC, $vf10, $vf13z\nvmaddw.xyzw $vf5, $vf11, $vf13w\nvmulax.xyzw ACC, $vf8, $vf14x\nvmadday.xyzw ACC, $vf9, $vf14y\nvmaddaz.xyzw ACC, $vf10, $vf14z\nvmaddw.xyzw $vf6, $vf11, $vf14w\nvmulax.xyzw ACC, $vf8, $vf15x\nvmadday.xyzw ACC, $vf9, $vf15y\nvmaddaz.xyzw ACC, $vf10, $vf15z\nvmaddw.xyzw $vf7, $vf11, $vf15w\nsqc2 $vf4, 0(%0)\nsqc2 $vf5, 16(%0)\nsqc2 $vf6, 32(%0)\nsqc2 $vf7, 48(%0)\n" : : "r" (dst), "r" (left), "r" (dst));
+}
+
 /* Shabon A, 0x002B2CF8..0x002B2D1C. */
 static inline void ee_translate_matrix(sceVu0FMATRIX dst, sceVu0FMATRIX src, sceVu0FVECTOR pos) {
     __asm__ volatile("lqc2 $vf8, 0(%1)\nlqc2 $vf9, 16(%1)\nlqc2 $vf10, 32(%1)\nlqc2 $vf11, 48(%1)\nlqc2 $vf1, 0(%2)\nvadd.xyz $vf11, $vf11, $vf1\nsqc2 $vf8, 0(%0)\nsqc2 $vf9, 16(%0)\nsqc2 $vf10, 32(%0)\nsqc2 $vf11, 48(%0)\n" : : "r" (dst), "r" (src), "r" (pos));
