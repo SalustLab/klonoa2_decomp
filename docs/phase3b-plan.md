@@ -4503,3 +4503,115 @@ or link diagnostics. Both CI modes passed. Private WSL pytest passed
 1,167 tests with zero skips, including Stage 10B and the new selector
 proof test. The private census, per-object controls and receipts are
 under `local/stage27a/` in the Stage 27A worktree.
+
+## Stage 28A — Jigen and 75% experimental Gold coverage
+
+The starting point was integrated main `d3795d6` after Stages 27A and
+28B-Sniper, with `local/integration/post-stage28b-main.json` as the
+checker baseline. Each candidate passed `batch.provider` and the
+incoming-reference checks individually against the 429 prior providers.
+
+| New provider | Single text base | EXACT functions | .text bytes | REL |
+| --- | ---: | ---: | ---: | ---: |
+| `src/abe/ab_jigen_a.cc` | 0x00280EE8 | 11 | 13,008 | 114 |
+| `src/nakano/gimmick/gim_test2.c` | 0x00220EE0 | 5 | 1,160 | 61 |
+| `src/nakano/game.c` | 0x0018FB08 | 7 | 2,996 | 303 |
+
+The first two together reproduced retail with 431 providers, 50,835
+relocations and 1,713,868 bytes (74.9943%). That left 131 bytes to
+reach 1,713,999. With Game, Gold covers **1,716,864 / 2,285,332 bytes
+(75.1254%)** with 432 providers, 51,138 relocations and 2,596 retained
+references. The count excludes the four bytes of the data-only
+`ht_gblpara.c` provider. All 429 previous objects kept their hashes,
+placements and 50,660 relocation records. None needed requalification.
+`ab_particle_model.cc` remains outside Gold. Phase 3A still uses BFD.
+
+### Jigen initialisation order
+
+With `ee-gcc 2.9-ee-991111-01 -O2 -gstabs -fno-exceptions`, the
+compiler put the dynamic initialiser after the three C-linkage wrappers.
+The admitted Abe objects provided no example of this wrapper order
+after a generated initialiser. Switch A has its counted entry at the
+end. Unused inline definitions disappeared in the compiler trials.
+Forcing emission with interface and implementation pragmas still put
+the wrappers first.
+
+Jigen now defines the existing `_GLOBAL_$I$abJigenDraw` entry explicitly
+between `abInitJigen` and the wrappers. The retained SN constructor
+table has one registration at 0x0033192C. This relies on the NTSC-U
+startup table. Automatic registration by another C++ runtime has not
+been established. The two private vectors occupy 0x0064F7E0 and
+0x0064F7F0 in .bss. The proof checks the first global function key,
+storage, all six relocations and all 76 bytes of the initialiser,
+including the final store in the return delay slot.
+
+The entry now starts at offset 0x31D0 (0x002840B8). The wrappers at
+0x00284108, 0x002841A8 and 0x002841B0 follow at offsets 0x3220, 0x32C0
+and 0x32C8. All 11 functions remain EXACT with `inline_asm=False`.
+Repeated local names such as `ObjInit` require the defining source,
+ledger address, single-base placement and unique map entry there.
+Global definitions and imports retain their uniqueness checks. The
+ledger and symbol maps are unchanged.
+
+### Retained code and data
+
+For `gim_test2.c`, the apparent back edge from 0x0031BB4C to the load
+at 0x0031BB30 required a normal return from the call at 0x0031BBA0.
+The unwinder overwrites its saved return address with a local trampoline
+which jumps through `a0`. The recogniser checks the frame, control flow,
+replacement, restore and stack adjustment. It preserves fallthrough
+when a branch can enter the call's delay slot independently. The two
+uppers at 0x00323440 and 0x00323558 in `_vfprintf_r` cannot supply the
+low at 0x003236C4. The callees define `v0` from an argument before its
+return value is copied. The scan also found 15 packed glyph words
+overlapping the private string range as apparent pointers. Both passes
+require the existing renderer evidence for the terminated 16-bit codes
+and a compiled HI/LO pair anchoring the private .rodata contribution.
+
+Game needed evidence for 18 indirect pairs and eight more pairs at
+shared lows. For retained callers without an exact ledger body, the
+proof walks predecessors back to identical upper definitions, including
+loop edges and annulled slots. It rejects unknown entries, stored code
+pointers into the path and register clobbers. Crossing a direct call
+relies on the EE saved-register ABI and checks the callee's use of the
+register, including its stack save and restore when overwritten. The
+path from 0x002D3E08 to 0x002D3EB4 uses `s3` across a loop.
+
+Each of the 26 witnesses also requires a uniquely mapped global .data
+object of matching size and an adjacent relocation pair in an independent
+provider for the same symbol and field. The `GameGbl` evidence comes from
+`ab_menu.c`, `gscreen.c`, `hr_mirr.c` and `hr_vpa.c`. Two other apparent
+paths use a stale `v0` across a callee that sign-extends its arguments
+and defines the result before reading it. These checks use instructions
+and relocation evidence independently of caller names or addresses.
+Neither C source changed.
+
+### Controls
+
+Two private WSL `prepare-gold --reader` builds with GCC
+`13.3.0-6ubuntu2~24.04.1` reproduced the pinned reader. Clean caches
+agreed on the checker report and 1,479 intermediates. The eight Gold
+products matched byte for byte, including manifest SHA-256
+`fe1a487a8782fc61f5ffb1aa02e7d61d0debcfa32dc5a118350c9e7c62ace8a3`.
+Both Gold links passed the load and allocated-section comparisons.
+Both Gold packages and both independent Phase 3A BFD builds reproduced
+retail SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. BFD agreed
+on 67/67 files.
+
+Omitting each new object independently broke the link. Each isolated
+source mutation changed exactly the predicted byte in the object and
+in both linked outputs. Both retail checks rejected each mutation.
+
+| Object | Source value | Object offset | Raw ELF and package offset |
+| --- | --- | ---: | ---: |
+| `ab_jigen_a.o` | `m_texid` 4 to 5 | 0x2FB4 | 0x184E64 |
+| `gim_test2.o` | `objw->stat1` 13 to 12 | 0x4A4 | 0x12234C |
+| `game.o` | `SysGbl.n_objw` 128 to 129 | 0x164 | 0x090C34 |
+
+`kl2.py verify` passed 7,658/7,658. Comparing `check --all --json`
+against `post-stage28b-main.json` found zero changed function results,
+new flags or link diagnostics. Only the order of the Jigen records
+changed. Both CI modes passed. Private WSL pytest passed 1,182 tests
+with zero skips. Private receipts are under `local/stage28a/` in the
+Stage 28A worktree, including `summary.json`, `gold/controls/` and
+`final/`.

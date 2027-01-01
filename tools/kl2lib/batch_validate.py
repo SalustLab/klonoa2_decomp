@@ -164,14 +164,15 @@ def _data(elf, parts, image, layout, owned, exports, fields, references, symbols
                     pc = p.start+i
                     if pc in recorded:
                         dest = next((s for s in exports.values() if s.address <= target < s.address+s.size), None)
+                        if proof and numeric is None and (dest and dest.section == ".data" or
+                                                          p.section == ".data" and storage[target].section == ".rodata"):
+                            numeric = scalars.evidence(image, proof.retail, units)
                         if dest and proof:
-                            if numeric is None and dest.section == ".data":
-                                numeric = scalars.evidence(image, proof.retail, units)
                             witness = batch.export_literal(proof, pc, p.section, target, storage, compiled,
                                                            dest, numeric)
                         else:
                             witness = batch.literal_proof(proof, pc, p.section, target, storage, compiled,
-                                                          definitions, units=units)
+                                                          definitions, units=units, numeric=numeric)
                         require(witness and recorded.pop(pc) == witness and pc not in fields and pc not in references,
                                 f"unproven or relocated literal at {pc:#x}")
                         continue
@@ -220,9 +221,12 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
                 base = proof.retail.section(part.section).address
                 section_refs[high] = section_refs[low] = {name: batch.Symbol(
                     name, base, target-base+1, part.section, part.obj, "STT_OBJECT", False)}
-            elif indirect or struct.unpack_from("<I", code, low-BASE)[0] >> 26 == 13:
+            elif (indirect or struct.unpack_from("<I", code, low-BASE)[0] >> 26 == 13
+                  or proof and (high, low, target) in proof.used):
                 dest = next((s for s in exports.values() if s.address <= target < s.address+s.size), None)
                 witness = proof and proof(high, low, target, dest)
+                if not witness and proof:
+                    witness = proof.joined(high, low, target, dest, units)
                 require(witness, f"ambiguous HI/LO at {high:#x}")
                 if witness in ("literal", "call result"):
                     require(high not in references and low not in references, "relocated scalar")

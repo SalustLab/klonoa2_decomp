@@ -60,8 +60,8 @@ static inline void Get(FENV *env, s32 index) {
 }
 
 // The static initialiser at 0x002840B8 stores these bounds at 0x0064F7F0 and 0x0064F7E0.
-static CFVector vMax(-1.0f, -1.0f, -2.0f, 1.0f);
-static CFVector vMin(1.0f, 1.0f, 0.0f, 1.0f);
+static sceVu0FVECTOR vMin;
+static sceVu0FVECTOR vMax;
 
 struct CJigenModel {
     sceVu0FVECTOR m_point_top;
@@ -370,7 +370,7 @@ struct JigenRenderer {
     }
 
     s32 TestCorners(sceVu0FMATRIX projected) {
-        f32 *hi = (f32 *)&vMax, *lo = (f32 *)&vMin;
+        f32 *hi = vMax, *lo = vMin;
         ee_copy_qword((void *)0x70000000, hi);
         if (PointVisible(projected) && ((s32 *)0x70000040)[3] > 0) return 8;
         ((f32 *)0x70000000)[0] = lo[0];
@@ -617,6 +617,18 @@ extern "C" void abInitJigen(s8 *buffer) {
     jigenModel->Init();
     hoshiModel = hoshiModelData = (CHoshiModel *)getBuff(1, sizeof(CHoshiModel), NULL, NULL);
     hoshiModel->Init();
+}
+
+// The SN constructor table calls this entry before the first draw.
+extern "C" void _GLOBAL_$I$abJigenDraw() {
+    vMax[0] = -1.0f;
+    vMax[1] = -1.0f;
+    vMax[2] = -2.0f;
+    vMax[3] = 1.0f;
+    vMin[0] = 1.0f;
+    vMin[1] = 1.0f;
+    vMin[2] = 0.0f;
+    vMin[3] = 1.0f;
 }
 
 extern "C" void func_00284108(CGifPacket *pp) {

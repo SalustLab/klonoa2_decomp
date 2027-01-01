@@ -1,4 +1,4 @@
-"""Evidence for a counted SN initialiser installing GCC 2 handler vtables."""
+"""Evidence for counted SN initialisers for handler vtables and vector bounds."""
 import re
 import struct
 
@@ -8,7 +8,13 @@ from .ownership import require
 from .ui_fields import sequence
 
 
+def function_key(name):
+    return re.fullmatch(r"_GLOBAL_\$I\$([A-Za-z_]\w*)", name, re.ASCII)
+
+
 def initialiser(name):
+    if function_key(name):
+        return True
     match = re.fullmatch(r"_GLOBAL_\$I\$(_([1-9][0-9]*)([A-Za-z_]\w*)\$[A-Za-z_]\w*)", name, re.ASCII)
     return match and match[2] == str(len(match[3]))
 
@@ -62,16 +68,50 @@ def check_table(retail, sym, rtti):
             "wrong handler RTTI")
 
 
+def vector_bounds(retail, unit, ctor, key):
+    """The SN table names an entry keyed by the first global function."""
+    pc = ctor.address
+    require(ctor.size == 76 and pc+76 <= unit.start+unit.size
+            and any(s.name == key and s.address == unit.start < pc and s.kind == "STT_FUNC"
+                    and not s.local and s.section == ".text" and s.obj == unit.obj for s in unit.symbols)
+            and not any(vtable(s.name) for s in unit.imports), "invalid vector initialiser")
+    pieces = [p for p in unit.data if p.section == ".bss"]
+    require(len(pieces) == 1 and pieces[0].size == 32 and pieces[0].selector == ".bss"
+            and pieces[0].obj == unit.obj, "missing vector storage")
+    lo = pieces[0].start
+    hi = lo+16
+    members = [s for s in unit.symbols if s.section == ".bss"]
+    require(not lo % 16 and len(members) == 2 and {s.address for s in members} == {lo, hi}
+            and all(s.local and s.obj == unit.obj and not s.size and s.kind == "STT_NOTYPE"
+                    for s in members), "invalid vector pair")
+    fields = [(pc+i, k, ".bss", target) for i, k, target in (
+        (8, R_MIPS_HI16, lo), (20, R_MIPS_LO16, lo), (24, R_MIPS_HI16, hi),
+        (40, R_MIPS_LO16, hi), (44, R_MIPS_LO16, hi), (60, R_MIPS_LO16, lo))]
+    require(sorted(r for r in unit.relocations if pc <= r[0] < pc+76) == fields,
+            "unexpected vector relocations")
+    # Both bases are formed with signed lows. The final zero store occupies the return slot.
+    a, b = lo & 65535, hi & 65535
+    require(sequence(retail, pc, 0x3c013f80, 0x44810000, scalars.address_pair(lo, 5)[0],
+                     0x3c01bf80, 0x44810800, 0x24a30000 | a, scalars.address_pair(hi, 4)[0],
+                     0x3c01c000, 0x44811000, 0xe460000c, 0x24820000 | b, 0xe4810000 | b,
+                     0xe4410004, 0xe4420008, 0xe440000c, 0xe4a00000 | a, 0xe4600004,
+                     0x03e00008, 0xac600008), "invalid vector stores")
+
+
 def verify(retail, unit):
-    """Prove the entire tail function, including every store, loop and input REL."""
+    """Prove the entire initialiser, including every store, loop and input REL."""
     ctors = [s for s in unit.symbols if initialiser(s.name)]
     require(len(ctors) == 1, "expected a single initialiser")
     ctor, = ctors
     pc = ctor.address
     require(ctor.kind == "STT_FUNC" and not ctor.local and ctor.section == unit.section == ".text"
-            and ctor.obj == unit.obj and ctor.size == 196 and unit.start <= pc
-            and pc+196 == unit.start+unit.size, "invalid constructor extent")
+            and ctor.obj == unit.obj and unit.start <= pc, "invalid constructor extent")
     slot = registration(retail, pc)
+    key = function_key(ctor.name)
+    if key:
+        vector_bounds(retail, unit, ctor, key[1])
+        return slot
+    require(ctor.size == 196 and pc+196 == unit.start+unit.size, "invalid constructor extent")
     parts = {p.section: p for p in unit.data if p.section in (".data", ".sdata")}
     require(len(parts) == 2 and all(p.obj == unit.obj and p.selector == p.section for p in parts.values())
             and parts[".data"].size == 176 and parts[".sdata"].size == 40, "wrong handler sections")
@@ -125,6 +165,8 @@ def verify_graph(retail, unit, units):
     ranges = [(slot, slot+4)] + [(s.address, s.address+s.size) for s in tables]
     require(not any(p.start < end and start < p.start+p.size for u in units for p in u.data
                     for start, end in ranges), "compiled constructor table or vtable")
+    if not tables:  # The vector initialiser touches only its own BSS.
+        return
     targets = {retail.word(t.address+i) for t in tables for i in (4, 12, 20)}
     peers = [u for u in units if u.obj != unit.obj and targets <= {
         s.address for s in u.symbols if s.obj == u.obj and s.kind == "STT_FUNC" and not s.local}]
