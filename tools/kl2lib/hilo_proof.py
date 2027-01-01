@@ -1,10 +1,163 @@
-"""Supplement the retained-code scan with evidence from exact caller functions."""
+"""Prove retained MIPS register paths and replay compiler relocation evidence."""
 import struct
 from bisect import bisect_right
+from functools import cached_property
 from pathlib import Path
 
 from . import compare, mixed
 from .ownership import instruction, require
+from .stage6 import signed
+
+
+def writes(ins, word, reg):
+    return ((ins.modifiesRd() and word >> 11 & 31 == reg)
+            or (ins.modifiesRt() and word >> 16 & 31 == reg)
+            or (ins.modifiesRs() and word >> 21 & 31 == reg))
+
+
+def saved_across_call(retail, word, reg):
+    """Only direct calls under the saved-register ABI. Check the callee too."""
+    pc = (word & 0x3ffffff) << 2
+    fn = retail.function_at.get(pc)
+    if word >> 26 != 3 or not 16 <= reg <= 23 or not fn or len(retail.at[pc]) != 1:
+        return False
+    # If the callee writes this register, demand a matching stack save
+    # before its first branch and a restore on the single return path.
+    frame = retail.word(pc)
+    saved = restored = None
+    branches = []
+    for addr in range(pc, pc+fn.span, 4):
+        w = retail.word(addr)
+        ins = instruction(w, addr)
+        if not ins.isValid():
+            return False
+        if w >> 16 == 0xffa0 | reg and not branches and saved is None:
+            saved = signed(w)
+            if (frame >> 16 != 0x27bd or saved < 0 or saved % 8 or saved+8 > -signed(frame)):
+                return False
+        elif saved is not None and restored is None:
+            if writes(ins, w, 29):
+                return False
+            # Even a quadword store must not overlap the saved slot.
+            if ins.doesStore() and w >> 21 & 31 == 29 and saved-16 < signed(w) < saved+8:
+                return False
+        if ins.hasDelaySlot():
+            branches.append((addr, ins))
+        if writes(ins, w, reg):
+            if saved is None or restored is not None:
+                return False
+            if w == 0xdfa00000 | reg << 16 | saved:
+                restored = addr
+    if saved is None:
+        return True
+    return (restored is not None and branches and retail.word(branches[-1][0]) == 0x03e00008
+            and restored < branches[-1][0] and all(addr+4 < restored and
+                (ins.doesLink() or ins.isBranch() and pc <= ins.getBranchVramGeneric() <= restored)
+                for addr, ins in branches[:-1]))
+
+
+def reaching_uppers(retail, begin, end, low, reg, incoming):
+    """Walk every predecessor of a signed low to its nearest definition.
+
+    Edges originate after the slot, except on the untaken side of a
+    likely branch. A loop is harmless only if no path changes the base.
+    """
+    pending, seen, uppers = [low], set(), set()
+    while pending:
+        pc = pending.pop()
+        if pc in seen:
+            if pc == low and writes(instruction(retail.word(pc), pc), retail.word(pc), reg):
+                return set()
+            continue
+        seen.add(pc)
+        if not begin <= pc < end:
+            return set()
+        word = retail.word(pc)
+        ins = instruction(word, pc)
+        if not ins.isValid():
+            return set()
+        if pc != low and writes(ins, word, reg):
+            if word >> 16 != 0x3c00 | reg:
+                return set()
+            uppers.add(pc)
+            continue
+        if pc == begin:
+            return set()
+        for source in incoming.get(pc, ()):
+            if not begin <= source < end or not instruction(retail.word(source), source).isBranch():
+                return set()
+            pending.append(source+4)
+        prev = pc-4
+        if pc in incoming and instruction(retail.word(prev), prev).hasDelaySlot():
+            return set()
+        if pc >= begin+8:
+            transfer = retail.word(pc-8)
+            branch = instruction(transfer, pc-8)
+            if branch.hasDelaySlot():
+                if prev in incoming:
+                    return set()
+                if branch.doesLink():
+                    if not saved_across_call(retail, transfer, reg):
+                        return set()
+                elif not branch.isBranch() or branch.isUnconditionalBranch():
+                    continue
+                elif branch.isBranchLikely():
+                    prev = pc-8
+        pending.append(prev)
+    return uppers
+
+
+def redirects_return(retail, pc):
+    """Recognise a frame unwinder that returns through a local jump to a0.
+
+    The normal continuation of a JAL is not an edge in this case. Require
+    the only exit to overwrite the saved RA before restoring it, with no
+    branch into the sequence, no other return and no reliance on a name.
+    """
+    fn = retail.function_at.get(pc)
+    if not fn or len(retail.at[pc]) != 1 or fn.span < 84 or fn.span % 4:
+        return False
+    first = retail.word(pc)
+    if first >> 16 != 0x27bd or signed(first) >= 0:
+        return False
+    code = struct.unpack(f"<{fn.span//4}I", retail.read(pc, fn.span))
+    end = len(code) - (code[-1] == 0)
+    if code[end-2:end] != (0x03e00008, 0x27bd0000 | -signed(first)):
+        return False
+    # The epilogue may restore other saved registers, never ra twice.
+    i = end-2
+    while i and (code[i-1] >> 21 == 0x6fd and 16 <= code[i-1] >> 16 & 31 <= 30
+                 or code[i-1] >> 21 == 0x63d):
+        i -= 1
+    if i < 18 or code[i-1] >> 16 != 0xdfbf:
+        return False
+    slot = signed(code[i-1])
+    start = i-15
+    if (slot < 0 or slot % 8 or slot+8 > -signed(first)
+            or code[start] >> 16 != 0x3c03 or code[start+1] >> 16 != 0x8fc8
+            or code[start+2] >> 16 != 0x2465 or code[start+10] >> 16 != 0x8fc2
+            or ((code[start] & 65535) << 16) + signed(code[start+2]) != pc+4*(start+11)
+            or code[start+3:start+10] != (0x8cc30000, 0x27c40000 | slot, 0x8d070000,
+                                          0xac850000, 0x0040202d, 0x00671823, 0x10000003)
+            or code[start+11:start+14] != (0x00800008, 0x03a3e821, 0x03c0e82d)):
+        return False
+    prefix = code[:start]
+    if (0xffbf0000 | slot) not in prefix or prefix.count(0x03a0f02d) != 1:
+        return False
+    frame = prefix.index(0x03a0f02d)
+    for n, word in enumerate(prefix):
+        ins = instruction(word, pc+4*n)
+        if ins.hasDelaySlot():
+            if n+1 == start:
+                return False
+            if ins.doesLink() and (word >> 26 == 3 or word == 0x0040f809):
+                continue
+            if (not ins.isBranch() or n <= frame
+                    or not pc+4*frame < ins.getBranchVramGeneric() < pc+4*start):
+                return False
+        if not ins.isValid() or n != frame and writes(ins, word, 30):
+            return False
+    return True
 
 
 def overwrites_v0(retail, call):
@@ -22,6 +175,15 @@ def overwrites_v0(retail, call):
         if not fn or fn.span < 8 or len(retail.at[pc]) != 1:
             return False
         first, second = struct.unpack("<II", retail.read(pc, 8))
+        # A mask or unsigned bound on an argument defines v0 at entry.
+        if first >> 26 in (11, 12) and 4 <= first >> 21 & 31 <= 7 and first >> 16 & 31 == 2:
+            return True
+        # Two signed halfword arguments, then an address upper and
+        # a constant result. No instruction reads the incoming v0.
+        if (fn.span >= 24 and first == 0x00042400 and second == 0x00042403
+                and retail.read(pc+8, 8) == struct.pack("<II", 0x00052c00, 0x00052c03)
+                and retail.word(pc+16) >> 16 == 0x3c03 and retail.word(pc+20) >> 16 == 0x2402):
+            return True
         # Indexed pointer getter. The caller's delay slot still sees the
         # incoming v0, but the first LUI replaces it before the table load.
         if (not depth and fn.span == 24 and first >> 16 == 0x3c02 and second >> 16 == 0x2442
@@ -260,6 +422,74 @@ class Callers:
         require(path == Path(self.rows[entry.source]["object"]).with_suffix(".s") and path in self.pins,
                 "unbound compiler listing")
         return mixed.pin(path, self.pins[path])
+
+    @cached_property
+    def incoming(self):
+        text = self.retail.section(".text")
+        sources = {}
+        for i, (word,) in enumerate(struct.iter_unpack("<I", text.data)):
+            pc = text.address+4*i
+            ins = instruction(word, pc)
+            if ins.isBranch() or ins.isJumpWithAddress():
+                sources.setdefault(ins.getBranchVramGeneric(), []).append(pc)
+        # A stored code pointer can bypass the fallthrough path, e.g. a
+        # switch target. Mark it as an entry with no known predecessor.
+        for sec in self.retail.sections:
+            if sec is text or not sec.data:
+                continue
+            for target, in struct.iter_unpack("<I", sec.data[:sec.size & ~3]):
+                if text.address <= target < text.address+text.size:
+                    sources.setdefault(target, []).append(-1)
+        return sources
+
+    def joined(self, high, low, target, dest, units):
+        """Prove a retained field from all reaching LUIs and a compiled peer."""
+        if (not dest or dest.local or dest.section != ".data" or dest.kind != "STT_OBJECT"
+                or target % 4 or not dest.address <= target <= dest.address+dest.size-4
+                or high >= low or (high | low) % 4):
+            return None
+        retail = self.retail
+        mapped = retail.by_name.get(dest.name, [])
+        section = retail.section_of(target)
+        if (len(mapped) != 1 or retail.at.get(dest.address) != mapped or mapped[0].is_func
+                or mapped[0].size != dest.size or not section or section.name != dest.section):
+            return None
+        if retail.read(low, 4) is None:
+            return None
+        lower = retail.word(low)
+        reg = lower >> 21 & 31
+        op = lower >> 26
+        if (not reg or op not in (9, 43, 49) or op == 43 and lower >> 16 & 31
+                or lower & 65535 != target & 65535):
+            return None
+        fn = next((f for f in retail.functions if f.address <= high < low < f.address+f.span), None)
+        if not fn or fn.address in self.entries or len(retail.at[fn.address]) != 1:
+            return None
+        # Require another provider to name this very field through an
+        # adjacent REL pair. SW zero and LWC1 both access a four-byte word.
+        for peer in units:
+            if peer.section != ".text" or peer.obj == dest.obj or not any(
+                    (s.name, s.address, s.size, s.section, s.kind, s.local) ==
+                    (dest.name, dest.address, dest.size, dest.section, dest.kind, False) for s in peer.imports):
+                continue
+            fields = set(peer.relocations)
+            for pc, kind, name, addr in peer.relocations:
+                if ((kind, name, addr) != (compare.R_MIPS_HI16, dest.name, target)
+                        or (pc+4, compare.R_MIPS_LO16, name, addr) not in fields
+                        or not peer.start <= pc <= peer.start+peer.size-8):
+                    continue
+                hi, lo = retail.word(pc), retail.word(pc+4)
+                if (hi >> 21 != 0x1e0 or not hi >> 16 & 31 or hi >> 16 & 31 != lo >> 21 & 31
+                        or lo >> 26 != (49 if op == 43 else op)
+                        or ((hi & 65535) << 16) + signed(lo) != target):
+                    continue
+                defs = reaching_uppers(retail, fn.address, fn.address+fn.span, low, reg, self.incoming)
+                upper = 0x3c000000 | reg << 16 | (target+32768) >> 16
+                if high not in defs or any(retail.word(a) != upper for a in defs):
+                    return None
+                self.used[high, low, target] = (peer.source, dest.name, "reaching definitions")
+                return "reaching definitions"
+        return None
 
     def __call__(self, high, low, target, dest):
         found = self.exact(high, low)

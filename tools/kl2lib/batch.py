@@ -148,9 +148,15 @@ def cpp_symbol(retail, name, ledger, *, definition=None):
     return _cpp_mapping(retail, identifier(name), ledger, definition)
 
 
-def _cpp_mapping(retail, name, ledger, definition=None):
+def _cpp_mapping(retail, name, ledger, definition=None, *, local_source=None):
     matches = retail.by_name.get(name, [])
     entries = [e for e in ledger if e.symbol == name]
+    # Static C-linkage functions may reuse a raw name in different objects.
+    # Only a definition placed by text_base has both an owner and an address.
+    if local_source and matches:
+        matches = [s for s in matches if s.address == definition and s.is_func]
+        entries = [e for e in entries if e.source == local_source and e.address == definition]
+        require(len(matches) == len(entries) == 1, f"ambiguous local definition {name}")
     if not matches and len(entries) == 1:
         matches = retail.at.get(entries[0].address, [])
     require(len(matches) == 1 and len(entries) <= 1, f"missing or ambiguous C++ symbol {name}")
@@ -160,7 +166,7 @@ def _cpp_mapping(retail, name, ledger, definition=None):
     # A placed FUNC has an independent address from the object's single
     # text base. A repeated readable label is safe only at that address
     # with one raw signature in the ledger. Imports still need uniqueness.
-    placed = (definition == mapped.address and mapped.is_func and mapped.name != name
+    placed = (definition == mapped.address and mapped.is_func and (mapped.name != name or local_source is not None)
               and len(entries) == 1 and entries[0].address == definition)
     require(len(retail.at[mapped.address]) == 1 and (len(retail.by_name[mapped.name]) == 1 or placed)
             and (mapped.name == name or mapped.name == compare.demangle(name))
@@ -631,7 +637,10 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         body = text.data()
         for s in functions:
             mapped = retail.function_at.get(s.address)
-            expected_name = _cpp_mapping(retail, s.name, ledger, definition=s.address).name if cpp else s.name
+            expected_name = s.name
+            if cpp:
+                expected_name = _cpp_mapping(retail, s.name, ledger, definition=s.address,
+                                             local_source=source if s.local else None).name
             require(mapped and mapped.name == expected_name and len(retail.at[s.address]) == 1 and s.size > 0
                     and not s.size % 4 and s.address == (cursor+7) & ~7, f"function placement {s.name}")
             gap = s.address - cursor
@@ -681,7 +690,7 @@ def hilo(code, targets, *, retail=None):
         return
     end = mixed.BASE + len(code)
     starts, after, likely, calls = [], {}, set(), set()
-    kills = set()
+    kills, unwinds = set(), set()
     if retail:
         text = retail.section(".text")
         require(text.address == mixed.BASE and text.data == code and text.size == len(code), "HI/LO image")
@@ -706,11 +715,18 @@ def hilo(code, targets, *, retail=None):
             if not ins.doesLink() and (ins.isBranch() or ins.isJumpWithAddress()):
                 paths.append(ins.getBranchVramGeneric())
             after[pc+4] = paths
-    # A branch into a delay slot bypasses its JAL. Keep the unknown
-    # value live on both paths whenever the slot has another entry.
-    if kills:
-        kills.difference_update(retail.function_at)
-        kills.difference_update(dest for paths in after.values() for dest in paths)
+    if retail:
+        # Check each direct callee once. A separate entry into the delay
+        # slot bypasses the call and still falls through to its successor.
+        redirects = {pc for pc in retail.function_at if hilo_proof.redirects_return(retail, pc)}
+        unwinds = {slot for slot in calls if retail.word(slot-4) >> 26 == 3
+                   and (retail.word(slot-4) & 0x3ffffff) << 2 in redirects}
+    if kills or unwinds:
+        entries = set(retail.function_at)
+        entries.update(dest for paths in after.values() for dest in paths)
+        kills.difference_update(entries)
+        for slot in unwinds - entries:
+            after[slot] = []
     for high, register, value in starts:
         # A LUI in an ordinary branch slot still dominates the direct
         # fallthrough, but a call may clobber that register before returning.
@@ -734,8 +750,7 @@ def hilo(code, targets, *, retail=None):
             next_pcs = after.get(pc, (pc+4,))
             # Calls take effect after their delay slot. A saved copy in
             # that slot survives even if the original register does not.
-            if not ((reg == 2 and pc in kills) or (rd == reg and ins.modifiesRd()) or (rt == reg and ins.modifiesRt())
-                    or (rs == reg and ins.modifiesRs())):
+            if not (reg == 2 and pc in kills or hilo_proof.writes(ins, word, reg)):
                 pending.extend((n, reg, indirect or pc in after) for n in next_pcs)
             # Copies do not prove direct pairs. Track their uses to reject
             # ambiguous references instead of preserving linked immediates.
@@ -882,8 +897,22 @@ def export_literal(proof, pc, section, target, owned, compiled, dest, numeric):
     return None
 
 
-def literal_proof(proof, pc, section, target, owned, compiled, definitions, *, provider=None, units=()):
+def literal_proof(proof, pc, section, target, owned, compiled, definitions, *, provider=None, units=(),
+                  numeric=None):
     part = owned[target]
+    # A retained pair of s16 glyphs may encode a byte inside a private
+    # string pool. Reuse the renderer proof and require a relocated owner.
+    if (proof and not provider and section == ".data" and part.section == part.selector == ".rodata"
+            and numeric and numeric.get(pc) == "font dimensions and codes"
+            and proof.retail.word(pc) == target and not overlaps_map(proof.retail, pc, 4)):
+        for unit in units:
+            if unit.obj != part.obj or part not in unit.data:
+                continue
+            for site, kind, name, addr in unit.relocations:
+                if (kind == R_MIPS_HI16 and name == part.section and addr == part.start
+                        and unit.start <= site <= unit.start+unit.size-8
+                        and (site+4, R_MIPS_LO16, name, addr) in unit.relocations):
+                    return pc, target, numeric[pc], part.section, part.start, part.size
     if (proof and not provider and section == ".rodata" and part.section == part.selector == ".lit4"
             and target % 4 and not (part.start | part.size) % 4):
         retail = proof.retail
@@ -1127,6 +1156,8 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
                           for pc in range(high+4, low+4, 4)), f"unproven private pair at {high:#x}")
         elif indirect or word >> 26 == 13 or any(pc in labels for pc in range(high+4, low+4, 4)):
             witness = proof and proof(high, low, target, exports.get(target))
+            if not witness and proof:
+                witness = proof.joined(high, low, target, exports.get(target), units)
             check(target, witness, f"ambiguous HI/LO path at {high:#x}")
             if witness == "literal":
                 continue
@@ -1162,14 +1193,15 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
                     check(pc, fields.get(pc) == (R_MIPS_32, target), f"unrelocated data pointer at {pc:#x}")
                 else:
                     if proof and evidence is not None and pc not in refs:
+                        if numeric is None and (target in exports and exports[target].section == ".data"
+                                                or sec.name == ".data" and owned[target].section == ".rodata"):
+                            numeric = scalars.evidence(image, proof.retail, units)
                         if target in exports:
-                            if numeric is None and exports[target].section == ".data":
-                                numeric = scalars.evidence(image, proof.retail, units)
                             witness = export_literal(proof, pc, sec.name, target, owned, compiled,
                                                      exports[target], numeric)
                         else:
                             witness = literal_proof(proof, pc, sec.name, target, owned, compiled,
-                                                    (s for u in units for s in u.symbols), units=units)
+                                                    (s for u in units for s in u.symbols), units=units, numeric=numeric)
                         if witness:
                             evidence.append(witness)
                             continue
