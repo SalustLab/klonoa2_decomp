@@ -23,6 +23,56 @@ need, hit a blocker or give up on a function. Keep it short:
 | [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
+### Stage 27B-Sniper 1
+
+- Shougrd A (0x2BF828, 3,096 bytes) is unflagged EXACT. Keeping
+  the clamp environment and initial cursor in caller scope let the
+  colour reuse the Y rotation at sp+0x90, with UV state at sp+0xA0.
+  In the previous inline draw, RGB stores used the matrix as their
+  base from .rtl onwards. The separate W reads at +0x80C and +0x858
+  and T before S restored the projection sequence.
+- Smoke A (0x2C0DD8, 9,716 bytes plus four bytes of padding) stopped
+  on the third identical text output. At +0x20A4 the camera product
+  lost its line note by .lreg. An isolated in-place helper restored
+  STABS without changing text. The 26 differences are seven spills
+  assigned in .greg, including the MFIFO byte index at sp+0x10C
+  instead of sp+0x100. The frame and matrix addresses match. Moving
+  the GIF counter changed PRE order but moved the zero store from
+  +0x1B8C. Both draft and helper stayed private.
+- Against 3208db7, `kl2.py compare` found only the Shougrd addition.
+  `verify` passed 7,658/7,658. Mapped coverage is 1,974,608 bytes
+  (86.40%). Both CI modes and 1,166 private WSL tests passed with
+  zero skips, new flags or link diagnostics. Read-only text base
+  and provider checks passed for Shougrd at 0x2BF828 and the existing
+  Smoke functions at 0x2C33D0. No Gold link or admission ran.
+
+### Stage 27B-Sniper 2
+
+No ledger change from 3208db7. Full-TU checks with `-da` reproduced
+three private drafts. The stopping counts include the initial output
+when testing for three identical diffs.
+
+- Taki A, 0x2D24C8, 14 words. In `.cse` and `.lreg`, UIDs 659 and 661
+  both write pseudo 409. Reload reuses sp+0x48 at +0x290 and +0x448.
+  At +0x708, `.gcse` turns work+0x80 into a copy of s1. Identical
+  outputs at a0, a3 and a6.
+- Taki B, 0x2D3110, 61 words. The constant and test matrix have
+  19 references over 412 instructions and 4 over 232 respectively.
+  The Z store memory output folded to sp+0x50, leaving the rotation
+  pointer at seven references. The isolated header check changed no
+  results. Identical outputs at b0, b1 and b2. The 0x2D4248 wrapper
+  needs the missing definition and stays private.
+- Camera grid, 0x2D8570, 109 words at 4,888 bytes. PRE numbers the
+  four spilled addresses in hash order. Direct indexing restores the
+  +0xECC load. Using the array reference for the opposite endpoint
+  gives 106 words at 4,896 bytes and displaces the call at +0x12C0.
+  Moving GridAngle out of the function removes its unmapped constructor.
+  Stopped at u11 after ten cumulative misses.
+- `verify` passed 7,657/7,657 and `compare` reported zero changes.
+  No new flags or link diagnostics. Read-only `ownership.text_base`
+  and `batch.provider` rejected all three TUs for incompatible bases.
+  No Gold link or admission ran.
+
 ### Stage 26B matching
 
 Two unflagged EXACT additions cover 14,592 mapped bytes. Against

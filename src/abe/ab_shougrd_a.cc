@@ -1,6 +1,8 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_packet.h"
+#include "abe/ab_particle_env.h"
+#include "abe/ab_drawenv.h"
 #include "abe/ab_random.h"
 #include <ee_qword.h>
 #include <ee_vu0.h>
@@ -61,6 +63,24 @@ struct ShougrdModel {
     s16 texid;
 };
 
+struct ShougrdEnv {
+    f32 x, y, w, h, tw, th;
+
+    void Load(s32 id) {
+        CTexManager *mgr = &CTexManager::m_instance;
+        TEXINFO *info = &texinfo[mgr->Index(id)];
+        tw = 1 << ((info->tex0 >> 26) & 15);
+        th = 1 << ((info->tex0 >> 30) & 15);
+        x = info->px / tw;
+        y = info->py / th;
+        s32 t = mgr->Index(id);
+        w = Pw(t) / tw;
+        h = Ph(t) / th;
+    }
+};
+
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
 extern "C" {
 extern void (*D_3BE4E0[])(OBJWORK *);
 extern ShougrdModel *D_3FC794;
@@ -68,6 +88,123 @@ void func_002C0BB0(ShougrdPool *);
 void func_002C0C60(ShougrdStorage *, s32);
 void func_002C0D00(void *);
 void func_002C0D08(void *);
+
+extern ShougrdModel *D_3FC798;
+
+struct ShougrdMatrix {
+    struct Row {
+        sceVu0FVECTOR v;
+        Row() {}
+    } rows[4];
+    sceVu0FMATRIX &Get() { return *(sceVu0FMATRIX *)rows; }
+};
+
+struct ShougrdPacket : CGifPacket {
+    ShougrdPacket(void *buffer) { Init(buffer); }
+};
+
+struct ShougrdStrip {
+    bool Draw(ShougrdModel *model, CGifPacket *pp, sceVu0FMATRIX mat, s32 *color) {
+        bool visible = false;
+        ShougrdEnv env;
+        env.Load(model->texid);
+        CGifPacket::CData *r = pp->m_end;
+        for (s32 i = 0; i < 1; i++) {
+            f32 u = env.x;
+            for (s32 j = 0; j < 10; j++) {
+                f32 t = env.y;
+                for (s32 k = 0; k < 2; k++) {
+                    s32 *v = (s32 *)r[2].word;
+                    abVu0RotTransPers(v, mat, model->point[i + k][j], 0);
+                    // Retail tests W at +0x80C and reloads it for Q at +0x858.
+                    if (((volatile s32 *)v)[3] > 0)
+                        return false;
+                    if (v[0] > 0x6C00 && v[0] < 0x9400 && v[1] > 0x7900 && v[1] < 0x8700)
+                        visible = true;
+                    f32 q = 16.0f / v[3];
+                    f32 *st = (f32 *)r[0].word;
+                    st[1] = t * q;
+                    st[0] = u * q;
+                    st[2] = q;
+                    ee_copy_qword(r + 1, color);
+                    r[1].word[3] = j == 0 || j == 9 ? 0 : color[3];
+                    t += env.h;
+                    r += 3;
+                }
+                u += env.w * (1.0f / 9);
+            }
+        }
+        if (visible) {
+            pp->m_end = r;
+            pp->Terminate(0x412, 3, 0x25C);
+        }
+        return visible;
+    }
+};
+
+void func_002BF828(OBJWORK *objw) {
+    ShougrdWork *work = (ShougrdWork *)objw->work;
+    void *buffers[2] = {(void *)0x70000000, (void *)0x70001000};
+    s32 index = 0;
+    D_3FC798 = (ShougrdModel *)0x70002000;
+    *D_3FC798 = *D_3FC794;
+    ShougrdPacket pack((void *)0x70000000);
+    pack.Add(SCE_GS_ALPHA_2, 0x48);
+    pack.Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pack.Add(SCE_GS_TEST_2, 0x70000);
+    pack.Add(SCE_GS_TEXFLUSH, 0);
+    pack.Add(SCE_GS_TEX0_2, ParticleTex0<1, 0>(D_3FC798->tex0));
+    pack.Add(SCE_GS_TEX1_2, 0x60);
+    IENV env;
+    Get(&env, D_3FC798->texid);
+    pack.Add(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, env.x, env.x + env.w - 1, env.y, env.y + env.h - 1));
+    pack.Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    pack.SendFromSPAD();
+    index ^= 1;
+    CGifPacket *pp = &pack;
+    Cursor prev = Cursor(work->pool.begin) + (-1);
+    for (ShougrdParticle *p = func_002C0AD0(&work->pool, prev); p; p = func_002C0AD0(&work->pool, p)) {
+        pp->m_buf = (CGifPacket::CData *)buffers[index];
+        pp->m_end = pp->m_buf + 2;
+        pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+        ShougrdMatrix mat;
+        ee_unit_matrix(mat.Get());
+        mat.rows[0].v[0] = mat.rows[2].v[2] = p->x;
+        mat.rows[1].v[1] = p->y;
+        {
+            sceVu0FMATRIX rot;
+            sceVu0FVECTOR *dst = mat.Get();
+            sceVu0FVECTOR *src = mat.Get();
+            sceVu0FVECTOR *tmp = rot;
+            f32 angle = p->rot;
+            f32 sn = _sin(angle);
+            f32 cs = _cos(angle);
+            ee_rotation_y(tmp, cs, -sn, sn);
+            ee_mul_matrix(dst, rot, src);
+        }
+        ee_translate_matrix(mat.Get(), mat.Get(), p->pos);
+        ee_mul_matrix(mat.Get(), GameGbl.wsm, mat.Get());
+        sceVu0IVECTOR color;
+        s32 alpha = p->alpha;
+        color[0] = 128;
+        color[1] = 128;
+        color[2] = 128;
+        color[3] = alpha;
+        ShougrdStrip strip;
+        if (strip.Draw(D_3FC798, pp, mat.Get(), color)) {
+            index ^= 1;
+            sceDmaSync(DmaChGIF, 0, 0);
+            pp->SendFromSPAD();
+        }
+    }
+    pp->m_buf = (CGifPacket::CData *)buffers[index];
+    pp->m_end = pp->m_buf + 2;
+    pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+    SetDrawEnv(pp);
+    sceDmaSync(DmaChGIF, 0, 0);
+    pp->SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
+}
 
 void func_002C0440(OBJWORK *objw) {
     objw->bun0 = 1;
