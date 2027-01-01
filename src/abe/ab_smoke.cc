@@ -11,6 +11,9 @@
 
 extern "C" {
 #include "nakano/objfunc.h"
+#include "nakano/main.h"
+#include "nakano/k_math.h"
+extern sceVu0FMATRIX camrev;
 }
 
 class CParticle;
@@ -75,9 +78,306 @@ public:
     void Reset(s32 n);
 };
 
+struct SmokeAModel {
+    u8 unk00[0x10];
+    sceVu0FVECTOR point[4];
+    sceVu0FVECTOR uv[4];
+    unsigned long tex0;
+    u8 unk98[8];
+    s16 texid;
+};
+
+extern SmokeAModel *D_3FC7A4;
+extern SmokeAModel *D_3FC7A8;
+
+struct SmokeAVector {
+    f32 x, y, z, w;
+
+    void Set(f32 a, f32 b, f32 c, f32 d) {
+        x = a;
+        y = b;
+        z = c;
+        w = d;
+    }
+};
+
+extern SmokeAVector D_65C2C0;
+extern SmokeAVector D_65C2B0;
+extern SmokeAVector D_65C2A0;
+extern SmokeAVector D_65C290;
+
+struct CGifPacketMfifo : CGifPacket {
+    void SendFromSPAD();
+};
+
+extern s32 MfifoOn;
+extern "C" SmokeParticle *func_002C56B8(ParticlePool<SmokeParticle> *, SmokeParticle *);
+
+template <class Packet> struct SmokePacket : Packet {
+    SmokePacket(void *buffer) { this->Init(buffer); }
+};
+
+struct SmokeColour {
+    sceVu0IVECTOR v;
+
+    void Set(s32 r, s32 g, s32 b, s32 alpha) {
+        v[0] = r;
+        v[1] = g;
+        v[2] = b;
+        v[3] = alpha;
+    }
+};
+
+struct SmokeDraw {
+    static const s32 &Projected(s32 i) {
+        return ((s32 *)0x70000060)[i];
+    }
+
+    static bool Visible(sceVu0FMATRIX mtx) {
+        abVu0RotTransPers((s32 *)0x70000060, mtx, (f32 *)0x70000070, 0);
+        const s32 &x = Projected(0), &y = Projected(1);
+        bool inside = x > 0x6800 && x < 0x9800 && y > 0x7500 && y < 0x8B00;
+        return inside;
+    }
+
+    static s32 CheckBox() {
+        f32 *pos = (f32 *)0x70000070;
+        f32 *low = (f32 *)0x70000040;
+        f32 *high = (f32 *)0x70000050;
+        s32 *v = (s32 *)0x70000060;
+        ee_copy_qword(pos, low);
+        if (Visible(*(sceVu0FMATRIX *)0x70000000)) {
+            bool positive = v[3] > 0;
+            if (positive) return 8;
+        }
+        pos[0] = high[0];
+        if (Visible(*(sceVu0FMATRIX *)0x70000000)) {
+            bool positive = v[3] > 0;
+            if (positive) return 7;
+        }
+        pos[1] = high[1];
+        if (Visible(*(sceVu0FMATRIX *)0x70000000)) {
+            bool positive = v[3] > 0;
+            if (positive) return 6;
+        }
+        pos[0] = low[0];
+        if (Visible(*(sceVu0FMATRIX *)0x70000000)) {
+            bool positive = v[3] > 0;
+            if (positive) return 5;
+        }
+        pos[2] = high[2];
+        if (Visible(*(sceVu0FMATRIX *)0x70000000)) {
+            bool positive = v[3] > 0;
+            if (positive) return 4;
+        }
+        pos[1] = low[1];
+        if (Visible(*(sceVu0FMATRIX *)0x70000000)) {
+            bool positive = v[3] > 0;
+            if (positive) return 3;
+        }
+        pos[0] = high[0];
+        if (Visible(*(sceVu0FMATRIX *)0x70000000)) {
+            bool positive = v[3] > 0;
+            if (positive) return 2;
+        }
+        // The last corner really copies max.y to x (0x2C1214).
+        pos[0] = high[1];
+        if (Visible(*(sceVu0FMATRIX *)0x70000000)) {
+            bool positive = v[3] > 0;
+            if (positive) return 1;
+        }
+        return 0;
+    }
+
+    static void Reset(CGifPacket *pp, void *buffer) {
+        pp->m_buf = (CGifPacket::CData *)buffer;
+        pp->m_end = pp->m_buf + 2;
+        pp->m_giftag1 = pp->m_giftag0 = pp->m_buf + 1;
+    }
+
+    static SmokeParticle *Begin(CWorkSmokeA *work) {
+        CWorkSmokeA::Cursor prev;
+        CWorkSmokeA::Cursor start = work->data;
+        prev.ptr = start.ptr - 1;
+        return func_002C56B8((ParticlePool<SmokeParticle> *)work, prev.ptr);
+    }
+
+    static void Rotate(sceVu0FMATRIX dst, sceVu0FMATRIX src, f32 angle) {
+        sceVu0FMATRIX rot;
+        sceVu0FVECTOR *rows = rot;
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(rows, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+    }
+
+    static bool Project(CGifPacket *pp, SmokeAModel *model, ParticleMatrix &matrix, s32 *rgba) {
+        struct Regs {
+            sceVu0FVECTOR uv;
+            sceVu0IVECTOR rgba;
+            sceVu0IVECTOR xyz;
+        };
+        Regs *regs = (Regs *)pp->m_end;
+        bool visible = false;
+        for (s32 i = 0; i < 4; i++) {
+            ee_copy_qword(regs->uv, model->uv[i]);
+            ee_copy_qword(regs->rgba, rgba);
+            s32 *v = regs->xyz;
+            abVu0RotTransPers(v, matrix.Get(), model->point[i], 0);
+            v[3] = 0;
+            if (((v[0] | v[1] | (v[2] >> 4)) >> 16) != 0) return false;
+            bool inside = v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+            if (inside) visible = true;
+            regs++;
+        }
+        if (visible) {
+            pp->m_end = (CGifPacket::CData *)regs;
+            pp->Terminate(0x412, 3, 0x254);
+        }
+        return visible;
+    }
+
+    static void Billboard(ParticleMatrix &lsm, SmokeParticle *p) {
+        sceVu0FVECTOR *view = lsm.Get();
+        ee_premul_matrix(view, camrev);
+        ee_translate_matrix(lsm.Get(), lsm.Get(), p->pos);
+        sceVu0FVECTOR *screen = GameGbl.wsm;
+        ee_mul_matrix(lsm.Get(), screen, lsm.Get());
+    }
+
+    static bool Draw(SmokeParticle *p, CGifPacket *pp, s32 *color) {
+        SmokeColour rgba;
+        ParticleMatrix lsm;
+        ee_unit_matrix(lsm.Get());
+        lsm.rows[0].v[0] = lsm.rows[1].v[1] = lsm.rows[2].v[2] = p->scale;
+        Rotate(lsm.Get(), lsm.Get(), p->rot);
+        Billboard(lsm, p);
+        s32 alpha = p->life >> color[3];
+        if (p->alpha < alpha) alpha = p->alpha;
+        rgba.Set(color[0], color[1], color[2], alpha);
+        return Project(pp, D_3FC7A8, lsm, rgba.v);
+    }
+};
+
+static inline void SmokeDrawMfifo(CWorkSmokeA *work, OBJWORK *objw) {
+    void *buffer[2] = {(void *)0x70000000, (void *)0x70001000};
+    s32 flip = 0;
+    ee_copy_matrix((void *)0x70000000, GameGbl.wsm);
+    ee_add_xyzw((f32 *)0x70000040, objw->posi, &D_65C2C0.x);
+    ee_add_xyzw((f32 *)0x70000050, objw->posi, &D_65C2B0.x);
+    work->enabled = SmokeDraw::CheckBox();
+    if (!work->enabled) {
+        ee_add_xyzw((f32 *)0x70000040, objw->posi, &D_65C2A0.x);
+        ee_add_xyzw((f32 *)0x70000050, objw->posi, &D_65C290.x);
+        work->enabled = SmokeDraw::CheckBox();
+        if (!work->enabled) return;
+    }
+    D_3FC7A8 = (SmokeAModel *)0x70002000;
+    *D_3FC7A8 = *D_3FC7A4;
+    SmokePacket<CGifPacketMfifo> pack(buffer[flip]);
+    pack.Add(SCE_GS_ALPHA_2, 0x44);
+    pack.Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pack.Add(SCE_GS_TEST_2, 0x70001);
+    pack.Add(SCE_GS_TEXFLUSH, 0);
+    pack.Add(SCE_GS_TEX0_2, ParticleTex0<1, 0>(D_3FC7A8->tex0));
+    pack.Add(SCE_GS_TEX1_2, 0x60);
+    IENV env;
+    Get(&env, D_3FC7A8->texid);
+    unsigned long clamp = SCE_GS_SET_CLAMP(2, 2, env.x, env.x + env.w - 1, env.y, env.y + env.h - 1);
+    pack.Add(SCE_GS_CLAMP_2, clamp);
+    pack.Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    flip ^= 1;
+    CGifPacketMfifo *pp = &pack;
+    pp->SendFromSPAD();
+
+    SmokeParticle *p = SmokeDraw::Begin(work);
+    SmokeDraw::Reset(&pack, buffer[flip]);
+    // The MFIFO back edge at 0x2C1EB4 reuses the first particle.
+    while (p) {
+        if (SmokeDraw::Draw(p, pp, work->color)) {
+            flip ^= 1;
+            abMfifoSync(0);
+            pp->SendFromSPAD();
+            SmokeDraw::Reset(pp, buffer[flip]);
+        }
+    }
+    SmokeDraw::Reset(pp, buffer[flip]);
+    SetDrawEnv(pp);
+    sceDmaSync(DmaChfromSPR, 0, 0);
+    pp->SendFromSPAD();
+    sceDmaSync(DmaChfromSPR, 0, 0);
+}
+
+static inline void SmokeDrawGif(CWorkSmokeA *work, OBJWORK *objw) {
+    void *buffer[2] = {(void *)0x70000000, (void *)0x70001000};
+    s32 flip = 0;
+    s32 count;
+    ee_copy_matrix((void *)0x70000000, GameGbl.wsm);
+    ee_add_xyzw((f32 *)0x70000040, objw->posi, &D_65C2C0.x);
+    ee_add_xyzw((f32 *)0x70000050, objw->posi, &D_65C2B0.x);
+    work->enabled = SmokeDraw::CheckBox();
+    if (!work->enabled) {
+        ee_add_xyzw((f32 *)0x70000040, objw->posi, &D_65C2A0.x);
+        ee_add_xyzw((f32 *)0x70000050, objw->posi, &D_65C290.x);
+        work->enabled = SmokeDraw::CheckBox();
+        if (!work->enabled) return;
+    }
+    D_3FC7A8 = (SmokeAModel *)0x70002000;
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    volatile u32 *dma = D9_CHCR;
+    dma[0x80 / 4] = (u32)D_3FC7A8 | 0x80000000;
+    dma[0x10 / 4] = (u32)D_3FC7A4;
+    dma[0x20 / 4] = sizeof(SmokeAModel) / 16;
+    dma[0] = 0x100;
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    SmokePacket<CGifPacket> pack(buffer[flip]);
+    pack.Add(SCE_GS_ALPHA_2, 0x42);
+    pack.Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pack.Add(SCE_GS_TEST_2, 0x73001);
+    pack.Add(SCE_GS_TEXFLUSH, 0);
+    pack.Add(SCE_GS_TEX0_2, ParticleTex0<1, 0>(D_3FC7A8->tex0));
+    pack.Add(SCE_GS_TEX1_2, 0x60);
+    IENV env;
+    Get(&env, D_3FC7A8->texid);
+    unsigned long clamp = SCE_GS_SET_CLAMP(2, 2, env.x, env.x + env.w - 1, env.y, env.y + env.h - 1);
+    pack.Add(SCE_GS_CLAMP_2, clamp);
+    pack.Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    flip ^= 1;
+    CGifPacket *pp = &pack;
+    pp->SendFromSPAD();
+
+    SmokeParticle *p = SmokeDraw::Begin(work);
+    count = 0;
+    while (p) {
+        SmokeDraw::Reset(pp, buffer[flip]);
+        do {
+            if (SmokeDraw::Draw(p, pp, work->color)) count++;
+            p = func_002C56B8((ParticlePool<SmokeParticle> *)work, p);
+            if (!p) break;
+        } while (count < 10);
+        flip ^= 1;
+        sceDmaSync(DmaChGIF, 0, 0);
+        count = 0;
+        pp->SendFromSPAD();
+    }
+    SmokeDraw::Reset(pp, buffer[flip]);
+    SetDrawEnv(pp);
+    sceDmaSync(DmaChGIF, 0, 0);
+    pp->SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
+}
+
+extern "C" void func_002C0DD8(OBJWORK *objw) {
+    CWorkSmokeA *work = (CWorkSmokeA *)objw->work;
+    if (MfifoOn) {
+        SmokeDrawMfifo(work, objw);
+    } else {
+        SmokeDrawGif(work, objw);
+    }
+}
+
 extern "C" {
 SmokeParticle *func_002C5828(ParticleStorage<SmokeParticle> *, SmokeParticle *);
-void func_002C0DD8(OBJWORK *);
 void func_002C5708(CWorkSmokeA *);
 void func_002C58B8(OBJWORK *);
 
@@ -209,15 +509,6 @@ OBJWORK *abSetSmokeA(sceVu0FVECTOR pos) {
 
 }
 
-struct SmokeAModel {
-    u8 unk00[0x10];
-    sceVu0FVECTOR point[4];
-    sceVu0FVECTOR uv[4];
-    unsigned long tex0;
-    u8 unk98[8];
-    s16 texid;
-};
-
 struct SmokeAUV {
     f32 x, y, w, h, tw, th;
 
@@ -232,9 +523,6 @@ struct SmokeAUV {
         h = Ph(id) / th;
     }
 };
-
-extern SmokeAModel *D_3FC7A4;
-extern SmokeAModel *D_3FC7A8;
 
 extern "C" void abInitSmokeA() {
     SmokeAModel *model = (SmokeAModel *)getBuff(1, sizeof(SmokeAModel), NULL, NULL);
@@ -426,22 +714,6 @@ void CObjwork<CParticle>::Reset(s32 n) {
     ParticleStorage<SmokeParticle>::Reset(n);
 }
 
-struct SmokeAVector {
-    f32 x, y, z, w;
-
-    void Set(f32 a, f32 b, f32 c, f32 d) {
-        x = a;
-        y = b;
-        z = c;
-        w = d;
-    }
-};
-
-extern SmokeAVector D_65C2C0;
-extern SmokeAVector D_65C2B0;
-extern SmokeAVector D_65C2A0;
-extern SmokeAVector D_65C290;
-
 extern "C" void abObjSmokeA__ctor() {
     D_65C2C0.Set(-20.0f, -800.0f, -111.0f, 0.0f);
     D_65C2B0.Set(550.0f, 0.0f, 230.0f, 0.0f);
@@ -456,10 +728,6 @@ template <> void Heap::Delete<CWorkSmokeA>(CWorkSmokeA *work) {
 template <> void ntl::allocator<CParticle>::deallocate(CParticle *p) {
     freemem(p);
 }
-
-struct CGifPacketMfifo : CGifPacket {
-    void SendFromSPAD();
-};
 
 void CGifPacketMfifo::SendFromSPAD() {
     m_buf->quad = 0;

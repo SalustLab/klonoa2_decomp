@@ -6680,6 +6680,7 @@ address	symbol	source	size
 0x002C0D10	func_002C0D10	src/abe/ab_shougrd_a.cc	156
 0x002C0DB0	func_002C0DB0	src/abe/ab_shougrd_a.cc	28
 0x002C0DD0	func_002C0DD0	src/abe/ab_shougrd_a.cc	8
+0x002C0DD8	func_002C0DD8	src/abe/ab_smoke.cc	9716
 0x002C33D0	func_002C33D0	src/abe/ab_smoke.cc	8
 0x002C33D8	func_002C33D8	src/abe/ab_smoke.cc	964
 0x002C37A0	func_002C37A0	src/abe/ab_smoke.cc	104
