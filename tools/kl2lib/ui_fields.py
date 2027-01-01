@@ -206,6 +206,25 @@ def selector_fields(retail, fields, draw, plate):
     return result
 
 
+def selector_origins(retail, fields, draw, mark, sprite):
+    """Only the origin of an indexed selector dispatched to the proven mark renderer."""
+    table = indexed(retail, fields, "Selectors", draw+20, 2, (0x42080, 0x822021))
+    selectors = rows(retail, table, 48) if table else ()
+    # The delay slots load s0 from Selectors[i] and pass it to sel->draw_mark at +44.
+    if (not selectors or retail.by_name["Selectors"][0].size < 4*len(selectors)
+            or not sequence(retail, draw+40, 0x8c900000)
+            or not sequence(retail, draw+316, 0x8e02002c, 0x40f809, 0x200202d)
+            or not sequence(retail, mark+12, 0x80802d)):
+        return set()
+    # The callback adds the up offset to x and y separately and passes the stack pair to kzGIM_Draw.
+    if ((mark+204, R_MIPS_26, ".text", sprite) not in fields
+            or not sequence(retail, mark+160, 0x27a40040, 0x96020000, 0x96030004, 0x431021, 0xa7a20040,
+                            0x96020002, 0x96030006, 0x431021, 0xa7a20042, 0x3405ffff,
+                            0x2786d608, 0x0c000000 | sprite >> 2, 0x2407006c)):
+        return set()
+    return {sel for sel in selectors if retail.word(sel+44) == mark}
+
+
 def sites(retail, units, proof):
     names = ("kzGIM_Draw", "kzTD_Draw_Ground", "kzTD_Draw_Window", "kzTD_Draw_Selector", "kzTD_Draw_Plate_Std")
     result = set()
@@ -218,6 +237,8 @@ def sites(retail, units, proof):
         result.update(sprite_fields(retail, fields, draw, proof))
         result.update(window_fields(retail, fields, ground, window))
         result.update(selector_fields(retail, fields, selector, plate))
+        if "kzTD_Draw_Mark_Std" in functions:
+            result.update(selector_origins(retail, fields, selector, functions["kzTD_Draw_Mark_Std"], draw))
     return result
 
 
