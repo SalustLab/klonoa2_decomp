@@ -433,7 +433,7 @@ def manifest_row(checksum, path):
     return f"{checksum}  {name}\n"
 
 
-def checker_inputs(root, obj):
+def checker_inputs(root, obj=None):
     # Pin the complete input set of the isolated checker reproduction, including
     # compiler components and saved outputs. No compilation in the original cache.
     compiler = toolchain.compiler_dir()
@@ -443,7 +443,8 @@ def checker_inputs(root, obj):
                                            "matched.tsv", "symbol_addrs_all.txt")]
     rows = [(p, p.relative_to(root)) for p in files]
     rows.extend((p, "cc/" + str(p.relative_to(compiler))) for p in sorted(compiler.rglob("*")) if p.is_file())
-    rows.extend((p, p.name) for p in (obj.with_suffix(".i"), obj.with_suffix(".s")))
+    if obj is not None:
+        rows.extend((p, p.name) for p in (obj.with_suffix(".i"), obj.with_suffix(".s")))
     return "".join(manifest_row(digest(p), key) for p, key in rows)
 
 

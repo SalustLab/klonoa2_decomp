@@ -77,9 +77,17 @@ def receipt(path, entries):
     return mixed.witness(path, mixed.manifest(entries).encode())
 
 
+def provider_summary(units):
+    sectioned = sum(isinstance(u, batch.SectionedUnit) for u in units)
+    if sectioned:
+        return f"{len(units)-sectioned} checker objects, {sectioned} recompiled with function sections"
+    return f"{len(units)} original providers"
+
+
 def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
         checker=CHECK, intermediates=INDEX, common_pin=COMMON, phase_pin=PHASE,
-        allow_unused=False, structured=False, assisted=False):
+        allow_unused=False, structured=False, assisted=False, sections=False):
+    require(not sections or assisted and structured and qualify, "function sections require the full graph")
     for p in (report, linker, out):
         require(gold.unredirected(p) and str(p).splitlines() == [str(p)], "invalid path")
     folder = "stage" + stage.lower()
@@ -91,7 +99,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
         pins[linker] = gold.READER
         external = authenticated_snapshot(pins)
         external.update(mixed.snapshot([RETAIL, ledger, symbols, *map(Path, rebuild.PINS)]))
-    first = Path(rows[0]["object"])
+    first = next(Path(r["object"]) for r in rows if r["source"].endswith(".c")) if sections else Path(rows[0]["object"])
     out.mkdir()
     split, control, work = out / "split", out / "control", out / "mixed"
     saved = {out / "common.sha256": mixed.create(out / "common.sha256", common(first, common_pin))}
@@ -103,8 +111,10 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
     entries = progress.read_ledger(ledger)
 
     def provider(row):
+        obj = row.get("native") if sections else None
         return batch.provider(row, pins[Path(row["object"])], entries, retail, image, phase,
-                              allow_unused=allow_unused, assisted=assisted)
+                              allow_unused=allow_unused, assisted=assisted, bind_common=sections,
+                              native=(obj, pins[obj]) if obj else None)
 
     evidence = []
     proof = hilo_proof.Callers(json.loads(original(report, checker)), pins, entries, retail) if assisted else None
@@ -148,12 +158,13 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
             require(not u.pop("data") and not u.pop("gp0"), "unexpected Stage 9A data")
     manifest = out / "manifest.json"
     saved[manifest] = mixed.create(manifest, (json.dumps(record, indent=2) + "\n").encode())
-    print(f"{len(units)} original providers, {len(pieces)} input ranges, {len(refs)} redirects")
+    print(f"{provider_summary(units)}, {len(pieces)} input ranges, {len(refs)} redirects")
     work.mkdir()
     source = batch.assembly((split / "text.s").read_text(), layout, pieces, definitions, refs)
     labels = set(re.findall(r"^(L[0-9A-F]{8}):$", source, re.M))
     for name, data in [("retained.s", source.encode()), ("mask.bin", (split / "mask.bin").read_bytes()),
-                       ("mixed.ld", batch.script(layout, pieces, definitions, quote_imports=assisted).encode())]:
+                       ("mixed.ld", batch.script(layout, pieces, definitions, quote_imports=assisted,
+                                                 units=units).encode())]:
         saved[work / name] = mixed.create(work / name, data)
     mixed.inventory(work, saved)
     commands, saved[work / "as.log"] = mixed.execute(work, "as", GAS)
@@ -188,7 +199,7 @@ def run(report, linker, wave, out, *, stage="9A", select=inputs, qualify=None,
         raw = (work / "mixed.elf").read_bytes()
         mixed.check_raw(raw, image, (control / "linked.elf").read_bytes())
         batch_validate.linked(raw, (work / "mixed.map").read_text(), image, pieces, definitions, labels,
-                              declarations=(d for u in units for d in u.unused))
+                              declarations=(d for u in units for d in u.unused), units=units)
         outputs[work / "edges.tsv"] = mixed.write_edges(work, edges)
         packed = rebuild.package(split, raw, rebuild.sections(image))
         require(packed == image, "package differs from retail")

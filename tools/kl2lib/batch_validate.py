@@ -164,8 +164,8 @@ def _data(elf, parts, image, layout, owned, exports, fields, references, symbols
                     pc = p.start+i
                     if pc in recorded:
                         dest = next((s for s in exports.values() if s.address <= target < s.address+s.size), None)
-                        if proof and numeric is None and (dest and dest.section == ".data" or
-                                                          p.section == ".data" and storage[target].section == ".rodata"):
+                        if proof and numeric is None and batch.needs_numeric(
+                                proof, dest, p.section, storage[target], target, units):
                             numeric = scalars.evidence(image, proof.retail, units)
                         if dest and proof:
                             witness = batch.export_literal(proof, pc, p.section, target, storage, compiled,
@@ -250,15 +250,17 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
             if pc in pairs or pc in references:
                 require(pc in pairs or jump or gp, f"unexpected redirect at {pc:#x}")
                 kind, target = pairs.get(pc, (R_MIPS_GPREL16 if gp else R_MIPS_26, target))
-                if gp and references.get(pc, (None,))[0] == "base_sbss":
+                if gp and references.get(pc, (None,))[0] in ("base_sbss", "base_lit4"):
                     part = _part(owned, target)
                     owners = [u for u in units if u.obj == part.obj and part in u.data]
-                    require(proof and len(owners) == 1
-                            and batch.private_gp_load(proof.retail, owners[0], part, target, final),
+                    require(proof and len(owners) == 1 and
+                            (batch.literal_load(owners[0], part, pc, target, final)
+                             or batch.private_gp_load(proof.retail, owners[0], part, target, final)),
                             f"unproven private GP load at {pc:#x}")
-                    sec = proof.retail.section(".sbss")
-                    section_refs[pc] = {"base_sbss": batch.Symbol(
-                        "base_sbss", sec.address, sec.size, sec.name, part.obj, "STT_OBJECT", False)}
+                    sec = proof.retail.section(part.section)
+                    name = "base_" + sec.name[1:]
+                    section_refs[pc] = {name: batch.Symbol(
+                        name, sec.address, sec.size, sec.name, part.obj, "STT_OBJECT", False)}
                 addend = _redirect(pc, kind, target, section_refs.get(pc, exports), fields, references, symbols)
                 if kind == R_MIPS_HI16:
                     require(final & 0xffff == (target + 0x8000) >> 16, f"wrong HI16 carry at {pc:#x}")
@@ -388,21 +390,31 @@ def common_owner(lines, pieces, definitions):
     return owners[0]
 
 
-def _map(mapping, layout, pieces, definitions, metadata):
+def discards(rows, pieces, units):
+    """Bind each omission to its exact path, selector and input size."""
+    unused = {(name, p.obj): 0 for p in pieces for name in (".data", ".bss")}
+    for p in pieces:
+        unused.pop((p.selector, p.obj), None)
+    unused.update({(".text", KEEP): 0, (".pdr", KEEP): 0})
+    for u in units:
+        if isinstance(u, batch.SectionedUnit):
+            u.validate()
+            unused.update({(name, u.obj): size for name, size in u.discarded})
+    for row in rows:
+        require(len(row) == 4 and int(row[1], 16) == 0
+                and unused.pop((row[0], row[3]), None) == int(row[2], 16), f"unexpected discard {row}")
+    require(not unused, f"missing discarded rows {unused}")
+
+
+def _map(mapping, layout, pieces, definitions, metadata, *, units=()):
     """Match each global to its preceding input row, including in split data sections."""
+    mapping = re.sub(r"^( ?\.\S+)\n +(?=0x)", r"\1 ", mapping, flags=re.M)
     discard, sep, body = mapping.partition("Memory map")
     lines = [" ".join(row.split()) for row in discard.splitlines() if row.strip()]
     pooled = common_owner(lines, pieces, definitions)
     rows = [row.split() for row in lines]
     require(sep and rows and rows.pop(0) == ["Discarded", "input", "sections"], "map headings")
-    unused = {(name, p.obj) for p in pieces for name in (".data", ".bss")}
-    unused.difference_update((p.selector, p.obj) for p in pieces)
-    unused.update({(".text", KEEP), (".pdr", KEEP)})
-    for row in rows:
-        require(len(row) == 4 and int(row[1], 16) == int(row[2], 16) == 0
-                and (row[0], row[3]) in unused, f"unexpected discard {row}")
-        unused.remove((row[0], row[3]))
-    require(not unused, f"missing discarded rows {unused}")
+    discards(rows, pieces, units)
     body, sep, trailer = body.partition(".note.gnu.gold-version")
     expected = ("0x00000000 0x1c ** note header 0x00000000 0x10 ** fill 0x00000010 0x9 "
                 "** zero fill 0x00000019 0x3")
@@ -418,7 +430,6 @@ def _map(mapping, layout, pieces, definitions, metadata):
     names = {batch.symbol_name(s, True): (s.address, s.obj, s.section)
              for s in definitions if not s.local and s != pooled and s.section != ".reginfo"}
     names[ENTRY] = (0x100008, KEEP, ".text")
-    body = re.sub(r"^( ?\.\S+)\n +(?=0x)", r"\1 ", body, flags=re.M)
     current = None
     for line in body.splitlines():
         fields = line.split()
@@ -440,7 +451,7 @@ def _map(mapping, layout, pieces, definitions, metadata):
     require(not rows and not names and not pooled, "incomplete map")
 
 
-def linked(raw, mapping, image, pieces, definitions, labels, *, declarations=()):
+def linked(raw, mapping, image, pieces, definitions, labels, *, declarations=(), units=()):
     """Supplement mixed.check_raw's load and BFD checks with the full Gold output contract."""
     layout = [s for s in rebuild.sections(image) if s.loaded]
     sections = rebuild.sections(raw)
@@ -464,7 +475,7 @@ def linked(raw, mapping, image, pieces, definitions, labels, *, declarations=())
             "section table or trailing bytes")
     expected = sorted((s.name for s in sections[1:]), key=lambda name: name[::-1], reverse=True)
     require(raw[names.offset:cursor] == b"\0" + b"".join(n.encode() + b"\0" for n in expected), "section names")
-    _map(mapping, layout, pieces, definitions, metadata)
+    _map(mapping, layout, pieces, definitions, metadata, units=units)
     # Gold coalesces unused declarations, retaining a single UND only
     # when no real global definition satisfied the name in this link.
     defined = {s.name for s in definitions if not s.local}

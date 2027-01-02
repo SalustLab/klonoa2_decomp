@@ -54,6 +54,13 @@ def test_gim_pixels_need_the_retained_argument_and_compiled_four_bit_transfer():
         return scalars.gim_pixels(retail, units)
 
     assert check() == set(range(0x308020, 0x308040, 4))
+    # The caller is in a hole between two separately linked text sections.
+    near = batch.Piece(".text", BASE-8, 8, "b.o", ".text.first")
+    far = batch.Piece(".text", BASE+128, 16, "b.o", ".text.last")
+    other = batch.SectionedUnit("b.c", "b.o", "sha", ".text", BASE-8, 24, 0, 0, (), (), (),
+                                text_sections=(near, far))
+    assert check(units=(unit, other)) == set(range(0x308020, 0x308040, 4))
+    assert not check(units=(unit, replace(other, text_sections=(near, replace(far, start=BASE+32)))))
     # The saved argument has to survive until the pixel-format dispatch.
     for offset, op in ((0x108, 0x24040000), (0x144, 0x24110000), (0x1ac, 0x03e00008),
                        (0x1c0, 0x1000007f), (0x2c0, 0x0c040040), (0x264, 0x24110000),

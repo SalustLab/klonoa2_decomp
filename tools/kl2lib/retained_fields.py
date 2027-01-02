@@ -166,16 +166,27 @@ def digit_copy(retail, site):
     return unique_code(retail, pattern)
 
 
-def digit_pair(proof, site, owned):
+def digit_pair(proof, site, owned, *, provider=None):
     retail = proof.retail
     pc = digit_copy(retail, site)
-    if not pc or any(a in owned for a in range(site-8, site+12)):
+    if not pc or not provider and any(a in owned for a in range(site-8, site+12)):
         return None
     found = proof.exact(pc, pc+256)
     draw = retail.addresses_of("kzCHR_Draw_Direct")
     if not found or len(draw) != 1:
         return None
-    entry, obj, _, _ = found
+    entry, obj, start, _ = found
+    if provider:
+        base = site-8
+        piece = owned.get(base)
+        if (entry.source != provider.source or proof.rows[entry.source]["object"] != provider.obj
+                or provider.start+start != entry.address or not piece or piece not in provider.data
+                or piece.start != base or piece.obj != provider.obj or piece.section != ".rodata"
+                or any(owned.get(a) != piece for a in range(base, base+20))
+                or (pc, R_MIPS_HI16, ".rodata", base) not in provider.relocations
+                or (pc+4, R_MIPS_LO16, ".rodata", base) not in provider.relocations
+                or (pc+252, R_MIPS_26, "kzCHR_Draw_Direct", draw[0]) not in provider.relocations):
+            return None
     codes = obj.sections.get(".rodata")
     if (not codes or not codes.data or codes.data[:20] != retail.read(site-8, 20)
             or any(r.offset < 20 for r in codes.relocs)):

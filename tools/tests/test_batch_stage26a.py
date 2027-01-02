@@ -58,7 +58,8 @@ def test_no_extra_candidates_or_changed_core():
         select(rows, core, pins, {CONTAINER}, RELEASED)
 
 
-def light_proof(tmp_path, *, loop=COLOURS, alias=False, rel=True, directive="byte"):
+def light_proof(tmp_path, *, loop=COLOURS, alias=False, rel=True, directive="byte",
+                prefix=b"", gap=b"", tail=b"", extra=()):
     channels = bytes([1, 2, 3, 0, 4, 0, 18, 0, 5, 6, 7, 0, 8, 9, 10, 0])
     data = words(1, 2, 3, 4, 5, 6) + channels
     listing = tmp_path / "lamp.s"
@@ -67,14 +68,15 @@ def light_proof(tmp_path, *, loop=COLOURS, alias=False, rel=True, directive="byt
         + "".join(f"\t.word\t{i}\n" for i in range(1, 7))
         + "".join(f"\t{'.'+directive if i == 4 else '.byte'}\t{v}\n" for i, v in enumerate(channels))
         + "\t.text\n\t.ent\tuse\nuse:\n\tlui\t$2,%hi(lamp)\n\taddiu\t$21,$2,%lo(lamp)\n\t.end\tuse\n")
-    body = loop + words(RET, 0)
-    code = words(0x3c020031, 0x24558000) + body
+    body = tail + loop + words(RET, 0)
+    code = prefix + words(0x3c020031) + gap + words(0x24558000) + body
     obj = tmp_path / "lamp.o"
     symbols = [("", 0, 0, 3, 4), ("lamp", 0, 40, 1, 4), ("use", 0, len(code), 18, 1)]
     parts = [(".data", 1, 3, data, 0, 0, 8, 0), (".reginfo", 0x70000006, 0, bytes(24), 0, 0, 4, 1),
-             (".rel.text", 9, 0, words(0, 0x105, 4, 0x106) if rel else words(0, 0x105), 3, 1, 4, 8)]
-    obj.write_bytes(elf(words(0x3c020000, 0x24550000) + body, symbols, parts))
-    labels = [binary.Symbol("use", 0x100000, True), binary.Symbol("lamp", 0x308000, False, 40)]
+             (".rel.text", 9, 0, words(len(prefix), 0x105, len(prefix)+4+len(gap), 0x106)
+              if rel else words(0, 0x105), 3, 1, 4, 8)]
+    obj.write_bytes(elf(prefix + words(0x3c020000) + gap + words(0x24550000) + body, symbols, parts))
+    labels = [binary.Symbol("use", 0x100000, True), binary.Symbol("lamp", 0x308000, False, 40), *extra]
     if alias:
         labels.append(binary.Symbol("alias", 0x30801c, False, 4))
     retail = binary.Retail([binary.Section(".text", 0x100000, len(code), code),

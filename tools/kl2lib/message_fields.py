@@ -49,7 +49,7 @@ def _reads_fields(retail, high, addr, begin, end):
             if (window and word == 0x54600002 and pc+16 <= end
                     and retail.word(pc+4) == 0x86020006 and retail.word(pc+8) == 0x86020004
                     and retail.word(pc+12) >> 16 == 0xaf82):
-                return True
+                return pc
         op = word >> 26
         if op == 3:
             target = ins.getInstrIndexAsVram()
@@ -67,7 +67,7 @@ def _reads_fields(retail, high, addr, begin, end):
 
 
 def sites(retail, units):
-    """Only the aligned +2..+5 field group in an unrelocated, fully owned array."""
+    """Aligned fields in an unrelocated, fully owned ten-byte array."""
     result = set()
     for unit in units:
         for pc, kind, name, addr in unit.relocations:
@@ -83,7 +83,21 @@ def sites(retail, units):
                                for p in unit.data)
                     or any(addr <= site < addr+table.size for site, *_ in unit.relocations)):
                 continue
-            if any(s.kind == "STT_FUNC" and s.obj == unit.obj and s.address <= pc-8 and pc+40 <= s.address+s.size
-                   and _reads_fields(retail, pc, addr, s.address, s.address+s.size) for s in unit.symbols):
+            for s in unit.symbols:
+                if (s.kind != "STT_FUNC" or s.obj != unit.obj or pc-8 < s.address
+                        or pc+40 > s.address+s.size):
+                    continue
+                branch = _reads_fields(retail, pc, addr, s.address, s.address+s.size)
+                if not branch:
+                    continue
                 result.update(range(addr+12, addr+table.size, 20))
+                # Even rows align +4 and +6. A call supplies status, 16 skips
+                # the store and the delay slot restores ra, preserving v1.
+                # _conditional already verified the call and forward branch.
+                if (branch >= pc+36 and retail.word(branch-16) == 0x0040182d
+                        and retail.word(branch-12) == 0x24020010
+                        and retail.word(branch-8) >> 16 == 0x1062
+                        and retail.word(branch-8) & 0xffff >= 5
+                        and retail.word(branch-4) >> 16 == 0xdfbf):
+                    result.update(range(addr+4, addr+table.size, 20))
     return result

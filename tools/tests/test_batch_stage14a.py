@@ -293,6 +293,17 @@ def test_default_and_two_way_light_presets_need_a_surviving_vision():
 
     assert check(prefix)
     assert check(case)
+    single = division+words(0x24020001, 0x14620004, 0x3c020034, 0x3c020030, 0x24550000)
+    assert not check(single, end[4:])  # no LUI for the fall-through test
+    assert check(single)
+    assert not check(single.replace(words(0x14620004), words(0x14620003)))
+    assert not check(single.replace(words(0x3c020034, 0x3c020030), words(0, 0x3c020030)))
+    assert not check(single, end.replace(words(0x2402000b), words(0x24020001)))
+    masked = division+words(0x24020001, 0x14620007, 0x3c020034, 0x308200ff,
+                            0x14400004, 0x3c020034, 0x3c020030, 0x24550000)
+    assert check(masked)
+    for old in (0x14620007, 0x308200ff, 0x14400004):
+        assert not check(masked.replace(words(old), words(old ^ 1)))
     assert not check(prefix[4:])
     assert not check(case.replace(words(0x10620006), words(0x10620005)))
     assert not check(case, end.replace(words(0x2402000b), words(0x24020007)))
