@@ -470,6 +470,78 @@ void Okload_gms(s128 *gms) {
     sceGsSyncPath(0, 0);
 }
 
+void OkReLoad_tim(u32 *addr, TEXINFO *info) {
+    sceGsLoadImage lp;
+    TIM_DATA *tim;
+    TIM_RECT *crect;
+    TIM_RECT *brect;
+    s32 tim_mode;
+    s32 w;
+    s32 y, x;
+    u16 *cp0, *cp1;
+    u128 buff[4096];
+    char divid[5] = { 32, 24, 16, 8, 4 };
+    s32 ofs;
+    s16 tbp;
+    s32 tim_psm[4] = { SCE_GS_PSMT4, SCE_GS_PSMT8, SCE_GS_PSMCT16, SCE_GS_PSMCT24 };
+    s32 tim_w[4] = { 4, 2, 1, 1 };
+    s32 mode;
+
+    tbp = info->pbp;
+    tbp -= 2;
+    sceGsSyncPath(0, 0);
+    tim = (TIM_DATA *)addr;
+    if (tim->flag & 8) {
+        crect = (TIM_RECT *)tim->data;
+        brect = (TIM_RECT *)((u8 *)crect + crect->bnum);
+        cp0 = (u16 *)(crect + 1);
+        cp1 = (u16 *)buff;
+        for (y = 0; y < 8; y++) {
+            for (x = 0; x < 8; x++) {
+                *cp1++ = *cp0++;
+            }
+            cp0 += 8;
+            for (x = 0; x < 8; x++) {
+                *cp1++ = *cp0++;
+            }
+            cp0 -= 16;
+            for (x = 0; x < 8; x++) {
+                *cp1++ = *cp0++;
+            }
+            cp0 += 8;
+            for (x = 0; x < 8; x++) {
+                *cp1++ = *cp0++;
+            }
+        }
+        sceGsSetDefLoadImage(&lp, tbp, 1, SCE_GS_PSMCT16, 0, 0, 16, 16);
+        FlushCache(0);
+        sceGsSyncPath(0, 0);
+        sceGsExecLoadImage(&lp, buff);
+        {
+            // A zero-width CLUT row ends at bit -1. Count full 128-bit transfers.
+            s32 bit_offset = -1;
+            s32 tbp_range = 1 << 16;
+            s32 height = crect->h;
+            s32 width = crect->w;
+            s32 last_bit;
+
+            last_bit = bit_offset + width * divid[SCE_GS_PSMCT16];
+            ofs = height * ((last_bit + 128) / 128);
+            tbp = (ofs + tbp) & (tbp_range - 1);
+        }
+    } else {
+        brect = (TIM_RECT *)tim->data;
+    }
+    tim_mode = tim->flag & 7;
+    mode = tim_psm[tim_mode];
+    w = brect->w * tim_w[tim_mode];
+    sceGsSetDefLoadImage(&lp, tbp, w / 64, mode, 0, 0, w, brect->h);
+    FlushCache(0);
+    sceGsSyncPath(0, 0);
+    sceGsExecLoadImage(&lp, (u128 *)(brect + 1));
+    sceGsSyncPath(0, 0);
+}
+
 s32 testcbp = 0;
 s32 memtest = 0;
 s32 memblocksize[16] = {};
