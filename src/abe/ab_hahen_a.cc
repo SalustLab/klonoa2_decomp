@@ -1,12 +1,17 @@
+#include <ee_ftoi0.h>
 #include <ee_qword.h>
 #include <ee_vu0.h>
 #include "abe/ab_packet.h"
+#include "abe/ab_drawenv.h"
 #include "abe/ab_worklist.h"
+#include "abe/ab_random.h"
 #include "abe/ab_heap.h"
 
 extern "C" {
+#include "nakano/k_math.h"
+#include "nakano/main.h"
 #include "nakano/objfunc.h"
-void func_0026EE48(OBJWORK *);
+void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 void func_0026F7C0(void *);
 void func_0026F7C8(void *);
 
@@ -17,7 +22,7 @@ struct HahenParticle : CObject {
 };
 
 struct HahenWork : ParticleStorage<HahenParticle> {
-    sceVu0IVECTOR color;
+    sceVu0FVECTOR color;
     f32 gravity;
     s16 timer;
     HahenParticle *First();
@@ -28,6 +33,44 @@ HahenParticle *func_0026F6C8(ParticlePool<HahenParticle> *, HahenParticle *);
 
 inline HahenParticle *HahenWork::First() {
     return func_0026F6C8((ParticlePool<HahenParticle> *)this, HahenCursor(data) + (-1));
+}
+
+HahenParticle *func_0026F638(HahenWork *pool, HahenParticle *top);
+
+static inline HahenParticle *SearchHahen(HahenWork *work) {
+    return func_0026F638(work, HahenCursor(work->data));
+}
+
+static inline f32 HahenRand(f32 lo, f32 hi) {
+    return lo + abFRand() * (hi - lo);
+}
+
+static inline void InitHahen(HahenWork *work, OBJWORK *objw) {
+    for (s32 i = 0; i < 32; i++) {
+        HahenParticle *p = SearchHahen(work);
+        if (p) {
+            sceVu0FVECTOR vrand;
+            vrand[0] = abFRand() * 2.0f - 1.0f;
+            vrand[1] = -abFRand();
+            vrand[2] = abFRand() * 2.0f - 1.0f;
+            vrand[3] = 1.0f;
+            const f32 *v1 = objw->posi;
+            f32 *v0 = p->pos;
+            ee_copy_qword_output(v0, v1);
+            ee_scale_xyzw(p->vel, vrand, 12.0f);
+            f32 x = HahenRand(-M_PIf, M_PIf);
+            f32 y = HahenRand(-M_PIf, M_PIf);
+            f32 z = HahenRand(-M_PIf, M_PIf);
+            p->rot[0] = x;
+            p->rot[1] = y;
+            p->rot[2] = z;
+        }
+    }
+}
+
+void func_0026EE48(OBJWORK *objw) {
+    InitHahen((HahenWork *)objw->work, objw);
+    objw->bun0 = 1;
 }
 
 void func_0026F0B0(OBJWORK *objw) {
@@ -74,7 +117,7 @@ void abObjHahenA(OBJWORK *objw) {
 extern "C" void func_0026E4A8(OBJWORK *);
 extern "C" void func_0026F720(HahenWork *, s32);
 
-extern "C" void abSetHahenA(sceVu0FVECTOR pos, sceVu0IVECTOR color, f32 gravity) {
+extern "C" void abSetHahenA(sceVu0FVECTOR pos, sceVu0FVECTOR color, f32 gravity) {
     OBJWORK source;
     source.posi[0] = pos[0];
     source.posi[1] = pos[1];
@@ -112,6 +155,16 @@ extern "C" void abSetHahenA(sceVu0FVECTOR pos, sceVu0IVECTOR color, f32 gravity)
     initial.capacity = 0;
 }
 
+struct HahenVector {
+    f32 x, y, z, w;
+    HahenVector() {}
+};
+
+struct __attribute__((aligned(16))) HahenMatrix {
+    HahenVector rows[4];
+    sceVu0FMATRIX &Get() { return *(sceVu0FMATRIX *)rows; }
+};
+
 struct HahenModel {
     u8 unk00[0x10];
     sceVu0FVECTOR point[4];
@@ -119,6 +172,10 @@ struct HahenModel {
     unsigned long tex0;
     u8 unk98[8];
     s16 texid;
+
+    bool Visible(s32 *v) {
+        return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00;
+    }
 };
 
 struct HahenUV {
@@ -139,7 +196,96 @@ struct HahenUV {
 extern HahenModel *D_3FC61C;
 extern HahenModel *D_3FC620;
 
-extern "C" void abInitHahenA() {
+struct HahenPacket : CGifPacket {
+    HahenPacket(void *buffer) { Init(buffer); }
+
+    void Reset(void *buffer) {
+        m_buf = (CData *)buffer;
+        m_end = m_buf + 2;
+        m_giftag1 = m_giftag0 = m_buf + 1;
+    }
+};
+
+static inline bool MakePacket(HahenModel *model, CGifPacket *pp, HahenMatrix &mtx, s32 *color) {
+    struct Regs {
+        sceVu0FVECTOR uv;
+        sceVu0IVECTOR rgba, xyz;
+    };
+    bool visible = false;
+    Regs *regs = (Regs *)pp->m_end;
+    for (s32 i = 0; i < 4; regs++, i++) {
+        ee_copy_qword(regs->uv, model->uv[i]);
+        ee_copy_qword(regs->rgba, color);
+        s32 *v = regs->xyz;
+        abVu0RotTransPers(v, mtx.Get(), model->point[i], 0);
+        v[3] = 0;
+        if (((v[0] | v[1] | (v[2] >> 4)) >> 16) != 0) return false;
+        if (model->Visible(v)) visible = true;
+    }
+    if (visible) {
+        pp->m_end = (CGifPacket::CData *)regs;
+        pp->Terminate(0x412, 3, 0x304);
+    }
+    return visible;
+}
+
+extern "C" void func_0026E4A8(OBJWORK *objw) {
+    HahenWork *work = (HahenWork *)objw->work;
+    s32 current = 1;
+    void *buffer[2] = {(void *)0x70000000, (void *)0x70001000};
+    HahenPacket pack(buffer[0]);
+    pack.Add(SCE_GS_ALPHA_2, 0x48);
+    pack.Add(SCE_GS_ZBUF_2, 0x0A00008C);
+    pack.Add(SCE_GS_TEST_2, 0x70000);
+    pack.Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    HahenPacket *pp = &pack;
+    HahenParticle *p = func_0026F6C8((ParticlePool<HahenParticle> *)work, HahenCursor(work->data) + (-1));
+    for (; p; p = func_0026F6C8((ParticlePool<HahenParticle> *)work, p)) {
+        pp->Reset(buffer[current]);
+        sceVu0IVECTOR color;
+        HahenMatrix mat;
+        // Keep the source address loop-invariant through the three rotations.
+        f32 *const tint = work->color;
+        ee_unit_matrix(mat.Get());
+        mat.rows[0].x = mat.rows[1].y = mat.rows[2].z = 4.0f;
+        f32 *v = p->rot;
+        sceVu0FMATRIX tmp;
+        sceVu0FVECTOR *dst = mat.Get();
+        sceVu0FVECTOR *src = mat.Get();
+        sceVu0FVECTOR *rot = tmp;
+        f32 angle = v[2];
+        f32 sn = _sin(angle);
+        f32 cs = _cos(angle);
+        ee_rotation_z(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, src);
+        angle = v[1];
+        sn = _sin(angle);
+        cs = _cos(angle);
+        ee_rotation_y(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, dst);
+        angle = v[0];
+        sn = _sin(angle);
+        cs = _cos(angle);
+        ee_rotation_x(rot, cs, -sn, sn);
+        ee_mul_matrix(dst, rot, dst);
+        ee_translate_matrix(mat.Get(), mat.Get(), p->pos);
+        ee_mul_matrix(mat.Get(), GameGbl.wsm, mat.Get());
+        f32 *fv = tint;
+        ee_ftoi0(color, fv);
+        if (MakePacket(D_3FC620, pp, mat, color)) {
+            current ^= 1;
+            sceDmaSync(DmaChGIF, 0, 0);
+            pp->SendFromSPAD();
+        }
+    }
+    pp->Reset(buffer[current]);
+    SetDrawEnv(pp);
+    sceDmaSync(DmaChGIF, 0, 0);
+    pp->SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
+}
+
+extern "C" void abInitHahenA(s8 *buffer) {
     HahenModel *model = (HahenModel *)getBuff(1, sizeof(HahenModel), NULL, NULL);
     D_3FC61C = model;
     D_3FC620 = model;

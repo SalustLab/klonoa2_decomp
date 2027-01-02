@@ -1,3 +1,5 @@
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/gimmick/gimsys.h"
 #include "nakano/k_math.h"
 #include "nakano/light.h"
@@ -6,6 +8,7 @@
 #include "nakano/objfunc.h"
 #include "nakano/vu0mac.h"
 #include "harada/hr_mapdr.h"
+#include "hoshino/h_gamesnd.h"
 #include "okanoyo/okio.h"
 #include "take/motsys.h"
 #include "take/motsys2.h"
@@ -108,7 +111,49 @@ static void ObjInit(OBJWORK *objw) {
     objw->bun0++;
 }
 
-extern void func_0021F340(OBJWORK *objw);
+static void func_0021F340(OBJWORK *objw) {
+    GIMWORK *gim = (GIMWORK *)objw->gimmick;
+    OBJWORK *trigger = (OBJWORK *)objw->reg2;
+    sceVu0FVECTOR vf;
+    f32 dist;
+    f32 radius;
+
+    if (gim) {
+        sceVu0UnitMatrix(gim->hpo_mat);
+        sceVu0RotMatrixZ(gim->hpo_mat, gim->hpo_mat, objw->rot[2]);
+        sceVu0RotMatrixX(gim->hpo_mat, gim->hpo_mat, objw->rot[0]);
+        sceVu0RotMatrixY(gim->hpo_mat, gim->hpo_mat, objw->rot[1]);
+        sceVu0TransMatrix(gim->hpo_mat, gim->hpo_mat, objw->muki);
+        sceVu0ScaleVectorXYZ(gim->hpo_mat[0], gim->hpo_mat[0], gim->scale[0]);
+        sceVu0ScaleVectorXYZ(gim->hpo_mat[1], gim->hpo_mat[1], gim->scale[1]);
+        sceVu0ScaleVectorXYZ(gim->hpo_mat[2], gim->hpo_mat[2], gim->scale[2]);
+        sceVu0SubVector(vf, trigger->muki, objw->muki);
+        ee_square_noreorder(vf, vf);
+        dist = vf[0];
+        radius = vf[2];
+        dist = ee_sqrt(dist + radius);
+        radius = 128.0f;
+        if (dist < radius) {
+            objw->gimmick = NULL;
+            switch (objw->reg3) {
+                case 0:
+                    nkGfSetON(1);
+                    break;
+                case 1:
+                    nkGfSetON(2);
+                    break;
+                case 2:
+                    nkGfSetON(1);
+                    break;
+            }
+            if (objw->reg3 < 2) {
+                hSeKeyOn(0xC80C804A08E01L, objw->posi, 0);
+            } else {
+                hSeKeyOn(0xC80C804A0C404L, objw->posi, 0);
+            }
+        }
+    }
+}
 
 static void (*ObjFuncTbl[])(OBJWORK *) = {
     ObjInit,

@@ -1,11 +1,46 @@
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/gimmick/gimsys.h"
+#include "nakano/klmot.h"
+#include "nakano/light.h"
 #include "nakano/objfunc.h"
 #include "nakano/route.h"
 #include "okanoyo/okio.h"
 #include "take/motsys.h"
 #include "take/object.h"
 
-extern void func_00224168(OBJWORK *objw);
+static void func_00224168(OBJWORK *objw) {
+    PsfxMODEL *model = objw->prim;
+    SFXOBJ *pObj;
+    sceVu0FMATRIX nl, lc;
+    sceVu0FVECTOR vf;
+
+    if (!model->pObj)
+        return;
+
+    pObj = model->pObj;
+    SetObjPause(pObj, GameGbl.pause_flag);
+    SetObjClipFlag(pObj, 0);
+    ee_load_matrix(GameGbl.d_wsm);
+    ee_project_vector_noreorder(vf, objw->posi);
+    if (vf[3] < 144.0f)
+        pObj->Condition = 1;
+    else if (vf[3] < 1000.0f)
+        pObj->Condition = 1;
+    else
+        pObj->Condition = 4;
+
+    nkSetLightNo(nl, lc, 0, NULL);
+    SetObjNormalLight(pObj, &nl);
+    SetObjLightColor(pObj, &lc);
+    if (objw->reg0)
+        nkCallMotion(pObj, &model->ActNum, 2);
+    sceVu0CopyVector(model->Trans, objw->posi);
+    sceVu0CopyVector(model->Rot, objw->rot);
+    SetBaseMatrix(pObj, model->Rot, model->Trans, 1);
+    SetObjScale(pObj, model->Scale);
+    ModelDraw(pObj);
+}
 
 static void ObjInit(OBJWORK *objw) {
     PsfxMODEL *model;

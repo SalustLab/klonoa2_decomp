@@ -1,6 +1,7 @@
 #include "abe/ab_drawenv.h"
 #include "abe/ab_heap.h"
 #include "abe/ab_sound.h"
+#include "abe/ab_trail.h"
 #include "abe/ab_random.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
@@ -14,11 +15,6 @@ extern "C" {
 extern "C" void func_00273A70(f32 *pos);
 extern "C" void func_00276020(OBJWORK *objw);
 extern "C" void func_00276030(void *data);
-
-struct TrailPoint {
-    sceVu0FVECTOR v;
-    operator f32 *() { return v; }
-};
 
 // The demo CZanzou2<16> stores the ring at +0x10 and its head at +0x110.
 struct HanabitamaTrail {
@@ -109,39 +105,6 @@ void CObjHanabitamaA::OnDelete(OBJWORK *objw) {
     func_00273A70(m_pos);
     func_00276030(this);
     abEraseObjwork(objw);
-}
-
-extern "C" sceVu0FMATRIX camrev;
-extern "C" void func_002D9A38(f32 *, sceVu0FMATRIX, f32 *);
-extern "C" void func_00243508(f32 *, f32 *, f32 *);
-extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
-
-struct TrailVertex {
-    sceVu0IVECTOR v;
-    TrailVertex() {}
-    bool Valid() { return ((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0; }
-    bool Visible() { return v[0] > 0x6800 && v[0] < 0x9800 && v[1] > 0x7500 && v[1] < 0x8B00; }
-};
-
-struct TrailMatrix {
-    struct Row {
-        sceVu0FVECTOR v;
-        Row() {}
-    } rows[4];
-
-    sceVu0FMATRIX &Get() { return *(sceVu0FMATRIX *)rows; }
-};
-
-extern "C" void func_00276008(TrailVertex *&a, TrailVertex *&b);
-
-static inline f32 *ProjectTrailPoint(sceVu0FVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
-    func_002D9A38(dst, matrix, src);
-    return dst;
-}
-
-static inline f32 *TrailCross(sceVu0FVECTOR delta, sceVu0FVECTOR axis) {
-    func_00243508(delta, delta, axis);
-    return delta;
 }
 
 void CObjHanabitamaA::OnDrEff(OBJWORK *objw) {

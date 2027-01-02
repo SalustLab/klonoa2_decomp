@@ -1,5 +1,7 @@
 #include "abe/ab_worklist.h"
+#include "abe/ab_trail.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_drawenv.h"
 #include "abe/ab_particle_env.h"
 #include "abe/ab_random.h"
 #include <ee_qword.h>
@@ -8,8 +10,6 @@
 extern "C" {
 #include "nakano/k_math.h"
 #include "nakano/objfunc.h"
-extern sceVu0FMATRIX camrev;
-void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 }
 
 struct KazedamaTrail {
@@ -106,6 +106,54 @@ static OBJWORK *Objw;
 
 extern void (*AbKazedamaB_ObjFuncTbl[3])(OBJWORK *);
 
+extern "C" bool MimizuDraw(KazedamaTrail *trail, CGifPacket *pp, f32 *pos, s32 *color) {
+    s32 step = 1;
+
+    TrailRegs *regs = (TrailRegs *)pp->m_end;
+    TrailRegs *top = regs;
+    s32 a = color[3];
+    s32 da = a / 4;
+
+    ee_copy_qword(regs->rgba, color);
+    abVu0RotTransPers(regs->xyz, GameGbl.wsm, pos, 0);
+    s32 flg_z = trail->Valid(regs->xyz) << 1;
+    s32 flg_xy = trail->Visible(regs->xyz) << 1;
+    if (flg_z & flg_xy) {
+        regs->SetADC(0);
+        regs++;
+        pp->m_end = (CGifPacket::CData *)regs;
+        pp->Terminate(0x41, 2, 0x340);
+        regs = (TrailRegs *)pp->m_end;
+        ee_copy_qword(regs->rgba, top->rgba);
+        ee_copy_qword(regs->xyz, top->xyz);
+        regs++;
+    } else {
+        regs->SetADC(0x8000);
+        regs++;
+    }
+
+    s32 head = trail->index = (trail->index + 3) & 3;
+    ee_copy_qword(trail->points[head], top->xyz);
+    s32 offset = head;
+    for (s32 i = 3; i >= 0; i--) {
+        flg_z = (flg_z >> 1) | (trail->Valid(trail->points[offset]) << 1);
+        flg_xy = (flg_xy >> 1) | (trail->Visible(trail->points[offset]) << 1);
+        a -= da;
+        s32 red = color[0];
+        s32 green = color[1];
+        s32 blue = color[2];
+        SETVEC(regs->rgba, red, green, blue, a);
+        ee_copy_qword(regs->xyz, trail->points[offset]);
+        regs->SetADC((flg_z != 3 || !flg_xy) << 15);
+        offset = (offset + step) & 3;
+        regs++;
+    }
+
+    pp->m_end = (CGifPacket::CData *)regs;
+    pp->Terminate(0x41, 2, 0x24A);
+    return true;
+}
+
 extern "C" bool HebiDraw(KazedamaTrail *trail, CGifPacket *pp, f32 *pos, s32 *color) {
     KazedamaModel *src = model;
     CGifPacket::CData *start = pp->m_end;
@@ -121,15 +169,70 @@ extern "C" bool HebiDraw(KazedamaTrail *trail, CGifPacket *pp, f32 *pos, s32 *co
 
 extern "C" KazedamaParticle *func_00289458(ParticlePool<KazedamaParticle> *, KazedamaParticle *);
 extern "C" void func_002895D8(void *);
-extern "C" void func_00243508(f32 *, f32 *, f32 *);
 
 extern "C" KazedamaParticle *func_00289548(ParticleStorage<KazedamaParticle> *, KazedamaParticle *);
 
 struct KazedamaPool : ParticlePool<KazedamaParticle> {
     KazedamaPool();
+    void Draw();
     KazedamaParticle *Begin() { return func_00289458(this, iterator(begin) + (-1)); }
     KazedamaParticle *Alloc() { return func_00289548((ParticleStorage<KazedamaParticle> *)this, iterator(begin)); }
 };
+
+// The table at gp-0x20F8 holds MimizuDraw and HebiDraw, in that order.
+static bool (*KazedamaDraw[2])(KazedamaTrail *, CGifPacket *, f32 *, s32 *) = {
+    MimizuDraw, HebiDraw
+};
+
+struct KazedamaPacket : CGifPacket {
+    KazedamaPacket() { Init((void *)0x70000000); }
+    void Reset(void *buf) {
+        m_buf = (CData *)buf;
+        m_end = m_buf + 2;
+        m_giftag1 = m_giftag0 = m_buf + 1;
+    }
+};
+
+inline void KazedamaPool::Draw() {
+    void *buf[2] = { (void *)0x70000000, (void *)0x70002000 };
+    s32 index = 1;
+    KazedamaPacket storage;
+    KazedamaPacket *pp = &storage;
+    pp->Reset(buf[0]);
+    pp->Add(SCE_GS_ALPHA_2, 0x48);
+    pp->Add(SCE_GS_TEST_2, 0x30000);
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    pp->SendFromSPAD();
+    KazedamaParticle *p = Begin();
+    while (p) {
+        sceDmaSync(DmaChGIF, 0, 0);
+        KazedamaTrail *trail = p->trail;
+        pp->Reset(buf[index]);
+        sceVu0IVECTOR color;
+        s32 alpha = p->alpha;
+        color[0] = 0;
+        color[1] = 255;
+        color[2] = 255;
+        color[3] = alpha;
+        bool empty = !KazedamaDraw[p->type](trail, pp, p->pos, color);
+        if (!empty) {
+            sceDmaSync(DmaChGIF, 0, 0);
+            pp->SendFromSPAD();
+            index ^= 1;
+        }
+        p = func_00289458(this, p);
+    }
+    pp->Reset(buf[index]);
+    SetDrawEnv(pp);
+    sceDmaSync(DmaChGIF, 0, 0);
+    pp->SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
+}
+
+extern "C" void AbKazedamaB_ObjDraw(OBJWORK *objw) {
+    ((KazedamaPool *)objw->work)->Draw();
+}
 
 static void ObjInit(OBJWORK *objw) {}
 
@@ -172,7 +275,6 @@ public:
     }
 };
 
-extern "C" void AbKazedamaB_ObjDraw(OBJWORK *);
 extern "C" void func_002894A8(KazedamaPool *, s32);
 
 void AbKazedamaB::CreateInstance() {

@@ -6,6 +6,7 @@
 
 class CClipBox {
     friend class CObjFixedModel;
+    friend struct TakiDraw;
 protected:
     CFVector m_min __attribute__((aligned(16)));
     CFVector m_max;

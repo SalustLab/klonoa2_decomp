@@ -1,4 +1,5 @@
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/route.h"
 #include "nakano/vu0mac.h"
 #include "nakano/k_math.h"
@@ -324,20 +325,20 @@ s32 MichiBunki(RT_WRK *rtw, const sceVu0FVECTOR pos) {
             vi[0] = lrtp->posi.x;
             vi[1] = lrtp->posi.y;
             vi[2] = lrtp->posi.z;
-            vu0_ITOF12Vector(rpf, vi);
+            ee_itof12(rpf, vi);
             vi[0] = lrtp->vec.x;
             vi[1] = lrtp->vec.y;
             vi[2] = lrtp->vec.z;
-            vu0_ITOF12Vector(rvf, vi);
+            ee_itof12(rvf, vi);
             sceVu0SubVector(vf, pos, rpf);
-            vu0_Square(vw1, vf);
+            ee_square_noreorder(vw1, vf);
             bf = vw1[0] + vw1[1] + vw1[2];
             if (!(bf > 1048576.0f)) {
                 cof = lrtp->co;
                 vf[0] = pos[0] - (rpf[0] + rvf[0] * cof);
                 vf[1] = pos[1] - (rpf[1] + rvf[1] * cof);
                 vf[2] = pos[2] - (rpf[2] + rvf[2] * cof);
-                vu0_Square(vw1, vf);
+                ee_square(vw1, vf);
                 af = vw1[0] + vw1[1] + vw1[2];
                 cf = cof;
                 lcof = (bf + cf * cf - af) / (2.0f * cf);
@@ -495,15 +496,15 @@ s32 MichiBunki2(RT_WRK *rtw, sceVu0FVECTOR pos) {
             vi[0] = lrtp->posi.x;
             vi[1] = lrtp->posi.y;
             vi[2] = lrtp->posi.z;
-            vu0_ITOF12Vector(rpf, vi);
+            ee_itof12(rpf, vi);
             vi[0] = lrtp->vec.x;
             vi[1] = lrtp->vec.y;
             vi[2] = lrtp->vec.z;
-            vu0_ITOF12Vector(rvf, vi);
+            ee_itof12(rvf, vi);
             vf[0] = pos[0] - rpf[0];
             vf[1] = pos[1] - rpf[1];
             vf[2] = pos[2] - rpf[2];
-            vu0_Square(vw1, vf);
+            ee_square(vw1, vf);
             bf = vw1[0] + vw1[1] + vw1[2];
             cof = lrtp->co;
             vf[0] = pos[0] - (rpf[0] + rvf[0] * cof);
@@ -519,7 +520,7 @@ s32 MichiBunki2(RT_WRK *rtw, sceVu0FVECTOR pos) {
                 vf2[0] = pos[0] - (rpf[0] + rvf[0] * lcof);
                 vf2[1] = pos[1] - (rpf[1] + rvf[1] * lcof);
                 vf2[2] = pos[2] - (rpf[2] + rvf[2] * lcof);
-                vu0_Square(vw2, vf2);
+                ee_square_noreorder(vw2, vf2);
                 workf = vw2[0] + vw2[1] + vw2[2];
                 if (workf < minf) {
                     rtn = lp1;
@@ -573,17 +574,17 @@ s32 MichiBunki2Cir(RT_WRK *rtw, sceVu0FVECTOR pos) {
             vi[0] = lrtp->posi.x;
             vi[1] = lrtp->posi.y;
             vi[2] = lrtp->posi.z;
-            vu0_ITOF12Vector(rpf, vi);
+            ee_itof12(rpf, vi);
             vi[0] = lrtp->vec.x;
             vi[1] = lrtp->vec.y;
             vi[2] = lrtp->vec.z;
-            vu0_ITOF12Vector(rvf, vi);
+            ee_itof12(rvf, vi);
             vf[0] = pos[0] - rpf[0];
             vf[1] = pos[1] - rpf[1];
             vf[2] = pos[2] - rpf[2];
-            vu0_Square(vw1, vf);
+            ee_square_noreorder(vw1, vf);
             workf = vw1[0] + vw1[2];
-            af = vu0_SquareRoot(workf);
+            af = ee_sqrt(workf);
             workf = af;
             if (workf < minf) {
                 rtn = lp1;

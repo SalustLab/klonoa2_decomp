@@ -913,3 +913,152 @@ def test_static_variable_that_retail_keeps_in_initialized_data_is_differ():
     res = bss_reference("m_instance", local=True, map_symbols=[Symbol("m_instance", 0x003FC46C, False)],
                         retail_sections=[Section(".data", 0x003FC200, 0x6FC, bytes(0x6FC))])
     assert res.status == DIFFER
+
+
+@pytest.mark.parametrize("body", [
+    "lqc2 $vf8,0($4)\nvmul.xyzw $vf5,$vf8,$vf8\nsqc2 $vf5,0($5)",
+    "qmtc2 $6,$vf4\nvsqrt Q,$vf4x\nvwaitq\ncfc2 $6,$vi22",
+])
+def test_vu0_noreorder_needs_header_evidence_for_every_block(flagged, body):
+    asm = helper_asm(".set noreorder\n" + body)
+    assert flagged(asm) == set()
+    assert flagged(asm.replace("68,0,2,", "68,0,1,")) == {"f"}
+    assert flagged(asm, "") == {"f"}
+    assert flagged(asm, source='#line 2 "hw.h"') == {"f"}
+    assert flagged(asm.replace("#NO_APP", "#NO_APP\n#APP\n.set noreorder\n" + body + "\n#NO_APP")) == {"f"}
+
+
+@pytest.mark.parametrize("body", [
+    ".set noreorder", ".set noreorder\nvnop", ".set noreorder\nvwaitq",
+    ".set noreorder\nsync.l", ".set noreorder\nlq $6,0($5)\nsq $6,0($4)",
+    ".set noreorder\nlqc2 $vf8,0($4)\nsync", ".set noreorder\nlqc2 $vf8,0($4)\nlq $6,0($5)",
+    ".set noreorder\n.set noreorder\nlqc2 $vf8,0($4)", "lqc2 $vf8,0($4)\n.set noreorder\nvwaitq",
+    ".set reorder\nlqc2 $vf8,0($4)", ".set noat\nlqc2 $vf8,0($4)", ".set noreorder; vnop",
+    ".set noreorder\nlqc2 $vf8,0($4)\n.set reorder", ".set noreorder\nlqc2 $vf8,0($4)\n.word 0",
+    ".set noreorder\nlqc2 $vf8,0($4)\n1: vnop", ".set noreorder\nlqc2 $vf8,0($4)\nb 1f",
+    ".set noreorder\nlqc2 $vf8,0($4)\nvcallms 0", ".set noreorder\nlqc2 $vf8,0($4)\nmtc1 $6,$f0",
+    ".set noreorder\nlqc2 $vf8,0($4)\nmfc1 $6,$f0", ".set noreorder\nlqc2 $vf8,0($4)\naddiu $4,$4,1",
+    ".set noreorder\nlqc2 $vf8,32768($4)", ".set noreorder\nlqc2 $vf8,global($4)",
+])
+def test_noreorder_rejects_non_vu0_and_extra_directives(flagged, body):
+    assert flagged(helper_asm(body)) == {"f"}
+
+
+@pytest.mark.parametrize("body", [
+    "mfc0 $2, $12", "mfc0 $v0,$12",
+    ".set noreorder\nlq $14, 0($21)\nsq $14, 0($23)",
+])
+def test_status_and_qword_copy_require_audited_header(flagged, body):
+    asm = helper_asm(body)
+    assert flagged(asm) == set()
+    assert flagged(asm.replace("68,0,2,", "68,0,1,")) == {"f"}
+    assert flagged(asm, "") == {"f"}
+    assert flagged(asm, source='#line 2 "hw.h"') == {"f"}
+    assert flagged(asm.replace("#NO_APP", "#NO_APP\n#APP\n" + body + "\n#NO_APP")) == {"f"}
+
+
+@pytest.mark.parametrize("body", [
+    "mfc0 $v0,$13", "mfc0 $32,$12", "mfc0 $f0,$12", "mfc0 $2,$12,1", "mfc0 $2,Status",
+    "mtc0 $2,$12", "mfc0 $2,$12\nmfc0 $3,$12", "di\nmfc0 $2,$12", "mfc0 $2,$12\nsync.p",
+    "mfc0 $2,$12; nop", ".set noreorder\nmfc0 $2,$12", "mfc0 $2,$12\nb 1f",
+    ".set noreorder\nlq $14,0($4)", ".set noreorder\nsq $14,0($4)\nlq $14,0($5)",
+    ".set noreorder\nlq $14,16($4)\nsq $14,0($5)", ".set noreorder\nlq $14,0($4)\nsq $14,-16($5)",
+    ".set noreorder\nlq $14,0($4)\nsq $15,0($5)", ".set noreorder\nlq $13,0($4)\nsq $14,0($5)",
+    ".set noreorder\nlq $14,0($4)\nsq $14,0($vf1)", ".set noreorder\nlq $14,0($32)\nsq $14,0($5)",
+    ".set noreorder\nlq $14,foo($4)\nsq $14,0($5)", ".set noreorder\nlq $14,0($4)\nsq $14,0($5)\nvnop",
+    ".set noreorder\nlq $14,0($4)\nsq $14,0($5)\n.set reorder",
+    "sync\n.set noreorder\nlq $14,0($4)\nsq $14,0($5)",
+])
+def test_status_or_qword_with_extra_operations_or_wrong_operands_is_flagged(flagged, body):
+    assert flagged(helper_asm(body)) == {"f"}
+
+
+SQRT_TRANSFER = "mfc1 $6, $f0\nqmtc2 $6, $vf4\nvsqrt Q, $vf4x\nvwaitq\ncfc2 $6, $vi22\nmtc1 $6, $f0"
+
+
+def test_only_the_complete_sqrt_transfer_in_a_header_is_allowed(flagged):
+    asm = helper_asm(SQRT_TRANSFER)
+    assert flagged(asm) == set()
+    assert flagged(asm.replace("68,0,2,", "68,0,1,")) == {"f"}
+    assert flagged(asm, "") == {"f"}
+    assert flagged(asm, source='#line 2 "hw.h"') == {"f"}
+    assert flagged(asm.replace("#NO_APP", "#NO_APP\n#APP\n" + SQRT_TRANSFER + "\n#NO_APP")) == {"f"}
+
+
+@pytest.mark.parametrize("body", [
+    "mfc1 $6, $f0", "mtc1 $6, $f0", "mfc1 $6, $f0\nmtc1 $6, $f0",
+    *["\n".join(line for j, line in enumerate(SQRT_TRANSFER.splitlines()) if j != i) for i in range(6)],
+    SQRT_TRANSFER.replace("$6", "$7"), SQRT_TRANSFER.replace("$f0", "$f1"),
+    SQRT_TRANSFER.replace("$vf4", "$vf5"), SQRT_TRANSFER.replace("$vf4x", "$vf4y"),
+    SQRT_TRANSFER.replace("$vi22", "$vi21"), SQRT_TRANSFER.replace("vsqrt", "vrsqrt"),
+    SQRT_TRANSFER.replace("vwaitq", "vnop"), SQRT_TRANSFER.replace("vwaitq", "vwaitq\nvwaitq"),
+    SQRT_TRANSFER.replace("vwaitq\ncfc2 $6, $vi22", "cfc2 $6, $vi22\nvwaitq"),
+    ".set noreorder\n" + SQRT_TRANSFER, "sync.p\n" + SQRT_TRANSFER,
+    SQRT_TRANSFER + "\nvnop", SQRT_TRANSFER + ";nop", SQRT_TRANSFER + "\n" + SQRT_TRANSFER,
+])
+def test_sqrt_transfer_rejects_other_operands_operations_and_order(flagged, body):
+    assert flagged(helper_asm(body)) == {"f"}
+
+
+@pytest.mark.parametrize("body", [
+    "syscall 0", "syscall 1", "syscall $3", "syscall\nsyscall", "syscall; nop", ".set noreorder\nsyscall",
+    "sync.p\nsyscall", "li $3, 1\nsyscall", "syscall\njr $31", "syscall\nsync.p", "syscall\n#NO_APP\n#APP\nsyscall",
+])
+def test_syscall_rejects_operands_directives_and_extra_instructions(tmp_path, flagged, body):
+    header = tmp_path / "include/sdk/ee_syscall.h"
+    header.write_text('static inline void trap(void) {\n    __asm__ volatile("syscall");\n}\n')
+    cpp = PREPROCESSED.replace("hw.h", "ee_syscall.h").replace("sync.l", "syscall")
+    assert flagged(helper_asm(body).replace("hw.h", "ee_syscall.h"), cpp) == {"f"}
+
+
+def test_syscall_requires_the_audited_header_and_its_line_records(tmp_path, flagged):
+    (tmp_path / "include/sdk/ee_syscall.h").write_text(
+        'static inline void trap(void) {\n    __asm__ volatile("syscall");\n}\n')
+    cpp = PREPROCESSED.replace("hw.h", "ee_syscall.h").replace("sync.l", "syscall")
+    asm = helper_asm("syscall").replace("hw.h", "ee_syscall.h")
+    assert flagged(asm, cpp) == set()
+    assert flagged(helper_asm("syscall")) == {"f"}
+    assert flagged(asm, PREPROCESSED) == {"f"}
+    assert flagged(asm.replace(",0,2,", ",0,1,"), cpp) == {"f"}
+    assert flagged(asm.replace(".end f", ".stabn 68,0,2,$LM3\n#APP\nsyscall\n#NO_APP\n.end f"), cpp) == {"f"}
+
+
+@pytest.mark.parametrize("header,body", [
+    ("ee_vu0_geometry.h", "cfc2 $2, $vi16\nandi $2, $2, 0xC0"),
+    ("ee_vu0_geometry.h", "sqc2 $vf7, 0($4)\nsqc2 $vf8, 0($5)\nnop"),
+    ("ee_qword.h", "sd $6, 0($4)\npexew $6, $6\nsw $6, 8($4)"),
+    ("ee_qword.h", "sd $7, 16($4)\npexew $7, $7\nsw $7, 24($4)"),
+    ("ee_qword.h", "sd $8, 32($4)\npexew $8, $8\nsw $8, 40($4)"),
+])
+def test_geometry_blocks_require_exact_instructions_and_provenance(tmp_path, flagged, header, body):
+    literal = body.replace("\n", "\\n")
+    (tmp_path / "include/sdk" / header).write_text(
+        'static inline void fence(void) {\n    __asm__ volatile("' + literal + '");\n}\n')
+    cpp = PREPROCESSED.replace("hw.h", header).replace("sync.l", literal)
+    asm = helper_asm(body).replace("hw.h", header)
+    assert flagged(asm, cpp) == set()
+    assert flagged(asm) == {"f"}
+    assert flagged(helper_asm(body)) == {"f"}
+    assert flagged(asm.replace("68,0,2", "68,0,3"), cpp) == {"f"}
+    for altered in (body + "\nsync", "vnop\n" + body, ".set noreorder\n" + body,
+                    "\n".join(reversed(body.splitlines())), body + "; nop", body + "\n" + body):
+        assert flagged(asm.replace(body, altered), cpp) == {"f"}
+
+
+@pytest.mark.parametrize("body", [
+    "andi $2, $2, 0xC0", "cfc2 $3, $vi16\nandi $3, $3, 0xC0",
+    "cfc2 $2, $vi17\nandi $2, $2, 0xC0", "cfc2 $2, $vi16\nandi $2, $2, 0x80",
+    "nop", "sqc2 $vf7, 0($4)\nnop", "sqc2 $vf7, 0($4)\nsqc2 $vf8, 16($4)\nnop",
+    "sqc2 $vf7, 0($4)\nsqc2 $vf9, 0($5)\nnop", "sqc2 $vf7, 0($4)\nsqc2 $vf8, 0($5)\nnop\nnop",
+    "sd $6, 0($4)", "pexew $6, $6", "sw $6, 8($4)",
+    "sd $6, 0($4)\npexew $7, $6\nsw $6, 8($4)", "sd $6, 0($4)\npexew $6, $6\nsw $6, 12($4)",
+    "sd $7, 0($4)\npexew $7, $7\nsw $7, 8($4)", "sd $8, 32($5)\npexew $8, $8\nsw $8, 40($5)",
+    "sd $9, 48($4)\npexew $9, $9\nsw $9, 56($4)",
+])
+def test_geometry_blocks_reject_partial_or_changed_operations(tmp_path, flagged, body):
+    header = "ee_qword.h" if body.startswith(("sd ", "pexew ", "sw ")) else "ee_vu0_geometry.h"
+    literal = body.replace("\n", "\\n")
+    (tmp_path / "include/sdk" / header).write_text(
+        'static inline void fence(void) {\n    __asm__ volatile("' + literal + '");\n}\n')
+    cpp = PREPROCESSED.replace("hw.h", header).replace("sync.l", literal)
+    assert flagged(helper_asm(body).replace("hw.h", header), cpp) == {"f"}

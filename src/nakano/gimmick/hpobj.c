@@ -1,5 +1,6 @@
 #include "nakano/raycrs.h"
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/gimmick/gimsys.h"
 #include "harada/hr_main.h"
 
@@ -272,11 +273,120 @@ s32 nkGetGimList(HR_HPMK *hpo) {
     return cnt;
 }
 
-extern f32 nkGetGimDist(HR_HPMK *hpo, s32 n_prim);
+f32 nkGetGimDist(HR_HPMK *hpo, s32 n_prim) {
+    s32 i;
+    s32 lp0;
+    s32 nloop;
+    u32 *prim;
+    u32 *p_pd;
+    sceVu0FVECTOR trans;
+    sceVu0FVECTOR vf0;
+    sceVu0IVECTOR vi;
+    s16 *vp;
+    f32 dist = 0.0f;
+
+    for (i = 0; i < n_prim; i++) {
+        prim = HitBlocksList2[i];
+        if (*prim == 0)
+            continue;
+        p_pd = (u32 *)prim[1];
+        p_pd++;
+        ((u32 *)trans)[0] = *p_pd++;
+        ((u32 *)trans)[1] = *p_pd++;
+        ((u32 *)trans)[2] = *p_pd++;
+        trans[3] = 1.0f;
+
+        while (((u8 *)p_pd)[3] == 0x69) {
+            nloop = ((u8 *)p_pd)[2];
+            vp = (s16 *)p_pd + 2;
+            for (lp0 = 0; lp0 < nloop; lp0++) {
+                vi[0] = *vp++;
+                vi[1] = *vp++;
+                vi[2] = *vp++;
+                ee_itof4_noreorder(vf0, vi);
+                vf0[0] += trans[0];
+                vf0[1] += trans[1];
+                vf0[2] += trans[2];
+                vf0[3] = vf0[0] * vf0[0] + vf0[1] * vf0[1] + vf0[2] * vf0[2];
+                if (dist < vf0[3])
+                    dist = vf0[3];
+            }
+            if (nloop & 1)
+                vp++;
+            p_pd = (u32 *)vp;
+            p_pd += 5;
+        }
+    }
+
+    return ee_sqrt_a2(dist);
+}
 
 void nkObjPhInit(GIMWORK *gim) {
     if (gim != NULL) {
         s32 count = nkGetGimList((HR_HPMK *)gim->hpo);
         gim->ph_dist = nkGetGimDist((HR_HPMK *)gim->hpo, count);
     }
+}
+
+f32 RayCrsObj(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, HR_HPMK *hpo, sceVu0FMATRIX mat) {
+    sceVu0FVECTOR muki, vf;
+    s32 lp0;
+    f32 near = 65535.0f;
+    f32 dist;
+    f32 len;
+    s32 n_prim;
+    sceVu0FMATRIX mmat, lsmat;
+
+    n_prim = nkGetGimList(hpo);
+    sceVu0SubVector(muki, vec1, vec0);
+    ee_square(vf, muki);
+    /* The result in f0 is discarded before normalization. */
+    len = ee_sqrt_f0_transfer(vf[0] + vf[1] + vf[2]);
+    sceVu0Normalize(vf, muki);
+    NorMat(mmat, vf);
+    sceVu0ApplyMatrix(vf, mmat, vec0);
+    sceVu0MulMatrix(mmat, mmat, mat);
+    sceVu0MulMatrix(lsmat, GameGbl.wsm, mat);
+
+    for (lp0 = 0; lp0 < n_prim; lp0++) {
+        dist = ChkHpObj(vf, mmat, HitBlocksList2[lp0]);
+        if (dist < near)
+            near = dist;
+    }
+    return near;
+}
+
+f32 nkObjPolyHit(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK **movebox) {
+    s32 i;
+    f32 dist;
+    f32 near = 65535.0f;
+    OBJWORK *objw;
+    OBJWORK *mbox;
+    OBJWORK *klo = GameGbl.klonoa;
+    GIMWORK *gim;
+    sceVu0FVECTOR vf;
+
+    objw = SysGbl.objwork;
+    mbox = NULL;
+    for (i = 0; i < SysGbl.n_objw; i++, objw++) {
+        if (!objw->gimmick)
+            continue;
+        gim = (GIMWORK *)objw->gimmick;
+        if (gim->ph_dist != 0.0f) {
+            f32 ret;
+
+            sceVu0SubVector(vf, objw->posi, klo->posi);
+            ee_square_noreorder(vf, vf);
+            ret = ee_sqrt(vf[0] + vf[1] + vf[2]);
+            if (ret > gim->ph_dist + 48.0f)
+                continue;
+        }
+        dist = RayCrsObj(vec0, vec1, (HR_HPMK *)gim->hpo, gim->hpo_mat);
+        if (dist < near) {
+            near = dist;
+            mbox = objw;
+        }
+    }
+    *movebox = mbox;
+    return near;
 }

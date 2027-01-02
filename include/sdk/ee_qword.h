@@ -29,6 +29,12 @@ static inline void ee_copy_qword_t6(void *dst, const void *src) {
     __asm__ volatile("lq $14, 0(%1)\nsq $14, 0(%0)\n" : : "r" (dst), "r" (src) : "$14", "memory");
 }
 
+/* func_002FC620 at 0x2FC6D8..0x2FC6DC copies the direction just before
+ * rand. Its delay slot is the high half of the scale at 0x2FC6E4. */
+static inline void ee_copy_qword_t6_noreorder(void *dst, const void *src) {
+    __asm__ volatile(".set noreorder\nlq $14, 0(%1)\nsq $14, 0(%0)\n" : : "r" (dst), "r" (src) : "$14", "memory");
+}
+
 /* func_002F2FB0 at 0x002F2FB0..0x002F2FCC reads all four columns before storing. */
 static inline void ee_copy_matrix_gpr(void *dst, const void *src) {
     __asm__ volatile("lq $6, 0(%1)\nlq $7, 16(%1)\nlq $8, 32(%1)\nlq $9, 48(%1)\nsq $6, 0(%0)\nsq $7, 16(%0)\nsq $8, 32(%0)\nsq $9, 48(%0)\n" : : "r" (dst), "r" (src) : "$6", "$7", "$8", "$9", "memory");
@@ -53,5 +59,31 @@ static inline void ee_copy_qword_pair(void *dst0, const void *src0, void *dst1, 
  * Only the device consumes this write. Use ee_copy_qword if the CPU
  * will read the destination, since the asm declares no memory output. */
 static inline void ee_emit_rgba(volatile int *dst, const int *src) { __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst), "r" (src), "m" (*(const u128 *)src) : "$6"); }
+
+/* CObjTakiB::OnDrEff copies the screen matrix at 0x002D31E4..0x002D3200,
+ * the bounds at 0x002D320C and 0x002D321C, and the camera at 0x002D32A0.
+ * These scratchpad writes expose the input quadwords only. Retail loads
+ * the old X values at 0x002D3170 and 0x002D317C before either update.
+ * Use ee_copy_qword / ee_copy_matrix when the CPU needs the new values. */
+static inline void ee_spad_copy_qword(void *dst, const void *src) {
+    __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\n" : : "r" (dst), "r" (src), "m" (*(const u128 *)src) : "$6");
+}
+
+static inline void ee_spad_copy_matrix(void *dst, const void *src) {
+    __asm__ volatile("lq $6, 0(%1)\nsq $6, 0(%0)\nlq $6, 16(%1)\nsq $6, 16(%0)\nlq $6, 32(%1)\nsq $6, 32(%0)\nlq $6, 48(%1)\nsq $6, 48(%0)\n" : : "r" (dst), "r" (src), "m" (((const u128 *)src)[0]), "m" (((const u128 *)src)[1]), "m" (((const u128 *)src)[2]), "m" (((const u128 *)src)[3]) : "$6");
+}
+
+/* The spawn loop at 0x0026EF88..0x0026EF8C seeds each Hahen A position
+ * from the object's fixed origin. Only for an immutable, already visible
+ * source. Use ee_copy_vector_qword if the caller writes the source. */
+static inline void ee_copy_qword_output(void *dst, const void *src) {
+    __asm__ volatile("lq $6, 0(%2)\nsq $6, 0(%1)\n" : "=m" (*(u128 *)dst) : "r" (dst), "r" (src) : "$6");
+}
+
+/* 0x20C3CC..0x20C3EC. Copy only xyz, keeping the destination w. */
+static inline void ee_store_xyz(float dst[4], u128 value) {
+    __asm__ volatile("sd %0, %1\npexew %0, %0\nsw %0, %2"
+                     : "+&r" (value), "=m" (*(u64 *)dst), "=m" (dst[2]));
+}
 
 #endif

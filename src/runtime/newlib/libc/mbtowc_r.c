@@ -1,0 +1,2 @@
+/* Public newlib 1.8.2. See docs/toolchain.md for provenance and COPYING.NEWLIB. */
+#include <newlib/libc/stdlib/mbtowc_r.c>

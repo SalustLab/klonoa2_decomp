@@ -1,3 +1,4 @@
+#include "sdk/ee_qword.h"
 #include "take/motsys.h"
 #include "take/object.h"
 #include "take/motip.h"
@@ -488,20 +489,14 @@ void MotionMix(sceVu0FMATRIX *dm, sceVu0FMATRIX *m0, sceVu0FMATRIX *m1, s32 Coor
 }
 
 void CopyRotMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) {
-    __asm__ volatile(
-        "lq $6, 0x0(%1)\n"
-        "lq $7, 0x10(%1)\n"
-        "lq $8, 0x20(%1)\n"
-        "sd $6, 0x0(%0)\n"
-        "pexew $6, $6\n"
-        "sw $6, 0x8(%0)\n"
-        "sd $7, 0x10(%0)\n"
-        "pexew $7, $7\n"
-        "sw $7, 0x18(%0)\n"
-        "sd $8, 0x20(%0)\n"
-        "pexew $8, $8\n"
-        "sw $8, 0x28(%0)"
-    : : "r" (m0), "r" (m1));
+    const volatile u128 *in = (const volatile u128 *)m1;
+    register u128 x __asm__("$6") = in[0];
+    register u128 y __asm__("$7") = in[1];
+    register u128 z __asm__("$8") = in[2];
+
+    ee_store_xyz(m0[0], x);
+    ee_store_xyz(m0[1], y);
+    ee_store_xyz(m0[2], z);
 }
 
 void ChangeLocalMatrix(sceVu0FMATRIX lm,sceVu0FMATRIX wm,sceVu0FMATRIX lwm) {

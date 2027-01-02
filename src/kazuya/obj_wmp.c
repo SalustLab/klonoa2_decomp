@@ -1,4 +1,6 @@
 #include "kazuya.h"
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/objfunc.h"
 #include "okanoyo/okio.h"
 #include "take/motsys.h"
@@ -201,4 +203,48 @@ void kzOWM_Move(OBJ_WMP_INFO *info) {
     if (cnt > 29.5f && cnt < 30.5f) {
         hSeKeyOn(0x4B04B018A10009L, NULL, 0);
     }
+}
+
+void kzOWM_Get_Rot_OnMove(RT_WRK *rtw, sceVu0FVECTOR rot) {
+    sceVu0FVECTOR vec, target, prev, delta;
+    s32 turn;
+    f32 d;
+
+    GetMichiVec(rtw, vec);
+    GetMichiRotXY(vec, target);
+    prev[0] = rot[0];
+    prev[1] = rot[1];
+    prev[2] = rot[2];
+    prev[3] = rot[3];
+    prev[1] += M_PIf;
+    target[1] += M_PIf;
+    if (prev[1] > target[1]) {
+        delta[1] = prev[1] - target[1];
+        turn = 0;
+    } else {
+        delta[1] = target[1] - prev[1];
+        turn = 1;
+    }
+    if (delta[1] > M_PIf) {
+        delta[1] = M_TWOPIf - delta[1];
+        turn ^= 1;
+    }
+    d = delta[1];
+    d = ee_sqrt(d);
+    d -= ee_sqrt_a2_noreorder(M_PIf / 1024.0f);
+    delta[1] = d;
+    if (delta[1] < 0.0f) {
+        delta[1] = 0.0f;
+    } else {
+        delta[1] *= delta[1];
+    }
+    if (turn) {
+        rot[1] = target[1] - M_PIf - delta[1];
+    } else {
+        rot[1] = target[1] - M_PIf + delta[1];
+    }
+    if (rot[1] > M_PIf)
+        rot[1] -= M_TWOPIf;
+    if (rot[1] < -M_PIf)
+        rot[1] += M_TWOPIf;
 }

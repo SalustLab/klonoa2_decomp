@@ -152,15 +152,15 @@ the integration tests are always skipped there.
 | Download (all pinned by SHA-256 in `tools/kl2lib/toolchain.py`) | Use |
 |---|---|
 | decomp.me `ee-gcc2.9-991111-01.tar.xz` (`ed684fd98f89d36b0121caab311052089103e3b36241fcef4338cc9ea41c75b8`) | `ee-gcc`, `cpp`, `cc1`, `cc1plus` and GNU `as`, version `2.9-ee-991111-01` |
-| `newlib-1.8.2.tar.gz` from sourceware | public C library headers, into `ee/include` |
-| `gcc-core-2.95.2.tar.gz` from the GNU mirror | `stddef.h`, `stdarg.h`, `varargs.h`, `va-mips.h`, `proto.h`, `stdbool.h` and `iso646.h` from `ginclude` |
+| `newlib-1.8.2.tar.gz` from sourceware | public C library headers in `ee/include` and selected libc and libm sources in the cache |
+| `gcc-core-2.95.2.tar.gz` from the GNU mirror | `stddef.h`, `stdarg.h`, `varargs.h`, `va-mips.h`, `proto.h`, `stdbool.h` and `iso646.h` from `ginclude`, plus runtime headers and selected libgcc sources in the cache |
 
 The compiler archive has no headers, so setup adds public headers of the same era. Whether the original
 build used these exact headers is **unknown**. Headers change code only through what they declare. No C++
 standard library headers are installed: the one the sources include, `<cmath>` (`src/nakano/cpad.cc`), is a
 clean-room stand-in in `include/sdk/` that includes newlib's `math.h` (below; docs/status.md, Phase 2C).
 
-Flags come from `CMakeLists.txt`, unchanged:
+Game flags still follow `CMakeLists.txt`.
 
 - C: `-O1 -gstabs`;
 - C++: `-O2 -gstabs -fno-exceptions`;
@@ -198,6 +198,86 @@ What is established about the compiler:
 The upstream CMake build (`cmake -DCMAKE_TOOLCHAIN_FILE=cmake/ps2_ee.cmake`) still requires
 the Sony SDK's compiler, `crt0.s`, `app.cmd` and libraries. The function checker and the assembly
 build below are independent of that build. CMake and CI are unchanged.
+
+### Separately compiled libraries
+
+Use the same compiler, preprocessor, `-DSCE -DRETAIL`, STABS, retail executable and word comparison for
+every TU. The checker selects the build profile by source path before both compilation and preprocessing.
+`LIBRARY_FLAGS` lists the measured SDK and runtime TUs. Unlisted files use the game defaults.
+Only C sources directly in the named runtime directories get their library's private includes and flags.
+
+| Library | Options in addition to the shared defines |
+|---|---|
+| SDK TUs listed in `LIBRARY_FLAGS` except libvu0 | `-O2 -G0 -gstabs` |
+| `src/sdk/libvu0.c` | `-O2 -G0 -gstabs -Wa,-O2` |
+| C++ runtime TUs listed there | `-O2 -G0 -gstabs`, exceptions enabled |
+| `src/runtime/crt/frames.c` | `-O1 -fno-omit-frame-pointer -fexceptions -gstabs` |
+| `src/runtime/softfloat/unpack.c` | `-O2 -G0 -gstabs` |
+| `src/runtime/newlib/libc`, `libm` and `ee` | `-O2 -G0 -fno-builtin -gstabs -D_COMPILING_NEWLIB -DMISSING_SYSCALL_NAMES` |
+| `src/runtime/libgcc` | `-O2 -G0 -gstabs` |
+| `src/runtime/libgcc/eh` | `-O2 -G0 -gstabs -fexceptions` |
+
+**Measurements.** Recompile a complete TU with each profile and compare every function against the same
+map. For `-O1`, `-O1 -G0`, `-O2` and `-O2 -G0`, the 30 pad routines gave 0, 0, 25 and 30 unflagged matches.
+The first 97 MPEG routines gave 9, 10, 35 and 97. Both `-O2` profiles reproduced all 20 GS functions.
+Where small data makes no difference, these trials cannot identify the original `-G` option. For the
+40 RTTI and 28 type-info functions together, the game C++ profile gave 19, adding `-G0` gave 55 and
+enabling exceptions as well gave 68. No option depends on the result of a comparison.
+
+The 31 VU0 routines gave 12 matches with `-O2 -G0` and 31 with the extra assembler option.
+At 0x304E08, for instance, the assembler moves the `sqc2` into the return delay slot. The VU0 vector
+helpers keep scalar transfers in C via register constraints. The VU0 context helpers use literal VI
+and VF indices observed at 0x3025FC..0x302810. The trap in `ee_syscall.h` uses v1 for the selector,
+v0 for a result and a0..t0 for up to five arguments. Compare the retail calls and the signed values
+at 0x327A80..0x32830F with the public PS2SDK [kernel API](https://ps2dev.github.io/ps2sdk/kernel_8h.html)
+and [selector list](https://ps2dev.github.io/ps2sdk/syscallnr_8h.html). Those references supplied ABI
+evidence only. The implementation is independent.
+
+The GCC makefile builds the exception library with `-fexceptions`. The frame registration TU needs
+a frame pointer as well. With just `-O1`, the two functions measured 20 and 12 bytes. With exceptions
+enabled they reached 40 and 32. Preserving the frame pointer reproduced 56 and 48 bytes including
+the save and restore of fp. `_exit` belongs to the startup code and keeps the default C options.
+
+### Public runtime inputs
+
+The maintainer approved reusing two specific public releases. The Git tree contains include wrappers,
+selectors, target configuration and three scoped edits. The upstream source files, their notices
+and the distribution terms stay outside Git. Run `python3 tools/kl2.py setup` to populate the cache, including on an existing install
+whose downloaded archives are missing. These are the same SHA-256 pins used for the compiler headers.
+
+| Archive | SHA-256 | Notices in the corresponding cache directory |
+|---|---|---|
+| `newlib-1.8.2.tar.gz` | `e52667ed78595dd1919f4a303f8b658b1d57b926e085e8021851b279143cf3ef` | `COPYING.NEWLIB`, `COPYING`, `COPYING.LIB` and per-file notices |
+| `gcc-core-2.95.2.tar.gz` | `65e68d39ba3f2a6b23431ee361b62fe0103b35c3ccaa818d174ace80dfc587b1` | `COPYING`, `COPYING.LIB` and per-file notices |
+
+At first use in each process, `runtime_sources` verifies both archives under `downloads/` in the tool
+cache. It reads ordinary files with the expected release prefix and approved paths from the verified
+bytes. It recreates missing files under `sources/newlib-1.8.2/` and `sources/gcc-2.95.2/` and rejects
+modified files, links and unexpected includes. The check itself runs offline. The newlib build uses the
+GCC archive's `glimits.h` and `config/float-i64.h` as `limits.h` and `float.h`. Its include path stays
+separate from the game headers. The libgcc wrappers select original `libgcc2.c` and `fp-bit.c` units
+through their own compile-time switches. The frame reader uses the EE register count in `tconfig.h`.
+
+The allocator wrappers share `MALLOC_ALIGNMENT=16` and `SIZE_T_SMALLER_THAN_LONG`. For the three
+EE differences, `EE_NEWLIB_EDITS` requires each original line exactly once. A missing or repeated
+line stops the build. The cache holds the modified copies and `COPYING.NEWLIB` separately in
+`sources/ee-newlib-1.8.2/`. Only the wrappers in `src/runtime/newlib/ee/` search that directory.
+
+| Source in newlib | Difference measured against retail |
+|---|---|
+| `libc/stdio/vfprintf.c` | Move the stream initialisation check into the public wrapper before reading `fp->_data` at 0x322D50. |
+| `libc/stdio/findfp.c` | Omit the write to `_bf._size` in `std` at 0x31F0B8. |
+| `libm/common/s_rint.c` | The temporary `w` is an ordinary double at 0x30D408. |
+
+`tools/tests/test_runtime_libraries.py` checks the SHA-256 of all three original and prepared files
+and the 13 routines they produce. `src/runtime/libgcc/eh/context.c` includes the original
+single-context dispatch code and a separate reconstruction in `unwind.h` sharing the private
+context pointer. Four other division and remainder wrappers, plus multiplication, expand the
+verified `umul_ppmm` macro. Its narrow provenance checks are in the [matching guide](matching.md#inline-asm-and-hardware-helpers).
+
+The measurements concern the selected routines in this executable. They establish neither the origin of
+every linked object nor the identity of an entire SDK release. Report the public-source matches separately
+from the game, reconstructed SDK routines and independently reconstructed runtime code.
 
 ## Phase 3A assembly build
 

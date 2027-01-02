@@ -1,4 +1,7 @@
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/k_math.h"
+#include "nakano/klmot.h"
 #include "nakano/route.h"
 #include "nakano/vu0mac.h"
 #include "take/camera.h"
@@ -24,6 +27,41 @@ typedef struct {
 } actMODEL;
 
 static actMODEL actModel;
+
+void nkDrawActTatto(OBJWORK *objw) {
+    actMODEL *model = &actModel;
+    OBJWORK *klo = GameGbl.klonoa;
+    SFXOBJ *pObj;
+    sceVu0FVECTOR vf;
+    s32 route;
+
+    if (objw->reg1 >= 500)
+        return;
+    route = GetMichiNo(klo->rtw.rtp);
+    if (route != 4 && route != 5)
+        return;
+    if (!model->Obj)
+        return;
+
+    pObj = model->Obj;
+    ee_load_matrix(GameGbl.d_wsm);
+    ee_project_vector_noreorder(vf, objw->posi);
+    if (vf[3] < 144.0f)
+        pObj->Condition = 2;
+    else if (vf[3] < 512.0f)
+        pObj->Condition = 2;
+    else
+        pObj->Condition = 4;
+    GetActiveSfx(pObj);
+    if (objw->reg0 == 2)
+        nkCallMotion(pObj, &model->ActNum, 5);
+    else
+        nkCallMotion(pObj, &model->ActNum, 7);
+    sceVu0CopyVector(model->Trans, objw->posi);
+    sceVu0CopyVector(model->Rot, objw->rot);
+    SetBaseMatrix(pObj, model->Rot, model->Trans, 1);
+    ModelDraw(pObj);
+}
 
 void nkInitTatto(OBJWORK *objw) {
     actMODEL *model = &actModel;

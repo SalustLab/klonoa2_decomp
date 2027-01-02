@@ -1,6 +1,9 @@
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/gimmick/gimsys.h"
 #include "nakano/gmiss.h"
 #include "nakano/k_math.h"
+#include "nakano/light.h"
 #include "nakano/main.h"
 #include "nakano/objfunc.h"
 #include "nakano/route.h"
@@ -11,8 +14,43 @@
 #include "take/object.h"
 
 extern void nkObjPhInit(GIMWORK *gim);
-extern void func_00228268(OBJWORK *objw);
 extern void func_002C8780(sceVu0FVECTOR pos);
+
+static void func_00228268(OBJWORK *objw) {
+    PsfxMODEL *model = objw->prim;
+    SFXOBJ *pObj;
+    sceVu0FVECTOR vf;
+    sceVu0FMATRIX *nl, *lc;
+    f32 work;
+
+    if (!model->pObj)
+        return;
+
+    pObj = model->pObj;
+    SetObjPause(pObj, GameGbl.pause_flag);
+    SetObjClipFlag(pObj, 0);
+    ee_load_matrix(GameGbl.d_wsm);
+    ee_project_vector_noreorder(vf, objw->posi);
+    if (vf[3] < 144.0f)
+        pObj->Condition = 1;
+    else if (vf[3] < 512.0f)
+        pObj->Condition = 2;
+    else
+        pObj->Condition = 4;
+
+    nkSetLight2(&objw->rtw, objw->posi, &nl, &lc);
+    SetObjNormalLight(pObj, nl);
+    SetObjLightColor(pObj, lc);
+    SETVEC(model->Rot, 0.0f, objw->ang[1], 0.0f, 0.0f);
+    sceVu0CopyVector(model->Trans, objw->posi);
+    work = _sin(objw->freg1);
+    if (work < 0.0f)
+        work = -work;
+    SetSfxVariationClut(pObj, 1, 0, work);
+    SetBaseMatrix(pObj, model->Rot, model->Trans, 1);
+    SetObjScale(pObj, model->Scale);
+    ModelDraw(pObj);
+}
 
 static void ObjInit(OBJWORK *objw) {
     GIMWORK *gim;

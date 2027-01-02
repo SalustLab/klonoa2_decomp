@@ -1,6 +1,10 @@
 #include "tk_rtti.h"
 #pragma implementation "tk_startplate.h"
 #include "tk_startplate.h"
+#include "tk_wave_packet.h"
+#include "taka_spr.h"
+#include "gbl.h"
+#include <libdma.h>
 
 struct QuadColor {
     u8 r, g, b, a;
@@ -93,7 +97,8 @@ GifAD *func_002E6B28(GifPacket *packet);
 GifAD *func_002EBC20(GifPacket *packet, u16 prim, s32 vertices);
 u32 func_002E68F8(CTkEffect *effect);
 
-void func_002F7390(CStartPlate *plate, GifPacket *packet, u8 alpha) {
+void func_002F7390(CStartPlate *plate, GifPacket *packet, s32 opacity) {
+    u8 alpha = opacity;
     for (s32 i = 0; i < 2; i++) {
         if (!i) {
             if (plate->type == 28) {
@@ -169,6 +174,66 @@ s32 func_002F7670(CStartPlate *plate, s32 tick) {
         plate->opacity = alpha > 128 ? 128 : alpha;
     }
     return 1;
+}
+
+GifAD *func_002E6420(GifPacket *packet);
+GifAD *func_002E65E8(GifPacket *packet);
+GifAD *func_002F8020(GifPacket *packet);
+GifAD *func_002ED800(GifPacket *packet);
+GifAD *func_002E6CF0(GifPacket *packet);
+GifAD *func_002E6BC0(GifPacket *packet);
+GifAD *func_002ED768(GifPacket *packet);
+GifAD *func_002E64B8(GifPacket *packet);
+void func_002E4488(GifPacket *packet, sceDmaChan *channel);
+void func_002E6938(CTkEffect *effect);
+
+struct PlateScissor {
+    u16 x0, x1, y0, y1;
+
+    void Set(u16 left, u16 right, u16 top, u16 bottom) {
+        x0 = left;
+        x1 = right;
+        y0 = top;
+        y1 = bottom;
+    }
+};
+
+void func_002F77B8(CStartPlate *plate) {
+    if (GameGbl.pause_flag == 1) {
+        return;
+    }
+    sceGsSyncPath(0, 0);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_fromSPR), 0, 0);
+    ((WavePacket *)&plate->packet)->Begin();
+    func_002E6420(&plate->packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    func_002E65E8(&plate->packet)->data = 0;
+    func_002F8020(&plate->packet)->data = 1;
+    func_002ED800(&plate->packet)->data = SCE_GS_SET_TEXA(0, 0, 255);
+    func_002E6CF0(&plate->packet)->data = 0;
+    ((PlateScissor *)func_002E6BC0(&plate->packet))->Set(0, 639, 0, 223);
+    func_002ED768(&plate->packet)->data = 0;
+    ((SpriteAlpha *)func_002E64B8(&plate->packet))->Set(0, 1, 0, 1, 128);
+
+    if (plate->state != 1) {
+        func_002F7590(plate, &plate->packet);
+    }
+    if (plate->opacity != 128 && (plate->state != 2 || plate->duration < 32)) {
+        s32 alpha = (128 - plate->opacity) * 2;
+        func_002F7390(plate, &plate->packet, alpha > 128 ? 128 : alpha);
+    }
+    ((WavePacket *)&plate->packet)->End(0x8000);
+    func_002E4488(&plate->packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+
+    if (plate->state != 1) {
+        plate->CWave::Draw();
+    } else {
+        ((WavePacket *)&plate->packet)->Begin();
+        func_002E6938(plate);
+        ((WavePacket *)&plate->packet)->End(0x8000);
+        func_002E4488(&plate->packet, sceDmaGetChan(SCE_DMA_GIF));
+        sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+    }
 }
 
 void func_002F7A78(CStartPlate *plate, s32 i, s32 j, f32 phase) {

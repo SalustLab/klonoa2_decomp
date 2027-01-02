@@ -1,3 +1,5 @@
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/klmot.h"
 #include "nakano/route.h"
 #include "nakano/k_math.h"
@@ -300,8 +302,8 @@ void DrawSfxKlonoa(OBJWORK *objw) {
         klmodel->klm.Rot[1] = nkRadMask(klmodel->klm.Rot[1]);
     }
 
-    vu0_LoadMtx(GameGbl.d_wsm);
-    vu0_Thing(vf, objw->posi);
+    ee_load_matrix(GameGbl.d_wsm);
+    ee_project_vector_noreorder(vf, objw->posi);
     if (vf[3] < 128.0f) {
         pObj->Condition = 1;
     } else if (vf[3] < 256.0f) {
@@ -386,7 +388,7 @@ void DrawSfxKlonoa(OBJWORK *objw) {
                     hSeKeyOff(herow->se_id);
                     herow->se_id = -1;
                 }
-                herow->se_id2 = hSeKeyOn(0x8da00803, objw->posi, 0);
+                herow->se_id2 = hSeKeyOn((s32)0x8da00803, objw->posi, 0);
             }
             if (klmodel->klm.ActNum == 25 && herow->taiho_bun == 1 && GetActStopFlag(pObj) != 0) {
                 worldip |= nkCallMotion(pObj, &klmodel->klm.ActNum, 26);
@@ -786,8 +788,8 @@ void DrawSfxKlonoa_SS(OBJWORK *objw) {
         klmodel->klm.old_muki = pPAD_TRG_UP(herow) | pPAD_TRG_DOWN(herow) | pPAD_TRG_LEFT(herow) | pPAD_TRG_RIGHT(herow);
     }
 
-    vu0_LoadMtx(GameGbl.wsm);
-    vu0_Thing(vf, objw->posi);
+    ee_load_matrix(GameGbl.d_wsm);
+    ee_project_vector_noreorder(vf, objw->posi);
     if (vf[3] < 128.0f) {
         pObj->Condition = 1;
         pObj_ks->Condition = 2;
@@ -1035,8 +1037,8 @@ void DrawSfxKlonoa_BH(OBJWORK *objw) {
     klmodel->klm.Rot[2] = objw->rot[2];
     klmodel->ksm.Rot[2] = objw->rot[2];
 
-    vu0_LoadMtx(GameGbl.wsm);
-    vu0_Thing(vf, objw->posi);
+    ee_load_matrix(GameGbl.d_wsm);
+    ee_project_vector_noreorder(vf, objw->posi);
     if (vf[3] < 128.0f) {
         pObj->Condition = 1;
         pObj_ks->Condition = 2;

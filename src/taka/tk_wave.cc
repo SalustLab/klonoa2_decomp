@@ -1,11 +1,16 @@
 #include "tk_rtti.h"
 extern "C" {
 #include <libvu0.h>
+#include "nakano/camera.h"
 }
 #include "tk_wave.h"
+#include "tk_sprbuffers.h"
+#include "tk_wave_packet.h"
 #include "taka_spr.h"
 #include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_geometry.h"
+#include "sdk/ee_vu0_effects.h"
 
 extern f32 sinTable[4096];
 
@@ -93,7 +98,7 @@ extern "C" void func_002FA178(CWave *wave, s32 id) {
         }
     }
     wave->unk24DC = 0;
-    wave->unk8C0 = 1;
+    wave->frameMode = CWave::CopyFrame;
     switch (id) {
         case 1:
         case 2:
@@ -116,7 +121,7 @@ extern "C" void func_002FA178(CWave *wave, s32 id) {
         case 28:
         case 36:
         case 37:
-            wave->unk8C0 = 0;
+            wave->frameMode = CWave::KeepFrame;
         case 25:
         case 30:
         case 34:
@@ -275,7 +280,7 @@ void CWave::CreateWavePacket(sceVu0IVECTOR *xyz0, sceVu0IVECTOR *xyz1,
     ((SpriteAlpha *)func_002E64B8(&packet))->Set(0, 1, 0, 1, 0);
     func_002E6CF0(&packet)->data = SCE_GS_SET_CLAMP_1(2, 2, 0, 639, 0, 223);
     WaveVertex *out;
-    if (unk8C0) {
+    if (frameMode) {
         out = (WaveVertex *)func_002E4030(&packet, 0, columns * 2);
     } else {
         out = (WaveVertex *)func_002E4030(&packet, 0x40, columns * 2);
@@ -305,7 +310,7 @@ void CWave::CreateWavePacket(sceVu0IVECTOR *xyz0, sceVu0IVECTOR *xyz1,
         func_002E3888(&packet);
         SpriteTex0 *tex0 = (SpriteTex0 *)func_002E6550(&packet);
         *tex0 = *(SpriteTex0 *)&tex;
-        if (unk8C0) {
+        if (frameMode) {
             ((SpriteAlpha *)func_002E64B8(&packet))->Set(0, 2, 0, 1, 0);
         } else {
             ((SpriteAlpha *)func_002E64B8(&packet))->Set(0, 2, 1, 1, 0);
@@ -363,6 +368,133 @@ void CWave::CalcNorm(WaveVector *normal, s32 i, s32 j) {
     b.Cross(*dy, *(WaveVector *)x.vec);
     *(WaveAxis *)normal = a + b;
     ee_normalize(&normal->x, &normal->x);
+}
+
+extern "C" {
+void func_002E4488(GifPacket *packet, sceDmaChan *channel);
+GifAD *func_002E6420(GifPacket *packet);
+GifAD *func_002E65E8(GifPacket *packet);
+void func_002E69D0(CTkEffect *effect);
+GifAD *func_002ED768(GifPacket *packet);
+void func_002EDDD8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+void thunk_FUN_002eddd8(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+}
+
+struct WaveScratch : SprBuffers {
+    WaveScratch() { func_002F6688(this); }
+
+    u128 *Current() { return buffers[current]; }
+
+    void Swap() {
+        if (++current > last) {
+            current = first;
+        }
+    }
+};
+
+struct WaveMatrix {
+    sceVu0FMATRIX matrix;
+
+    WaveMatrix(sceVu0FMATRIX m) { func_002EDDD8(matrix, m); }
+};
+
+struct SpriteTexture {
+    u8 unk[0x1C];
+    u16 width, height;
+
+    s32 Width() { return width; }
+    s32 Height() { return height; }
+};
+extern "C" s32 func_002E44E0(SpriteTexture *texture, GifPacket *packet, s32 tbp, s32 cbp, u64 *tex0);
+
+// 0x002FB534..0x002FB550 passes this GIM to the texture uploader.
+// At +0x1C the size is 128x128, with 4-bit pixels from +0x20.
+// The 8x2 RGBA palette at +0x2020 ends at sinTable (0x003D2CD0).
+extern SpriteTexture D_3D0C60;
+
+void CWave::Draw() {
+    sceVu0FMATRIX matrix;
+    WaveScratch scratch;
+    f32 *pos = (f32 *)func_002F6710(&scratch, sizeof(sceVu0FVECTOR));
+    sceVu0IVECTOR *xyz = (sceVu0IVECTOR *)func_002F6710(&scratch, 2 * columns * sizeof(sceVu0IVECTOR));
+    WaveVector *normals = (WaveVector *)func_002F6710(&scratch, 2 * columns * sizeof(WaveVector));
+    scratch.current = scratch.first = scratch.count;
+    func_002F6710(&scratch, columns * 96 + 512);
+    func_002F6710(&scratch, columns * 96 + 512);
+    scratch.last = scratch.count - 1;
+
+    if (!vertical) {
+        WaveMatrix world(GameGbl.wsm);
+        thunk_FUN_002eddd8(matrix, world.matrix);
+        ee_apply_columns_v1_noreorder(matrix, ((WaveAxes *)(unk8C4 + 12))->matrix);
+    } else {
+        f32 z = GameGbl.cam.scr_z;
+        GameGbl.cam.scr_z = origin[2];
+        CamCalMatrix(&GameGbl.cam);
+        WaveMatrix view(GameGbl.vsm);
+        thunk_FUN_002eddd8(matrix, view.matrix);
+        ee_apply_columns_v1_noreorder(matrix, ((WaveAxes *)(unk8C4 + 12))->matrix);
+        GameGbl.cam.scr_z = z;
+        CamCalMatrix(&GameGbl.cam);
+    }
+
+    pos[3] = 1.0f;
+    sceGsSyncPath(0, 0);
+    ((WavePacket *)&packet)->Begin(scratch.Current());
+    if (frameMode) {
+        func_002E69D0(this);
+    }
+    if (!unk24DC) {
+        func_002E6420(&packet)->data = SCE_GS_SET_TEST_1(1, 0, 0, 1, 0, 0, 1, 1);
+    }
+    func_002E65E8(&packet)->data = 0x61;
+    func_002ED768(&packet)->data = 0;
+    if (timing->unk10) {
+        SpriteTexture *surface = &D_3D0C60;
+        func_002E44E0(surface, &packet, 0x3E40, 0x3E00, &tex);
+        w = surface->Width();
+        h = surface->Height();
+        u = 0;
+        v = 0;
+        ((SpriteTex0 *)&tex)->tcc = 1;
+        ((SpriteTex0 *)&tex)->tfx = 0;
+    }
+    ((WavePacket *)&packet)->End(0x8000);
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+    func_002E4488(&packet, sceDmaGetChan(SCE_DMA_GIF));
+    scratch.Swap();
+
+    pos[1] = -halfHeight;
+    for (s32 j = 0; j < rows; j++) {
+        s32 row = (j % 2) * columns;
+        pos[0] = -halfWidth;
+        for (s32 i = 0; i < columns; i++) {
+            pos[2] = GetGridHeight(i, j);
+            ee_project_corner(xyz[row + i], matrix, pos);
+            CalcNorm(&normals[row + i], i, j);
+            pos[0] += stepX;
+        }
+        if (j) {
+            s32 prev = ((j - 1) % 2) * columns;
+            ((WavePacket *)&packet)->Begin(scratch.Current());
+            CreateWavePacket(&xyz[prev], &xyz[row], (sceVu0FVECTOR *)&normals[prev],
+                             (sceVu0FVECTOR *)&normals[row], j - 1);
+            ((WavePacket *)&packet)->End(0x8000);
+            sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+            func_002E4488(&packet, sceDmaGetChan(SCE_DMA_GIF));
+            scratch.Swap();
+        }
+        pos[1] += stepY;
+    }
+
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
+    ((WavePacket *)&packet)->Begin(scratch.Current());
+    ((SpriteAlpha *)func_002E64B8(&packet))->Set(0, 1, 0, 1, 0);
+    func_002E6CF0(&packet)->data = 0;
+    func_002E65E8(&packet)->data = 0;
+    ((WavePacket *)&packet)->End(0x8000);
+    func_002E4488(&packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceDmaSync(sceDmaGetChan(SCE_DMA_GIF), 0, 0);
 }
 
 s32 CWave::AddWave(f32 x, f32 y, f32 radius) {

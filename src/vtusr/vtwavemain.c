@@ -3,20 +3,8 @@
 #include "sdk/eekernel.h"
 #include "taro/taro_movie.h"
 #include "kit/kitwave.h"
+#include "kit/kitfire.h"
 
-typedef struct {
-    u32 vision;
-    u8 fire_flag;
-    u8 pause;
-    u32 fr;
-    u32 odev;
-    u32 count;
-    u8 sent;
-    void *renderers[2];
-    vtIDEC_MOVIE *movie[2];
-} FireState;
-
-extern FireState vtFireGlobal;
 extern u128 *p1_packet;
 extern taroMovieStruct *taroMovieInit(void *moviebuff, u32 vram_addr, s32 movieNo);
 extern void taroExecMovieDecode(s32 movieNo);

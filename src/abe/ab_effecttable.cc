@@ -327,3 +327,8 @@ extern "C" EffectGate *func_00255FE0(ParticleStorage<EffectGate> *pool, EffectGa
     *(u16 *)addr = 1;
     return addr;
 }
+
+// __sn_cpp_structors[1] at 0x00331920 points here. As in ab_effect.cc,
+// the empty initializer follows the same particle storage search.
+extern "C" void __unk_ctor1() {
+}

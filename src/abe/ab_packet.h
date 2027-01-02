@@ -40,6 +40,12 @@ public:
         m_giftag0->dword[1] = regs;
         m_giftag0 = m_end++;
     }
+
+    // The lit strip caller at 0x002AC068 appends through a separate cursor.
+    void Terminate(void *end, unsigned long regs, s32 nreg, long prim) {
+        m_end = (CData *)end;
+        Terminate(regs, nreg, prim);
+    }
 };
 
 struct IENV {

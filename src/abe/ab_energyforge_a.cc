@@ -12,6 +12,8 @@ class CObjTakiB : public CObjFixedModel {
 public:
     sceVu0FVECTOR m_offset;
     s16 m_alpha;
+
+    void OnDrEff(OBJWORK *objw);
 };
 
 class CObjEnergyForgeA : public CObjTakiB {
@@ -118,6 +120,14 @@ OBJWORK *abSetEnergyForge0706(CBasicModel::CHeader *header) {
     work->m_offset[0] = 0.0f;
     work->m_offset[1] = 0.0f;
     return objw;
+}
+
+void func_0025E428(OBJWORK *objw) {
+    ((CObjEnergyForgeA *)objw->work)->OnDrEff(objw);
+}
+
+void func_0025E438(OBJWORK *objw) {
+    ((CObjEnergyForgeA *)objw->work)->OnDrEff(objw);
 }
 
 }

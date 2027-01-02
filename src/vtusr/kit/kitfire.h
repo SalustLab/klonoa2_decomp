@@ -32,7 +32,7 @@ typedef struct {
     u128 *packet[2], *tags[2];
     f32 rand_table[128];
     s32 *turn;
-    u8 field_44c[0x44];
+    u64 tex0[8];
     f32 zmin, zmax, lod_near, lod_far, lod_scale;
     f32 alpha_near, alpha_far, alpha_scale;
     s32 fire_max, field_4b4, particle_max, f_num, base_num;
@@ -43,12 +43,23 @@ typedef struct {
     u32 vision;
     u8 fire_flag, pause;
     u32 fr, odev, count;
-    kitFireStruct *kitstruct;
-    u8 field_18[8];
-    taroMovieStruct *tarostruct;
+    /* vtInitFire sets the palette flag at +0x14, renderers at +0x18
+       and movie pointers at +0x20. */
+    u8 sent;
+    kitFireStruct *renderers[2];
+    vtIDEC_MOVIE *movie[2];
 } vtFireStruct;
 
 extern vtFireStruct vtFireGlobal;
+extern kitFireStruct *func_0022F328(s32 fire_max, s32 field_4b4, s32 particle_max,
+                                  f32 zmin, f32 zmax, f32 lod_near, f32 lod_far,
+                                  f32 alpha_near, f32 alpha_far);
+extern kitFireStruct *func_0022CC78(s32 fire_max, s32 particle_max, f32 zmin, f32 zmax,
+                                  f32 lod_near, f32 lod_far, f32 alpha_near, f32 alpha_far);
+extern void func_0022C028(u16 *ipu, u8 gs[][4]);
+extern u64 func_0022C098(s32 type);
+extern void func_0022F670(void);
+extern void func_0022CED0(void);
 extern void func_00231898(kitFireParam *param, s32 num, s32 init);
 
 #define FIRE_RAND(env) ((env)->rand_table[(env)->rand_num = (env)->rand_num < 127 ? (env)->rand_num + 1 : 0])

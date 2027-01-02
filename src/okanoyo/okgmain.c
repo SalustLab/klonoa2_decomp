@@ -7,6 +7,7 @@
 #include "nakano/dma.h"
 #include "nakano/route.h"
 #include <ee_vu0.h>
+#include <ee_vu0_noreorder.h>
 
 extern f32 RayCrsObj(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, u32 *hpo, sceVu0FMATRIX mat);
 extern void nkObjPhInit(GIMWORK *gim);
@@ -447,7 +448,7 @@ f32 OkObjPolyHit(OBJWORK *objw, sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK 
         gmw = (GIMWORK *)obj->gimmick;
         if (gmw->ph_dist != 0.0f) {
             sceVu0SubVector(v, obj->posi, objw->posi);
-            ee_square(v, v);
+            ee_square_noreorder(v, v);
             radius = ee_sqrt(v[0] + v[1] + v[2]);
             if (radius > gmw->ph_dist + 48.0f)
                 continue;
@@ -463,8 +464,9 @@ f32 OkObjPolyHit(OBJWORK *objw, sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK 
 }
 
 f32 OkObjPolyHitB(OBJWORK *objw, sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK **movebox) {
-    f32 min = 65535.0f;
-    OBJWORK *obj = SysGbl.objwork;
+    f32 maxdist = 65535.0f;
+    f32 min;
+    OBJWORK *obj;
     OBJWORK *hit = NULL;
     GIMWORK *gmw;
     s32 i;
@@ -472,6 +474,8 @@ f32 OkObjPolyHitB(OBJWORK *objw, sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK
     f32 radius;
     sceVu0FVECTOR v;
 
+    min = maxdist;
+    obj = SysGbl.objwork;
     for (i = 0; i < SysGbl.n_objw; i++, obj++) {
         if (!obj->gimmick)
             continue;
@@ -480,7 +484,7 @@ f32 OkObjPolyHitB(OBJWORK *objw, sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK
             if (objw->posi[1] + 20.0f < obj->posi[1])
                 continue;
             sceVu0SubVector(v, obj->posi, objw->posi);
-            ee_square(v, v);
+            ee_square_noreorder(v, v);
             radius = ee_sqrt(v[0] + v[1] + v[2]);
             if (radius > gmw->ph_dist + 48.0f)
                 continue;
@@ -511,7 +515,7 @@ f32 OkObjPolyHit2(sceVu0FVECTOR vec0, sceVu0FVECTOR vec1, OBJWORK **movebox) {
         gmw = (GIMWORK *)obj->gimmick;
         if (gmw->ph_dist != 0.0f) {
             sceVu0SubVector(v, obj->posi, vec0);
-            ee_square(v, v);
+            ee_square_noreorder(v, v);
             radius = ee_sqrt(v[0] + v[1] + v[2]);
             if (radius > gmw->ph_dist + 48.0f)
                 continue;

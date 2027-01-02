@@ -1,6 +1,7 @@
 #include "okanoyo/okmain.h"
 #include "nakano/camera.h"
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 
 extern void abSetKiryuA(void);
 extern void abDeleteKiryuA(void);
@@ -36,6 +37,16 @@ void func_001BE188(OBJWORK *objw, ZM_WORK *zmw) {
 
 f32 OkfMoveSetPos(s32 mcn0, s32 mcn1, s32 now) {
     return (f32)(now - mcn0) / (mcn1 - mcn0);
+}
+
+/* The partial sum and the result share f0. The return at 0x001BE31C
+ * uses the first instruction of oktest at 0x001BE320 as its delay slot. */
+f32 OkfGetDis(f32 x, f32 y) {
+    register f32 sum __asm__("$f0");
+
+    sum = x * x;
+    sum += y * y;
+    return ee_sqrt_a2_noreorder(sum);
 }
 
 f32 oktest(void) {
@@ -987,4 +998,91 @@ void OkHandyCamMan(void) {
             }
             break;
     }
+}
+
+void CamCCD(OBJWORK *objw) {
+    sceVu0FVECTOR pos;
+    sceVu0FVECTOR vec;
+    sceVu0FVECTOR pow;
+    sceVu0FVECTOR trs;
+    sceVu0FMATRIX mat;
+    sceVu0FVECTOR loc;
+    sceVu0FVECTOR ang;
+    sceVu0FVECTOR spd;
+
+    if (okCwork.ofs[2] >= 0.0f) {
+        vec[0] = objw->spd[0];
+        vec[1] = objw->spd[1];
+        vec[2] = objw->spd[2];
+    } else {
+        vec[0] = -objw->spd[0];
+        vec[1] = -objw->spd[1];
+        vec[2] = -objw->spd[2];
+    }
+    sceVu0Normalize(vec, vec);
+    ee_square(pow, vec);
+    SETVECTOR(trs, objw->posi[0], objw->posi[1], objw->posi[2], 1.0f);
+    ang[0] = atan2(vec[1], ee_sqrt_xz_f12_noreorder(pow));
+    ang[1] = atan2(vec[0], vec[2]) + M_PIf;
+    ang[2] = 0.0 - atan2(vec[0], vec[2]);
+    NORMRAD(ang[0]);
+    NORMRAD(ang[1]);
+    sceVu0UnitMatrix(mat);
+    sceVu0RotMatrixX(mat, mat, ang[0]);
+    sceVu0RotMatrixY(mat, mat, ang[1]);
+    sceVu0TransMatrix(mat, mat, trs);
+    SETVECTOR(loc, okCwork.ofs[0], okCwork.ofs[1], fabs(okCwork.ofs[2]), 1.0f);
+    sceVu0ApplyMatrix(pos, mat, loc);
+    spd[0] = pos[0] - GameGbl.cam.posi[0];
+    spd[1] = pos[1] - GameGbl.cam.posi[1];
+    spd[2] = pos[2] - GameGbl.cam.posi[2];
+    spd[0] /= okCwork.posdiv[0];
+    spd[1] /= okCwork.posdiv[1];
+    spd[2] /= okCwork.posdiv[2];
+    GameGbl.cam.posi[0] += spd[0];
+    GameGbl.cam.posi[1] += spd[1];
+    GameGbl.cam.posi[2] += spd[2];
+    vec[0] = objw->posi[0] - GameGbl.cam.posi[0];
+    vec[1] = objw->posi[1] - GameGbl.cam.posi[1];
+    vec[2] = objw->posi[2] - GameGbl.cam.posi[2];
+    ang[1] = ang[2];
+    NORMRAD(ang[0]);
+    NORMRAD(ang[1]);
+    spd[0] = ang[0] - GameGbl.cam.ang[0];
+    spd[1] = ang[1] - GameGbl.cam.ang[1];
+    NORMRAD(spd[0]);
+    NORMRAD(spd[1]);
+    spd[0] /= okCwork.angdiv[0];
+    spd[1] /= okCwork.angdiv[1];
+    GameGbl.cam.ang[0] += spd[0];
+    GameGbl.cam.ang[1] += spd[1];
+    NORMRAD(GameGbl.cam.ang[0]);
+    NORMRAD(GameGbl.cam.ang[1]);
+}
+
+void CamAngFollow(OBJWORK *objw) {
+    sceVu0FVECTOR ang;
+    sceVu0FVECTOR pow;
+    sceVu0FVECTOR vec;
+    sceVu0FVECTOR spd;
+
+    vec[0] = objw->posi[0] - GameGbl.cam.posi[0];
+    vec[1] = objw->posi[1] - GameGbl.cam.posi[1];
+    vec[2] = objw->posi[2] - GameGbl.cam.posi[2];
+    // Retail executes the move into s0 in the delay slot of fptodp at 0x1C2190.
+    ee_square_noreorder(pow, vec);
+    ang[0] = atan2(vec[1], ee_sqrt_xz_f12(pow));
+    ang[1] = 0.0 - atan2(vec[0], vec[2]);
+    NORMRAD(ang[0]);
+    NORMRAD(ang[1]);
+    spd[0] = ang[0] - GameGbl.cam.ang[0];
+    spd[1] = ang[1] - GameGbl.cam.ang[1];
+    NORMRAD(spd[0]);
+    NORMRAD(spd[1]);
+    spd[0] /= okCwork.angdiv[0];
+    spd[1] /= okCwork.angdiv[1];
+    GameGbl.cam.ang[0] += spd[0];
+    GameGbl.cam.ang[1] += spd[1];
+    NORMRAD(GameGbl.cam.ang[0]);
+    NORMRAD(GameGbl.cam.ang[1]);
 }

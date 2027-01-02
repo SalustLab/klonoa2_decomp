@@ -11,6 +11,26 @@ extern "C" {
 void func_002551C8(void *);
 void func_002551D0(void *);
 
+void func_002D43E0(ParticleStorage<ToolSlot30> *pool, s32 n) {
+    pool->Reset(n);
+}
+
+ToolSlot30 *func_002D4488(ParticleStorage<ToolSlot30> *pool, ToolSlot30 *top) {
+    ParticleStorage<ToolSlot30>::Cursor p;
+    p = top;
+    for (; p != pool->free && p->IsReserved(); p++) {
+    }
+    ToolSlot30 *addr = p;
+    if (!(p != pool->free)) {
+        if (!(pool->free != pool->End())) {
+            return NULL;
+        }
+        pool->Extend();
+    }
+    *(u16 *)addr = 1;
+    return addr;
+}
+
 ToolSlot30 *func_002D4518(ParticlePool<ToolSlot30> *pool, ToolSlot30 *top) {
     return pool->Next(top);
 }

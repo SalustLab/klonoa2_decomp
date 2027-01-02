@@ -78,6 +78,19 @@ struct TakaEffEngineSmoke : TakaEffectBase {
     }
 };
 
+struct TakaEffBarrier : TakaEffectBase {
+    TakaBarrier sprite;
+    s32 frame;
+
+    TakaEffBarrier();
+    virtual void Init(s32 id);
+    virtual void Main();
+    virtual void AddPrim(TakaOT *ot);
+    static TakaEffect *Create() {
+        return new (&taka_Mem) TakaEffBarrier;
+    }
+};
+
 // Only taka_eff.cc supplies standalone copies. The EE compiler emits
 // these in reverse definition order after the CreateEff instantiations.
 #pragma interface

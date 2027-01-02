@@ -1,4 +1,4 @@
-#include "types.h"
+#include "tk_sprbuffers.h"
 #include <libdma.h>
 #include <eekernel.h>
 
@@ -20,12 +20,6 @@ struct SprChannel {
     u32 qwc;
     u32 pad24[23];
     u32 sadr;
-};
-
-struct SprBuffers {
-    u128 *buffers[16];
-    s32 count, current, first, last;
-    u128 *cursor;
 };
 
 static volatile SprChannel *D_3FC14C = 0;
