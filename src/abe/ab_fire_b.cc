@@ -1,5 +1,6 @@
 #include "abe/ab_worklist.h"
 #include "abe/ab_heap.h"
+#include "abe/ab_random.h"
 #include "abe/ab_packet.h"
 #include "abe/ab_particle_draw.h"
 #include "sdk/ee_qword.h"
@@ -66,6 +67,15 @@ struct FireBParticle : CObject {
     sceVu0FVECTOR pos;
     FireLayer layers[2];
     f32 age;
+
+    void InitLayer(s32 i) {
+        f32 z = abFRand();
+        f32 w = abFRand();
+        layers[i].u = 1.0f;
+        layers[i].v = 1.0f;
+        layers[i].dv = -0.06f + w * 0.12f;
+        layers[i].du = -0.06f + z * 0.12f;
+    }
 };
 
 struct FireBCommand {
@@ -215,7 +225,6 @@ struct FireBList {
 extern "C" void func_00243508(f32 *, f32 *, f32 *);
 
 extern "C" {
-void func_00268190(FireBParticle *, FireBCommand *);
 FireBParticle *func_0026A118(ParticleStorage<FireBParticle> *, FireBParticle *);
 }
 
@@ -299,6 +308,22 @@ struct FireBState {
 };
 
 extern "C" {
+void func_00268190(FireBParticle *p, FireBCommand *cmd) {
+    sceVu0FVECTOR offset;
+    offset[0] = abFRand() + (-0.5f);
+    offset[1] = abFRand() + (-0.5f);
+    offset[2] = abFRand() + (-0.5f);
+    offset[3] = 0.0f;
+    f32 size = cmd->size;
+    ee_scale_xyzw(p->pos, offset, size);
+    ee_add_xyzw(p->pos, p->pos, cmd->pos);
+    p->alpha = 0;
+    p->age = 0.0f;
+    p->size = size * 3.5f;
+    p->InitLayer(0);
+    p->InitLayer(1);
+}
+
 s32 func_002683D0(FireBParticle *p, FireBCommand *cmd) {
     ee_add_xyz(p->pos, p->pos, cmd->speed);
     p->size *= 0.996f;

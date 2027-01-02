@@ -130,6 +130,13 @@ static inline void ee_scale_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, float scale
     __asm__ volatile("qmtc2 %2, $vf3\nlqc2 $vf2, 0(%1)\nvmulx.xyzw $vf1, $vf2, $vf3x\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (scale));
 }
 
+/* 0x002A7958..0x002A796C broadcasts -1.0f through vf3.x to generate
+ * the opposite edge of the lightning strip, including its w component. */
+static inline void ee_negate_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a) {
+    float scale = -1.0f;
+    __asm__ volatile("qmtc2 %3, $vf3\nlqc2 $vf2, 0(%2)\nvmulx.xyzw $vf1, $vf2, $vf3x\nsqc2 $vf1, 0(%1)\n" : "=m" (*(u_long128 *)dst) : "r" (dst), "r" (a), "r" (scale), "m" (*(const u_long128 *)a));
+}
+
 /* Pool A at 0x002A2498..0x002A24A4. */
 static inline void ee_add_xyzw(sceVu0FVECTOR dst, sceVu0FVECTOR a, sceVu0FVECTOR b) {
     __asm__ volatile("lqc2 $vf3, 0(%2)\nlqc2 $vf2, 0(%1)\nvadd.xyzw $vf1, $vf2, $vf3\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (a), "r" (b));
@@ -446,6 +453,21 @@ static inline float ee_sqrt_xz_f12(const float *squares) {
     return x;
 }
 
+/* RayCrsObj 0x00223080..0x00223094 and nkBalloonHit 0x00228D28..0x00228D3C
+ * use vf4 and read Q through a2. Keep the result transfer even if unused. */
+static inline float ee_sqrt_f0_transfer(float x) {
+    float ret;
+    __asm__ volatile(
+        "mfc1 $6, %1\n"
+        "qmtc2 $6, $vf4\n"
+        "vsqrt Q, $vf4x\n"
+        "vwaitq\n"
+        "cfc2 $6, $vi22\n"
+        "mtc1 $6, %0\n"
+    : "=f" (ret) : "f" (x) : "$6");
+    return ret;
+}
+
 /* KloSlideSide 0x001AB184..0x001AB198 returns the VU result via a2 to f1. */
 static inline float ee_sqrt_f1(float value) {
     register float x __asm__("$f1");
@@ -581,6 +603,23 @@ static inline void ee_clip_basis(sceVu0FMATRIX dst) {
 /* 0x0022B9A4..0x0022B9B8. The caller consumes only the X component. */
 static inline void ee_dist_squared_xz(sceVu0FVECTOR dst, const sceVu0FVECTOR a, const sceVu0FVECTOR b) {
     __asm__ volatile("lqc2 $vf4, 0(%1)\nlqc2 $vf5, 0(%2)\nvsub.xz $vf6, $vf4, $vf5\nvmul.xz $vf7, $vf6, $vf6\nvaddz.x $vf8, $vf7, $vf7z\nsqc2 $vf8, 0(%0)" : : "r" (dst), "r" (a), "r" (b) : "memory");
+}
+
+/* CObjTakiB::OnDrEff 0x002D38C0..0x002D3914 writes the rotated
+ * XY axes and the unchanged Z and W axes through the same base. */
+static inline void ee_rotation_z_pairs(sceVu0FMATRIX dst, float c, float neg_s, float s) {
+    __asm__ volatile("vmove.xyzw $vf9, $vf0\nvmr32.xyzw $vf8, $vf9\nvmr32.xyzw $vf7, $vf8\nqmtc2 %3, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.y $vf7, $vf5\nqmtc2 %2, $vf5\nvmove.x $vf7, $vf5\nvmr32.xyzw $vf6, $vf8\nqmtc2 %1, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmr32.xyzw $vf5, $vf5\nvmove.y $vf6, $vf5\nqmtc2 %3, $vf5\nvmove.x $vf6, $vf5\nsqc2 $vf6, 0(%0)\nsqc2 $vf7, 16(%0)\n" : : "r" (dst), "r" (s), "r" (neg_s), "r" (c));
+    __asm__ volatile("sqc2 $vf8, 32(%0)\nsqc2 $vf9, 48(%0)\n" : : "r" (dst));
+}
+
+/* CPacketStrip::DrawNormal reloads the scratchpad words at 0x70000040
+ * after stores through a separate view. See 0x2AB120, 0x2AB16C and 0x2AB198. */
+static inline void ee_spad_itof4(sceVu0FVECTOR dst, const sceVu0IVECTOR src) {
+    __asm__ volatile("lqc2 $vf2, 0(%1)\nvitof4.xyzw $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src) : "memory");
+}
+
+static inline void ee_spad_itof12(sceVu0FVECTOR dst, const sceVu0IVECTOR src) {
+    __asm__ volatile("lqc2 $vf2, 0(%1)\nvitof12.xyzw $vf1, $vf2\nsqc2 $vf1, 0(%0)\n" : : "r" (dst), "r" (src) : "memory");
 }
 
 #endif

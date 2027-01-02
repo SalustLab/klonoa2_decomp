@@ -11,7 +11,11 @@ struct CLightningModel {
     struct CParam {
         sceVu0FVECTOR m_posi[2];
         sceVu0FVECTOR m_puru[17];
-        f32 m_width[3];
+        // 0x002A71D8 reads the first word as an optional point stream.
+        union {
+            f32 m_width[3];
+            sceVu0FVECTOR *m_points;
+        };
         f32 m_rotx;
         f32 m_scale;
         s8 m_begin;

@@ -1,13 +1,16 @@
 """Compiler setup and invocation (Linux only: the compiler is a 32-bit Linux binary)."""
 
 import hashlib
+import io
 import os
+import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import urllib.request
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 COMPILER = "ee-gcc2.9-991111-01"
@@ -27,6 +30,47 @@ GCC_HEADERS = ["stddef.h", "stdarg.h", "varargs.h", "va-mips.h", "proto.h", "std
 # The CMake build's options (CMakeLists.txt, with -DKL2_RETAIL=ON as in CI); include/sdk stands in
 # for the SDK include directories, which CMake also searches first. -G8 is the compiler default.
 FLAGS = {".c": ["-O1", "-gstabs"], ".cc": ["-O2", "-gstabs", "-fno-exceptions"]}
+# Retail library objects were built separately. Each entry covers a whole library,
+# never an individual routine. See docs/toolchain.md for the measurements.
+LIBRARY_FLAGS = {
+    "src/runtime/crt/frames.c": ["-O1", "-fno-omit-frame-pointer", "-fexceptions", "-gstabs"],
+    "src/runtime/cxx/delete.cc": ["-O2", "-G0", "-gstabs"],
+    "src/runtime/cxx/exception.cc": ["-O2", "-G0", "-gstabs"],
+    "src/runtime/cxx/rtti.cc": ["-O2", "-G0", "-gstabs"],
+    "src/runtime/cxx/typeinfo.cc": ["-O2", "-G0", "-gstabs"],
+    "src/runtime/softfloat/unpack.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/devgif.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/devvif.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/devvu.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/iopheap.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/iopreset.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/kprintf.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libcdvd.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libdma.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libfile.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libgraph.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libipu.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libkernel.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libmc.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libmpeg.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libpad.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libsdr.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libsdr_stream.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/libvu0.c": ["-O2", "-G0", "-gstabs", "-Wa,-O2"],
+    "src/sdk/loadfile.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/sifcmd.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/sifrpc.c": ["-O2", "-G0", "-gstabs"],
+    "src/sdk/syscalls.c": ["-O2", "-G0", "-gstabs"],
+}
+EE_NEWLIB_DIR = Path("src/runtime/newlib/ee")
+NEWLIB_DIRS = {Path("src/runtime/newlib/libc"), Path("src/runtime/newlib/libm"), EE_NEWLIB_DIR}
+LIBGCC_DIR = Path("src/runtime/libgcc")
+# The original GCC Makefile builds LIB2FUNCS_EH with -fexceptions.
+LIBGCC_FLAGS = {
+    LIBGCC_DIR: ["-O2", "-G0", "-gstabs"],
+    LIBGCC_DIR / "eh": ["-O2", "-G0", "-gstabs", "-fexceptions"],
+}
+NEWLIB_FLAGS = ["-O2", "-G0", "-fno-builtin", "-gstabs"]
 DEFINES = ["-DSCE", "-DRETAIL"]
 INCLUDE_DIRS = ["include/sdk", "include", "src"]
 
@@ -80,15 +124,103 @@ def _extract_members(archive: Path, prefix: str, dest: Path):
                 out.write_bytes(t.extractfile(m).read())
 
 
+# The public releases also supply the runtime implementations. Keep them
+# outside the checkout, with the original headers and distribution notices.
+RUNTIME_RELEASES = {"newlib": "newlib-1.8.2", "gcc": "gcc-2.95.2"}
+GCC_INPUTS = {
+    "COPYING", "COPYING.LIB", "gcc/COPYING", "gcc/COPYING.LIB",
+    "gcc/config/fp-bit.c", "gcc/libgcc2.c", "gcc/frame.c", "gcc/frame.h",
+    "gcc/defaults.h", "gcc/dwarf2.h", "gcc/eh-common.h", "gcc/gbl-ctors.h", "gcc/gthr.h",
+    "gcc/gthr-single.h", "gcc/longlong.h", "gcc/machmode.h", "gcc/machmode.def",
+}
+NEWLIB_INPUT = re.compile(r"COPYING(?:\.LIB|\.NEWLIB)?|newlib/(?:libm/(?:math|common)|"
+                          r"libc/(?:errno|locale|reent|signal|stdio|stdlib|string))/[\w.-]+\.[ch]")
+NEWLIB_GCC_HEADERS = {"gcc/glimits.h": "limits.h", "gcc/config/float-i64.h": "float.h"}
+
+
+def _runtime_files(cache_path: Path, key: str):
+    """Read only ordinary files at known paths from the exact bytes that passed SHA-256."""
+    url, digest = DOWNLOADS[key]
+    path = cache_path / "downloads" / url.rsplit("/", 1)[-1]
+    if not path.is_file() or hashlib.sha256(raw := path.read_bytes()).hexdigest() != digest:
+        raise ToolchainError(f"{path} missing or wrong SHA-256; run tools/kl2.py setup")
+    prefix = RUNTIME_RELEASES[key] + "/"
+    with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+        for member in archive:
+            if not member.isfile() or not member.name.startswith(prefix):
+                continue
+            name = member.name[len(prefix):]
+            if key == "gcc" and name in NEWLIB_GCC_HEADERS:
+                yield "newlib", NEWLIB_GCC_HEADERS[name], archive.extractfile(member).read()
+            elif (key == "gcc" and name in GCC_INPUTS) or (key == "newlib" and NEWLIB_INPUT.fullmatch(name)):
+                yield key, name, archive.extractfile(member).read()
+
+
+# Apply only to in-memory copies from the verified archive. Keep the release
+# files intact for the other wrappers. See docs/toolchain.md for the evidence.
+EE_NEWLIB_EDITS = {
+    "libc/stdio/vfprintf.c": [
+        (b"\tCHECK_INIT (fp);", b""),
+        (b"  return _VFPRINTF_R (fp->_data, fp, fmt0, ap);",
+         b"  CHECK_INIT (fp);\n  return _VFPRINTF_R (fp->_data, fp, fmt0, ap);"),
+    ],
+    "libc/stdio/findfp.c": [(b"  ptr->_bf._size = 0;", b"")],
+    "libm/common/s_rint.c": [(b"\tvolatile double w;", b"\tdouble w;")],
+}
+
+
+def _ee_newlib_copies(files: dict[Path, bytes], original: Path, dest: Path) -> None:
+    files[dest / "COPYING.NEWLIB"] = files[original / "COPYING.NEWLIB"]
+    for name, edits in EE_NEWLIB_EDITS.items():
+        lines = files[original / "newlib" / name].split(b"\n")
+        for old, new in edits:
+            if lines.count(old) != 1:
+                raise ToolchainError(f"expected exactly one matching source line in {name}")
+            lines[lines.index(old)] = new
+        files[dest / name] = b"\n".join(lines)
+
+
+@cache
+def runtime_sources(cache_path: Path) -> dict[str, Path]:
+    """Validate the offline source trees once per invocation, including on old installs."""
+    cache_path = cache_path.resolve()
+    roots = {k: cache_path / "sources" / release for k, release in RUNTIME_RELEASES.items()}
+    files = {roots[lib] / name: data for key in roots
+             for lib, name, data in _runtime_files(cache_path, key)}
+    roots["ee_newlib"] = cache_path / "sources" / ("ee-" + RUNTIME_RELEASES["newlib"])
+    _ee_newlib_copies(files, roots["newlib"], roots["ee_newlib"])
+    # An unlisted header in an -I directory could shadow a toolchain header.
+    for root in roots.values():
+        if root.resolve() != root:
+            raise ToolchainError(f"unexpected link in runtime cache: {root}")
+        for dest in root.rglob("*"):
+            if dest.is_symlink() or (not dest.is_dir() and dest not in files):
+                raise ToolchainError(f"unexpected file or link in runtime cache: {dest}")
+    for dest, data in files.items():
+        if dest.exists():
+            if not dest.is_file() or dest.read_bytes() != data:
+                raise ToolchainError(f"cached file differs from the pinned archive: {dest}")
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        # A parallel invocation must see either the full file or no file.
+        with tempfile.NamedTemporaryFile(dir=cache_path, delete=False) as tmp:
+            tmp.write(data)
+        Path(tmp.name).replace(dest)
+    return roots
+
+
 def install() -> Path:
     """Install the compiler with era headers (public newlib 1.8.2 + GCC 2.95.2) into the cache."""
     target = compiler_dir()
     stamp = target / "kl2-installed"
     expected = "\n".join(f"{k} {v[1]}" for k, v in sorted(DOWNLOADS.items())) + "\n"
-    if stamp.exists() and stamp.read_text() == expected:
-        return target
     downloads = cache_dir() / "downloads"
     downloads.mkdir(parents=True, exist_ok=True)
+    if stamp.exists() and stamp.read_text() == expected:
+        for key in ("newlib", "gcc"):
+            _download(key, downloads)
+        runtime_sources(cache_dir())
+        return target
     archives = {k: _download(k, downloads) for k in DOWNLOADS}
     if target.exists():
         shutil.rmtree(target)
@@ -103,6 +235,7 @@ def install() -> Path:
             out.write_bytes(t.extractfile(f"gcc-2.95.2/gcc/ginclude/{name}").read())
     for exe in ["bin/ee-gcc", "ee/bin/as", f"{GCC_LIB}/cc1", f"{GCC_LIB}/cc1plus", f"{GCC_LIB}/cpp"]:
         (target / exe).chmod(0o755)
+    runtime_sources(cache_dir())
     stamp.write_text(expected)
     return target
 
@@ -168,6 +301,7 @@ def compile_source(repo: Path, source: str, root: Path | None = None) -> Compile
     cc = compiler_dir() / "bin" / "ee-gcc"
     if not cc.exists():
         raise ToolchainError("compiler not installed; run `tools/kl2.py setup`")
+    flags = LIBRARY_FLAGS.get(Path(source).as_posix(), FLAGS[ext])
     root = root or build_root(repo)
     out_dir = cache_dir() / "obj" / hashlib.sha1(str(root).encode()).hexdigest()[:12] / Path(source).parent
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -175,7 +309,19 @@ def compile_source(repo: Path, source: str, root: Path | None = None) -> Compile
     obj = out_dir / f"{stem}.o"
     obj.unlink(missing_ok=True)
     includes = [f"-I{root / d}" for d in INCLUDE_DIRS]
-    cmd = [str(cc), "-c", *FLAGS[ext], *DEFINES, *includes, "-save-temps", str(root / source), "-o", str(obj)]
+    if ext == ".c" and Path(source).parent in NEWLIB_DIRS:
+        sources = runtime_sources(cache_dir())
+        lib = sources["newlib"]
+        flags = NEWLIB_FLAGS
+        includes = ["-D_COMPILING_NEWLIB", "-DMISSING_SYSCALL_NAMES", f"-I{lib}",
+                    f"-I{lib}/newlib/libm/common", f"-I{lib}/newlib/libm/math"]
+        if Path(source).parent == EE_NEWLIB_DIR:
+            includes += [f"-I{sources['ee_newlib']}", f"-I{lib}/newlib/libc/stdio"]
+    elif ext == ".c" and Path(source).parent in LIBGCC_FLAGS:
+        lib = runtime_sources(cache_dir())["gcc"]
+        flags = LIBGCC_FLAGS[Path(source).parent]
+        includes = [f"-I{lib}", f"-I{root / LIBGCC_DIR}"]
+    cmd = [str(cc), "-c", *flags, *DEFINES, *includes, "-save-temps", str(root / source), "-o", str(obj)]
     try:
         run = subprocess.run(cmd, cwd=out_dir, capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired:
@@ -185,7 +331,7 @@ def compile_source(repo: Path, source: str, root: Path | None = None) -> Compile
         raise CompileError(log.strip() or f"compiler exited with {run.returncode}")
     # cc1 preprocesses internally, so -save-temps keeps no .i: write it for m2c and permuter context
     pre = out_dir / (f"{stem}.ii" if ext == ".cc" else f"{stem}.i")
-    run = subprocess.run([str(cc), "-E", *FLAGS[ext], *DEFINES, *includes, str(root / source), "-o", str(pre)],
+    run = subprocess.run([str(cc), "-E", *flags, *DEFINES, *includes, str(root / source), "-o", str(pre)],
                          cwd=out_dir, capture_output=True, text=True, timeout=300)
     if run.returncode != 0:
         raise CompileError(f"{source}: preprocessing failed after a successful compile: {run.stderr.strip()}")

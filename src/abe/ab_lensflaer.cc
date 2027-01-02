@@ -140,7 +140,7 @@ extern "C" void abLensFlaer(sceVu0FVECTOR pos, f32 light) {
     sceDmaSync(DmaChGIF, 0, 0);
 }
 
-extern "C" void abInitLensFlaer() {
+extern "C" void abInitLensFlaer(s8 *buffer) {
     flareModel = flareModelData = (FlareModel *)getBuff(1, sizeof(FlareModel), NULL, NULL);
     flareModel->Init();
 }

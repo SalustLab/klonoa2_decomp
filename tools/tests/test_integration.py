@@ -163,6 +163,20 @@ def test_existing_c_functions_match(retail):
         name: (compare.EXACT, address) for name, address in AB_ACCESS.items()}
 
 
+def test_pad_profile_matches_only_at_its_library_path(tree, retail):
+    source = "src/sdk/libpad.c"
+    expected = {"scePadInit": 0x303888, "scePadInfoAct": 0x304058}
+    results = check(tree, source, retail)
+    for name, address in expected.items():
+        item = results[name]
+        assert (item.status, item.address, item.inline_asm) == (compare.EXACT, address, False)
+
+    other = "src/abe/libpad.c"
+    shutil.copyfile(tree / source, tree / other)
+    control = check(tree, other, retail)
+    assert all(control[name].diffs for name in expected)
+
+
 def test_existing_cpp_functions_match(tree, retail):
     results = check(REPO, "src/okanoyo/randmt.cc", retail)
     assert statuses(results) == {name: (compare.EXACT, address) for name, address in RANDMT.items()}
@@ -250,3 +264,156 @@ def test_verify_fails_an_entry_the_map_no_longer_names_there(tmp_path, monkeypat
         "abGetKlonoa = 0x00100130;", "func_00100130 = 0x00100130;"))
     line = f"0x{AB_ACCESS['abGetKlonoa']:08X}\tabGetKlonoa\tsrc/abe/ab_access.c\t12"
     assert verify_with(tmp_path, monkeypatch, line, symbols) == 1
+
+
+@pytest.mark.parametrize("ext", ["c", "cc"])
+def test_only_header_vu0_can_start_with_noreorder(tmp_path, retail, ext):
+    (tmp_path / "include/sdk").mkdir(parents=True)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "include/sdk/vu.h").write_text(r'''
+static inline void load(void) { __asm__ volatile(".set noreorder\nlqc2 $vf8,0($4)"); }
+static inline void cpu(void) { __asm__ volatile(".set noreorder\nlqc2 $vf8,0($4)\naddiu $4,$4,1"); }
+#define LOAD() __asm__ volatile(".set noreorder\nlqc2 $vf8,0($4)")
+''')
+    source = f"src/test.{ext}"
+    (tmp_path / source).write_text(r'''
+#include <vu.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+void audited(void) { load(); }
+void mixed(void) { load(); cpu(); }
+void raw(void) { __asm__ volatile(".set noreorder\nlqc2 $vf8,0($4)"); }
+void macro(void) { LOAD(); }
+#ifdef __cplusplus
+}
+#endif
+''')
+    results = check(tmp_path, source, retail)
+    assert {name: r.inline_asm for name, r in results.items()} == {
+        "audited": False, "mixed": True, "raw": True, "macro": True,
+    }
+
+
+@pytest.mark.parametrize("ext", ["c", "cc"])
+def test_status_and_qword_copy_from_the_real_assembler(tmp_path, retail, ext):
+    (tmp_path / "include/sdk").mkdir(parents=True)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "include/sdk/hardware.h").write_text(r'''
+static inline int read_status(void) {
+    int status;
+    __asm__ volatile("mfc0 %0, $12" : "=r" (status));
+    return status;
+}
+static inline void copy(void *dst, void *src) {
+    __asm__ volatile(".set noreorder\nlq $14, 0(%1)\nsq $14, 0(%0)" : : "r"(dst), "r"(src) : "$14", "memory");
+}
+static inline void wrong(void) { __asm__ volatile(".set noreorder\nlq $13, 0($5)\nsq $13, 0($4)"); }
+static inline void extra(void) { __asm__ volatile("mfc0 $2,$12\nsync.p"); }
+''')
+    source = f"src/test.{ext}"
+    (tmp_path / source).write_text(r'''
+#include <hardware.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+int status(void) { return read_status(); }
+int masked(void) {
+    int value = read_status();
+    return value & 0x10000;
+}
+void transfer(void *dst, void *src) { copy(dst, src); }
+void mixed(void) { extra(); }
+void different(void) { wrong(); }
+void rawread(void) { __asm__ volatile("mfc0 $2, $12"); }
+void rawcopy(void) { __asm__ volatile(".set noreorder\nlq $14, 0($5)\nsq $14, 0($4)"); }
+#ifdef __cplusplus
+}
+#endif
+''')
+    results = check(tmp_path, source, retail)
+    # For the direct return ee-gcc moves #APP under the caller's STABS line.
+    # Only the masked read keeps the required header location.
+    assert {name: r.inline_asm for name, r in results.items()} == {
+        "status": True, "masked": False, "transfer": False, "mixed": True, "different": True, "rawread": True, "rawcopy": True,
+    }
+
+
+@pytest.mark.parametrize("source,name,address", [
+    ("src/nakano/gimmick/hpobj.c", "RayCrsObj", 0x223010),
+    ("src/nakano/gimmick/viking.c", "nkBalloonHit", 0x228C70),
+])
+def test_sqrt_transfer_in_retail_callers(retail, source, name, address):
+    result = check(REPO, source, retail)[name]
+    assert (result.address, result.status, result.inline_asm) == (address, "EXACT", False)
+
+
+@pytest.mark.parametrize("ext", ["c", "cc"])
+def test_kernel_call_is_a_single_header_instruction(tmp_path, retail, ext):
+    (tmp_path / "include/sdk").mkdir(parents=True)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "include/sdk/ee_syscall.h").write_text(r'''
+static inline int trap(int code) {
+    register int id __asm__("$3") = code;
+    register int result __asm__("$2");
+    __asm__ volatile("syscall" : "=r"(result) : "r"(id) : "memory");
+    return result;
+}
+static inline void extra(void) { __asm__ volatile("syscall\nsync.p"); }
+#define RAW() __asm__ volatile("syscall")
+''')
+    (tmp_path / "include/sdk/other.h").write_text(
+        'static inline void other(void) { __asm__ volatile("syscall"); }\n')
+    source = f"src/test.{ext}"
+    (tmp_path / source).write_text(r'''
+#include <ee_syscall.h>
+#include <other.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+int audited(void) { return trap(47); }
+void wrong(void) { other(); }
+void direct(void) { __asm__ volatile("syscall"); }
+void macro(void) { RAW(); }
+void mixed(void) { extra(); }
+int twice(void) { trap(47); return trap(47); }
+#ifdef __cplusplus
+}
+#endif
+''')
+    assert {name: r.inline_asm for name, r in check(tmp_path, source, retail).items()} == {
+        "audited": False, "wrong": True, "direct": True, "macro": True, "mixed": True, "twice": True,
+    }
+
+
+@pytest.mark.parametrize("source,name,address,size", [
+    ("src/harada/h_vpm2.c", "hm_vpclip", 0x1017D0, 148),
+    ("src/take/motsys.c", "CopyRotMatrix", 0x20C3C0, 56),
+    ("src/take/sfxcalc.c", "GetRegister", 0x214778, 20),
+])
+def test_geometry_blocks_in_retail_callers(retail, source, name, address, size):
+    result = check(REPO, source, retail)[name]
+    assert (result.address, result.size, result.status, result.inline_asm) == (address, size, "EXACT", False)
+
+
+def test_mmio_header_drift_and_caller_asm_are_flagged(tmp_path, retail):
+    header = tmp_path / "include/sdk/ee_mmio.h"
+    header.parent.mkdir(parents=True)
+    (tmp_path / "src/sdk").mkdir(parents=True)
+    (tmp_path / "include/types.h").write_text(
+        "typedef unsigned int u32;\ntypedef unsigned char u8;\ntypedef unsigned long long u64;\n")
+    src = "src/sdk/devgif.c"
+    (tmp_path / src).write_text(r'''
+#include <ee_mmio.h>
+void valid(void) { *ee_gif_ctrl() = 1; }
+void raw(void) {
+    u32 *p = (u32 *)0x10000000;
+    __asm__("ori %0, %0, 0x3000" : "+r" (p));
+    *p = 1;
+}
+''')
+    shutil.copyfile(REPO / "include/sdk/ee_mmio.h", header)
+    results = check(tmp_path, src, retail)
+    assert {name: r.inline_asm for name, r in results.items()} == {"valid": False, "raw": True}
+    header.write_text(header.read_text() + "/* altered */\n")
+    assert check(tmp_path, src, retail)["valid"].inline_asm

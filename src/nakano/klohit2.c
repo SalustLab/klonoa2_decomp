@@ -1,3 +1,4 @@
+#include "sdk/ee_vu0.h"
 #include "nakano/klohit2.h"
 #include "nakano/vu0mac.h"
 #include "nakano/k_math.h"
@@ -31,9 +32,12 @@ void sbHeroKabeCheck(OBJWORK *objw, HERO_WORK *herow) {
     work = RayCrsJudgzNL(vec0, vec1);
     if (work > 0.0f && work < 32.0f) {
         if (!pPAD_LVL_RIGHT(herow)) {
-            f32 fspd = objw->spd[0] * objw->spd[0] + objw->spd[2] * objw->spd[2];
-            fspd = vu0_SquareRoot(fspd);
-            objw->spd[0] = -siny * fspd;
+            f32 fspd = objw->spd[0] * objw->spd[0];
+            f32 tmp = objw->spd[2] * objw->spd[2];
+
+            fspd = ee_sqrt(fspd + tmp);
+            tmp = -siny * fspd;
+            objw->spd[0] = tmp;
             objw->spd[2] = cosy * fspd;
         }
         objw->posi[0] += (32.0f - work) * cosy;
@@ -51,9 +55,12 @@ void sbHeroKabeCheck(OBJWORK *objw, HERO_WORK *herow) {
     work = RayCrsJudgzNL(vec0, vec1);
     if (work > 0.0f && work < 32.0f) {
         if (!pPAD_LVL_LEFT(herow)) {
-            f32 fspd = objw->spd[0] * objw->spd[0] + objw->spd[2] * objw->spd[2];
-            fspd = vu0_SquareRoot(fspd);
-            objw->spd[0] = -siny * fspd;
+            f32 fspd = objw->spd[0] * objw->spd[0];
+            f32 tmp = objw->spd[2] * objw->spd[2];
+
+            fspd = ee_sqrt(fspd + tmp);
+            tmp = -siny * fspd;
+            objw->spd[0] = tmp;
             objw->spd[2] = cosy * fspd;
         }
         objw->posi[0] += (-32.0f + work) * cosy;

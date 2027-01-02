@@ -9,20 +9,204 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (experimental Gold with function sections)
+### Now (game, linked libraries and experimental Gold)
 
 | Measure | Current |
 |---|---|
-| Compiling TUs | 493 of 493 |
-| Compared functions | 7,696 |
-| EXACT | 7,684, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 10 / 2 |
-| Verified ledger | 7,661 of 7,661 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,661 of 8,730 (87.75%) |
-| Mapped bytes | 1,986,056 of 2,285,324 (86.90%) |
-| [Experimental Gold](phase3b-plan.md#gold-with-function-sections) | 477 TUs, 1,970,640 of 2,285,332 text bytes (86.2299%) |
+| Compiling TUs | 626 of 626 |
+| Compared functions | 8,711 |
+| EXACT | 8,708, including 14 flagged for inline assembly |
+| DIFFER / ERROR | 1 / 2 |
+| Verified ledger | 8,694 of 8,694 in 621 TUs (487 C, 134 C++) |
+| Functions | 8,694 of 8,767 (99.17%) |
+| Mapped bytes | 2,270,572 of 2,285,324 (99.35%) |
+| Estimated game range | 7,773 of 7,795 functions, 2,091,832 of 2,094,640 bytes (99.87%) |
+| [Experimental Gold](phase3b-plan.md#gold-with-function-sections) | 477 inputs, 1,970,640 of 2,285,332 text bytes (86.2299%) |
 | Gold function bodies alone | 7,586 functions, 1,958,084 of 2,285,332 text bytes (85.6805%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+The experimental Gold figures are the PR #139 checkpoint on `b756f65`. No new Gold link was run
+for the 626 TUs. The ledger measures individual functions against retail.
+
+### Integrating `cd49` after PR #139
+
+Starting from the 7,661 entries on `b756f65`, `check --record` on 191 TUs reproduced the
+`cd49` ledger byte for byte. `verify` confirmed every entry. `progress` gained 1,033 functions
+and 284,516 mapped bytes. The two matches already in PR #139 use that revision's bodies.
+`OkLoad_tim` now calls `calloc` by name. The only change to an existing ledger row is the
+emitted size of `oktest` (see below).
+
+`check --all --json` and `compare` against `post-gold86-main.json` found 1,033 gains, all
+unflagged EXACT. Of these, 1,015 were absent, nine were DIFFER and nine were flagged EXACT.
+No results regressed and no new flags or link diagnostics appeared. The full check still
+exits 1 for the flagged matches, `GetInterPolateAxis` (DIFFER) and two unmapped functions (ERROR).
+
+### Original `cd49` results before PR #139
+
+Against `742a5b6` (7,659/8,730 functions, 1,984,328/2,285,324 mapped bytes), `verify` retained all
+previous entries and `progress` gained 1,035 functions and 286,244 mapped bytes. The map gained
+38 entries, moved one and removed one false cut. The byte denominator and the eight uncovered
+bytes before the first function are unchanged. See [toolchain](toolchain.md#separately-compiled-libraries)
+for the measured profiles, library provenance and cache requirements.
+
+| New verified entries | Functions | Emitted bytes | Mapped bytes |
+|---|---:|---:|---:|
+| Game | 114 | 107,256 | 107,504 |
+| Other reconstructed SDK | 481 | 82,672 | 83,608 |
+| EE kernel entry points | 120 | 1,920 | 1,920 |
+| Reconstructed runtime and startup | 111 | 10,188 | 10,408 |
+| External newlib | 122 | 56,132 | 56,372 |
+| EE adaptations of newlib | 13 | 7,520 | 7,544 |
+| Other external libgcc | 69 | 12,420 | 12,544 |
+| External libgcc with GNU product macro | 5 | 6,340 | 6,344 |
+| **Total** | **1,035** | **284,448** | **286,244** |
+
+`python3 tools/kl2.py check --all --json` and `compare` against the base snapshot found 1,035 changed
+results, all unflagged EXACT. No compile failures or new link diagnostics appeared. The command still
+exits 1 because of the cases below. Both CI modes and 1,475 pytest cases passed with zero skips.
+
+### Game code and compiler findings
+
+- The game estimate uses `[0x100130, 0x2FF760)`, from `abGetKlonoa` up to `sceGsResetGraph`.
+  Startup precedes this interval. The SDK and linked runtimes follow it. It is an address breakdown,
+  independent of `progress`. The baseline covered 7,659 functions and 1,984,328 bytes in this range.
+- With `check src/nakano/klmot.c --diff`, the three Klonoa draw routines cover 13,448 bytes.
+  The shared VU0 helpers keep the assembler mode through compiler-generated delay slots. Switching
+  off the initial `.set noreorder` at the measured sites changed 24 functions in 18 TUs (27,088 bytes).
+  The allowed forms and negative cases are in [matching](matching.md#inline-asm-and-hardware-helpers).
+- `check src/harada/h_vpm2.c src/take/motsys.c src/take/sfxcalc.c --diff` covers 232 more mapped
+  bytes (152 for `hm_vpclip`, 56 for `CopyRotMatrix` and 24 for `GetRegister`). At 0x101854..58
+  `hm_vpclip` reads the clip flags into v0 and masks them before the return. A C mask moved
+  into the delay slot. Binding v0 in the read helper kept the header line in STABS.
+  `CopyRotMatrix` loads three full columns before writing any XYZ components. GCC rejects a direct
+  conversion from TI to DI. At 0x214778..0x214780 the VU bounds stores precede a single `nop`.
+- The calls at 0x2239AC and 0x228E2C
+  identify separate Pendulum and Viking balloon tests at 0x223810 and 0x228C70. Their literal groups
+  start at 0x3F92E0 and 0x3F9478. The VU square roots at 0x223080 and 0x228D28 transfer through a2.
+  In `RayCrsObj` f0 is overwritten after the transfer, but the transfer is present in retail.
+- `asm OkfGetDis` ends in a return at 0x1BE31C. Its delay slot coincides with the first word of
+  `oktest` at 0x1BE320. The latter's ledger size is now 36 plus four alignment bytes, previously 40
+  emitted bytes. The two mapped spans and their retail bytes are unchanged.
+  `OkReLoad_tim` has a 64 KiB buffer (4,096 quadwords). `OkObjPolyHitB` keeps the initial maximum distance separate.
+- `check src/abe/ab_shadow.cc --diff` recovers 6,728 mapped bytes. Passing the start vertex by const
+  reference to `ShadowStrip::Begin` resolved 0x2B4538. A typed colour union and chained clears
+  resolved `ab_particle_model.cc` at 0x2A7048. At 0x2D24C8, moving the vertex view into its accessor
+  changed the GCC `.gcse` table from 277 to 281 buckets and removed the final five differences.
+- The `Strip(0)` call in `ab_ptmodel.cc` preserves the demo's loop in the scheduler's input.
+  Five packet routines retain their demo `s32` result type. Calls at 0x26C148, 0x26C508 and 0x2D3EB8
+  discard v0. Returning a value or changing the signature can alter the generated code.
+  At 0x2CC128 the beam scale uses f3, leaving f2 for the slope loaded at +0xF8.
+- At 0x2D8570 the grid angle table starts at 0x65C2D0. The flag read at 0x2D86AC guards its
+  initialisation at 0x2D8734. The spiral draw at 0x2CAF30 depends on XYOFFSET. At 0x292200..0x292CB8
+  a const quadword pointer preserves the original source while the lightning effect overwrites the copy.
+- The call at 0x2DE048 and the vptr write at 0x2E0328 identify the barrier constructor and its table
+  at 0x3F1D60. The wave texture starts at 0x3D0C60, after the sine table. Its palette begins at
+  0x3D2C80 and the combined data ends at 0x3D2CD0. The pole copy at 0x2FC6D8 uses register 14 before the call at 0x2FC6E0.
+- At 0x278C80 the model setup initialises eighteen entries. At 0x243514 the anime singleton uses
+  0x3FBE74. The call to the initialiser is at 0x2791A0. The constructor array at 0x33191C points to 0x2553E0, then 0x256070.
+  The Taki B callback is 0x2D4248.
+  The energy effect installs its two callbacks at 0x25E428 and 0x25E438.
+
+### Retail boundaries, library evidence and remaining work
+
+- `tools/tests/test_runtime_libraries.py` lists the corrected entries, last transfers and zero padding
+  in each block. It compares the map and the real object on both sides of each split. The memory card
+  boundary moved from 0x310F0C to 0x310F08. The cut at 0x3292D0 interrupted a data dependency in
+  `sceTtyHandler`. Five branches from the first half enter the second. The callback is 0x329248
+  (0x329620/28). No independent direct entry, pointer or HI/LO materialisation for 0x3292D0 was found.
+- At 0x32A4A4 the SIF handler setter returns with a store in its delay slot. The separate function at
+  0x32A4B0 selects a table by command sign and clears only the handler. `__muldi3` returns at
+  0x31A448. Three pointers at 0x3F1CA4, 0x3F1CAC and 0x3F1CB4 identify the separate `__pure_virtual`
+  tail jump to `__terminate` at 0x31A450. The split adds eight bytes of code to the latter alone.
+- The SJLJ dispatcher and C++ handlers also have independent PC and size pairs in the retail frame
+  records at 0x3DA238..0x3DAB80. The default handler at 0x3DA214 points to 0x319190. At 0x3DA218
+  the initial context getter is 0x3192A8. `eh_context_static` clears 16 bytes at 0x661AD8, checks
+  0x661AE8 and installs 0x661AF0. `__main` tests 0x661AD0. The frame list head is 0x661B20.
+- The frame table at 0x331900 has five addresses followed by zero. Entries 0x331968 and 0x33197C
+  call `reg_frame` and `dereg_frame`. The registration object at 0x3FCA48 occupies 24 bytes.
+  `check src/runtime/libgcc/eh/context.c` reproduced the 13 public SJLJ routines and 11 separately
+  reconstructed EE unwind functions from 0x319638. The latter count under reconstructed runtime.
+  With the stock GNU DWARF path, `throw_helper`, `__throw` and `__rethrow` yielded 920, 364 and 376
+  bytes. Retail needs 816, 476 and 484. Both callers read the returned frame cursor before their next
+  call. It can point to a local frame, a lifetime assumption specific to the observed EE build.
+- `check src/runtime/cxx/*.cc --diff` reproduced all 94 functions. The empty exception specification
+  on the deallocator generated calls to `__check_eh_spec` and `terminate` at 0x31DAC0 and 0x31DAE8.
+  The throw sites identify the four vtables at 0x3F5150, 0x3F5168, 0x3F52D8 and 0x3F52F0, each with
+  three adjustment/callback pairs. The derived destructors are at 0x31BD58, 0x31E020 and 0x31E0B8.
+- `check src/runtime/newlib/libc/mallocr.c --diff` needs 16-byte alignment (0x31F63C) and newlib's
+  narrow `size_t` subtraction (0x31F78C). The 256 relocated pointers of `__malloc_av_` agree with
+  0x3DB760. `_impure_ptr` is the word immediately before it. The power-of-ten arrays at 0x3F59E0,
+  0x3F5AA8 and 0x3F5AD0 occupy 200, 40 and 40 bytes. The call at 0x322EC8 resolves `_mbtowc_r`.
+- `check src/runtime/newlib/ee/*.c` covers 13 functions and 7,544 mapped bytes. The three source
+  adaptations are listed in [toolchain](toolchain.md#public-runtime-inputs). External libgcc contributes
+  five integer routines with one original `umul_ppmm` expansion each. See the [asm rules](matching.md#inline-asm-and-hardware-helpers).
+- `check src/sdk/syscalls.c` covers 120 of 137 contiguous kernel entries at 0x327A80..0x32830F.
+  Each loads a signed selector, issues one trap and returns. The other 17 lack a settled interface.
+  Their names are in `test_kernel_wrappers_have_an_evidenced_interface_and_one_trap`.
+- `check src/sdk/libkernel.c` covers 59 entries. The interrupted thread query in `iWakeupThread`
+  and `iSuspendThread` sets v1 to -47 immediately before the trap at 0x328E20 and 0x328F38.
+  These two calls are separate from the 137 kernel entry points above.
+- `asm VSync` shows the final acknowledgement of INTC_STAT bit 2 in the return slot at 0x32835C.
+  The signed displacement is -0x1000 from 0x10010000 in `$at`. `VSync2` calls `SetVSyncFlag`
+  at 0x32836C, waits for the volatile status bit or kernel flag, then reads the saved result at sp+8.
+- `check src/sdk/sifcmd.c src/sdk/iopreset.c` covers 15 and 4 routines. `sceSifInitCmd` stores
+  the incoming DMA address at 0x32A1F4 and enables interrupts at 0x32A2A0 and 0x32A3F0. The command
+  handler at 0x32A70C reads the command into v1 after the void interrupt call at 0x32A704.
+  `sceSifRebootIop` counts the ten-byte `"rom0:UDNL "` prefix and one terminator against the 80-byte
+  limit at 0x32D1C4. It calls `sceSifResetIop` at 0x32D254.
+- `test_mmio_operands_and_gif_reset_callers` checks 29 address pairs for 23 fixed ports in six SDK
+  TUs. All nine calls to `sceDevGifReset` precede VIF1 reset without consuming v0. In
+  `sceGsExecStoreImage`, `ee_gs_busdir` completes 0x12001040 at 0x300DD4. C clears the port in
+  the delay slot of `GsPutIMR` at 0x300DE4. All 23 functions in `libgraph.c` now match.
+- `check src/sdk/libcdvd.c` covers 48 functions. The call at 0x30FCC8 targets `cdvd_exit`, whose
+  tail jump to `DeleteSema` releases its frame at 0x30E4D4. The MSF conversion starts separately
+  at 0x30E4D8 and allocates its own frame at 0x30E4EC. `sceCdInit` uses the client at 0x65F8C8
+  and mode at 0x65F990. The RPC and cache calls establish the eight-byte TOC reply at 0x65E4C0,
+  0x90-byte edges, 0x18-byte read and 0x314-byte chain requests, 12-byte TOC request, 0x810-byte
+  TOC buffer ending at 0x65F450 and four-byte seek argument there.
+- `test_cd_publication_before_signalling` checks ten final state stores and ID loads in the delay
+  slots of `SignalSema`. In `cdvd_exit`, substituting `&sceCdCbfunc_num` for `&cb_semid` in the
+  barrier alone preserved all 48 byte matches. The checker now verifies the ID at each call site
+  in both C and preprocessed input. See [matching](matching.md#inline-asm-and-hardware-helpers).
+- `check src/sdk/kprintf.c` reproduces all six routines. The common sign extension in `ftoi` at
+  0x329864..0x32986C leaves `dsra32` in the return slot. DSRLV at 0x32983C relies on the EE shift
+  count, including when the C expression yields -1. `printfloat` passes the result at 0x329A54.
+  `sceTtyWrite` at 0x3293E0 counts incoming characters separately from the 256 outgoing bytes
+  because an LF can require two bytes. It waits for the completion handler before returning.
+- `check src/runtime/softfloat/unpack.c` reproduces both float and double. The zero exponent paths
+  at 0x31BFAC and 0x31AB80 store class 2 regardless of the fraction. The public GCC path differs.
+- `check src/sdk/libvu0.c src/sdk/devvu.c` reproduced 35 and 27 functions. The former uses assembler
+  scheduling for VU stores in return slots. The ABI at 0x302860 and 0x3028A0 passes or returns a
+  quadword union by value. The VIF1 FIFO loop at 0x3036F8 needs `volatile u128 *` on the access.
+- `asm sceVu0RotTransPers` places `vftoi4` in the branch slot at 0x30562C. `sceVpu0Reset` uses
+  the two VIF quadwords at 0x3D9660 and writes the second to the FIFO in the return slot at 0x305838.
+- `asm sceVu0TransposeMatrix` and `asm sceVu0InversMatrix` show eight interleaves at 0x304C08..24
+  and the same first seven at 0x304C60..78. `ee_transpose_columns` forms four rows for the transpose
+  and three for the rigid inverse. VU0 computes the inverse translation. C supplies the integer
+  loads and stores. The two functions emit 68 and 108 bytes and cover 72 and 112 mapped bytes.
+- `check src/sdk/libmc.c src/sdk/libpad.c --diff` covers 24 and 30 functions. The memory card
+  client masks file attributes before copying the record. Pad open receives the IOP buffer at +0x14.
+  The GS diagnostics at 0x3F2F20 and 0x3F3420 are selected by the HI/LO pairs at 0x2FFB28/2C and
+  0x3018B8/BC. The IPU palette and quantiser occupy 112 bytes from 0x3D9690.
+- SIF binds, request sizes and reply loads constrain the CD/DVD buffers from 0x65E4C0 to 0x65FA83.
+  For sound, 0x30DC08 and 0x30DCB4 store two callbacks at 0x3D9710 and 0x3D9740. 0x30DE8C..A4
+  specifies a 0x1000-byte stack at 0x65D300. The RPC reads at 0x30DF60 and 0x30E01C establish only
+  eight bytes at 0x65E400. Heap binding at 0x32C4DC and reset DMA at 0x32D064 establish 0x665100
+  and 0x665540. The linker symbol `_gp` at 0x3FE070 owns no storage (0x100034/48, 0x328D7C/88).
+- Motion compensation at 0x313750..0x314557 reads the DMA tags and scratch buffer through
+  0x3D9804 and 0x3D9808. The eight luma and eight chroma callbacks start at 0x3DA108 and 0x3DA128.
+  Moving the two scaled coordinates to local variables resolved `_motionComp0`. Using a local
+  picture type for the comparison in `_getAllRefs` changed scheduling and register allocation.
+- MPEG field counts at 0x3DA1B8 use the low four bits and a stride of four (0x318230..60).
+  The 0x314558 span still includes multiple routines. The jump at 0x3146DC and the table at
+  0x3DA108 suggest another entry at 0x3146E8. Its MMI body is unproved, so the map stays unchanged.
+- `GetInterPolateAxis` still emits 1,204 bytes against 1,176 with raw assembly.
+  Handwritten loops use signed `addi`, branches or microprogram calls. Empty returns at 0x1388E8,
+  0x219918 and 0x219920 have no proven interfaces. The demo at 0x2173C8 has a 0x130 frame against 0x110 at 0x263730.
+- `_fstat_r` has 12 zero bytes after the return sequence, beyond the padding limit.
+- No new mixed-link claim follows from the function ledger. The existing unmapped `main2` and
+  `CTexManager::Initialize` remain outside it. The executable, compiler, public archives, private
+  objects, trial sources and `check --all --json` snapshots stay outside Git.
 
 ### Gold with function sections
 

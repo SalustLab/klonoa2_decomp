@@ -8,6 +8,7 @@
 #include "nakano/light.h"
 #include "nakano/route.h"
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "take/motsys.h"
 #include "take/object.h"
 
@@ -326,7 +327,7 @@ void GetMichiRotXY2(sceVu0FVECTOR vec, sceVu0FVECTOR rot) {
     sceVu0FVECTOR vf;
 
     ee_square(vf, vec);
-    rot[0] = atan2(vec[1], ee_sqrt_a2(vf[0] + vf[2]));
+    rot[0] = atan2(vec[1], ee_sqrt_xz_f12_noreorder(vf));
     NORMRAD(rot[0]);
     rot[1] = _atan2(vec[0], vec[2]);
     NORMRAD(rot[1]);
@@ -337,7 +338,7 @@ void GetMichiRotXY21(sceVu0FVECTOR vec, sceVu0FVECTOR rot) {
 
     vf[0] = vec[0] * vec[0];
     vf[2] = vec[2] * vec[2];
-    rot[0] = atan2(vec[1], ee_sqrt_a2(vf[0] + vf[2]));
+    rot[0] = atan2(vec[1], ee_sqrt_xz_f12_noreorder(vf));
     NORMRAD(rot[0]);
     NORMRAD(rot[0]);
     rot[1] = _atan2(vec[0], vec[2]);
@@ -2086,4 +2087,47 @@ void OkZWalkSetRot21a(OBJWORK *objw, RT_WRK *rtw) {
     if (zakow->juryoku < 0.0f) {
         objw->rot[2] = M_PIf;
     }
+}
+
+void OkZWalkSetRot3(OBJWORK *objw) {
+    ZAKO_COMMON *zakow = objw->work;
+    sceVu0FVECTOR vec;
+    /* Demo 0x001BDF30 names ret in f0. Retail adds Z to X in f0 at
+     * 0x001E7030 before passing the sum to VU0 via a2. */
+    register f32 ret __asm__("$f0");
+    f32 div = 16.0f;
+    f32 angle = 0.0f;
+
+    switch (zakow->tekipic) {
+        case 24:
+        case 25:
+        case 26:
+            div = 2.0f;
+            break;
+        case 28:
+            ret = objw->spd[0];
+            vec[0] = ret;
+            vec[1] = objw->spd[1];
+            vec[2] = objw->spd[2];
+            ret += vec[2];
+            vec[3] = ee_sqrt(ret);
+            vec[0] = atan2(vec[1], vec[3]);
+            if (zakow->look & 8) {
+                div = 64.0f;
+            } else {
+                div = 4.0f;
+            }
+            if (objw->bun0 >= 3) {
+                objw->rot[2] += objw->spd[3];
+                NORMRAD(objw->rot[2]);
+            }
+            objw->rot[0] += (vec[0] - objw->rot[0]) / div;
+            div = 1.0f;
+            break;
+    }
+    if (objw->spd[0] != 0.0f || objw->spd[2] != 0.0f) {
+        angle = atan2(objw->spd[0], objw->spd[2]) + M_PIf;
+    }
+    NORMRAD(angle);
+    objw->rot[1] += (angle - objw->rot[1]) / div;
 }

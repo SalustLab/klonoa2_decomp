@@ -1,5 +1,10 @@
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/main.h"
 #include "nakano/objfunc.h"
+#include "harada/hr_pall.h"
+#include "hoshino/h_gamesnd.h"
+#include <stdlib.h>
 
 extern OBJWORK *abSetFlaerC(sceVu0FVECTOR pos, f32 inner, f32 outer, s32 n, sceVu0IVECTOR c0, sceVu0IVECTOR c1);
 
@@ -56,7 +61,80 @@ static void func_00221C00(OBJWORK *objw) {
     objw->bun0++;
 }
 
-extern void func_00221D50(OBJWORK *objw);
+static void func_00221D50(OBJWORK *objw) {
+    OBJWORK *kl = GameGbl.klonoa;
+    HERO_WORK *hero = (HERO_WORK *)kl->work;
+    sceVu0FVECTOR *pos;
+    sceVu0FVECTOR d;
+    s32 i;
+    f32 nearest;
+    f32 angle;
+
+    if (hr_pt_check() == 1)
+        return;
+
+    pos = (sceVu0FVECTOR *)objw->reg1;
+    nearest = 160.0f;
+    for (i = 0; i < objw->reg0; i++, pos++) {
+        f32 distance;
+
+        sceVu0SubVector(d, kl->posi, *pos);
+        ee_square_noreorder(d, d);
+        distance = ee_sqrt(d[0] + d[1] + d[2]);
+        if (nearest > distance)
+            nearest = distance;
+    }
+    if (nearest < 128.0f) {
+        if (objw->reg3 == -1) {
+            objw->reg3 = hSeKeyOn(0xC80C80CA0C400L, NULL, 0);
+        }
+        if (GameGbl.gus_timer < 1.0f) {
+            GameGbl.gus_timer += 1.0f / 60.0f;
+        } else if (GameGbl.gus_timer > 1.0f) {
+            GameGbl.gus_timer = 1.0f;
+        }
+        if (GameGbl.gus_cnt > M_PIf / 60.0f) {
+            GameGbl.gus_cnt -= M_PIf / 60.0f;
+        } else if (GameGbl.gus_cnt < -M_PIf / 60.0f) {
+            GameGbl.gus_cnt += M_PIf / 60.0f;
+        } else {
+            GameGbl.gus_cnt = 0.0f;
+        }
+    } else {
+        if (objw->reg3 != -1)
+            objw->reg3 = -1;
+        GameGbl.gus_cnt += M_PIf / 60.0f;
+        angle = GameGbl.gus_cnt;
+        if (angle <= -M_PIf) {
+            angle += M_TWOPIf;
+        } else if (angle > M_PIf) {
+            angle -= M_TWOPIf;
+        }
+        GameGbl.gus_cnt = angle;
+        if (GameGbl.gus_timer > 0.0f) {
+            GameGbl.gus_timer -= 1.0f / 2400.0f;
+            if (GameGbl.gus_timer < 1.0f / 3.0f && SysGbl.irqc % 60 == 0) {
+                hSeKeyOn(0xC80C80CA0C401L, NULL, 0);
+            }
+            if (SysGbl.irqc % 50 == 0) {
+                hSeKeyOn(0xC80C80CA0C402L, NULL, 0);
+            }
+        } else {
+            GameGbl.gus_timer = 0.0f;
+            if (objw->reg2 > 0) {
+                objw->reg2--;
+            } else {
+                objw->reg2 = 180;
+                if (GameGbl.kloLife[hero->con] > 0) {
+                    if (rand() & 1)
+                        kl->hitram |= 1;
+                    else
+                        kl->hitram |= 2;
+                }
+            }
+        }
+    }
+}
 
 static void (*ObjFuncTbl[])(OBJWORK *) = {
     func_00221C00,

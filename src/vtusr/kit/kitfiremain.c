@@ -41,7 +41,6 @@ void kitSetInversBaseVec(kitFireStruct *env);
 void func_002322D8(kitFireStruct *env, s32 *turn, s32 max);
 void func_00230B30(kitFireParam *param, u8 *alpha, s32 num);
 void func_00231168(kitFireParam *param, s32 num_base);
-void func_0022F670(void);
 void func_00232270(void);
 void kitVu0ViewClipMatrix(sceVu0FMATRIX vc, f32 scrw, f32 scrh, f32 scrz, f32 zmin, f32 zmax);
 
@@ -245,11 +244,11 @@ s32 func_0022FD38(sceVu0FVECTOR vec, u32 idx) {
 
 u128 *kitExecFireMovieSend(u128 *packet) {
     if ((vtFireGlobal.fr & 2) && !vtFireGlobal.pause) {
-        vtIPU_decode(&vtFireGlobal.tarostruct->movie);
-        vtIPU_syncDecode(&vtFireGlobal.tarostruct->movie);
+        vtIPU_decode(vtFireGlobal.movie[0]);
+        vtIPU_syncDecode(vtFireGlobal.movie[0]);
     }
-    return vtIPU_mkDmaTagOfSendTexVIF(packet, vtFireGlobal.tarostruct->movie.cscBuff[vtFireGlobal.tarostruct->movie.currentBufNo],
-                                       &vtFireGlobal.tarostruct->movie);
+    return vtIPU_mkDmaTagOfSendTexVIF(packet, vtFireGlobal.movie[0]->cscBuff[vtFireGlobal.movie[0]->currentBufNo],
+                                       vtFireGlobal.movie[0]);
 }
 
 u128 *func_0022FE08(u128 *packet_in) {

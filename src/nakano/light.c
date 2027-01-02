@@ -1,3 +1,5 @@
+#include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/light.h"
 #include "nakano/nkpad.h"
 #include "nakano/nk2pcon.h"
@@ -412,10 +414,10 @@ static void nkKazdLight(sceVu0FVECTOR light, sceVu0FVECTOR col, sceVu0FVECTOR po
 
     if (kazd->bun0 == 1 || kazd->bun0 == 2) {
         vf[0] = posi[0] - kazd->posi[0];
-        vf[0] = posi[1] - (kazd->posi[1] + 25.0f);
+        vf[1] = posi[1] - (kazd->posi[1] + 25.0f);
         vf[2] = posi[2] - kazd->posi[2];
-        vu0_Square(wk, vf);
-        dis = vu0_SquareRoot(wk[0] + wk[1] + wk[2]);
+        ee_square_noreorder(wk, vf);
+        dis = ee_sqrt(wk[0] + wk[1] + wk[2]);
         if (!(dis > 64.0f) && !(dis < 1.0f)) {
             sceVu0Normalize(light, vf);
             col[0] = (64.0f - dis) / 64.0f * 1.0f;

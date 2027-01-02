@@ -33,8 +33,8 @@ The current values are in docs/status.md.
 
 Limits of the denominator:
 
-- It includes the Sony library code linked into the executable (libc, libm, SDK libraries), which may
-  never be decompiled. Where game code ends is not established yet, so no "game only" figure is given.
+- It includes the SDK, C and C++ runtimes, and startup code. The working range in docs/status.md
+  is an address-based breakdown for planning. All spans still count in the official totals.
 - It relies on the map's function boundaries. A missing boundary makes the previous function's span too
   long (docs/status.md lists known map problems).
 
@@ -109,7 +109,7 @@ can be one asm statement with embedded delimiters, so the checker also flags
 functions between them. An unmatched `#NO_APP` makes all function boundaries
 in the TU untrustworthy and flags every function.
 
-A compiler-generated function is exempt only if **every** `#APP` … `#NO_APP` block
+For hardware helpers, a compiler-generated function is exempt only if **every** `#APP` … `#NO_APP` block
 meets both rules below. One rejected block flags the entire function.
 
 1. **Header origin.** Put hardware operations in an audited `static inline` helper.
@@ -130,14 +130,88 @@ meets both rules below. One rejected block flags the entire function.
    They cover VU0 arithmetic and transfers with ordered component masks,
    `lqc2`/`sqc2` with a vector register and `lq`/`sq` with a general-purpose register,
    `qmtc2`/`qmfc2`, `cfc2`/`ctc2`, `sync` (also `.l` and `.p`), `ei` and `di`.
-   Labels, directives, statement separators, branches, jumps, calls (including
+   Labels, statement separators, branches, jumps, calls (including
    `vcallms`), general-purpose arithmetic and ordinary loads/stores are excluded.
    All four quadword transfers require a decimal or hexadecimal literal in
    `-32768..32767` followed by a base register in parentheses. For example,
    `lq $6,0($5)` and `sq $6,16($4)` use GPRs for both operands. Symbols and
    larger offsets can require extra address arithmetic and are rejected.
 
-The exception changes only the flag. All retail, address and ledger checks still apply.
+The maintainer also approved the following complete blocks. `_hardware_block` checks the whole sequence
+after the same header checks. No other assembler directives are accepted.
+
+- A single `.set noreorder` on the first line of a VU0 block. The rest must be VU0 operations and
+  contain more than just waits or `vnop`. The directive affects scheduling of following instructions.
+- The three lines `.set noreorder`, `lq $14, 0(src)`, `sq $14, 0(dst)`, with GPR bases. The
+  register, zero offsets and order are fixed.
+- A single `mfc0 GPR, $12` to read COP0.Status. The retry loop and bit tests are C.
+- The six lines `mfc1 $6, $f0`, `qmtc2 $6, $vf4`, `vsqrt Q, $vf4x`, `vwaitq`, `cfc2 $6, $vi22` and
+  `mtc1 $6, $f0`. The two FPU transfers are confined to this exact VU0 square root.
+- In `ee_vu0_geometry.h`, the pair `cfc2 $2, $vi16` and `andi $2, $2, 0xC0` reads the accumulated
+  clip flags. The separate bounds block is exactly `sqc2 $vf7, 0($4)`, `sqc2 $vf8, 0($5)`, `nop`.
+- In `ee_qword.h`, `ee_store_xyz` saves XY, exchanges X and Z and saves Z, preserving W.
+  The complete block is `sd R, D($4)`, `pexew R, R`, `sw R, E($4)`. Only the three observed
+  `(R, D, E)` tuples `($6, 0, 8)`, `($7, 16, 24)` and `($8, 32, 40)` are accepted.
+
+**Kernel traps.** In `include/sdk/ee_syscall.h` the usual block is a single `syscall`. C binds the
+selector and arguments. Only `iWakeupThread` and `iSuspendThread` in `src/sdk/libkernel.c` may use
+the pair `addiu $3, $0, -47` then `syscall` in `ee_interrupted_thread_id`. The physical and expanded
+statement must agree with `INTERRUPTED_THREAD_READ`. Both forms require the function's only block,
+with no operand on the trap.
+
+**MMIO.** Only SDK sources directly under `src/sdk/` may use the fixed port helpers in
+`include/sdk/ee_mmio.h`. The checker pins the physical header and its numbered expansion, including
+the C base and return expression. Each block is one `ori R, R, imm` with the same `$2` or `$3` for
+both operands and the exact hexadecimal low half at that site. C performs the access. The retail
+tests cover 29 sites for 23 ports, including GS_BUSDIR at 0x300DD4. Polling reads remain volatile.
+
+**CD/DVD publication.** The sole block in each of the ten `CD_PUBLICATION_SITES` in
+`src/sdk/libcdvd.c` is empty. The pinned `ee_cd_publish.h` helper uses
+`__asm__ volatile("" : : "m"(*id) : "memory");` to order stores before the semaphore load.
+The checker requires `cdPublishBeforeSignal(&id)` immediately followed by `SignalSema(id)` in
+both the source and the expansion. `cdvd_exit` uses `cb_semid`, `sceCdBreak` uses
+`_sceCd_scmd_semid` and the other eight use `ncmd_semid`. A wrong memory operand can leave every
+retail word unchanged, so byte comparison alone cannot establish this dependency.
+
+**VU0 matrix transpose.** Only the two wrappers in `src/sdk/libvu0.c` may use the following MMI
+blocks in `ee_transpose_columns`. The checker pins lines 300..358 of `include/sdk/ee_vu0_vectors.h`
+and the matching expansion in the `.i` file. It checks each wrapper's constant selector and the
+ordered STABS lines. Each row is one complete block. `sceVu0TransposeMatrix` uses all eight rows
+from 0x304C08. `sceVu0InversMatrix` uses only the first seven from 0x304C60, with separate VU0
+blocks for the translation. C emits the integer loads and stores. No game code gains an MMI exemption.
+
+| Header line | Instruction |
+|---|---|
+| 330 | `pextlw $12, $9, $8` |
+| 331 | `pextuw $13, $9, $8` |
+| 332 | `pextlw $14, $11, $10` |
+| 333 | `pextuw $15, $11, $10` |
+| 334 | `pcpyld $8, $14, $12` |
+| 335 | `pcpyud $9, $12, $14` |
+| 336 | `pcpyld $10, $15, $13` |
+| 352 | `pcpyud $11, $13, $15` |
+
+**Public GNU runtime.** The only non-header exception is the single native `umul_ppmm` expansion in
+the approved GCC 2.95.2 integer wrappers. It is separate from the hardware instruction sets. The
+wrapper path, physical source and `L_` selector must agree. `runtime_sources` verifies the release,
+including `gcc/longlong.h` and `gcc/libgcc2.c`. `GNU_PRODUCTS` identifies the full preprocessed input by
+SHA-256 after replacing the actual build root and cache prefixes with `<build>/` and `<cache>/`.
+The file STABS record identifying `libgcc2.c` precedes `.ent` in these objects. The line record must
+locate the product at line 300 or 631, as appropriate, with the measured pair of registers.
+Exactly one `multu` is admitted as the sole assembly block. A product in a game or SDK file remains
+flagged. The real-compiler tests alter operands, markers, selectors, paths and preprocessed input
+independently and exercise all five wrappers.
+
+These checks affect only the flag. All retail, address and ledger checks still apply. The compiler and
+assembler tests cover the accepted sequences, wrong operands, extra instructions and missing header evidence.
+
+### Correcting retail boundaries
+
+For a missing entry, establish the preceding exit and its delay slot, any zero padding, the separate entry
+and an unflagged EXACT match on both sides. A false cut needs continuous flow, no evidence of an independent
+entry and an unflagged EXACT match across the entire span. Keep the maps consistent and test the corrected
+spans against the retail ELF. Record the old and new function totals. Splitting or joining adjacent spans
+leaves the mapped byte denominator unchanged.
 
 ## The ledger
 

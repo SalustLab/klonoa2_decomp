@@ -11,6 +11,33 @@ extern s32 D_3FC110;
 
 extern "C" {
 
+static inline s32 UpdateLine(CLine *line, s32 tick) {
+    line->age += tick;
+    if (line->life && line->age >= line->life) {
+        line->active = 0;
+        return 0;
+    }
+    return 1;
+}
+
+// CWline::Execute at vtable slot 0x003F2E2C.
+s32 func_002FCE90(CWline *line, s32 tick) {
+    if (!tick) {
+        return 1;
+    }
+    ee_copy_qword_t6(line->end, line->start);
+    ee_add_xyz_vf4(line->start, line->start, line->velocity);
+    s32 age = line->age - 3;
+    if (age <= 0) {
+        line->colors[0].a = line->age * 98 / 3;
+    } else {
+        s32 duration = line->life - 3;
+        line->colors[0].a = (duration - age) * 98 / duration;
+    }
+    ee_add_xyz_vf4(line->velocity, line->velocity, line->acceleration);
+    return UpdateLine(line, tick);
+}
+
 s32 func_002FCF68(CWsmkMan *man, s32 tick) {
     if (!tick) {
         return 1;

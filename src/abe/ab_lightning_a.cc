@@ -16,14 +16,16 @@ class CParticleLightningA : public CObject {
     static CLightningModel *ptclModelData;
 
     struct Vector {
-        sceVu0FVECTOR v;
+        union {
+            sceVu0FVECTOR v;
+            struct { f32 x, y, z, w; } pos;
+        };
         Vector() {}
     };
 
+public:
     Vector m_posi[2];
     Vector m_puru[17];
-
-public:
     sceVu0FVECTOR *m_points;
     f32 m_width[2];
     f32 m_rotx;
@@ -33,14 +35,8 @@ public:
     f32 m_power;
     s16 m_life;
 
-    void SetOffsets() {
-        m_puru[0].v[3] = 0.0f;
-        f32 power = m_power;
-        m_puru[0].v[0] = 0.0f;
-        m_puru[0].v[1] = 0.0f;
-        m_puru[0].v[2] = 0.0f;
-
-        // The first and last offsets stay zero. Jitter the 15 points between them.
+    // The first and last offsets stay zero. Jitter the 15 points between them.
+    void Jitter(f32 power) {
         Vector *end = m_puru + 17;
         s32 i = -16;
         Vector *p = &end[i];
@@ -52,6 +48,15 @@ public:
             ee_scale_xyzw(p->v, p->v, power);
         }
         SETVEC(p->v, 0, 0, 0, 0);
+    }
+
+    void SetOffsets() {
+        m_puru[0].v[3] = 0.0f;
+        f32 power = m_power;
+        m_puru[0].v[0] = 0.0f;
+        m_puru[0].v[1] = 0.0f;
+        m_puru[0].v[2] = 0.0f;
+        Jitter(power);
     }
 
     static void Initialize(s32 texid);
@@ -164,7 +169,9 @@ struct LightningList {
 struct LightningCommand {
     u8 unk00[0x10];
     sceVu0FMATRIX vsm;
-    u8 unk50[0xB0];
+    sceVu0FMATRIX view;
+    u8 unk90[0x60];
+    sceVu0IVECTOR color;
     sceVu0FMATRIX wvm;
 };
 
@@ -224,6 +231,73 @@ extern "C" void func_00291EE8(CGifPacket *pp, CLightningModel *model) {
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
 }
 
+extern "C" void func_00292200(CParticleLightningA *p, LightningCommand *, f32 *start, f32 *end) {
+    p->m_power = 0.8f;
+    p->m_points = NULL;
+    p->m_scale = 0.0f;
+    p->m_rotx = 0.0f;
+    p->m_life = 176;
+    p->m_begin = 8;
+    p->m_end = -7;
+    p->m_width[0] = 25.0f;
+    p->m_width[1] = 12.5f;
+
+    const u128 *origin = (const u128 *)start;
+    ee_copy_qword(p->m_posi[0].v, origin);
+    ee_copy_vector_qword(p->m_posi[1].v, end);
+    SETVEC(p->m_puru[0].v, 0, 0, 0, 0);
+    p->Jitter(0.8f);
+    p->Se(1.0f);
+    CSound::On((s32)0x84A08000, end, 0);
+}
+
+extern "C" void func_002923D0(CParticleLightningA *p, LightningCommand *, sceVu0FVECTOR *points,
+                              s32 count, f32 width, f32 power) {
+    p->m_points = points;
+    p->m_power = power;
+    p->m_scale = -100.0f + abFRand() * 200.0f;
+    p->m_rotx = -M_PIf + abFRand() * M_TWOPIf;
+    p->m_begin = 8;
+    p->m_end = count - 9;
+    p->m_puru[0].v[3] = 0.0f;
+    p->m_width[0] = width;
+    p->m_width[1] = width;
+    p->m_puru[0].v[0] = 0.0f;
+    p->m_puru[0].v[1] = 0.0f;
+    p->m_puru[0].v[2] = 0.0f;
+    p->Jitter(p->m_power);
+}
+
+extern "C" void func_002925C8(CParticleLightningA *p, LightningCommand *) {
+    f32 rot = -GameGbl.cam.ang[1] + (-0.25f + abFRand() * 0.5f);
+    f32 dist;
+    if (abRand() % 256 < 96) {
+        dist = 6000.0f + abFRand() * 34000.0f * 0.15f;
+    } else {
+        dist = 40000.0f - abFRand() * 34000.0f * 0.15f;
+    }
+    f32 x = _sin(rot) * dist;
+    f32 z = _cos(rot) * dist;
+    SETVEC(p->m_posi[0].v, x, -3000.0f, z, 1.0f);
+    ee_add_xyzw(p->m_posi[0].v, p->m_posi[0].v, GameGbl.cam.posi);
+    p->m_posi[0].v[3] = 1.0f;
+    ee_copy_vector_qword(p->m_posi[1].v, p->m_posi[0].v);
+    p->m_posi[1].pos.x = p->m_posi[1].pos.x + (abFRand() - 0.5f) * 2280.0f;
+    p->m_posi[1].pos.y = 800.0f;
+    p->m_posi[1].pos.z = p->m_posi[1].pos.z + (abFRand() - 0.5f) * 2280.0f;
+    p->m_life = 128;
+    p->m_power = 0.8f;
+    p->m_points = NULL;
+    p->m_scale = -100.0f + abFRand() * 200.0f;
+    p->m_rotx = -M_PIf + abFRand() * M_TWOPIf;
+    p->m_begin = 8;
+    p->m_end = -8;
+    p->m_width[1] = p->m_width[0] = 25.0f + abFRand() * 50.0f;
+    SETVEC(p->m_puru[0].v, 0, 0, 0, 0);
+    p->Jitter(p->m_power);
+    p->Se((1.0f - dist / 80000.0f) * 0.7f);
+}
+
 extern "C" void func_002949C0(CSound *sound, f32 volume);
 
 void CParticleLightningA::Se(f32 volume) {
@@ -253,6 +327,44 @@ extern "C" s32 func_00292B38(CParticleLightningA *p, LightningCommand *) {
     return 1;
 }
 
+extern "C" s32 func_002A6C10(CLightningModel *, CGifPacket *, CLightningModel::CParam *,
+                              sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FMATRIX);
+extern "C" bool func_002A7048(CLightningModel *, CGifPacket *, CLightningModel::CParam *,
+                              sceVu0IVECTOR, sceVu0FMATRIX);
+extern "C" void abScreenFlush(CGifPacket *pp, s32 *color);
+
+extern "C" bool func_00292CB8(CParticleLightningA *p, LightningCommand *cmd, CLightningModel *model, CGifPacket *pp) {
+    if (!p->m_points) {
+        cmd->color[3] = p->m_life;
+        if (func_002A6C10(model, pp, (CLightningModel::CParam *)p->m_posi,
+                          cmd->color, cmd->vsm, cmd->wvm)) {
+            f32 distance;
+            {
+                sceVu0FVECTOR square;
+                ee_sub_xyzw((f32 *)SPR_MEM, p->m_posi[0].v, GameGbl.cam.posi);
+                f32 *delta = (f32 *)SPR_MEM;
+                ee_mul_xyzw(square, delta, delta);
+                distance = _sqrt(square[0] + square[1] + square[2]);
+            }
+            if (distance < 40000.0f) {
+                sceVu0IVECTOR color;
+                s32 alpha = (s32)((40000.0f - distance) / 34000.0f * 128.0f);
+                color[0] = 160;
+                color[1] = 160;
+                color[2] = 128;
+                color[3] = cmd->color[3] * alpha >> 7;
+                abScreenFlush(pp, color);
+                return true;
+            }
+        }
+    } else {
+        cmd->color[3] = 128;
+        ee_copy_matrix(cmd->view, GameGbl.wvm);
+        return func_002A7048(model, pp, (CLightningModel::CParam *)p->m_posi, cmd->color, cmd->vsm);
+    }
+    return false;
+}
+
 void CObjLightningA::Initialize() {
     m_instance = NULL;
 }
@@ -271,7 +383,6 @@ extern "C" void func_00292E38(CObjLightningA *work, OBJWORK *objw, s32 min, s32 
 }
 
 extern "C" CParticleLightningA *Search__t8CObjwork1Z19CParticleLightningAP19CParticleLightningA(LightningWork *, CParticleLightningA *);
-extern "C" void func_002923D0(CParticleLightningA *, LightningCommand *, f32 *, f32 *, f32, f32);
 
 static inline CParticleLightningA *ReserveParticle(CObjLightningA *work, CParticleLightningA *top) {
     CParticleLightningA *p = NULL;
@@ -288,8 +399,6 @@ static inline CParticleLightningA *ReserveParticle(CObjLightningA *work, CPartic
     return p;
 }
 
-extern "C" void func_00292200(CParticleLightningA *, LightningCommand *, f32 *, f32 *);
-
 extern "C" CParticleLightningA *func_00293050(CObjLightningA *work, f32 *pos0, f32 *pos1) {
     work->current = work->list.begin();
     CParticleLightningA *p = ReserveParticle(work, LightningWork::Cursor(work->current->work.data));
@@ -303,7 +412,8 @@ CParticleLightningA *CObjLightningA::Create(f32 *pos0, f32 *pos1, f32 width, f32
     current = list.begin();
     CParticleLightningA *p = ReserveParticle(this, LightningWork::Cursor(current->work.data));
     if (p) {
-        func_002923D0(p, &cmd, pos0, pos1, width, scale);
+        // In stream mode the second position argument carries the point count.
+        func_002923D0(p, &cmd, (sceVu0FVECTOR *)pos0, (s32)pos1, width, scale);
     }
     return p;
 }
@@ -329,7 +439,6 @@ static inline CParticleLightningA *FirstParticle(CObjLightningA *work) {
 }
 
 extern "C" s32 hr_pt_check();
-extern "C" void func_002925C8(CParticleLightningA *, LightningCommand *);
 
 extern "C" void func_002931F0(CObjLightningA *work, OBJWORK *) {
     for (CParticleLightningA *p = FirstParticle(work); p; p = NextParticle(work, p)) {
@@ -454,10 +563,6 @@ void CObjwork<CParticleLightningA>::CopyToSPAD(void *addr, CObjwork<CParticleLig
 }
 
 #include "abe/ab_particle_draw.h"
-
-extern "C" {
-bool func_00292CB8(CParticleLightningA *, LightningCommand *, CLightningModel *, CGifPacket *);
-}
 
 struct LightningADraw {
     typedef CParticleLightningA Particle;

@@ -524,7 +524,7 @@ struct SmokeAUV {
     }
 };
 
-extern "C" void abInitSmokeA() {
+extern "C" void abInitSmokeA(s8 *buffer) {
     SmokeAModel *model = (SmokeAModel *)getBuff(1, sizeof(SmokeAModel), NULL, NULL);
     D_3FC7A4 = model;
     D_3FC7A8 = model;

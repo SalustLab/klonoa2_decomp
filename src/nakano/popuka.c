@@ -1,4 +1,5 @@
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 #include "nakano/popuka.h"
 #include "nakano/light.h"
 #include "nakano/klmot.h"
@@ -65,8 +66,8 @@ static void DrawObj(OBJWORK *objw) {
     SetObjNormalLight(pObj, nl);
     SetObjLightColor(pObj, lc);
 
-    vu0_LoadMtx(GameGbl.d_wsm);
-    vu0_Thing(vec, objw->posi);
+    ee_load_matrix(GameGbl.d_wsm);
+    ee_project_vector_noreorder(vec, objw->posi);
     if (vec[3] < 128.0f) {
         pObj->Condition = 1;
     } else if (vec[3] < 256.0f) {
@@ -339,8 +340,8 @@ static void SupGhost(OBJWORK *objw, SupWORK *supw) {
     }
 
     sceVu0SubVector(objw->spd, objw->posi, v0);
-    vu0_Square(v0, objw->spd);
-    if (vu0_SquareRoot(v0[0] * v0[0] + v0[2] * v0[2]) > 2.0f) {
+    ee_square_noreorder(v0, objw->spd);
+    if (ee_sqrt(v0[0] * v0[0] + v0[2] * v0[2]) > 2.0f) {
         objw->rot[1] = _atan2(objw->spd[0], objw->spd[2]) + 3.141592f;
         objw->rot[1] = nkRadMask(objw->rot[1]);
     }

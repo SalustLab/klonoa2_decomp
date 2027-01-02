@@ -59,7 +59,7 @@ struct WaveParams {
 
 struct CWave : CTkEffect {
     COneWave waves[4];
-    s32 unk8C0;
+    enum FrameMode { KeepFrame, CopyFrame } frameMode;
     u8 unk8C4[0x4C];
     sceVu0FVECTOR origin;
     u32 columns;

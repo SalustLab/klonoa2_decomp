@@ -605,14 +605,6 @@ struct TakaEffHitBachi {
     }
 };
 
-extern "C" TakaEffect *func_002E02F0(void *mem);
-
-struct TakaEffBarrier {
-    static TakaEffect *Create() {
-        return func_002E02F0(func_002DE5D0(0x190, &taka_Mem));
-    }
-};
-
 template <> s32 TakaEffectManager::CreateEff<TakaEffHitJishin2>(s32 id);
 template <> s32 TakaEffectManager::CreateEff<TakaEffHitSphere>(s32 id);
 template <> s32 TakaEffectManager::CreateEff<TakaEffHitRing>(s32 id);

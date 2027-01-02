@@ -27,6 +27,8 @@ struct BeamModel {
 
     f32 height[2];
 
+    static BeamModel *Scratch() { return (BeamModel *)0x700001A0; }
+
     static void *operator new(unsigned int, void *address) { return address; }
 };
 
@@ -116,6 +118,174 @@ extern "C" void func_002CABD0(f32 *pos, f32 *dir, s32 *colour, f32 width, f32 le
 
 extern "C" void thunk_FUN_002cabd0(f32 *pos, f32 *dir, s32 *colour, f32 width, f32 length) {
     func_002CABD0(pos, dir, colour, width, length);
+}
+
+// The two XYOFFSET_2 fields at draw_env + 0x20 occupy the low 16 bits
+// of successive words. The sprite samples the centre of each texel.
+struct BeamOffset {
+    unsigned long x : 16;
+    unsigned long : 16;
+    unsigned long y : 16;
+    unsigned long : 16;
+};
+
+static inline bool BeamClipped(const CIVector &q) {
+    return ((q.x | q.y | (q.z >> 4)) >> 16) != 0;
+}
+
+struct BeamVertex {
+    BeamModel::Colour rgba;
+    CIVector xyz __attribute__((aligned(16)));
+
+    BeamVertex operator=(const BeamVertex &v) {
+        ee_copy_qword(rgba.v, v.rgba.v);
+        ee_copy_qword(&xyz, &v.xyz);
+        return *this;
+    }
+};
+
+struct BeamPacket : CGifPacket {
+    BeamPacket() { Init((void *)0x700002D0); }
+};
+
+struct BeamCursor {
+    CGifPacket::CData *data;
+    BeamCursor(CGifPacket *pp) : data(pp->m_end) {}
+    CGifPacket::CData *Get() { return data; }
+    static BeamVertex *Begin(CGifPacket *pp) { return (BeamVertex *)BeamCursor(pp).Get(); }
+};
+
+static inline BeamVertex *DrawRing(CGifPacket *pp, BeamModel *model, sceVu0FMATRIX m, s32 ring) {
+    // Each packed vertex has one RGBAQ and one XYZF2 quadword.
+    BeamVertex *first = BeamCursor::Begin(pp);
+    s32 *colour = model->colour[ring].v;
+    BeamVertex *v = first;
+    s32 i = 0;
+    f32 y = model->height[ring];
+    BeamModel::Point *point = model->point;
+    CIVector *xyz = &first->xyz;
+    for (; i < 16; xyz += 2, v++, point++, i++) {
+        ee_copy_qword(v->rgba.v, colour);
+        CFVector *p = (CFVector *)point->v;
+        p->y = y;
+        abVu0RotTransPers(&xyz->x, m, &p->x, 0);
+        xyz->w = 0;
+        if (BeamClipped(*xyz)) return NULL;
+    }
+    pp->m_end = (CGifPacket::CData *)v;
+    pp->Terminate(0x41, 2, 0x24D);
+    return first;
+}
+
+static inline BeamVertex *DrawSideRing(BeamVertex *&v, BeamModel *model, sceVu0FMATRIX m,
+                                       s32 ring, BeamVertex *previous, s32 stride, s32 *colour) {
+    f32 y = model->height[ring];
+    BeamVertex *next = v + 1;
+    for (s32 i = 0; i < 16; i++) {
+        *v = *previous;
+        previous += stride;
+        v++;
+        ee_copy_qword(v->rgba.v, colour);
+        CFVector *p = (CFVector *)BeamModel::Scratch()->point[i].v;
+        p->y = y;
+        abVu0RotTransPers(&v->xyz.x, m, &p->x, 0);
+        v->xyz.w = 0;
+        if (BeamClipped(v->xyz)) return NULL;
+        v++;
+    }
+    return next;
+}
+
+static inline bool DrawModel(CGifPacket *pp, BeamModel *model, sceVu0FMATRIX m) {
+    // The strip starts on the last bottom vertex and closes on the first top vertex.
+    BeamVertex *bottom = DrawRing(pp, model, m, 0);
+    if (!bottom) return false;
+    BeamVertex *cursor = (BeamVertex *)pp->m_end;
+    *cursor++ = bottom[15];
+    for (s32 ring = 1, stride = 1; ring < 2; ring++, stride = 2) {
+        bottom = DrawSideRing(cursor, model, m, ring, bottom, stride, model->colour[ring].v);
+        if (!bottom) return false;
+    }
+    BeamVertex *last = cursor++;
+    BeamVertex *end = cursor;
+    *last = *bottom;
+    pp->m_end = (CGifPacket::CData *)end;
+    pp->Terminate(0x41, 2, 0x24C);
+    return DrawRing(pp, model, m, 1) != NULL;
+}
+
+extern "C" void func_002CAF30(BeamModel *src, sceVu0FMATRIX world, s32 *color, s32 mode) {
+    sceVu0IVECTOR *bounds;
+    BeamPacket pack;
+    CGifPacket *pp = &pack;
+    sceGsDrawEnv2 *env = draw_env;
+    BeamModel *model = BeamModel::Scratch();
+    sceDmaSync(DmaChtoSPR, 0, 0);
+    volatile u32 *dma = D9_CHCR;
+    dma[0x80 / 4] = (u32)model | 0x80000000;
+    dma[0x10 / 4] = (u32)src;
+    dma[0x20 / 4] = sizeof(BeamModel) / 16;
+    dma[0] = 0x100;
+
+    SetDrawEnv(pp);
+    pp->Add(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(0xB4, 10, 0, 0));
+    pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pp->Add(SCE_GS_TEST_2, 0x30000);
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    BeamModel::Colour *fill = (BeamModel::Colour *)pp->m_end;
+    bounds = (sceVu0IVECTOR *)(fill + 1);
+    fill->Set(128, 128, 128);
+    fill->v[3] = 0;
+    pp->m_end = (CGifPacket::CData *)(bounds + 2);
+    pp->Terminate(0x441, 3, 0x206);
+    pp->Add(SCE_GS_ALPHA_2, 0x42);
+    pp->Add(SCE_GS_TEST_2, 0x50000);
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    sceDmaSync(DmaChtoSPR, 0, 0);
+
+    {
+        sceVu0FVECTOR *proj = GameGbl.d_vsm;
+        ParticleMatrix mat;
+        sceVu0FVECTOR *m = mat.Get();
+        bounds[0][0] = 0x6C00;
+        bounds[0][1] = 0x7900;
+        bounds[1][0] = 0x9400;
+        bounds[1][1] = 0x8700;
+        ee_mul_matrix(m, proj, world);
+        if (!DrawModel(pp, model, m)) return;
+    }
+
+    CIVector *corners = (CIVector *)bounds;
+    if (corners[0].x < 0x6C00) corners[0].x = 0x6C00;
+    else if (corners[1].x > 0x9400) corners[1].x = 0x9400;
+    if (corners[0].y < 0x7900) corners[0].y = 0x7900;
+    else if (corners[1].y > 0x8700) corners[1].y = 0x8700;
+
+    pp->Add(SCE_GS_FRAME_2, *(unsigned long *)&env->frame2);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, 0x628029680UL);
+    pp->Add(SCE_GS_TEX1_2, 0);
+    pp->Add(SCE_GS_CLAMP_2, 0);
+    unsigned long alpha[2] = {0x48, 0x42};
+    pp->Add(SCE_GS_ALPHA_2, alpha[mode]);
+    pp->Add(SCE_GS_TEST_2, 0x3000F);
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+
+    pp->Add(SCE_GS_UV, SCE_GS_SET_UV((long)corners[0].x - ((BeamOffset *)&env->xyoffset2)->x + 8,
+                                      (long)corners[0].y - ((BeamOffset *)&env->xyoffset2)->y + 8));
+    pp->Add(SCE_GS_XYZ2, SCE_GS_SET_XYZ(corners[0].x, corners[0].y, 0));
+    pp->Add(SCE_GS_RGBAQ, SCE_GS_SET_RGBAQ(color[0], color[1], color[2], color[3], 0));
+    pp->Add(SCE_GS_UV, SCE_GS_SET_UV((long)corners[1].x - ((BeamOffset *)&env->xyoffset2)->x + 8,
+                                      (long)corners[1].y - ((BeamOffset *)&env->xyoffset2)->y + 8));
+    pp->Add(SCE_GS_XYZ2, SCE_GS_SET_XYZ(corners[1].x, corners[1].y, 0));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0x356);
+    corners[1].x += 16;
+    corners[1].y += 16;
+
+    SetDrawEnv(pp);
+    sceDmaSync(DmaChGIF, 0, 0);
+    pp->SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
 }
 
 extern "C" void func_002CBEB0() {

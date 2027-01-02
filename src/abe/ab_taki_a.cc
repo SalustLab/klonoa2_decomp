@@ -19,7 +19,9 @@ void abSetShibukiB2(f32 *, f32, f32, f32, s32, s32);
 
 struct TakiVertex {
     sceVu0FVECTOR v;
+
     TakiVertex() {}
+    f32 *Data() { return v; }
 };
 
 class CParticleTakiA : public CObject {
@@ -184,19 +186,26 @@ struct CTakiModel {
 
     struct Regs {
         f32 s, t, q, pad;
-        sceVu0IVECTOR color, xyz;
+        CIVector color;
+        sceVu0IVECTOR xyz;
+
+        bool Visible() {
+            return xyz[0] > 0x6800 && xyz[0] < 0x9800 && xyz[1] > 0x7500 && xyz[1] < 0x8B00;
+        }
     };
 
     struct CWork {
         sceVu0FMATRIX wsm;
         sceVu0FVECTOR camera;
-        sceVu0FVECTOR row[2];
+        TakiVertex row[2];
         sceVu0FVECTOR pos;
-        sceVu0FVECTOR side[2];
+        TakiVertex side[2];
         sceVu0FVECTOR normal;
         Regs *src;
         u8 pad[12];
         sceVu0FVECTOR up;
+
+        f32 *View() { return camera; }
     };
 
     u64 header;
@@ -205,6 +214,57 @@ struct CTakiModel {
     u64 alpha[3];
     u64 test[3];
 };
+
+extern CTakiModel *D_3FC060;
+
+extern "C" void func_002D00C8(s32 line, s32 base) {
+    struct TEX0 {
+        unsigned long : 34;
+        unsigned long TCC : 1;
+        unsigned long TFX : 2;
+        unsigned long : 18;
+        unsigned long CSM : 1;
+        unsigned long CSA : 5;
+        unsigned long CLD : 3;
+    };
+    TEX0 *tex;
+
+    CTakiModel *model = (CTakiModel *)getBuff(1, sizeof(CTakiModel), NULL, NULL);
+    D_3FC060 = model;
+    model->tex0[0] = texinfo[CTexManager::m_instance.Index(base)].tex0;
+    model->texid[0] = base;
+    model->tex0[1] = texinfo[CTexManager::m_instance.Index(line)].tex0;
+    model->texid[2] = line;
+    model->texid[1] = line;
+    model->tex0[2] = texinfo[CTexManager::m_instance.Index(line)].tex0;
+
+    model->alpha[0] = 0x4A;
+    model->test[0] = 0x70000;
+    tex = (TEX0 *)&model->tex0[0];
+    tex->TCC = 1;
+    tex->TFX = 0;
+    tex->CSM = 0;
+    tex->CSA = 1;
+    tex->CLD = 1;
+
+    model->alpha[1] = 0x54;
+    model->test[1] = 0x73001;
+    tex = (TEX0 *)&model->tex0[1];
+    tex->TCC = 0;
+    tex->TFX = 1;
+    tex->CSM = 0;
+    tex->CSA = 1;
+    tex->CLD = 1;
+
+    model->alpha[2] = 0x54;
+    model->test[2] = 0x70000;
+    tex = (TEX0 *)&model->tex0[2];
+    tex->TCC = 0;
+    tex->TFX = 1;
+    tex->CSM = 0;
+    tex->CSA = 1;
+    tex->CLD = 1;
+}
 
 extern "C" void func_002D0280(CGifPacket *pp, CTakiModel *) {
     pp->Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
@@ -585,18 +645,9 @@ static inline void Get(FENV *env, s32 index) {
     env->h = Ph(manager->Index(index)) / env->th;
 }
 
-extern "C" bool func_002D1FC0(CTakiModel *model, CGifPacket *pp, CTakiModel::CParam *param,
-                               s32 id, CIVector *color, CTakiModel::CWork *work) {
-    FENV env;
-    Get(&env, model->texid[id]);
-    f32 adds = param->delta[id][0] * env.w;
-    f32 addt = param->delta[id][1] * env.h;
-    pp->Add(SCE_GS_ALPHA_2, model->alpha[id]);
-    pp->Add(SCE_GS_TEST_2, model->test[id]);
-    pp->Add(SCE_GS_TEXFLUSH, 0);
-    pp->Add(SCE_GS_TEX0_2, model->tex0[id]);
+static inline unsigned long TakiClamp(s32 id) {
     IENV bounds;
-    s32 texid = CTexManager::m_instance.Index(model->texid[id]);
+    s32 texid = CTexManager::m_instance.Index(id);
     TEXINFO *info = &texinfo[texid];
     bounds.tw = 1 << ((info->tex0 >> 26) & 15);
     bounds.th = 1 << ((info->tex0 >> 30) & 15);
@@ -607,7 +658,20 @@ extern "C" bool func_002D1FC0(CTakiModel *model, CGifPacket *pp, CTakiModel::CPa
     bounds.w = Pw(texid);
     bounds.h = height;
     unsigned long clamp = SCE_GS_SET_CLAMP(3, 3, bounds.w - 1, bounds.x, bounds.h - 1, bounds.y);
-    pp->Add(SCE_GS_CLAMP_2, clamp);
+    return clamp;
+}
+
+extern "C" bool func_002D1FC0(CTakiModel *model, CGifPacket *pp, CTakiModel::CParam *param,
+                               s32 id, CIVector *color, CTakiModel::CWork *work) {
+    FENV env;
+    Get(&env, model->texid[id]);
+    f32 adds = param->delta[id][0] * env.w;
+    f32 addt = param->delta[id][1] * env.h;
+    pp->Add(SCE_GS_ALPHA_2, model->alpha[id]);
+    pp->Add(SCE_GS_TEST_2, model->test[id]);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, model->tex0[id]);
+    pp->Add(SCE_GS_CLAMP_2, TakiClamp(model->texid[id]));
     pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
     CTakiModel::Regs *regs = (CTakiModel::Regs *)pp->m_end;
     CTakiModel::Regs *src = work->src;
@@ -620,8 +684,8 @@ extern "C" bool func_002D1FC0(CTakiModel *model, CGifPacket *pp, CTakiModel::CPa
             regs->t = t * q;
             regs->s = s * q;
             regs->q = q;
-            ee_copy_qword(regs->color, src->color);
-            regs->color[3] = 0;
+            ee_copy_qword(&regs->color, &src->color);
+            regs->color.a = 0;
             ee_copy_qword(regs->xyz, src->xyz);
             regs++;
             src++;
@@ -629,6 +693,113 @@ extern "C" bool func_002D1FC0(CTakiModel *model, CGifPacket *pp, CTakiModel::CPa
         }
         t += addt;
     }
+    pp->m_end = (CGifPacket::CData *)regs;
+    pp->Terminate(0x412, 3, 0x25C);
+    return true;
+}
+
+extern "C" void func_00243508(f32 *, f32 *, f32 *);
+extern "C" void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
+
+static inline f32 TakiLength(f32 *v) {
+    sceVu0FVECTOR square;
+    ee_mul_xyzw(square, v, v);
+    return _sqrt(square[0] + square[1] + square[2]);
+}
+
+extern "C" bool func_002D24C8(CTakiModel *model, CGifPacket *pp, CTakiModel::CParam *param,
+                               s32 id, CIVector *color, CTakiModel::CWork *work) {
+    s32 flg_z = 0;
+    s32 flip0 = 0, flip1 = 1;
+    s32 flg_xy = 0;
+    f32 f = 0.0f;
+    s32 end, i;
+    f32 width, dw, t, s;
+    FENV env;
+    Get(&env, model->texid[id]);
+    f32 adds = param->delta[id][0] * env.w;
+    f32 addt = param->delta[id][1] * env.h;
+    pp->Add(SCE_GS_ALPHA_2, model->alpha[id]);
+    pp->Add(SCE_GS_TEST_2, model->test[id]);
+    pp->Add(SCE_GS_TEXFLUSH, 0);
+    pp->Add(SCE_GS_TEX0_2, model->tex0[id]);
+    pp->Add(SCE_GS_CLAMP_2, TakiClamp(model->texid[id]));
+    pp->Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    CTakiModel::Regs *regs = (CTakiModel::Regs *)pp->m_end;
+    work->src = regs;
+    end = param->end;
+    width = param->width[0];
+    dw = (width - param->width[1]) / (end - 1);
+    ee_sub_xyzw(work->row[flip0].Data(), param->point[0].Data(), work->View());
+    work->row[flip0].v[3] = 1.0f;
+    ee_sub_xyzw(work->row[flip1].Data(), param->point[1].Data(), work->View());
+    work->row[flip1].v[3] = 1.0f;
+    ee_sub_xyzw(work->side[0].Data(), work->row[flip1].Data(), work->row[flip0].Data());
+    func_00243508(work->side[0].Data(), work->side[0].Data(), work->row[flip0].Data());
+    ee_normalize_vf2(work->side[0].Data(), work->side[0].Data());
+    ee_scale_xyzw(work->side[0].Data(), work->side[0].Data(), width);
+    ee_scale_xyzw(work->side[1].Data(), work->side[0].Data(), -1.0f);
+    t = param->st[id][1] * env.h;
+    s = param->st[id][0] * env.w;
+    TakiVertex *side = work->side;
+    for (s32 j = 0; j < 2; regs++, j++, s += adds) {
+        ee_copy_qword(&regs->color, color);
+        regs->color.a = 0;
+        ee_add_xyzw(work->pos, param->point[0].Data(), side[j].v);
+        s32 *v = regs->xyz;
+        abVu0RotTransPers(v, work->wsm, work->pos, 0);
+        f32 q = 16.0f / v[3];
+        regs->t = t * q;
+        regs->s = s * q;
+        regs->q = q;
+        if (((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0) flg_z |= 4;
+        if (regs->Visible()) flg_xy |= 4;
+        flg_z >>= 1;
+        flg_xy >>= 1;
+    }
+    width -= dw;
+    t += addt;
+    for (i = 1; i < end; i++) {
+        s = param->st[id][0] * env.w;
+        for (s32 j = 0; j < 2; regs++, j++, s += adds) {
+            ee_copy_qword(&regs->color, color);
+            regs->color.a = regs->color.a * f;
+            ee_add_xyzw(work->pos, param->point[i].Data(), work->side[j].Data());
+            s32 *v = regs->xyz;
+            abVu0RotTransPers(v, work->wsm, work->pos, 0);
+            f32 q = 16.0f / v[3];
+            regs->t = t * q;
+            regs->s = s * q;
+            regs->q = q;
+            if (((v[0] | v[1] | (v[2] >> 4)) >> 16) == 0) flg_z |= 4;
+            if (regs->Visible()) flg_xy |= 4;
+            v[3] = (!(flg_z == 7 && flg_xy != 0)) << 15;
+            flg_z >>= 1;
+            flg_xy >>= 1;
+        }
+        flip0 ^= 1;
+        flip1 ^= 1;
+        ee_sub_xyzw(work->row[flip1].Data(), param->point[i + 1].Data(), work->View());
+        work->row[flip1].v[3] = 1.0f;
+        width -= dw;
+        ee_sub_xyzw(work->side[0].Data(), work->row[flip1].Data(), work->row[flip0].Data());
+        f32 dot = sceVu0InnerProduct(work->side[0].Data(), work->row[flip1].Data());
+        f = dot / (TakiLength(work->side[0].Data()) * TakiLength(work->row[flip1].Data()));
+        if (f < -0.8f || f > 0.8f) {
+            f = (f >= 0.0f ? 1.0f - f : f + 1.0f) * 5.0f;
+        } else {
+            f = 1.0f;
+        }
+        func_00243508(work->side[0].Data(), work->side[0].Data(), work->row[flip1].Data());
+        ee_normalize_vf2(work->side[0].Data(), work->side[0].Data());
+        ee_scale_xyzw(work->side[0].Data(), work->side[0].Data(), width);
+        ee_scale_xyzw(work->side[1].Data(), work->side[0].Data(), -1.0f);
+        t += addt;
+    }
+    CTakiModel::Regs *tail = regs - 1;
+    tail->color.a = 0;
+    --tail;
+    tail->color.a = 0;
     pp->m_end = (CGifPacket::CData *)regs;
     pp->Terminate(0x412, 3, 0x25C);
     return true;

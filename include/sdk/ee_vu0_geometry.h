@@ -4,23 +4,28 @@
 
 #include <libvu0.h>
 
-/* 0x1017D0..0x101854. The two differences set the VU status flags.
- * The caller selects the accumulated zero and sign bits. */
+/* 0x101854..0x10185C. Read the accumulated zero and sign flags. */
+static inline int ee_read_clip_flags(void) {
+    register int status __asm__("$2");
+    __asm__ volatile("cfc2 %0, $vi16\nandi %0, %0, 0xC0" : "=r" (status));
+    return status;
+}
+
+/* 0x1017D0..0x101854. The two differences set the VU status flags. */
 static inline int ee_clip_deltas(sceVu0FMATRIX matrix, sceVu0FVECTOR offset,
                                  sceVu0FVECTOR cmax, sceVu0FVECTOR cmin,
                                  sceVu0FVECTOR hmax, sceVu0FVECTOR hmin,
                                  sceVu0FVECTOR *out) {
-    int status;
     __asm__ volatile(
-        "lqc2 $vf4, 0(%1)\n"
-        "lqc2 $vf5, 16(%1)\n"
-        "lqc2 $vf6, 32(%1)\n"
-        "lqc2 $vf7, 48(%1)\n"
-        "lqc2 $vf8, 0(%2)\n"
-        "lqc2 $vf9, 0(%3)\n"
-        "lqc2 $vf10, 0(%4)\n"
-        "lqc2 $vf11, 0(%5)\n"
-        "lqc2 $vf12, 0(%6)\n"
+        "lqc2 $vf4, 0(%0)\n"
+        "lqc2 $vf5, 16(%0)\n"
+        "lqc2 $vf6, 32(%0)\n"
+        "lqc2 $vf7, 48(%0)\n"
+        "lqc2 $vf8, 0(%1)\n"
+        "lqc2 $vf9, 0(%2)\n"
+        "lqc2 $vf10, 0(%3)\n"
+        "lqc2 $vf11, 0(%4)\n"
+        "lqc2 $vf12, 0(%5)\n"
         "vmulax.xyzw ACC, $vf4, $vf8x\n"
         "vmadday.xyzw ACC, $vf5, $vf8y\n"
         "vmaddaz.xyzw ACC, $vf6, $vf8z\n"
@@ -40,15 +45,14 @@ static inline int ee_clip_deltas(sceVu0FMATRIX matrix, sceVu0FVECTOR offset,
         "vnop\n"
         "vnop\n"
         "vnop\n"
-        "sqc2 $vf20, 0(%7)\n"
-        "sqc2 $vf21, 16(%7)\n"
+        "sqc2 $vf20, 0(%6)\n"
+        "sqc2 $vf21, 16(%6)\n"
         "vnop\n"
         "vnop\n"
         "vnop\n"
-        "cfc2 %0, $vi16\n"
-    : "=r" (status) : "r" (matrix), "r" (offset), "r" (cmax), "r" (cmin),
+    : : "r" (matrix), "r" (offset), "r" (cmax), "r" (cmin),
       "r" (hmax), "r" (hmin), "r" (out) : "memory");
-    return status;
+    return ee_read_clip_flags();
 }
 
 /* 0x1AFB70..0x1AFBA8. XY have four fractional bits, ZW are integers. */
@@ -145,6 +149,27 @@ static inline void ee_load_unit_edges(sceVu0FVECTOR p0, sceVu0FVECTOR p1, sceVu0
 static inline void ee_store_unit_cross(sceVu0FVECTOR dst) {
     __asm__ volatile("vopmula.xyz ACC, $vf12, $vf15\nvopmsub.xyz $vf16, $vf15, $vf12\nvsub.w $vf16, $vf16, $vf16\n" : :);
     __asm__ volatile("vmul.xyz $vf17, $vf16, $vf16\nvaddy.x $vf17, $vf17, $vf17y\nvaddz.x $vf17, $vf17, $vf17z\nvsqrt Q, $vf17x\nvwaitq\nvaddq.x $vf17, $vf0, Q\nvdiv Q, $vf0w, $vf17x\nvsub.xyzw $vf7, $vf0, $vf0\nvwaitq\nvmulq.xyz $vf7, $vf16, Q\nsqc2 $vf7, 0(%0)\n" : : "r" (dst) : "memory");
+}
+
+/* kitVu0InnerProduct 0x00233728..0x0023373C returns the xyz dot
+ * product through v0. GCC transfers its low word to the caller's f0. */
+static inline float ee_inner_product_xyz_result(const sceVu0FVECTOR a, const sceVu0FVECTOR b) {
+    register float dot __asm__("$2");
+    __asm__ volatile(
+        "lqc2 $vf4, 0(%1)\n"
+        "lqc2 $vf5, 0(%2)\n"
+        "vmul.xyz $vf5, $vf4, $vf5\n"
+        "vaddy.x $vf5, $vf5, $vf5y\n"
+        "vaddz.x $vf5, $vf5, $vf5z\n"
+        "qmfc2 %0, $vf5\n"
+    : "=r" (dot) : "r" (a), "r" (b) : "memory");
+    return dot;
+}
+
+/* Store the minimum and maximum calculated by the VU0 microprogram.
+ * 0x214778..0x214780 records a cycle after the two stores. */
+static inline void ee_store_bounds(sceVu0FVECTOR min, sceVu0FVECTOR max) {
+    __asm__ volatile("sqc2 $vf7, 0(%0)\nsqc2 $vf8, 0(%1)\nnop" : : "r" (min), "r" (max) : "memory");
 }
 
 #endif

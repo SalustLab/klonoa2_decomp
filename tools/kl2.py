@@ -102,7 +102,8 @@ def compile_and_check(src: str, root: Path, retail, pins: dict[str, int]):
     output = compiled.asm.read_text(errors="replace")
     preprocessed = compiled.preprocessed.read_text(errors="replace") if "#APP" in output else ""
     source = (root / src).read_text(errors="replace") if preprocessed else ""
-    asm = compare.functions_with_inline_asm(output, obj, root=root, preprocessed=preprocessed, source=source)
+    asm = compare.functions_with_inline_asm(output, obj, root=root, preprocessed=preprocessed,
+                                            source=source, source_path=src)
     return compiled, obj, compare.check_object(obj, retail, pins, asm)
 
 

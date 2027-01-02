@@ -2,6 +2,7 @@
 #include "nakano/route.h"
 #include "nakano/main.h"
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_noreorder.h"
 
 // Retail moving platform work, as in okgbs11.c.
 typedef struct {
@@ -292,4 +293,64 @@ s32 OkR2W(OBJWORK *gmp, RT_WRK *rtw, sceVu0FVECTOR pos, s32 rno, s32 mcn, s32 ty
         }
         return mcn;
     }
+}
+
+// This variant of MichiBunki1 keeps the closest segment in the supplied route.
+s32 func_001F9800(RT_WRK *rtw, sceVu0FVECTOR pos, ROUTE *rtp) {
+    sceVu0FVECTOR vw1, vw2, vf, vf2, rpf, rvf;
+    sceVu0IVECTOR vi;
+    ROUTE *crtp;
+    s32 flag = 0;
+    s32 lp2, plc;
+    f32 cntf, workf, minf, lcof;
+    f32 af, bf, cf, cof;
+
+    crtp = rtw->rtp;
+    plc = rtw->plc;
+    minf = 100000000.0f;
+    vi[3] = 4096;
+    vf[3] = 1.0f;
+    for (lp2 = 0; rtp->co != 0x7FFF && rtp->co != 0x7FFE; lp2++, rtp++) {
+        vi[0] = rtp->posi.x;
+        vi[1] = rtp->posi.y;
+        vi[2] = rtp->posi.z;
+        ee_itof12(rpf, vi);
+        vi[0] = rtp->vec.x;
+        vi[1] = rtp->vec.y;
+        vi[2] = rtp->vec.z;
+        ee_itof12(rvf, vi);
+        sceVu0SubVector(vf, pos, rpf);
+        ee_square(vw1, vf);
+        bf = vw1[0] + vw1[1] + vw1[2];
+        cof = rtp->co;
+        vf[0] = pos[0] - (rpf[0] + rvf[0] * cof);
+        vf[1] = pos[1] - (rpf[1] + rvf[1] * cof);
+        vf[2] = pos[2] - (rpf[2] + rvf[2] * cof);
+        ee_square(vw1, vf);
+        af = vw1[0] + vw1[1] + vw1[2];
+        cf = cof;
+        lcof = (bf + cf * cf - af) / (2.0f * cf);
+        vf2[0] = pos[0] - (rpf[0] + rvf[0] * lcof);
+        vf2[1] = pos[1] - (rpf[1] + rvf[1] * lcof);
+        vf2[2] = pos[2] - (rpf[2] + rvf[2] * lcof);
+        ee_square_noreorder(vw2, vf2);
+        workf = vw2[0] + vw2[1] + vw2[2];
+        if (workf < minf) {
+            flag = 1;
+            plc = lp2;
+            cntf = lcof;
+            minf = workf;
+            crtp = rtp;
+        }
+    }
+
+    if (flag == 1) {
+        rtw->plc = plc;
+        vf[0] = cntf;
+        vi[0] = vf[0] * 4096.0f;
+        rtw->cnt = vi[0];
+        rtw->rtp = crtp;
+        return 0;
+    }
+    return -1;
 }

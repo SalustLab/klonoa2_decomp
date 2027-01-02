@@ -1,5 +1,6 @@
 #include "kitfire.h"
 #include "sdk/ee_vu0.h"
+#include "sdk/ee_vu0_geometry.h"
 
 extern kitFireStruct *kitfirestructGBL;
 extern kitDMAPACKET *D_3FC4F4;
@@ -16,6 +17,10 @@ extern kitDMAPACKET *D_3FC510;
 kitDMAPACKET *func_00233F58(kitDMAPACKET *p);
 kitDMAPACKET *func_00234010(kitDMAPACKET *p);
 kitDMAPACKET *func_00234088(kitDMAPACKET *p);
+
+f32 kitVu0InnerProduct(sceVu0FVECTOR v0, sceVu0FVECTOR v1) {
+    return ee_inner_product_xyz_result(v0, v1);
+}
 
 void func_00233750(u128 *packet) {
     D_3FC4F4 = (kitDMAPACKET *)packet;
@@ -124,7 +129,7 @@ u128 *func_002339E8(u128 *packet) {
     p->data = 0;
     p++;
     p->addr = SCE_GS_TEX0_1;
-    p->data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[0];
+    p->data = kitfirestructGBL->tex0[0];
     p++;
     p->addr = SCE_GS_TEXA;
     p->data = SCE_GS_SET_TEXA(0, 1, 128);
@@ -195,28 +200,28 @@ u128 *func_00233B00(u128 *packet, sceVu0FMATRIX m) {
     p->ui[3] = 0x30;
     p++;
     p->ad.addr = SCE_GS_TEX0_1;
-    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[0];
+    p->ad.data = kitfirestructGBL->tex0[0];
     p++;
     p->ad.addr = SCE_GS_TEX0_1;
-    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[1];
+    p->ad.data = kitfirestructGBL->tex0[1];
     p++;
     p->ad.addr = SCE_GS_TEX0_1;
-    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[2];
+    p->ad.data = kitfirestructGBL->tex0[2];
     p++;
     p->ad.addr = SCE_GS_TEX0_1;
-    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[3];
+    p->ad.data = kitfirestructGBL->tex0[3];
     p++;
     p->ad.addr = SCE_GS_TEX0_1;
-    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[4];
+    p->ad.data = kitfirestructGBL->tex0[4];
     p++;
     p->ad.addr = SCE_GS_TEX0_1;
-    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[5];
+    p->ad.data = kitfirestructGBL->tex0[5];
     p++;
     p->ad.addr = SCE_GS_TEX0_2;
-    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[6];
+    p->ad.data = kitfirestructGBL->tex0[6];
     p++;
     p->ad.addr = SCE_GS_TEX0_2;
-    p->ad.data = ((u64 *)((u8 *)kitfirestructGBL + 0x450))[7];
+    p->ad.data = kitfirestructGBL->tex0[7];
     p++;
     p->ad.data = SCE_GIF_SET_TAG(2, 0, 1, 0x5c, SCE_GIF_PACKED, 1);
     p->ad.addr = SCE_GIF_PACKED_AD;

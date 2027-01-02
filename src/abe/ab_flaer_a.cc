@@ -1,14 +1,11 @@
 #include "abe/ab_worklist.h"
-#include "abe/ab_heap.h"
+#include "abe/ab_flaer_a.h"
 #include "abe/ab_random.h"
-#include "sdk/ee_qword.h"
 #include "sdk/ee_vu0.h"
 
 extern "C" {
 #include "abe/ab_access.h"
 #include "nakano/k_math.h"
-#include "nakano/objfunc.h"
-#include "okanoyo/okio.h"
 #include "okanoyo/okzbios.h"
 }
 
@@ -24,41 +21,6 @@ public:
     void Add(s32 id, OBJWORK *obj, OBJWORK *obj2, OBJWORK *obj3, void *data);
     void Delete(PtEffect *effect);
     void SearchAndDelete(void *obj);
-};
-
-// Both setters allocate 0x50 bytes. The draw callbacks at 0x0026DE88
-// and 0x0026DE98 pass that work pointer to the same routine at 0x0026DA78.
-struct CObjFlaerA {
-    sceVu0FVECTOR velocity;
-    sceVu0IVECTOR inner, outer;
-    f32 scale;
-    f32 zoom;
-    f32 shrink;
-    f32 grow;
-    f32 priority;
-    s16 color;
-    s16 alphaSpeed;
-    s8 test;
-
-    template<int type> static bool Create(OBJWORK *&objw, CObjFlaerA *&work, f32 *pos) {
-        objw = SearchOBJWORK(SysGbl.objwork, SysGbl.n_objw);
-        if (!objw) {
-            return false;
-        }
-        work = (CObjFlaerA *)getmem(sizeof(CObjFlaerA));
-        objw->stat0 = 6;
-        objw->stat1 = type;
-        objw->work = work;
-        objw->bun0 = 0;
-        if (pos) {
-            ee_copy_qword(objw->posi, pos);
-            objw->posi[3] = 1.0f;
-        }
-        objw->draw = NULL;
-        objw->drmir = NULL;
-        objw->dreff = NULL;
-        return true;
-    }
 };
 
 extern "C" {

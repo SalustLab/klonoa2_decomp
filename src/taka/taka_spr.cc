@@ -2,14 +2,14 @@
 #include "taka_spr.h"
 
 #include <libdma.h>
+#include "sdk/ee_qword.h"
+#include "sdk/ee_vu0.h"
+#include <cmath>
 #include <eekernel.h>
 #include "gbl.h"
 #include "taka_mem.h"
 
 extern "C" s32 rand();
-
-extern "C" void func_002E0EF8(TakaGenkiRing *spr, GifPacket *packet, f32 height);
-extern "C" void func_002E1480(TakaGenkiRing *spr, GifPacket *packet, f32 top, f32 bottom);
 
 static inline void ResetPoint(sceVu0FVECTOR p) {
     p[0] = 0.0f;
@@ -53,6 +53,11 @@ static inline void BeginPacket(GifPacket *packet) {
     packet->unkC = (s32)packet->base;
     packet->tag = 0;
     packet->loops = 0;
+}
+
+static inline void BeginPacket(GifPacket *packet, GifAD *base) {
+    packet->base = base;
+    BeginPacket(packet);
 }
 
 static inline SpriteQuad *BeginBillboard(TakaBillSprite *spr, GifPacket *packet) {
@@ -192,6 +197,211 @@ TakaGenkiRing::TakaGenkiRing() {
     unk54 = 0;
 }
 
+extern "C" f32 _sin(f32 angle);
+extern "C" f32 _cos(f32 angle);
+
+static inline f32 &GetX(sceVu0FVECTOR point) {
+    return point[0];
+}
+
+static inline f32 &GetY(sceVu0FVECTOR point) {
+    return point[1];
+}
+
+static inline f32 &GetZ(sceVu0FVECTOR point) {
+    return point[2];
+}
+
+extern "C" GifAD *func_002E3D70(GifPacket *packet);
+extern "C" GifAD *func_002E3E08(GifPacket *packet, u16 prim, s32 vertices);
+extern "C" GifAD *func_002E3EC0(GifPacket *packet, u16 prim, s32 vertices);
+
+// The GIF PACKED format uses one quadword each for XYZ2 and UV.
+struct RingXYZ {
+    union {
+        struct {
+            u16 x, padX, y, padY;
+            s32 z;
+            u32 adc;
+        } coords;
+        u128 value;
+    };
+
+    void Set(u16 x, u16 y, s32 z, u32 adc) {
+        coords.x = x;
+        coords.y = y;
+        coords.z = z;
+        coords.adc = adc << 15;
+    }
+};
+
+struct RingUV {
+    union {
+        struct {
+            u16 u, padU, v, padV;
+            u32 pad[2];
+        } coords;
+        u128 value;
+    };
+
+    void Set(u16 u, u16 v) {
+        coords.u = u;
+        coords.v = v;
+    }
+};
+
+struct RingVertex {
+    RingUV uv;
+    RingXYZ xyz;
+};
+
+struct RingSideVertex {
+    u8 r, padR[3], g, padG[3], b, padB[3], a, padA[3];
+    RingXYZ xyz;
+
+    void SetColor(const SpriteColor &color) {
+        r = color.r;
+        g = color.g;
+        b = color.b;
+        a = color.a;
+    }
+};
+
+extern "C" void func_002E0EF8(TakaGenkiRing *spr, GifPacket *packet, f32 height) {
+    sceVu0FVECTOR points[2];
+    f32 c, s;
+    sceVu0FMATRIX m;
+    sceVu0IVECTOR p;
+    u16 x, y;
+    u32 mask;
+    func_002E0578(m);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(m, GameGbl.wsm, m);
+    BeginPacket(packet);
+    func_002E3888(packet);
+    func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
+    func_002E39B8(packet)->data = spr->test;
+    *(SpriteAlpha *)func_002E3A50(packet) = spr->alpha;
+    func_002E3AE8(packet)->data = 0;
+    func_002E3B80(packet)->data = spr->tex;
+    *(SpriteColor *)func_002E3D70(packet) = spr->color;
+    RingVertex *v = (RingVertex *)func_002E3E08(packet, 0x240, 130);
+    mask = 0;
+    GetY(points[0]) = points[1][1] = height;
+    points[1][3] = 1.0f;
+    points[0][3] = 1.0f;
+    for (s32 i = 0; i < 64; i++) {
+        f32 angle = (i - 32) * 3.1415927f / 32.0f;
+        c = _cos(angle);
+        s = _sin(angle);
+        GetZ(points[1]) = spr->radius * s;
+        GetX(points[1]) = spr->radius * c;
+        GetX(points[0]) = (spr->radius - 40.0f) * c;
+        GetZ(points[0]) = (spr->radius - 40.0f) * s;
+        x = spr->uv[0].u + i * 256;
+        y = spr->uv[0].v;
+        sceVu0RotTransPers(p, m, points[0], 1);
+        v->uv.Set(x, y + spr->uv[1].v);
+        mask = (mask << 1) | InView(p);
+        v->xyz.Set(p[0], p[1], p[2], !(mask & 7));
+        ++v;
+
+        sceVu0RotTransPers(p, m, points[1], 1);
+        v->uv.Set(x, y);
+        mask = (mask << 1) | InView(p);
+        v->xyz.Set(p[0], p[1], p[2], !(mask & 7));
+        ++v;
+    }
+    // Close the strip with the first pair of points.
+    {
+        f32 angle = -3.1415927f;
+        c = _cos(angle);
+        s = _sin(angle);
+        GetZ(points[1]) = spr->radius * s;
+        GetX(points[1]) = spr->radius * c;
+        GetX(points[0]) = (spr->radius - 40.0f) * c;
+        GetZ(points[0]) = (spr->radius - 40.0f) * s;
+        x = spr->uv[0].u + 0x4000;
+        y = spr->uv[0].v;
+        sceVu0RotTransPers(p, m, points[0], 1);
+        v->uv.Set(x, y + spr->uv[1].v);
+        mask = (mask << 1) | InView(p);
+        v->xyz.Set(p[0], p[1], p[2], !(mask & 7));
+        ++v;
+
+        sceVu0RotTransPers(p, m, points[1], 1);
+        v->uv.Set(x, y);
+        mask = (mask << 1) | InView(p);
+        v->xyz.Set(p[0], p[1], p[2], !(mask & 7));
+    }
+    EndPacket(packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceGsSyncPath(0, 0);
+}
+
+extern "C" void func_002E1480(TakaGenkiRing *spr, GifPacket *packet, f32 top, f32 bottom) {
+    sceVu0FVECTOR a, b;
+    f32 c, s;
+    SpriteColor color;
+    sceVu0FMATRIX m;
+    sceVu0IVECTOR p;
+    u32 mask = 0;
+    func_002E0578(m);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(m, GameGbl.wsm, m);
+    color.Set(92, 0, 88, spr->color.a);
+    BeginPacket(packet, packet->base);
+    func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
+    func_002E39B8(packet)->data = spr->test;
+    *(SpriteAlpha *)func_002E3A50(packet) = spr->alpha;
+    RingSideVertex *v = (RingSideVertex *)func_002E3EC0(packet, 0x240, 130);
+    a[1] = top;
+    b[1] = bottom;
+    b[3] = 1.0f;
+    a[3] = 1.0f;
+    for (s32 i = 0; i < 64; i++) {
+        f32 angle = (i - 32) * 3.1415927f / 32.0f;
+        c = _cos(angle);
+        s = _sin(angle);
+        GetX(a) = GetX(b) = spr->radius * c;
+        GetZ(a) = GetZ(b) = spr->radius * s;
+        sceVu0RotTransPers(p, m, a, 1);
+        v->SetColor(color);
+        mask = (mask << 1) | InView(p);
+        v->xyz.Set(p[0], p[1], p[2], !(mask & 7));
+        ++v;
+
+        sceVu0RotTransPers(p, m, b, 1);
+        v->SetColor(color);
+        mask = (mask << 1) | InView(p);
+        v->xyz.Set(p[0], p[1], p[2], !(mask & 7));
+        ++v;
+    }
+    // Close the strip with the first pair of points.
+    {
+        f32 angle = -3.1415927f;
+        c = _cos(angle);
+        s = _sin(angle);
+        GetX(a) = GetX(b) = spr->radius * c;
+        GetZ(a) = GetZ(b) = spr->radius * s;
+        sceVu0RotTransPers(p, m, a, 1);
+        v->SetColor(color);
+        mask = (mask << 1) | InView(p);
+        v->xyz.Set(p[0], p[1], p[2], !(mask & 7));
+        ++v;
+
+        sceVu0RotTransPers(p, m, b, 1);
+        v->SetColor(color);
+        mask = (mask << 1) | InView(p);
+        v->xyz.Set(p[0], p[1], p[2], !(mask & 7));
+    }
+    EndPacket(packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceGsSyncPath(0, 0);
+}
+
 extern "C" void func_002E19D0(TakaGenkiRing *spr, GifPacket *packet) {
     func_002E0EF8(spr, packet, 0.0f);
     func_002E0EF8(spr, packet, -15.0f);
@@ -268,6 +478,23 @@ extern "C" void func_002E1E88(TakaBachi2 *spr) {
     }
 }
 
+extern "C" f32 _atan2(f32 y, f32 x);
+
+static inline f32 DistanceXZ(const TakaBachi2 *spr) {
+    return sqrt(spr->direction[0] * spr->direction[0] + spr->direction[2] * spr->direction[2]);
+}
+
+extern "C" void func_002E1FD0(TakaBachi2 *spr, sceVu0FMATRIX m) {
+    f32 distance = DistanceXZ(spr);
+    f32 x = _atan2(spr->direction[1], distance);
+    f32 y = -_atan2(spr->direction[2], spr->direction[0]) - 1.57079637f;
+    if (y < -3.14159274f) {
+        y += 6.28318548f;
+    }
+    sceVu0RotMatrixX(m, m, x);
+    sceVu0RotMatrixY(m, m, y);
+}
+
 extern "C" void func_002E20A8(TakaBachi2 *spr, GifPacket *packet, sceVu0FVECTOR *points, sceVu0FMATRIX m) {
     BeginPacket(packet);
     func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
@@ -286,6 +513,53 @@ extern "C" void func_002E20A8(TakaBachi2 *spr, GifPacket *packet, sceVu0FVECTOR 
     sceGsSyncPath(0, 0);
 }
 
+extern "C" void func_002E2248(TakaBachi2 *spr, GifPacket *packet) {
+    sceVu0FVECTOR points[12][2];
+    s32 i;
+    sceVu0FMATRIX matrix;
+    sceVu0FMATRIX &m = matrix;
+    func_002E0578(m);
+    m[0][0] = spr->scale[0];
+    m[1][1] = spr->scale[1];
+    m[2][2] = spr->scale[2];
+    ee_normalize_xyz(spr->direction);
+    func_002E1FD0(spr, m);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(m, GameGbl.wsm, m);
+
+    for (i = 0; i < 12; i++) {
+        ee_copy_qword_t6(points[i][0], spr->points[i]);
+        points[i][0][0] -= 0.2f;
+        ee_copy_qword_t6(points[i][1], spr->points[i]);
+        points[i][1][0] += 1.0f;
+    }
+    func_002E20A8(spr, packet, points[0], m);
+
+    for (i = 0; i < 12; i++) {
+        ee_copy_qword_t6(points[i][0], spr->points[i]);
+        points[i][0][0] += 0.2f;
+        ee_copy_qword_t6(points[i][1], spr->points[i]);
+        points[i][1][0] += -1.0f;
+    }
+    func_002E20A8(spr, packet, points[0], m);
+
+    for (i = 0; i < 12; i++) {
+        ee_copy_qword_t6(points[i][0], spr->points[i]);
+        points[i][0][1] -= 0.2f;
+        ee_copy_qword_t6(points[i][1], spr->points[i]);
+        points[i][1][1] += 1.0f;
+    }
+    func_002E20A8(spr, packet, points[0], m);
+
+    for (i = 0; i < 12; i++) {
+        ee_copy_qword_t6(points[i][0], spr->points[i]);
+        points[i][0][1] += 0.2f;
+        ee_copy_qword_t6(points[i][1], spr->points[i]);
+        points[i][1][1] += -1.0f;
+    }
+    func_002E20A8(spr, packet, points[0], m);
+}
+
 TakaHitBit::TakaHitBit() {
     color.Set(128, 128, 128, 128);
     alpha.Set(0, 1, 0, 1, 128);
@@ -296,6 +570,94 @@ TakaHitBit::TakaHitBit() {
     inner = 8;
     uv[0].u = uv[0].v = 0;
     uv[1].u = uv[1].v = 0;
+}
+
+extern "C" GifAD *func_002E4030(GifPacket *packet, u16 prim, s32 vertices);
+
+struct HitVertex {
+    SpriteColor color;
+    TakaSprUV uv;
+    u32 pad;
+    SpriteXYZ xyz;
+};
+
+extern "C" void func_002E25A8(TakaHitBit *spr, GifPacket *packet) {
+    f32 inner = spr->radius < spr->inner ? spr->radius : spr->inner;
+    sceVu0FVECTOR points[2];
+    f32 c, s;
+    sceVu0FMATRIX scale, m;
+    sceVu0IVECTOR p;
+    sceVu0UnitMatrix(scale);
+    scale[0][0] = spr->scale[0];
+    scale[1][1] = spr->scale[1];
+    scale[2][2] = spr->scale[2];
+    sceVu0CopyMatrix(m, scale);
+    sceVu0RotMatrixX(m, m, -GameGbl.cam.ang[0]);
+    sceVu0RotMatrixY(m, m, -GameGbl.cam.ang[1]);
+    sceVu0RotMatrixZ(m, m, -GameGbl.cam.ang[2]);
+    func_002E4470(m, spr->pos);
+    sceVu0MulMatrix(m, GameGbl.wsm, m);
+
+    BeginPacket(packet);
+    func_002E3888(packet);
+    func_002E3920(packet)->data = SCE_GS_SET_ZBUF_2(0x8C, 0xA, 1);
+    func_002E39B8(packet)->data = spr->test;
+    *(SpriteAlpha *)func_002E3A50(packet) = spr->alpha;
+    func_002E3AE8(packet)->data = 0;
+    func_002E3B80(packet)->data = spr->tex;
+    HitVertex *v = (HitVertex *)func_002E4030(packet, 0x240, 34);
+    u16 x, y = spr->uv[0].v;
+    f32 z = 0.0f;
+    points[1][2] = z;
+    points[0][2] = z;
+    points[1][3] = 1.0f;
+    points[0][3] = 1.0f;
+    for (s32 i = 0; i < 16; i++) {
+        f32 angle = (i - 8) * 3.1415927f / 8.0f;
+        c = _cos(angle);
+        s = _sin(angle);
+        GetY(points[1]) = spr->radius * s;
+        GetX(points[1]) = spr->radius * c;
+        GetX(points[0]) = (spr->radius - inner) * c;
+        GetY(points[0]) = (spr->radius - inner) * s;
+        x = spr->uv[0].u + (spr->uv[1].u / 16) * i;
+        sceVu0RotTransPers(p, m, points[0], 1);
+        v->color = spr->color;
+        v->uv.Set(x, y);
+        v->xyz.Set(p[0], p[1], p[2]);
+        ++v;
+
+        sceVu0RotTransPers(p, m, points[1], 1);
+        v->color = spr->color;
+        v->uv.Set(x, y + spr->uv[1].v - 16);
+        v->xyz.Set(p[0], p[1], p[2]);
+        ++v;
+    }
+    // Close the strip with the first pair of points.
+    {
+        f32 angle = -3.1415927f;
+        c = _cos(angle);
+        s = _sin(angle);
+        GetY(points[1]) = spr->radius * s;
+        GetX(points[1]) = spr->radius * c;
+        GetX(points[0]) = (spr->radius - inner) * c;
+        GetY(points[0]) = (spr->radius - inner) * s;
+        x = spr->uv[1].u - 16 + spr->uv[0].u;
+        sceVu0RotTransPers(p, m, points[0], 1);
+        v->color = spr->color;
+        v->uv.Set(x, y);
+        v->xyz.Set(p[0], p[1], p[2]);
+        ++v;
+
+        sceVu0RotTransPers(p, m, points[1], 1);
+        v->color = spr->color;
+        v->uv.Set(x, y + spr->uv[1].v - 16);
+        v->xyz.Set(p[0], p[1], p[2]);
+    }
+    EndPacket(packet, 0x8000);
+    FlushCache(0);
+    func_002E4488(packet, sceDmaGetChan(SCE_DMA_GIF));
+    sceGsSyncPath(0, 0);
 }
 
 TakaSmoke::TakaSmoke() {
@@ -365,6 +727,19 @@ extern "C" void func_002E2AD8(TakaSmoke *spr, GifPacket *packet) {
     sceGsSyncPath(0, 0);
 }
 
+TakaBarrier::TakaBarrier() {
+    ResetPoint(pos);
+    radius = 128.0f;
+    angle = 3.1415927f;
+    SetVector(lights[0], 1.5f, -1.5f, 0.5f, 0.0f);
+    SetVector(lights[1], 1.5f, -0.5f, 0.5f, 0.0f);
+    SetVector(lights[2], -1.5f, -0.5f, 0.5f, 0.0f);
+    SetVector(colors[0], 0.6f, 0.2f, 0.0f, 1.0f);
+    SetVector(colors[1], 0.5f, 1.0f, 0.5f, 1.0f);
+    SetVector(colors[2], 0.8f, 0.3f, 0.3f, 1.0f);
+    SetVector(colors[3], 0.2f, 0.2f, 0.2f, 0.0f);
+}
+
 // 0x002E30E0 and 0x002E30F8 build the light matrices from three directions
 // and four colours. 0x002E315C normalises the first direction.
 extern "C" void sceVu0NormalLightMatrix(sceVu0FMATRIX dst, sceVu0FVECTOR a, sceVu0FVECTOR b, sceVu0FVECTOR c);
@@ -384,18 +759,41 @@ extern "C" void func_002E30A8(TakaBarrier *spr) {
     sceVu0Normalize(spr->direction, spr->lights[0]);
 }
 
-extern "C" f32 _sin(f32 angle);
-extern "C" f32 _cos(f32 angle);
-
-extern "C" void func_002E3180(TakaBarrier *spr, sceVu0FVECTOR pos, SpriteColor *color);
-extern "C" u8 func_002E32D0(TakaBarrier *spr, f32 angle);
-
-static inline f32 &GetX(sceVu0FVECTOR point) {
-    return point[0];
+extern "C" void func_002E3180(TakaBarrier *spr, sceVu0FVECTOR pos, SpriteColor *color) {
+    // The direction is normalised at 0x002E315C. The unused vector before
+    // normal at sp+0x10 is inferred from the observed stack layout.
+    sceVu0FVECTOR light, normal;
+    f32 value;
+    sceVu0Normalize(normal, pos);
+    f32 diffuse = sceVu0InnerProduct(normal, spr->direction);
+    diffuse = diffuse < 0.0f ? 0.0f : diffuse;
+    f32 spec = diffuse * diffuse;
+    spec *= spec;
+    spec *= spec;
+    spec *= spec;
+    f32 ambient = 0.2f;
+    value = spr->colors[0][0] * diffuse + spr->colors[1][0] * spec;
+    value += spr->colors[0][0] * ambient;
+    value = value > 1.0f ? 1.0f : value;
+    color->r = (u8)(255.0f * value);
+    value = spr->colors[0][1] * diffuse + spr->colors[1][1] * spec;
+    value += spr->colors[0][1] * ambient;
+    value = value > 1.0f ? 1.0f : value;
+    color->g = (u8)(255.0f * value);
+    value = spr->colors[0][2] * diffuse + spr->colors[1][2] * spec;
+    value += spr->colors[0][2] * ambient;
+    value = value > 1.0f ? 1.0f : value;
+    color->b = (u8)(255.0f * value);
+    color->q = 0.0f;
 }
 
-static inline f32 &GetZ(sceVu0FVECTOR point) {
-    return point[2];
+extern "C" u8 func_002E32D0(TakaBarrier *spr, f32 angle) {
+    u8 alpha = 128;
+    if (angle <= spr->angle) return alpha;
+    if (angle >= spr->angle + 0.31415927f) return 0;
+    s32 fade = (s32)((angle - spr->angle) / 0.31415927f * 128.0f);
+    alpha -= fade;
+    return alpha;
 }
 
 extern "C" void func_002E3340(TakaBarrier *spr, GifPacket *packet, f32 r0, f32 r1, f32 y0, f32 y1, f32 a0, f32 a1) {
@@ -616,7 +1014,6 @@ TypeInfo *func_002E4370() {
     }
     return &D_6656F8;
 }
-
 
 TypeInfo *func_002E43C0() {
     if (!D_665738.name) {

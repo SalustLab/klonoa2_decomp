@@ -1,4 +1,5 @@
 #include "harada/h_vpm2.h"
+#include "sdk/ee_vu0_geometry.h"
 
 VPCLIP cvpm = {};
 VPCLIP cvbg = {};
@@ -40,43 +41,7 @@ void h_vp_init(VPCLIP *vpc, f32 proj, f32 near, f32 far, f32 hamix, f32 hamiy, f
 }
 
 s32 hm_vpclip(sceVu0FMATRIX rtm, sceVu0FVECTOR zure, sceVu0FVECTOR cmax, sceVu0FVECTOR cmin, sceVu0FVECTOR hmax, sceVu0FVECTOR hmin, sceVu0FVECTOR *out) {
-    asm __volatile__(
-        "lqc2        $vf4, 0x0(%0)\n"
-        "lqc2        $vf5, 0x10(%0)\n"
-        "lqc2        $vf6, 0x20(%0)\n"
-        "lqc2        $vf7, 0x30(%0)\n"
-        "lqc2        $vf8, 0x0(%1)\n"
-        "lqc2        $vf9, 0x0(%2)\n"
-        "lqc2        $vf10, 0x0(%3)\n"
-        "lqc2        $vf11, 0x0(%4)\n"
-        "lqc2        $vf12, 0x0(%5)\n"
-        "vmulax.xyzw ACC, $vf4, $vf8x\n"
-        "vmadday.xyzw ACC, $vf5, $vf8y\n"
-        "vmaddaz.xyzw ACC, $vf6, $vf8z\n"
-        "vmaddw.xyzw $vf13, $vf7, $vf8w\n"
-        "vnop\n"
-        "vnop\n"
-        "vadda.xy    ACC, $vf0, $vf11\n"
-        "vmaddz.xy   $vf11, $vf9, $vf13z\n"
-        "vadda.xy    ACC, $vf0, $vf12\n"
-        "vmaddz.xy   $vf12, $vf10, $vf13z\n"
-        "vnop\n"
-        "vnop\n"
-        "vnop\n"
-        "ctc2        $0, $vi16\n"
-        "vsub.xyz    $vf20, $vf11, $vf13\n"
-        "vsub.xyz    $vf21, $vf13, $vf12\n"
-        "vnop\n"
-        "vnop\n"
-        "vnop\n"
-        "sqc2        $vf20, 0x0(%6)\n"
-        "sqc2        $vf21, 0x10(%6)\n"
-        "vnop\n"
-        "vnop\n"
-        "vnop\n"
-        "cfc2        $2, $vi16\n"
-        "andi        $2, $2, 0xC0\n"
-    : : "r" (rtm), "r" (zure), "r" (cmax), "r" (cmin), "r" (hmax), "r" (hmin), "r" (out));
+    return ee_clip_deltas(rtm, zure, cmax, cmin, hmax, hmin, out);
 }
 
 s32 h_vpm_bclip(VPCLIP *vpc, s32 *bhead, sceVu0FMATRIX world_view) {

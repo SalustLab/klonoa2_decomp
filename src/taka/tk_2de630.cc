@@ -487,26 +487,18 @@ extern "C" void func_002E0280(TakaEffEngineSmoke *effect, TakaOT *ot) {
     }
 }
 
-struct BarrierEffect {
-    s32 type;
-    u8 unk04[0xC];
-    sceVu0FVECTOR pos;
-    s32 unk20;
-    s32 stop;
-    u8 unk28[0x28];
-    TakaBarrier sprite;
-    s32 frame;
-};
+TakaEffBarrier::TakaEffBarrier() {
+}
 
-extern "C" void func_002E0340(BarrierEffect *effect, s32 id) {
+extern "C" void func_002E0340(TakaEffBarrier *effect, s32 id) {
     effect->type = 20;
     effect->sprite.radius = 128.0f;
     effect->frame = 0;
     effect->sprite.angle = 0.0f;
 }
 
-extern "C" void func_002E0360(BarrierEffect *effect) {
-    if (effect->stop) {
+extern "C" void func_002E0360(TakaEffBarrier *effect) {
+    if (effect->param.particle.flags) {
         effect->type = 0;
         return;
     }
@@ -518,7 +510,7 @@ extern "C" void func_002E0360(BarrierEffect *effect) {
     effect->frame++;
 }
 
-extern "C" void func_002E03D8(BarrierEffect *effect, TakaOT *ot) {
+extern "C" void func_002E03D8(TakaEffBarrier *effect, TakaOT *ot) {
     ot->AddPrim(0, (TakaPrim *)&effect->sprite);
 }
 

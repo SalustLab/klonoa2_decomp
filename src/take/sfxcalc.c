@@ -537,9 +537,5 @@ static void GetSpecUVMime(u128 *vt, s32 nm, s32 nm2, s32 nw, s32 num) {
 }
 
 static void GetRegister(sceVu0FVECTOR *min, sceVu0FVECTOR *max) {
-    __asm__ volatile(
-        "sqc2 $vf7, 0x0(%0)\n"
-        "sqc2 $vf8, 0x0(%1)\n"
-        "nop\n"
-    : : "r" (min), "r" (max));
+    ee_store_bounds(*min, *max);
 }

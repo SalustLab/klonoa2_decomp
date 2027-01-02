@@ -1,4 +1,5 @@
 #include <sifdev.h>
+#include <stdlib.h>
 #include "okio.h"
 #include "okmain.h"
 
@@ -275,9 +276,6 @@ void OkGet_gim_wh(u32 *addr, TEXINFODEB *deb) {
     deb->py = 0;
 }
 
-// The call at 0x001D2870 corresponds to calloc in the demo.
-extern void *func_0031EFB8(size_t count, size_t size);
-
 s16 OkLoad_tim(u32 *addr, TEXINFO *info) {
     sceGsLoadImage lp;
     TIM_DATA *tim;
@@ -313,7 +311,7 @@ s16 OkLoad_tim(u32 *addr, TEXINFO *info) {
             buff_size = brect->bnum;
         }
         buff_size -= sizeof(TIM_RECT);
-        buff = func_0031EFB8((buff_size + 15) / 16, 16);
+        buff = calloc((buff_size + 15) / 16, 16);
         cp0 = (u16 *)(crect + 1);
         cp1 = (u16 *)buff;
         for (y = 0; y < 8; y++) {

@@ -175,6 +175,17 @@ void OkSetKloRoute(OBJWORK *objw) {
     }
 }
 
+OBJWORK *OkChkKloHit(OBJWORK *objw, HITTBL2 *zhit) {
+    OBJWORK *klo = GameGbl.klonoa;
+    s32 hit = OkZakoKLHitCheck4(objw, zhit);
+
+    if (hit) {
+        OBJWORK *out = klo;
+        return out;
+    }
+    return (OBJWORK *)hit;
+}
+
 void func_001F51D0(void) {
 }
 

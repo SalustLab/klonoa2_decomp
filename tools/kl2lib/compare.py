@@ -7,6 +7,7 @@ the retail section of the same name, and holds retail's bytes there. Anything th
 is an ERROR, never a match.
 """
 
+import hashlib
 import re
 import struct
 from collections import Counter
@@ -555,7 +556,47 @@ def _has_line_directive(source: str) -> bool:
     return bool(re.search(r"(?m)^[ \t]*#[ \t]*(?:line\b|\d)", code))
 
 
-def _header_asm_lines(root: Path, filename: str) -> set[int] | None:
+# The MMIO helpers take no parameters. Bind each address calculation to the
+# inspected physical header and to every nonblank expanded line with its line
+# number. A macro changing the pointer base or return expression invalidates it.
+MMIO_HEADER = "include/sdk/ee_mmio.h"
+MMIO_SOURCE = "f63cdbb94ab152b56d349bbbcfbbc530606b07a6947e98659a2ef57ff4d1ba08"
+MMIO_EXPANSION = "88a36e2cb1792cf24a4739f80d5abe6fb0dec60a2ca904a27498991aeb31da92"
+
+
+# Only the body of ee_transpose_columns is pinned. Other vector helpers have
+# their own rules. Its physical lines 300..358 survive preprocessing verbatim.
+VECTOR_HEADER = "include/sdk/ee_vu0_vectors.h"
+TRANSPOSE_BODY = "6d4bb5c52b2edfd4b31a2fc5583d514a3d62ffb77bc7f02151db59345b292432"
+TRANSPOSE_MMI = {
+    330: "pextlw $12, $9, $8",
+    331: "pextuw $13, $9, $8",
+    332: "pextlw $14, $11, $10",
+    333: "pextuw $15, $11, $10",
+    334: "pcpyld $8, $14, $12",
+    335: "pcpyud $9, $12, $14",
+    336: "pcpyld $10, $15, $13",
+    352: "pcpyud $11, $13, $15",
+}
+# Selector and ordered #APP lines, including the inverse's three VU0 blocks.
+TRANSPOSE_CALLERS = {
+    "sceVu0TransposeMatrix": (0, tuple(TRANSPOSE_MMI)),
+    "sceVu0InversMatrix": (1, (316, 330, 331, 332, 333, 334, 335, 336, 338, 350)),
+}
+
+
+def _transpose_body(lines: list[str]) -> bool:
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest() == TRANSPOSE_BODY
+
+
+CD_PUBLISH_HEADER = "include/sdk/ee_cd_publish.h"
+PINNED_HEADERS = {
+    MMIO_HEADER: MMIO_SOURCE,
+    CD_PUBLISH_HEADER: "644747fd00f05fcd065894c35d0a903131cacd1086eaece08a214bfdb2b821c7",
+}
+
+
+def _header_asm_lines(root: Path, filename: str) -> dict[int, str] | None:
     """Read only real headers under the build root. None means we cannot trust this inclusion."""
     path = Path(filename)
     try:
@@ -568,19 +609,30 @@ def _header_asm_lines(root: Path, filename: str) -> set[int] | None:
         return None
     if _has_line_directive(source):
         return None
+    expected = PINNED_HEADERS.get(relative.as_posix())
+    if expected and hashlib.sha256(source.encode()).hexdigest() != expected:
+        return {}
     # Preserve physical line numbers across block comments and continued strings.
     code = COMMENTS_AND_LITERALS.sub(lambda m: " " + "\n" * m[0].count("\n"), source)
-    return {i for i, line in enumerate(code.split("\n"), 1) if ASM_TOKEN.search(line)}
+    lines = source.split("\n")
+    sites = {i: lines[i - 1].strip() for i, line in enumerate(code.split("\n"), 1) if ASM_TOKEN.search(line)}
+    if relative.as_posix() == VECTOR_HEADER and not _transpose_body(lines[299:358]):
+        return {i: line for i, line in sites.items() if not 300 <= i <= 358}
+    return sites
 
 
-def _hardware_sites(root: Path, preprocessed: str, source: str) -> set[tuple[str, int]]:
-    """Only asm lines inside header inclusions. A macro expands at the caller's site."""
+def _hardware_sites(root: Path, preprocessed: str, source: str) -> dict[tuple[str, int], str]:
+    """Return header sites. Preserve the literal only when the physical and expanded lines agree."""
     # ee-gcc accepts user-written line markers even with the GNU "enter file" flag.
     if _has_line_directive(source):
-        return set()
-    sites, parents = set(), []
+        return {}
+    sites, parents = {}, []
+    mmio_path = str(root / MMIO_HEADER)
+    mmio_lines = []
+    vector_path = str(root / VECTOR_HEADER)
+    transpose_lines = []
     filename, number, allowed = "", 0, False
-    headers: dict[str, set[int]] = {}
+    headers: dict[str, dict[int, str]] = {}
     for line in preprocessed.splitlines():
         if marker := CPP_MARKER.fullmatch(line):
             number = int(marker[1])
@@ -592,24 +644,36 @@ def _hardware_sites(root: Path, preprocessed: str, source: str) -> set[tuple[str
                            and any(re.fullmatch(pattern, relative) for pattern in HARDWARE_HEADERS))
             elif "2" in flags:
                 if not parents or parents[-1][0] != path:
-                    return set()
+                    return {}
                 _, allowed = parents.pop()
             elif filename and path != filename:
-                return set()  # remapped filename, not an include
+                return {}  # remapped filename, not an include
             filename = path
         else:
+            if allowed and filename == mmio_path and line.strip():
+                mmio_lines.append(f"{number}:{line.strip()}")
+            if allowed and filename == vector_path and 300 <= number <= 358:
+                if number != 300 + len(transpose_lines):
+                    return {}
+                transpose_lines.append(line)
             if allowed and ASM_TOKEN.search(line):
                 # A local header can forge balanced markers, even for a real SDK asm line.
                 for name in [p for p, _ in parents[1:]] + [filename]:
                     if name not in headers:
                         lines = _header_asm_lines(root, name)
                         if lines is None:
-                            return set()
+                            return {}
                         headers[name] = lines
                 if number in headers[filename]:
-                    sites.add((filename, number))
+                    physical = headers[filename][number]
+                    sites[filename, number] = physical if physical == line.strip() else ""
             number += 1
-    return set() if parents else sites
+    if mmio_lines and hashlib.sha256("\n".join(mmio_lines).encode()).hexdigest() != MMIO_EXPANSION:
+        sites = {k: v for k, v in sites.items() if k[0] != mmio_path}
+    if transpose_lines and not _transpose_body(transpose_lines):
+        for number in range(300, 359):
+            sites.pop((vector_path, number), None)
+    return {} if parents else sites
 
 
 # Exact EE macro-mode mnemonics. No vcallms/vcallmsr or bc2*. Check memory operands separately.
@@ -654,12 +718,156 @@ def _hardware_instruction(text: str) -> bool:
     return base in VECTOR_OPS and (not dot or bool(mask and re.fullmatch("x?y?z?w?", mask)))
 
 
+def _mmio_address(block: list[str], site: str) -> bool:
+    """The only two temporaries in the measured LUI/ORI pairs are v0 and v1."""
+    if len(block) != 1:
+        return False
+    match = re.fullmatch(r"ori (\$[23]), \1, (0x[0-9A-F]{4})", block[0])
+    return bool(match and site == f'__asm__("ori %0, %0, {match[2]}" : "+r" (p));')
+
+
+def _geometry_block(root: Path, filename: str, block: list[str]) -> bool:
+    """The mask, delay and XYZ stores are indivisible, header-specific forms."""
+    if filename == f"{root}/include/sdk/ee_vu0_geometry.h":
+        return block in (
+            ["cfc2 $2, $vi16", "andi $2, $2, 0xC0"],
+            ["sqc2 $vf7, 0($4)", "sqc2 $vf8, 0($5)", "nop"],
+        )
+    if filename == f"{root}/include/sdk/ee_qword.h":
+        return block in (
+            ["sd $6, 0($4)", "pexew $6, $6", "sw $6, 8($4)"],
+            ["sd $7, 16($4)", "pexew $7, $7", "sw $7, 24($4)"],
+            ["sd $8, 32($4)", "pexew $8, $8", "sw $8, 40($4)"],
+        )
+    return False
+
+
+def _hardware_block(block: list[str]) -> bool:
+    """Check exceptional forms as entire blocks, never as composable instructions."""
+    # The FPU transfers belong only to this complete VU0 square root.
+    if block == ["mfc1 $6, $f0", "qmtc2 $6, $vf4", "vsqrt Q, $vf4x",
+                 "vwaitq", "cfc2 $6, $vi22", "mtc1 $6, $f0"]:
+        return True
+    if len(block) == 1 and re.fullmatch(r"mfc0[ \t]+" + GPR + r",[ \t]*\$12", block[0]):
+        return True
+    if not block or block[0] != ".set noreorder":
+        return bool(block) and all(_hardware_instruction(line) for line in block)
+    if (len(block) == 3
+            and re.fullmatch(r"lq[ \t]+\$14,[ \t]*0\(" + GPR + r"\)", block[1])
+            and re.fullmatch(r"sq[ \t]+\$14,[ \t]*0\(" + GPR + r"\)", block[2])):
+        return True
+    has_vu_op = False
+    for line in block[1:]:
+        if not _hardware_instruction(line):
+            return False
+        op = line.lower().split(maxsplit=1)[0]
+        if op in ("vnop", "vwaitq"):
+            continue
+        if op not in ("lqc2", "sqc2") and op not in HARDWARE_OPS and op.partition(".")[0] not in VECTOR_OPS:
+            return False
+        has_vu_op = True
+    return has_vu_op
+
+
+# libgcc 2.95.2 expands the MIPS umul_ppmm macro at two sites in libgcc2.c.
+# Each entry binds the build selector, exact macro call line, single instruction
+# and SHA-256 of the complete preprocessed *input*. Only path prefixes vary.
+GNU_PRODUCTS = {
+    "muldi3": (300, "multu $4,$5", "16880807f377afabeb5d8373fb5f2d4013edbea723054ba3512d70c597a5013e"),
+    "divdi3": (631, "multu $5,$8", "82e0927df91ff67ca9c71ecf7706ccc683a39d3287579b699b734e75131fbec4"),
+    "udivdi3": (631, "multu $5,$9", "25a84da47fddf5092b06a5f1509215c4458dd7ee0651cf0e7141213cfaf68670"),
+    "moddi3": (631, "multu $2,$8", "840cca4ef30353579d96286ad3479fc2250902728bf80c83fe4816dc631f1d38"),
+    "umoddi3": (631, "multu $2,$8", "457c4fabf0d2b98e0ee7770b72747ce28ad048545b80346012dd3a6a48a546a0"),
+}
+
+
+def _gnu_product(root: Path, source_path: str, source: str, preprocessed: str):
+    """The authorised GNU expansion is never a general SDK hardware instruction."""
+    from . import toolchain
+
+    selector = Path(source_path).stem
+    if selector not in GNU_PRODUCTS or source_path != f"src/runtime/libgcc/{selector}.c":
+        return None
+    wrapper = root / source_path
+    if source != ("/* Public libgcc 2.95.2. See docs/toolchain.md for provenance and COPYING. */\n"
+                  f"#define L_{selector}\n#include <gcc/libgcc2.c>\n"):
+        return None
+    cache = toolchain.cache_dir()
+    gcc = toolchain.runtime_sources(cache)["gcc"] / "gcc"
+    try:
+        if wrapper.resolve(strict=True) != root.resolve() / source_path or wrapper.read_text() != source:
+            return None
+    except (OSError, RuntimeError, UnicodeError):
+        return None
+    if (not preprocessed.startswith(f'# 1 "{wrapper}"\n')
+            or f'# 1 "{gcc}/libgcc2.c" 1\n' not in preprocessed
+            or f'# 1 "{gcc}/longlong.h" 1\n' not in preprocessed
+            or "<build>/" in preprocessed or "<cache>/" in preprocessed):
+        return None
+    normalized = preprocessed.replace(f"{root}/", "<build>/").replace(f"{cache}/", "<cache>/")
+    number, instruction, digest = GNU_PRODUCTS[selector]
+    if hashlib.sha256(normalized.encode()).hexdigest() != digest:
+        return None
+    return "__" + selector, str(gcc / "libgcc2.c"), number, instruction
+
+
+# Only the two interrupt queue operations need the selector and trap in one block.
+INTERRUPTED_THREAD_READ = r'__asm__ volatile("addiu $3, $0, -47\nsyscall" : "=r" (result) : : "$3", "memory");'
+
+
+CD_PUBLICATION_SITES = {
+    "cdvd_exit": "cb_semid",
+    "sceCdBreak": "_sceCd_scmd_semid",
+    **dict.fromkeys(("sceCdReadChain", "sceCdRead", "sceCdReadIOPm", "sceCdGetToc",
+                     "sceCdSeek", "sceCdStandby", "sceCdStop", "sceCdPause"), "ncmd_semid"),
+}
+
+
+def _cd_publications(text: str) -> set[str]:
+    """The empty block loses its memory operand. Check the caller before and after preprocessing."""
+    code = COMMENTS_AND_LITERALS.sub(" ", text.replace("\\\n", ""))
+    valid = set()
+    for name, sema in CD_PUBLICATION_SITES.items():
+        bodies = re.findall(rf"^(?:void|int) {name}\([^)]*\) \{{(.*?)^\}}", code, re.M | re.S)
+        pair = rf"^ +cdPublishBeforeSignal\(&{sema}\);\s+SignalSema\({sema}\);$"
+        if len(bodies) == 1 and bodies[0].count("cdPublishBeforeSignal") == 1 and re.search(pair, bodies[0], re.M):
+            valid.add(name)
+    return valid
+
+
+def _sdk_block(root: Path, filename: str, site: str, source_path: str,
+               current: str, block: list[str], publications: set[str]) -> tuple[bool, bool]:
+    """Return (allowed, must be the function's only block) for an evidenced SDK site."""
+    if filename == f"{root}/{CD_PUBLISH_HEADER}":
+        publication = (
+            not block and current in publications
+            and site == '__asm__ volatile("" : : "m"(*id) : "memory");'
+        )
+        return publication, True
+    if filename == f"{root}/include/sdk/ee_syscall.h":
+        trap = block == ["syscall"] or (
+            block == ["addiu $3, $0, -47", "syscall"]
+            and source_path == "src/sdk/libkernel.c" and current in ("iWakeupThread", "iSuspendThread")
+            and site == INTERRUPTED_THREAD_READ
+        )
+        return trap, True
+    if filename == f"{root}/{MMIO_HEADER}":
+        return Path(source_path).parent == Path("src/sdk") and _mmio_address(block, site), False
+    return _hardware_block(block) or _geometry_block(root, filename, block), False
+
+
 def functions_with_inline_asm(asm: str, obj: ObjectFile, *, root: Path | None = None,
-                              preprocessed: str = "", source: str = "") -> set[str]:
+                              preprocessed: str = "", source: str = "", source_path: str = "") -> set[str]:
     """Flag every function except compiler output with zero or exclusively audited asm blocks."""
-    sites = _hardware_sites(root, preprocessed, source) if root and preprocessed and source else set()
+    product = _gnu_product(root, source_path, source, preprocessed) if root and source_path and preprocessed else None
+    sites = _hardware_sites(root, preprocessed, source) if root and preprocessed and source else {}
+    publications = set()
+    if source_path == "src/sdk/libcdvd.c":
+        publications = _cd_publications(source) & _cd_publications(preprocessed)
     functions = {s.name for s in obj.symbols if s.kind == "func"}
     generated, found = set(), set()
+    blocks, isolated = set(), set()
+    transpose_sites = {}
     between_blocks = None
     current = block = None
     filename, number = "", 0
@@ -667,9 +875,23 @@ def functions_with_inline_asm(asm: str, obj: ObjectFile, *, root: Path | None = 
         text = line.strip()
         if block is not None:
             if text == "#NO_APP":
-                if current and (not block or (filename, number) not in sites
-                                or not all(_hardware_instruction(ins) for ins in block)):
-                    found.add(current)
+                if current:
+                    allowed = exclusive = len(block) == 1 and product == (current, filename, number, block[0])
+                    if current in TRANSPOSE_CALLERS and source_path == "src/sdk/libvu0.c":
+                        transpose_sites.setdefault(current, []).append(number)
+                        allowed = (root is not None and filename == str(root / VECTOR_HEADER)
+                                   and bool(sites.get((filename, number)))
+                                   and (block == [TRANSPOSE_MMI[number]] if number in TRANSPOSE_MMI
+                                        else _hardware_block(block)))
+                    elif root and (filename, number) in sites:
+                        allowed, exclusive = _sdk_block(
+                            root, filename, sites[filename, number], source_path, current, block, publications
+                        )
+                    if exclusive:
+                        isolated.add(current)
+                    if not allowed or (current in isolated and current in blocks):
+                        found.add(current)
+                    blocks.add(current)
                 block = None
                 number = 0  # another block needs its own line record
             elif text:
@@ -691,10 +913,13 @@ def functions_with_inline_asm(asm: str, obj: ObjectFile, *, root: Path | None = 
             generated.add(current)
             if between_blocks is not None:
                 between_blocks.add(current)
-            filename, number = "", 0
+            # GCC identifies the included libgcc2.c just before .ent.
+            # Ordinary SDK sites still require a fresh record inside .ent.
+            filename = filename if product and filename == product[1] else ""
+            number = 0
         elif parts[:1] == [".end"]:
             current = None
-        elif current and parts[:1] == [".stabs"] and re.search(r'"\s*,\s*(?:100|132)\b', text):
+        elif (current or product) and parts[:1] == [".stabs"] and re.search(r'"\s*,\s*(?:100|132)\b', text):
             marker = FILE_STAB.fullmatch(text)
             filename, number = (marker[1] if marker else ""), 0
         elif current and parts[:1] == [".stabn"] and re.match(r"\.stabn\s+68\b", text):
@@ -702,6 +927,12 @@ def functions_with_inline_asm(asm: str, obj: ObjectFile, *, root: Path | None = 
             number = int(marker[1]) if marker else 0
     if current and block is not None:
         found.add(current)
+    for name, numbers in transpose_sites.items():
+        selector, expected = TRANSPOSE_CALLERS[name]
+        caller = (f"void {name}(sceVu0FMATRIX out, sceVu0FMATRIX src) {{\n"
+                  f"    ee_transpose_columns(out, src, {selector});\n}}")
+        if tuple(numbers) != expected or source.count(caller) != 1 or preprocessed.count(caller) != 1:
+            found.add(name)
     # A top-level asm or included .s cannot supply its own compiler .ent.
     return found | (functions - generated)
 

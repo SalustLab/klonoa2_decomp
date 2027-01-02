@@ -1,5 +1,6 @@
 #include "abe/ab_worklist.h"
-#include "abe/ab_packet.h"
+#include "abe/ab_trail.h"
+#include "abe/ab_drawenv.h"
 #include "abe/ab_random.h"
 #include "abe/ab_heap.h"
 #include "sdk/ee_qword.h"
@@ -14,9 +15,12 @@ struct SparcParticle : CObject {
         s32 x, y, z, w;
         Point() {}
     };
-    u8 unk02[0x1E];
-    Point point[4];
-    u16 step;
+    u8 unk02[0x0E];
+    struct History {
+        u8 unk0[0x10];
+        Point point[4];
+        u16 step;
+    } history;
     sceVu0FVECTOR pos;
     sceVu0FVECTOR speed;
 } __attribute__((aligned(16)));
@@ -42,7 +46,6 @@ void func_002CA948(SparcWork *, s32);
 void func_002CAA10(void *);
 void func_002CAA18(void *);
 
-void abVu0RotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR, s32);
 SparcParticle *func_002CA860(SparcWork *, SparcParticle *);
 
 static inline SparcParticle *Alloc(SparcWork *work) {
@@ -50,15 +53,97 @@ static inline SparcParticle *Alloc(SparcWork *work) {
 }
 
 static inline void InitTrail(SparcParticle *p, f32 *pos) {
-    p->step = 0;
+    p->history.step = 0;
     sceVu0IVECTOR point;
     abVu0RotTransPers(point, GameGbl.wsm, pos, 0);
-    SparcParticle::Point *r = p->point;
+    SparcParticle::Point *r = p->history.point;
     for (s32 i = 0; i < 4; i++, r++) {
         r->x = point[0];
         r->y = point[1];
         r->z = point[2];
     }
+}
+
+struct SparcPacket : CGifPacket {
+    SparcPacket(void *buffer) { Init(buffer); }
+    void Reset(void *buffer) {
+        m_buf = (CData *)buffer;
+        m_end = m_buf + 2;
+        m_giftag1 = m_giftag0 = m_buf + 1;
+    }
+};
+
+static inline s32 DrawTrail(CGifPacket *pp, SparcParticle::History *trail, f32 *pos, CIVector *color) {
+    s32 step = 1;
+    TrailRegs *regs = (TrailRegs *)pp->m_end;
+    TrailRegs *top = regs;
+    s32 a = color->a;
+    s32 da = a / 4;
+
+    ee_copy_qword(regs->rgba, color);
+    abVu0RotTransPers(top->xyz, GameGbl.wsm, pos, 0);
+    s32 z = top->Valid(top->xyz) << 1;
+    s32 xy = top->Visible(top->xyz) << 1;
+    if (z & xy) {
+        // Emit the head point, then reuse its colour and position for the strip.
+        regs->SetADC(0);
+        regs++;
+        pp->m_end = (CGifPacket::CData *)regs;
+        pp->Terminate(0x41, 2, 0x340);
+        regs = (TrailRegs *)pp->m_end;
+        ee_copy_qword(regs->rgba, top->rgba);
+        ee_copy_qword(regs->xyz, top->xyz);
+        regs++;
+    } else {
+        regs->SetADC(0x8000);
+        regs++;
+    }
+
+    // Keep the newest sample at the head of the four-position ring.
+    s32 h = trail->step = (trail->step + 3) & 3;
+    ee_copy_qword(&trail->point[h], top->xyz);
+    s32 offset = h;
+    s32 i;
+    for (i = 3; i >= 0; i--, regs++) {
+        z = (z >> 1) | (regs->Valid(&trail->point[offset].x) << 1);
+        xy = (xy >> 1) | (regs->Visible(&trail->point[offset].x) << 1);
+        a -= da;
+        regs->Set(color->r, color->g, color->b, a);
+        ee_copy_qword(regs->xyz, &trail->point[offset].x);
+        regs->SetADC((z != 3 || !xy) << 15);
+        offset = (offset + step) & 3;
+    }
+    pp->m_end = (CGifPacket::CData *)regs;
+    pp->Terminate(0x41, 2, 0x24A);
+    return i;
+}
+
+extern "C" void func_002C9C98(OBJWORK *objw) {
+    SparcWork *work = (SparcWork *)objw->work;
+    void *buffer[2] = { (void *)0x70000000, (void *)0x70002000 };
+    s32 flip = 0;
+    SparcPacket pack((void *)0x70000000);
+    pack.Add(SCE_GS_ALPHA_2, 0x48);
+    pack.Add(SCE_GS_ZBUF_2, 0x10A00008CUL);
+    pack.Add(SCE_GS_TEST_2, 0x70000);
+    pack.Terminate(SCE_GIF_PACKED_AD, 1, 0);
+    pack.SendFromSPAD();
+    flip ^= 1;
+    SparcPacket *pp = &pack;
+    SparcParticle *p = func_002CA8F0(work, SparcCursor(work->data.ptr) + (-1));
+    for (; p; p = func_002CA8F0(work, p)) {
+        pp->Reset(buffer[flip]);
+        if (DrawTrail(pp, &p->history, p->pos, (CIVector *)work->color) < 0) {
+            sceDmaSync(DmaChGIF, 0, 0);
+            pp->SendFromSPAD();
+            flip ^= 1;
+        }
+    }
+    pp->Reset(buffer[flip]);
+    SetDrawEnv(pp);
+    sceDmaSync(DmaChGIF, 0, 0);
+    pp->SendFromSPAD();
+    sceDmaSync(DmaChGIF, 0, 0);
 }
 
 void func_002CA3C8(OBJWORK *objw) {
