@@ -9,19 +9,48 @@ need, hit a blocker or give up on a function. Keep it short:
 
 ## Baseline and current numbers
 
-### Now (Stage 29B-Smoke)
+### Now (experimental Gold with function sections)
 
 | Measure | Current |
 |---|---|
 | Compiling TUs | 493 of 493 |
-| Compared functions | 7,695 |
-| EXACT | 7,682, including 23 flagged for inline assembly |
-| DIFFER / ERROR | 11 / 2 |
-| Verified ledger | 7,659 of 7,659 in 488 TUs (360 C, 128 C++) |
-| Functions | 7,659 of 8,730 (87.73%) |
-| Mapped bytes | 1,984,328 of 2,285,324 (86.83%) |
-| [Stage 23A mixed link](phase3b-plan.md#stage-23a) | 415 TUs, 1,614,920 of 2,285,332 text bytes (70.6646%) |
+| Compared functions | 7,696 |
+| EXACT | 7,684, including 23 flagged for inline assembly |
+| DIFFER / ERROR | 10 / 2 |
+| Verified ledger | 7,661 of 7,661 in 488 TUs (360 C, 128 C++) |
+| Functions | 7,661 of 8,730 (87.75%) |
+| Mapped bytes | 1,986,056 of 2,285,324 (86.90%) |
+| [Experimental Gold](phase3b-plan.md#gold-with-function-sections) | 477 TUs, 1,970,640 of 2,285,332 text bytes (86.2299%) |
+| Gold function bodies alone | 7,586 functions, 1,958,084 of 2,285,332 text bytes (85.6805%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
+
+### Gold with function sections
+
+- Starting at `742a5b6`, two clean `tools/tests/gold_sections.py` runs
+  reproduced retail. All 432 Stage 28A providers requalified. Smoke added
+  9,720 bytes, eight more whole objects added 38,496 and 37 objects with
+  separate function sections added 205,560. [Method, controls and replay](phase3b-plan.md#gold-with-function-sections).
+- `check src/okanoyo/okio.c -f OkReLoad_tim --diff` gave unflagged EXACT
+  at 0x001D2E98 (724 bytes, four bytes of padding). As in `OkLoad_tim`,
+  the final CLUT bit is zero-based. Explicit 16-bit wrapping of the base
+  pointer lets GCC reuse the 0x10000 constant for the table above the
+  buffer. A plain update and casts left the three words at +0x1D8.
+  The expression is an inference from the signed halfword and compiler dumps.
+- `check src/take/sfxbios.c -f GimLoad --diff` went from nine words to
+  unflagged EXACT at 0x00213298 (1,000 bytes). The nested CLUT coordinates
+  and final base calculation follow `OkLoad_gim`. This reconstruction is
+  inferred. The demo agrees on 25 variable locations, four block boundaries
+  and 11 relative line addresses. GCC eliminates the unused result here.
+- `check --record` added only those two rows. `verify` passed 7,661/7,661.
+  `compare` on the two `check --all --json` reports found only the two
+  improvements. The declaration and map changes alone changed no results.
+  There are no new flags or link diagnostics. The full check still exits 1.
+  Both CI modes and all 1,239 WSL tests passed with zero skips.
+- The Gold report ranks unlinked ledger bodies by source. Only 12,980
+  such bytes remain. The largest are Enemy Wave A (5,152), Klmot (2,356),
+  Shadow (1,620) and Take's Motip (1,556). More substantial gains require
+  new verified functions. Keep `ab_particle_model.cc`'s partial suffix
+  and the entry that shares a delay slot in `okcam.c` retained.
 
 ### Stage 29B-Smoke
 
@@ -5154,7 +5183,6 @@ the function matches.
 - `vtIPU_wait` | 0x00238C38 | 0 flagged | retail instruction triage | addi, bltz and the bc0f poll at 0x00238CAC require excluded CPU and branch instructions | 2026-12-30
 - `nkKazdLight` | 0x001A1A50 | 28 unflagged | corrected Y lane and audited square and square root | GAS inserts a nop between c.lt.s and bc1t at +0xB4. The old helper uses .set noreorder. Kept the flagged one-word DIFFER | 2026-12-30
 - `abAreaInit` | 0x00278C80 | 0 with three notes | two new C++ definitions reduced missing calls from nine to seven | 0x0024D328 is unconfirmed and 0x00240960 shares the Bosshit name with 0x00241470. The draft still lacks six particle initialisers and CObjAnime::Initialize | 2026-12-30
-- `OkReLoad_tim` | 0x001D2E98 | 3 | CLUT last bit, table pointer, preloaded width and inline helper | lui for the table above the 64 KiB buffer follows both lhu instructions at +0x1D8..+0x1E0. Retail issues it first. Nine further variants gave no gain | 2026-12-30
 - `StTriFloat` | 0x001B1CB8 | 0 flagged | C loop with a VU memory helper emits two addiu instructions and a nop | retail uses two trapping addi instructions and bne with zero first, outside the hardware allowlist | 2026-12-30
 - `func_002D8570` | 0x002D8570 | 305 | 4,888 bytes, 21/22 calls aligned, identical rounds 15/16/22 | strip address follows the static guard and leaves six .bss placement notes | 2026-12-30
 - `func_002DF1A8` | 0x002DF1A8 | 53 in 15C, 101 in 16B | ten rounds with the adjacent UV and colour tables, 640 bytes and one placement note | fp holds the manager where retail keeps texdeb and reloads the manager | 2026-12-30

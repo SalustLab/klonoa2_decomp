@@ -217,7 +217,6 @@ void SfxSystemInit(u32 *Buff) {
     SetObjAllPause(0);
 }
 
-// Not matching: https://decomp.me/scratch/E8APs
 void GimLoad(u32 *addr, GIMINFO *info) {
 	sceGsLoadImage lp;
 	char divid[5] = { 0x20, 0x18, 0x10, 0x08, 0x04 };
@@ -240,8 +239,6 @@ void GimLoad(u32 *addr, GIMINFO *info) {
 	s16 cy;
 	s32 check;
 	s32 dw;
-	s32 coy;
-	s32 cox;
 
     info->flag = 1;
     // addr += 4;
@@ -330,14 +327,29 @@ void GimLoad(u32 *addr, GIMINFO *info) {
         }
     }
 
-    coy = (cy & 0x8) / 4 + (cy & 0x10) / 2;
-    cox = (cx & 0x8) / 8 + (cx & 0x10) / 4 + (cx & 0x20) / 2;
-    info->tex0 = SCE_GS_SET_TEX0(info->pbp, tbw, psm, wx, hx, 0, 1, info->cbp + cox + coy, cpsm, 0, 0, 1);
-    if (psm & 0x10) {
+    {
+        s32 coy;
+        s32 cox;
+
+        coy = (cy & 0x8) / 4 + (cy & 0x10) / 2;
+        cox = (cx & 0x8) / 8 + (cx & 0x10) / 4 + (cx & 0x20) / 2;
+        info->tex0 = SCE_GS_SET_TEX0(info->pbp, tbw, psm, wx, hx, 0, 1, info->cbp + cox + coy, cpsm, 0, 0, 1);
+    }
+
+    /* OkLoad_gim returns the next base pointer computed here. GimLoad discards it. */
+    if ((psm & 0x10) == 0) {
+        ofs = info->cbp;
+    } else {
         sceGsSetDefLoadImage(&lp, info->cbp, cbw, cpsm, cx, cy, cw, ch);
         FlushCache(0);
         sceGsSyncPath(0, 0);
         sceGsExecLoadImage(&lp, (u128 *)g_tag);
+
+        ofs = ch * ((cw * divid[cpsm & 7] + 127) / 128);
+        ofs /= 4;
+        ofs *= 4;
+        ofs += info->cbp;
     }
+
     sceGsSyncPath(0, 0);
 }

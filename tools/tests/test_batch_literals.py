@@ -20,7 +20,7 @@ COLOURS = words(0xa02d, 0x27a80030, 0x26a70018, 0x3c01437f, 0x44810800, 0x202d, 
 def trial(tmp_path, *, light=False, asm=None, rel=(0, 0x105, 4, 0x106), consumer=None,
           delta=0, repeat=False, alias=False, marked=False, owned=False, bad_pin=False,
           pointer=False, stale=False, size=40, exported=False, capture=True, validate=None,
-          duplicate=False, interior=False, public=False, provider=False):
+          duplicate=False, interior=False, public=False, provider=False, wide=False):
     name = ".data" if light else ".sdata"
     data = words(1, 2, 3, 4, 5, 6)+b"abc\0"+bytes(12) if light else b"abc\0"+bytes(4)
     if duplicate:
@@ -40,6 +40,11 @@ def trial(tmp_path, *, light=False, asm=None, rel=(0, 0x105, 4, 0x106), consumer
     body = (consumer if consumer is not None else COLOURS if light else COPY) + words(RET, 0)
     raw = words(0x3c020000, low | delta)+body
     code = words(0x3c020031, low | 0x8000)+body
+    if wide:
+        data = b"one abc\0"
+        listing.write_bytes(listing.read_bytes().replace(b'"abc', b'"one abc').replace(b"$2", b"$3"))
+        raw = words(0x3c030000, 0x24670000)+body
+        code = words(0x3c030031, 0x24678000)+body
     if duplicate:
         raw = words(0x3c020000, low)+COPY+words(0x91020000, 0x3c020000, low | 8)+body
         code = words(0x3c020031, low | 0x8000)+COPY+words(0x91020000, 0x3c020031, low | 0x8008)+body
@@ -183,3 +188,12 @@ def test_compiled_copy_requires_its_own_complete_object(tmp_path):
                   dict(asm=lambda s: s.replace("ascii", "word")), dict(pointer=True), dict(marked=True)):
         with pytest.raises(ValueError):
             trial(tmp_path, provider=True, **fault)
+
+
+def test_compiled_string_tail_needs_the_doubleword_copy(tmp_path):
+    sequence = words(0x68e40007, 0x6ce40000, 0xb0440007, 0xb4440000)
+    assert trial(tmp_path, provider=True, wide=True, consumer=sequence) == [
+        (0x308004, 0x636261, "compiled ASCII doubleword", BASE, "src/use.c", "use", ".sdata")]
+    for bad in (COPY, sequence[:-4], words(0)+sequence):
+        with pytest.raises(ValueError):
+            trial(tmp_path, provider=True, wide=True, consumer=bad)

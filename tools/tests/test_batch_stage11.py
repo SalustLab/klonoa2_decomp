@@ -23,8 +23,8 @@ def test_message_fields_require_the_same_compiled_table_and_indexed_loads():
     from test_ownership import words
 
     addr = DATA.addr
-    # Two ten-byte records. Only the second page, plate and next-yes fields
-    # together form an aligned word. Move the table independently of retail.
+    # The first row aligns next-yes and next-no together. The second aligns
+    # page, plate and next-yes. Move the table independently of retail.
     table = batch.Symbol("table", addr, 20, ".data", ALPHA.obj, "STT_OBJECT", False)
     piece = batch.Piece(".data", addr, 20, ALPHA.obj, ".data")
     high = BASE + 8
@@ -46,8 +46,8 @@ def test_message_fields_require_the_same_compiled_table_and_indexed_loads():
     for i in range(len(code)):
         assert not hits(instructions=code[:i] + (0,) + code[i+1:])
 
-    def inserted(index, *extra):
-        extended = code[:index] + extra + code[index:]
+    def inserted(index, *extra, tail=()):
+        extended = code[:index] + extra + code[index:] + tail
         function = replace(caller, size=4*len(extended))
         moved = replace(unit, size=function.size, symbols=(function, table))
         return hits(moved, extended)
@@ -58,6 +58,16 @@ def test_message_fields_require_the_same_compiled_table_and_indexed_loads():
     assert inserted(5, *call, 0x14400004, 0) == {addr+12}  # test a call result
     assert inserted(5, 0x8f830000, 0x24020019, 0x14620004, 0) == {addr+12}
     assert inserted(8, *call, 0x0040182d, 0x24020010, 0x10620002, 0) == {addr+12}
+    # A call supplies status, 16 exits, and the delay slot preserves status.
+    # Zero selects +4 while another nonzero status selects +6.
+    status = (*call, 0x0040182d, 0x24020010, 0x10620005, 0xdfbf0020)
+    ret = (0x03e00008, 0)
+    assert inserted(8, *status, tail=ret) == {addr+4, addr+12}
+    assert inserted(8, *status[:-1], 0x24030000, tail=ret) == {addr+12}
+    assert inserted(8, *status[:-1], 0x24030001, tail=ret) == {addr+12}
+    assert inserted(8, *status[:-2], 0x10620004, status[-1], tail=ret) == {addr+12}
+    assert inserted(8, *call, 0x24030000) == {addr+12}
+    assert inserted(8, *call, 0x24030001) == {addr+12}
     assert not inserted(5, 0x14400003, 0)  # v0 is the nonzero table address
     assert not inserted(5, *call, 0x24020001, 0x14400004, 0)  # clobbered return
     assert not inserted(5, 0x24030001, 0x24020002, 0x14620004, 0)  # unequal literals

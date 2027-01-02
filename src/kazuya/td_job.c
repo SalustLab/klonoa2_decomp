@@ -122,16 +122,13 @@ s32 playdemo_no = 0;
 s32 tmp_colsys_mode = 1;
 s32 colsys_str_no = 69;
 // kzSetDispMaskOn stores at 0x003FAF2C, between colsys_str_no and disp_locate_X.
-// The declaration in disp.c is tentative.
 s32 disp_mask_flag = 0;
 s16 disp_locate_X = 0;
 s16 disp_locate_Y = 0;
 s32 offset_X = 0x800;
 s32 offset_Y = 0x800;
 
-// Retain the header's zero-initialised global. Its retail location is unknown.
-s32 after_puppet_dst;
-
+// after_puppet_dst remains declared in td_job.h. Only the demo has a known definition.
 DVECTOR STRBASE_1ST_COLSYSEXPL = { 110, 136 };
 DVECTOR GIMBASE_1ST_TESTNUMBER = { 296, 282 };
 DVECTOR GIMBASE_1ST_TESTSQUARE = { 272, 272 };

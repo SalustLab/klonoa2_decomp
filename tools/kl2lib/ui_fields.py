@@ -37,7 +37,7 @@ def indexed(retail, fields, name, high, reg, ops):
     return None
 
 
-def vector(retail, obj, asm, item, pc, offset, name, draw, count):
+def vector(retail, obj, asm, item, pc, offset, name, draw, count, *, jump=12):
     """An exact caller passes a pair of compiler-emitted halfwords as the sprite position."""
     data = obj.sections.get(".sdata")
     text = obj.sections[".text"]
@@ -54,7 +54,7 @@ def vector(retail, obj, asm, item, pc, offset, name, draw, count):
     label = item.name.encode()
     if asm.count(b"\t.size\t "+label+b",4\n"+label+b":\n\t.half\t%d\n\t.half\t%d\n" % (x, y)) != 1:
         return False
-    rels = [r for r in text.relocs if r.offset in (offset, offset+12)]
+    rels = [r for r in text.relocs if r.offset in (offset, offset+jump)]
     if len(rels) != 2:
         return False
     first, call = sorted(rels, key=lambda r: r.offset)
@@ -62,12 +62,17 @@ def vector(retail, obj, asm, item, pc, offset, name, draw, count):
     return (first.offset == offset and first.type == R_MIPS_GPREL16 and first.symbol.local
             and first.symbol.section == ".sdata" and first.symbol.kind == "section" and not first.symbol.value
             and arg >> 16 == 0x2784 and compare._decode(first.type, arg, 0, 0, obj.gp0) == pos
-            and call.offset == offset+12 and call.type == R_MIPS_26 and call.symbol.name == name
+            and call.offset == offset+jump and call.type == R_MIPS_26 and call.symbol.name == name
             and call.symbol.section is None and not call.symbol.local
-            and retail.word(pc) == 0x27840000 | (item.address-binary.GP) & 65535
-            and retail.word(pc+4) == 0x3405ffff and retail.word(pc+8) >> 16 == 0x2786
-            and retail.word(pc+12) == 0x0c000000 | draw >> 2
-            and retail.word(pc+16) >> 16 == 0x2407 and retail.word(pc+16) & 65535 < count)
+            and draw_arguments(retail, item, pc, jump, draw, count))
+
+
+def draw_arguments(retail, item, pc, jump, draw, count):
+    return (retail.word(pc) == 0x27840000 | (item.address-retail.gp) & 65535
+            and (retail.word(pc+4) == 0x3405ffff if jump == 12 else
+                 sequence(retail, pc+4, 0x10000000 | (jump-12)//4, 0x3405ffff))
+            and retail.word(pc+jump-4) >> 16 == 0x2786 and retail.word(pc+jump) == 0x0c000000 | draw >> 2
+            and retail.word(pc+jump+4) >> 16 == 0x2407 and retail.word(pc+jump+4) & 65535 < count)
 
 
 def prompt_size(retail, fields, sizes):
@@ -112,6 +117,46 @@ def prompt_size(retail, fields, sizes):
     return set()
 
 
+def sprite_arguments(retail, fields, call):
+    """The glyph and sprite renderers pass the same texture and two DVECTORs."""
+    texture = [dest for pc, kind, name, dest in fields
+               if pc == call and kind == R_MIPS_26 and name == "kz_Set_Tex0_Imd"]
+    if len(texture) != 1 or retail.word(call) != 0x0c000000 | texture[0] >> 2:
+        return False
+    jumps = [dest for pc, kind, name, dest in fields
+             if pc == call+48 and kind == R_MIPS_26 and name == "kz_Set_SprtUV"]
+    if len(jumps) != 1:
+        return False
+    dest, = jumps
+    if (not sequence(retail, call+4, 0xde040000, 0x0220202d, 0x0240282d, 0x2606000c, 0x26070008)
+            or retail.word(call+48) != 0x08000000 | dest >> 2
+            or any(retail.word(dest+off) != word for off, word in (
+                (12, 0x94820000), (36, 0x94c30000), (64, 0x94820002), (88, 0x94cf0002),
+                (116, 0x94e40000), (148, 0x94e30002)))):
+        return False
+    return True
+
+
+def glyph_origins(retail, fields, draw):
+    """Follow FontTables[font][code-1] through every contiguous array of 16-byte forms."""
+    high = draw+48
+    fonts = indexed(retail, fields, "FontTables", high, 3,
+                    (0x71080, 0x431021, 0x8c430000, 0x81080, 0x431021, 0x8c50fffc))
+    if (not fonts or retail.by_name["FontTables"][0].size != 24
+            or not sprite_arguments(retail, fields, high+32)):
+        return set()
+    result = set()
+    end = fonts
+    for ptr in range(fonts+20, fonts-4, -4):
+        table = retail.word(ptr)
+        forms = rows(retail, table, 16)
+        if not forms or table+4*len(forms) != end:
+            return set()
+        result.update(form+8 for form in forms)
+        end = forms.start
+    return result
+
+
 def sprite_fields(retail, fields, draw, proof):
     # The renderer takes a texture and two DVECTORs at offsets 12 and 8.
     high = draw+36
@@ -119,20 +164,7 @@ def sprite_fields(retail, fields, draw, proof):
     items = rows(retail, table, 16) if table else ()
     if not items or retail.by_name["GimForms"][0].size != 4*len(items):
         return set()
-    texture = [dest for pc, kind, name, dest in fields
-               if pc == high+20 and kind == R_MIPS_26 and name == "kz_Set_Tex0_Imd"]
-    if len(texture) != 1 or retail.word(high+20) != 0x0c000000 | texture[0] >> 2:
-        return set()
-    jumps = [dest for pc, kind, name, dest in fields
-             if pc == high+68 and kind == R_MIPS_26 and name == "kz_Set_SprtUV"]
-    if len(jumps) != 1:
-        return set()
-    dest, = jumps
-    if (not sequence(retail, high+24, 0xde040000, 0x0220202d, 0x0240282d, 0x2606000c, 0x26070008)
-            or retail.word(high+68) != 0x08000000 | dest >> 2
-            or any(retail.word(dest+off) != word for off, word in (
-                (12, 0x94820000), (36, 0x94c30000), (64, 0x94820002), (88, 0x94cf0002),
-                (116, 0x94e40000), (148, 0x94e30002)))):
+    if not sprite_arguments(retail, fields, high+20):
         return set()
     result = {a+off for a in items for off in (8, 12)}
     # The caller may still be retained. Bind both its listing and object through the checker index.
@@ -230,6 +262,8 @@ def sites(retail, units, proof):
     result = set()
     for unit in units:
         functions = {s.name: s.address for s in unit.symbols if s.kind == "STT_FUNC" and not s.local}
+        if "kzCHR_Draw_Direct" in functions:
+            result.update(glyph_origins(retail, unit.relocations, functions["kzCHR_Draw_Direct"]))
         if not all(name in functions for name in names):
             continue
         draw, ground, window, selector, plate = (functions[n] for n in names)
@@ -242,20 +276,48 @@ def sites(retail, units, proof):
     return result
 
 
-def compiled_vector(retail, units, addr):
-    """A mapped pair of halfwords copied to the stack with a horizontal offset."""
+def drawn_vector(retail, proof, owner, item, pc, *, external=False):
+    """Some switch arms put the depth in the delay slot and share a single draw call."""
+    move = retail.word(pc+4)
+    jump = 12 + 4*(move & 65535) if move >> 16 == 0x1000 else 12
+    calls = [(n, target) for site, k, n, target in owner.relocations if site == pc+jump and k == R_MIPS_26]
+    if len(calls) != 1 or not any(s.kind == "STT_FUNC" and s.obj == owner.obj and s.section == ".text"
+                                 and s.address <= pc and pc+jump+8 <= s.address+s.size for s in owner.symbols):
+        return False
+    name, draw = calls[0]
+    table = {"kzGIM_Draw": "GimForms", "kzSTR_Draw": "E_Strings"}.get(name)
+    mapped = retail.by_name.get(table, ())
+    found = proof.exact(pc, pc+jump+4)
+    if (not found or len(mapped) != 1 or mapped[0].is_func or retail.addresses_of(name) != [draw]
+            or draw not in retail.function_at):
+        return False
+    entry, obj, start, _ = found
+    if (entry.source != owner.source or proof.rows[entry.source]["object"] != owner.obj
+            or owner.start+start != entry.address):
+        return False
+    count = mapped[0].size//4
+    if external:
+        return (any(s.name == item.name and s.section == ".sdata" and s.address == item.address
+                    and s.size == 4 and not s.local and s.kind == "STT_OBJECT" for s in owner.imports)
+                and draw_arguments(retail, item, pc, jump, draw, count))
+    return vector(retail, obj, proof.listing(entry), item, pc, start+pc-entry.address,
+                  name, draw, count, jump=jump)
+
+
+def compiled_vector(retail, units, addr, *, proof=None):
+    """Check all uses of a compiled pair, either stack copies or direct renderer calls."""
     offset = addr - retail.gp
     mapped = retail.at.get(addr, ())
-    if (addr % 4 or not -32768 <= offset <= 32765 or len(mapped) != 1
-            or mapped[0].is_func or mapped[0].size != 4):
+    if addr % 4 or not -32768 <= offset <= 32765 or not (mapped or proof):
         return False
     owners = [u for u in units if any(p.obj == u.obj and p.section == ".sdata"
               and p.start <= addr and addr+4 <= p.start+p.size for p in u.data)]
     if len(owners) != 1:
         return False
     owner, = owners
-    if not any(s.obj == owner.obj and s.section == ".sdata" and s.address == addr and s.size == 4
-               and s.kind == "STT_OBJECT" and not s.local and s.name == mapped[0].name for s in owner.symbols):
+    items = [binary.Symbol(s.name, addr, False, 4) for s in owner.symbols if s.obj == owner.obj
+             and s.section == ".sdata" and s.address == addr and s.size == 4 and s.kind == "STT_OBJECT" and not s.local]
+    if len(items) != 1 or mapped and mapped != items:
         return False
     uses = set()
     for u in units:
@@ -263,10 +325,16 @@ def compiled_vector(retail, units, addr):
             if addr <= pc < addr+4:
                 return False
             if addr <= target < addr+4:
+                if (proof and u is not owner and (kind, name, target) == (R_MIPS_GPREL16, items[0].name, addr)
+                        and drawn_vector(retail, proof, u, items[0], pc, external=True)):
+                    continue
                 if u is not owner or kind != R_MIPS_GPREL16 or name != ".sdata":
                     return False
                 uses.add((pc, target))
     starts = {pc for pc, target in uses if target == addr}
+    if proof:
+        return bool(starts and len(starts) == len(uses)
+                    and all(drawn_vector(retail, proof, owner, items[0], pc) for pc in starts))
     if not starts or uses != {(pc+d, addr+i) for pc in starts for d, i in ((0, 0), (12, 2))}:
         return False
     for pc in starts:

@@ -3804,6 +3804,7 @@ address	symbol	source	size
 0x001D2CC0	OkSendTex	src/okanoyo/okio.c	336
 0x001D2E10	OkGetTex0	src/okanoyo/okio.c	28
 0x001D2E30	Okload_gms	src/okanoyo/okio.c	104
+0x001D2E98	OkReLoad_tim	src/okanoyo/okio.c	724
 0x001D3170	memorySysFormat	src/okanoyo/okio.c	44
 0x001D31A0	memoryStageptrSet	src/okanoyo/okio.c	12
 0x001D31B0	memoryStageFormat	src/okanoyo/okio.c	16
@@ -4588,6 +4589,7 @@ address	symbol	source	size
 0x002130E0	GetMem	src/take/sfxbios.c	196
 0x002131A8	OpenMem	src/take/sfxbios.c	84
 0x00213200	SfxSystemInit	src/take/sfxbios.c	152
+0x00213298	GimLoad	src/take/sfxbios.c	1000
 0x00213680	SfxFixCalc	src/take/sfxcalc.c	848
 0x002139D0	SfxSkinCalc	src/take/sfxcalc.c	1316
 0x00213EF8	SfxMimeCalc	src/take/sfxcalc.c	1564

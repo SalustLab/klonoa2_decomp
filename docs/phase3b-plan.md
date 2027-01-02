@@ -2,6 +2,8 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Gold with function sections](#gold-with-function-sections).** Two independent links reproduced retail with 477 providers and 86.2299% compiled text. Phase 3A BFD remains operational.
+
 > **[Stage 26A](#stage-26a).** Both experimental Gold links reproduced retail with 429 providers (74.2388%).
 
 > **[Stage 25A](#stage-25a).** Both experimental Gold links reproduced retail with 419 providers (71.6937%).
@@ -4615,3 +4617,168 @@ changed. Both CI modes passed. Private WSL pytest passed 1,182 tests
 with zero skips. Private receipts are under `local/stage28a/` in the
 Stage 28A worktree, including `summary.json`, `gold/controls/` and
 `final/`.
+
+## Gold with function sections
+
+The Stage 28A mixed link on main owned 1,716,864 bytes of retail
+`.text`. Starting with `742a5b6`, two independent experimental links
+reproduced retail with **1,970,640 of 2,285,332 bytes (86.2299%)**.
+The gain is 253,776 bytes or 11.1046 percentage points. Both runs
+used the existing pinned Gold reader. Phase 3A BFD, the checker,
+the ledger rules and the two distinct progress denominators are unchanged.
+
+| Contribution | Inputs | Linked functions | Function bytes | Internal padding | Compiled .text | REL |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Requalified Stage 28A cohort including the longer Smoke | 432 | 6,628 | 1,714,440 | 12,144 | 1,726,584 | 51,258 |
+| Additional complete objects | 8 | 207 | 38,084 | 412 | 38,496 | 3,120 |
+| Native function sections | 37 | 751 | 205,560 | 0 | 205,560 | 6,638 |
+| Total | 477 | 7,586 | 1,958,084 | 12,556 | 1,970,640 | 61,016 |
+
+The 440 complete objects include the data-only `ht_gblpara.c`, which
+contributes zero text bytes. Excluding all padding still gives **85.6805%**
+of the entire text section. The 314,692 other bytes come from retained
+code. The ledger's byte count includes each mapped function's whole span.
+The Gold count uses actual input sections in the final link map.
+
+### Qualifying a batch
+
+The old single-base requirement could leave thousands of exact bytes
+out because of one missing function or an assembly routine in the same TU.
+`tools/tests/gold_sections.py` keeps the complete-object path and compiles
+the selected TUs a second time with `-ffunction-sections`. The ordinary
+object must independently reproduce every selected unflagged ledger
+body. The preprocessed sources must agree. The second object must have
+one zero-offset function per named text section with the same size and
+alignment, and an empty `.text`. Gold receives compiler outputs directly.
+Every surviving instruction, relocation, data interval and symbol is
+checked again in the combined graph. A jump table may use a new section
+base only if every original target within its function remains identical.
+
+All 493 TUs go through the checker. The first pass established 472
+providers. Five more used declarations or consumers established by the
+first pass. No earlier manifest supplies placement evidence. The driver
+checks the admitted source set, prints failures and ranks unlinked
+ledger bodies by source. A changed cohort needs inspection before
+refreshing its membership digest. The previous whole-object drivers
+keep their own membership and entry points.
+
+- The eight additional whole objects are `h_cdvd`, `h_event`, `h_sound`,
+  `disp`, `interfac`, `td_job`, `okio` and `sfxbios`. The Smoke extension
+  adds 9,716 function bytes and four internal alignment bytes. All 6,627
+  previous functions and 51,138 REL sites, types and destinations remain.
+  Of the previous inputs 359 have the same hash, 67 differ only in
+  `.mdebug`, and five also renumber local names in `.strtab`. Smoke now
+  refers to its added body through `.text` at two existing sites.
+- The map accounts for 27 discarded functions and one unused four-byte
+  private `.sbss` reservation in `hr_prm.c`. The instruction at 0x001BE31C
+  makes the entry of `oktest` a delay slot. Its 40 bytes stay retained.
+  The previously reserved eight-byte suffix in `ab_particle_model.cc`
+  stays out. Empty marker sections and gaps contribute zero.
+- Six inputs need references to discarded functions. A second assembly
+  with a separate `.weak` directive file changes only the bindings and
+  corresponding REL symbol indices. The compiler listings and all
+  allocated section bytes agree. Strong retained definitions satisfy
+  33 direct jumps or calls, two HI/LO pairs and one stored callback.
+  The latter five fields in `popuka.c` require the independently verified
+  addresses of the flagged `DrawObj` and `SupGhost` bodies. Neither counts.
+  A private pool requires every word to be anchored. For 66 loads in
+  retained functions the compiler and retail agree on the sequence of
+  GP offsets and destination registers, including repetitions.
+- For `taka_ot.cc` and `tk_ssmk.cc` the only read-only bytes are an
+  unreferenced GCC type name. A separate `-fno-rtti` build is accepted
+  only when every function qualifies and the comparison with the default
+  sectioned build loses just the unused type information. Its code,
+  relocations and remaining data agree. The checker always uses its
+  standard flags.
+
+### Placement evidence
+
+- The object layouts and retail references place `cb_stack` at 0x00338670,
+  `klworks_flag`, `dl_status` and `ret_gameread` at 0x003FAD80/84/88,
+  and `klwcnt` at 0x003FADCC. All 12 references to `klwcnt` come from
+  `disp.c`. The definition of `disp_mask_flag` in `td_job.c` already owns
+  0x003FAF2C. Only the header declaration of `after_puppet_dst` remains.
+  There is no retail reference to place the former tentative definition.
+  The demo location is insufficient evidence. The two title pad pointers
+  are private to `TitleDraw` at 0x003FC4D4 and 0x003FC4D8.
+- Tentative globals in `h_event.c` and `h_sound.c` resolve to retained
+  definitions. They add no compiled storage. The 0x2800-byte `EvRestart`
+  extent at 0x0040C180 ends exactly at the independently anchored
+  `tblMax` input at 0x0040E980. Consumers of each 176-byte `cvpm`, `cvbg`
+  and `cvpo` export independently establish the contiguous zero block
+  in `h_vpm2.c` at 0x00331A30.
+- The eight consecutive 40-byte light records start at 0x0036E920.
+  `_nkLightInit`'s HI/LO pairs put `nkLgt0200_00` at 0x0036E948 and
+  `nkLgt0400_00` at 0x0036E998. GP stores and loads at 0x002D021C,
+  0x002D186C and 0x002D188C place the four-byte `D_3FC060` pointer.
+  The combined graph also checks the consumers of packed light colours,
+  message fields, font codes, draw coordinates and point event numbers.
+  A value that resembles a pointer requires structural evidence before
+  it can remain a literal.
+
+### Reproducing the checkpoint
+
+Run from the repository root on Linux or WSL with the setup compiler,
+the pinned Phase 3A tools and `GOLD` set to the absolute path of the
+qualified `prepare-gold --reader` executable. Keep the compiler cache
+private and stable between the two steps. The input receipt includes
+the actual paths of its objects, assembly and preprocessor outputs.
+Use new directories for each replay.
+
+```sh
+export PYTHONPATH=tools
+py="$HOME/.cache/kl2/venv/bin/python"
+work=$(mktemp -d)
+mkdir -p local/phase3b-research/stagesections
+out=$(mktemp -d local/phase3b-research/stagesections/run.XXXXXXXX)
+"$py" tools/tests/gold_sections.py prepare --snapshot "$work/inputs" > "$work/prepare.log"
+pin=$(awk '/^Snapshot SHA-256 / {print $3}' "$work/prepare.log")
+"$py" tools/tests/gold_sections.py link --snapshot "$work/inputs" --pin "$pin" --gold "$GOLD" --out "$out/a"
+cmp game/SLUS_201.51 "$out/a/mixed/SLUS_201.51"
+```
+
+Two isolated caches exposed at the same paths agreed on the checker
+report, 1,479 standard intermediates and 133 additional inputs.
+All eight Gold products and 67 BFD files agreed byte for byte. The
+manifest SHA-256 is `1b4a38728a471f52ad79e4bf759fbe88aefb9e560ccc856f28957837b505e433`.
+Both raw links passed the allocated-byte comparison. All four packages
+reproduced the original 3,208,684 bytes with SHA-1
+`8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`.
+
+Each of the 46 independent omissions prevented a link. For every new
+or extended provider a one-byte source change produced just the predicted
+byte in the object, raw link and package. Both retail comparisons rejected
+each mutation. Two further interventions inside `OkReLoad_tim` and
+`GimLoad` changed file offsets 0xD3F3C and 0x1143D8 respectively. Removing
+any of the six bindings or either RTTI variant also blocked qualification.
+
+Both CI modes, `verify` and 1,239 tests passed with zero skips. The
+private evidence in this checkout is under `local/gold85/final/` and
+`local/gold85/gates-final/`. The two maps and manifests are under
+`local/phase3b-research/stagesections/final/`. The local WSL shortcut
+`bash local/gold85/replay.sh` runs the two builds with fresh caches and
+compares the products. The last paired run took 28.6 seconds to compile
+and 34.1 seconds to link, excluding investigation and negative controls.
+
+### Where the remaining bytes are
+
+Only 12,980 ledger body bytes remain outside the link. A second
+comparable gain needs new matches. Enemy Wave A still includes the
+unmapped `main2__Fv` test routine. In Klmot, all 41 switch targets
+in the shared read-only section land four bytes beyond their retail
+destinations. The incoming graph cannot accept the table.
+
+Intersecting the retained input ranges with the ledger and symbol map
+accounts for all 314,692 bytes. The 75 unlinked bodies above, 2,436
+bytes after ledger bodies and eight unmapped bytes leave 299,268 bytes
+in 1,069 unmatched spans. Of these, 139 spans cover 108,880 bytes before
+`sceGsResetGraph` and 930 cover 190,388 bytes from there to the end of
+`.text`. These are address ranges including alignment. The boundary
+alone does not identify the source of a function.
+
+The private `opportunities.tsv` ranks 91 contiguous gaps. In the earlier
+range the three `DrawSfxKlonoa` variants total 13,448 mapped bytes across
+two gaps and share a scheduling problem after `c.lt.s`. The ten entries
+from `CPacketStrip::DrawNormal` through `CBasicModel_MakePacket` span
+6,232 bytes. See the [near misses](status.md#near-misses) before
+retrying either group. None of these estimates contributes to coverage.

@@ -10,7 +10,7 @@ from itertools import pairwise
 from . import binary, compare, format_fields, message_fields, rebuild
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
 from .ownership import instruction, require
-from .ui_fields import sequence
+from .ui_fields import rows, sequence
 
 
 def overlays(image, sections):
@@ -234,6 +234,44 @@ def point_events(retail, table, fields):
     return result
 
 
+def point_event_sites(retail, table, fields):
+    """Direct event loads need a sibling proving both signed halves of the same record layout."""
+    calls = [r for r in fields if r[2] == "kzWM_Get_PointInfo"]
+    result = point_events(retail, table, calls)
+    addr, size = table
+    records = rows(retail, addr, 32)
+    if (size != 4*len(records) or not any(r+20 in result for r in records)
+            or retail.addresses_of("Points") != [addr]):
+        return result
+    rels = set(fields)
+    relocated = {pc for pc, _, _, _ in fields}
+    event, vision = (retail.addresses_of(n) for n in ("clear_event_no", "point_vision"))
+    if (len(event) != 1 or len(vision) != 1 or event == vision
+            or any(a % 4 or not -32768 <= a-retail.gp < 32768 for a in event+vision)):
+        return result
+    for pc, kind, name, getter in calls:
+        if (kind != R_MIPS_26 or retail.addresses_of(name) != [getter]
+                or (getter, R_MIPS_HI16, "Points", addr) not in rels
+                or (getter+4, R_MIPS_LO16, "Points", addr) not in rels
+                or not sequence(retail, getter, *address_pair(addr, 2), 0x42080, 0x822021, 0x03e00008, 0x8c820000)
+                or (pc+12, R_MIPS_GPREL16, "clear_event_no", event[0]) not in rels
+                or (pc+20, R_MIPS_GPREL16, "point_vision", vision[0]) not in rels):
+            continue
+        index = retail.word(pc+4) & 65535
+        if (index >= len(records) or not sequence(retail, pc, 0x0c000000 | getter >> 2, 0x24040000 | index,
+                0x84430014, 0xaf830000 | (event[0]-retail.gp) & 65535,
+                0x84420010, 0xaf820000 | (vision[0]-retail.gp) & 65535)):
+            continue
+        record = records[index]
+        mapped = retail.at.get(record, ())
+        # These handlers use only the first entry. Require duplicate vision, event and place pairs.
+        if (len(mapped) == 1 and not mapped[0].is_func and mapped[0].size == 28 and not retail.word(record+28)
+                and all(retail.read(record+i, 2) == retail.read(record+i+2, 2) for i in (16, 20, 24))
+                and relocated.isdisjoint(range(record+20, record+24))):
+            result.add(record+20)
+    return result
+
+
 def dma_images(retail, fields):
     """Recognise a relocated image argument followed by a DMAREF / DIRECT writer."""
     refs = {pc: (kind, name, dest) for pc, kind, name, dest in fields}
@@ -368,7 +406,7 @@ def gim_pixels(retail, units):
     pc = text.address+pos
     if (pos < 0 or pos != text.data.rfind(setup) or pc % 4
             or not any(f.address <= pc and pc+112 <= f.address+f.span for f in retail.functions)
-            or any(u.start < pc+40 and pc < u.start+u.size for u in units)):
+            or any(p.start < pc+40 and pc < p.start+p.size for u in units for p in u.text_sections)):
         return set()
     call, slot = struct.unpack_from("<II", text.data, pos+32)
     target = ((pc+36) & 0xf0000000) | ((call & 0x3ffffff) << 2)
@@ -377,7 +415,7 @@ def gim_pixels(retail, units):
         return set()
     owners = [u for u in units for s in u.symbols if s.address == target and s.kind == "STT_FUNC"
               and s.section == ".text" and s.obj == u.obj and not s.local and 0x390 <= s.size <= fn.span
-              and u.start <= target and target+s.size <= u.start+u.size]
+              and u.covers(target, s.size)]
     if len(owners) != 1 or not _gim_upload(retail, owners[0], target):
         return set()
     return set(range(begin, clut, 4))
@@ -525,7 +563,7 @@ def puppet_flags(retail, units):
     result = set()
     for u in units:
         for pc, kind, name, addr in u.relocations:
-            if kind != R_MIPS_GPREL16 or name != ".sdata" or addr % 4 or not u.start <= pc < u.start+u.size-8:
+            if kind != R_MIPS_GPREL16 or name != ".sdata" or addr % 4 or not u.covers(pc, 12):
                 continue
             offset = addr-retail.gp
             if not -32768 <= offset < 32768 or retail.word(pc) != (0x27850000 | (offset & 65535)):
@@ -533,7 +571,7 @@ def puppet_flags(retail, units):
             # The branch delay slot moves the created object to a0, preserving a1.
             branch = retail.word(pc+4)
             call = pc+8+4*((branch & 65535) - (branch & 32768)*2)
-            if (branch >> 16 != 0x1000 or retail.word(pc+8) != 0x0040202d or not u.start <= call <= u.start+u.size-8
+            if (branch >> 16 != 0x1000 or retail.word(pc+8) != 0x0040202d or not u.covers(call, 8)
                     or (call, R_MIPS_26, reset.name, reset.address) not in u.relocations
                     or retail.word(call) != (0x0c000000 | reset.address >> 2)):
                 continue
@@ -606,6 +644,19 @@ def preset_case(retail, begin, function):
             "<11I", 0x27bdff00, 0xffbf00e0, 0xffb600d0, 0xffb500c0, 0xffb400b0, 0xffb300a0,
             0xffb20090, 0xffb10080, 0xffb00070, 0xe7b500f8, 0xe7b400f0):
         return 0
+    # A single group falls through to the s5 assignment. The other path
+    # hoists the next vision load's high half into the BNE slot.
+    if (begin >= function+48 and retail.word(begin-8) >> 16 == 0x3c02
+            and retail.word(begin-4) >> 16 == 0x2455):
+        slot = retail.word(begin)
+        pc = begin-48
+        if retail.word(pc+32) == 0x14620004 and retail.word(pc+36) == retail.word(pc) == slot:
+            return vision_test(retail, pc)
+        # Some groups additionally require that the low byte is zero.
+        pc = begin-60
+        if (pc >= function and retail.word(pc) == slot and retail.word(pc+4) >> 16 == 0x8c44
+                and retail.read(pc+32, 20) == struct.pack("<5I", 0x14620007, slot, 0x308200ff, 0x14400004, slot)):
+            return vision_test(retail, pc)
     # The two-way switch tests low bytes zero and three directly. Its BEQ
     # reaches the second LUI, whose paired ADDIU ends at begin.
     pc = begin-88
@@ -716,7 +767,7 @@ def retained_literal(proof, site, section, owned, compiled, *, provider=None):
     """Bind a literal to its entire input and exact caller, both retained or both compiled."""
     retail = proof.retail
     upper = 2
-    wide = section == ".sdata" and site % 8 == 4 and not provider
+    wide = section == ".sdata" and site % 8 == 4
     if wide:
         base, size, reg, kind = site-4, 8, 7, "ASCII doubleword"
         upper = 3
@@ -738,26 +789,51 @@ def retained_literal(proof, site, section, owned, compiled, *, provider=None):
     if base % 8 or not data.address <= base <= data.address+data.size-size:
         return None
 
+    gap = b""
+
     def pair(addr):
-        return struct.pack("<II", 0x3c000000 | upper << 16 | (addr+0x8000) >> 16,
-                           0x24000000 | upper << 21 | reg << 16 | addr & 65535)
+        return (struct.pack("<I", 0x3c000000 | upper << 16 | (addr+0x8000) >> 16) + gap
+                + struct.pack("<I", 0x24000000 | upper << 21 | reg << 16 | addr & 65535))
 
     pos = code.data.find(pair(base))
+    if pos < 0 and provider and section == ".data":
+        # The zero arm of the two-way switch puts the ADDIU in a branch
+        # slot, skipping the second arm's two instructions to reach the join.
+        gap = struct.pack("<I", 0x10000003)
+        pos = code.data.find(pair(base))
     if pos < 0 or pos % 4 or code.data.rfind(pair(base)) != pos:
         return None
     high = code.address+pos
-    found = proof.exact(high, high+4)
+    low = high+4+len(gap)
+    resume = high+20 if gap else high+8
+    found = proof.exact(high, low)
     if not found:
         return None
     entry, obj, start, _ = found
+    if gap and (resume >= entry.address+entry.size or high-68 < entry.address
+                or retail.word(high-24) != 0x10600005 or not preset_case(retail, resume, entry.address)):
+        return None
     if section not in obj.sections:
         return None
     if provider:
-        if (section != ".sdata" or entry.source != provider.source
-                or proof.rows[entry.source]["object"] != provider.obj
-                or entry.address != provider.start+start or entry.address+entry.size > provider.start+provider.size
-                or (high, R_MIPS_HI16, section, site) not in provider.relocations
-                or (high+4, R_MIPS_LO16, section, site) not in provider.relocations):
+        if (entry.source != provider.source
+                or (high, R_MIPS_HI16, section, base) not in provider.relocations
+                or (low, R_MIPS_LO16, section, base) not in provider.relocations):
+            return None
+        if section == ".data":
+            # The pinned checker and link inputs can use different text
+            # layouts. Bind the exact named caller and local record in both.
+            members = [s for s in provider.symbols if s.section == section
+                       and s.address < base+size and base < s.address+max(1, s.size)]
+            if (not provider.covers(entry.address, entry.size)
+                    or not any(s.obj == provider.obj and s.kind == "STT_FUNC" and s.name == entry.symbol
+                               and s.address == entry.address and s.size == entry.size for s in provider.symbols)
+                    or len(members) != 1 or not members[0].local or members[0].kind != "STT_OBJECT"
+                    or members[0].obj != provider.obj or members[0].address != base or members[0].size != size
+                    or any(base <= pc < base+size for pc, *_ in provider.relocations)):
+                return None
+        elif (proof.rows[entry.source]["object"] != provider.obj
+              or entry.address != provider.start+start or not provider.covers(entry.address, entry.size)):
             return None
     elif any(i in compiled for i in range(entry.address, entry.address+entry.size, 4)):
         return None
@@ -784,24 +860,27 @@ def retained_literal(proof, site, section, owned, compiled, *, provider=None):
         return None
     field = start+high-entry.address
     text = obj.sections[".text"]
-    rels = [r for r in text.relocs if field <= r.offset < field+8]
-    if ([(r.offset, r.type) for r in rels] != [(field, R_MIPS_HI16), (field+4, R_MIPS_LO16)]
+    last = field+low-high
+    rels = [r for r in text.relocs if field <= r.offset <= last]
+    if ([(r.offset, r.type) for r in rels] != [(field, R_MIPS_HI16), (last, R_MIPS_LO16)]
             or rels[0].symbol is not rels[1].symbol or not rels[0].symbol.local
             or rels[0].symbol.kind != "section" or rels[0].symbol.section != section
             or rels[0].symbol.value or compare._pair_hi_lo(text.relocs).get(id(rels[1])) is not rels[0]
-            or text.data[field:field+8] != pair(off)):
+            or text.data[field:last+4] != pair(off)):
         return None
 
-    tail = retail.read(high+8, entry.address+entry.size-high-8)
+    tail = retail.read(resume, entry.address+entry.size-resume)
     end = tail.find(loop)
     if end < 0 or end % 4 or (section == ".sdata" and end):
         return None
     if section == ".data" and (end != tail.rfind(loop)
-                               or not preset_path(retail, high+8, high+8+end, function=entry.address)):
+                               or not preset_path(retail, resume, resume+end, function=entry.address)):
         return None
     asm = proof.listing(entry)
     label = literal_label(asm, obj, section, off, payload)
     if not label or asm.count(b"\n"+label+b":\n") != 1:
+        return None
+    if provider and section == ".data" and members[0].name.encode() != label:
         return None
     before = asm[:asm.index(b"\n"+label+b":\n")]
     switches = re.findall(rb"(?m)^[ \t]*\.(?:[sr]?data|s?bss|text|rodata|section|"
@@ -880,14 +959,13 @@ def evidence(image, retail, units):
     font = mapped("FontTables")
     require(font[1] == 24 and all(size == 0x588 for _, size in languages), "renderer table sizes")
     points = mapped("Points", loaded=False)
-    points_rel = [r for r in fields if r[2] == "kzWM_Get_PointInfo"]
     groups = {
         "VIF MPG": overlays(image, rebuild.sections(image)),
         "2/pi": reduction_limbs(retail),
         "CIE CFA": frame_headers(retail),
         "saved register offsets": frame_offsets(retail),
         "font dimensions and codes": glyphs(retail, font, languages),
-        "point event ids": point_events(retail, points, points_rel),
+        "point event ids": point_event_sites(retail, points, fields),
         "route distance": route_distances(retail),
         "puppet flags": puppet_flags(retail, units),
         "DMA image": dma_images(retail, fields),
