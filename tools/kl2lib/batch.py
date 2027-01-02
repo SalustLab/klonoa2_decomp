@@ -6,13 +6,15 @@ The order of selection does not affect placement. No linker input is patched.
 import io
 import re
 import struct
-from dataclasses import dataclass, replace
+from collections import Counter
+from dataclasses import astuple, dataclass, replace
 from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
 
 from . import binary, compare, constructors, elf_symbols, gold, hilo_proof, mixed, ownership, rebuild, retained_fields, scalars, stage6, ui_fields
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LITERAL, R_MIPS_LO16
+from . import frame_data, section_data, section_pairs, section_refs
 from .ownership import require, section
 
 RETAINED = "retained.o"
@@ -29,6 +31,7 @@ SCRIPT_KEYWORDS = frozenset("""
     TARGET TRUNCATE VERSION global l len local o org sizeof_headers
 """.split())
 DATA = {
+    frame_data.TABLE: ("SHT_PROGBITS", 3, "compiled"),
     ".data": ("SHT_PROGBITS", 3, "compiled"),
     ".rodata": ("SHT_PROGBITS", 2, "compiled"),
     ".lit4": ("SHT_PROGBITS", 0x10000003, "compiled"),
@@ -36,7 +39,7 @@ DATA = {
     ".sbss": ("SHT_NOBITS", 0x10000003, "compiled"),
     ".bss": ("SHT_NOBITS", 3, "compiled"),
 }
-POINTER_SECTIONS = (".rodata", ".data", ".sdata")
+POINTER_SECTIONS = (".rodata", ".data", ".sdata", frame_data.TABLE)
 ALLOCATED = DATA | {".rel"+n: ("SHT_REL", 0, "apply REL") for n in (".text", *POINTER_SECTIONS)}
 
 
@@ -58,6 +61,11 @@ class Symbol:
     obj: str
     kind: str
     local: bool
+
+
+@dataclass(frozen=True)
+class _FrameSymbol(Symbol):
+    slot: int
 
 
 @dataclass(frozen=True)
@@ -94,11 +102,61 @@ class Unit:
 
 
 @dataclass(frozen=True)
-class SectionedUnit(Unit):
+class CommonUnit(Unit):
+    """Unused COMMON requests overridden by independently required strong definitions."""
+    overridden: tuple[tuple[str, int, int, int], ...] = ()
+
+
+@dataclass(frozen=True, kw_only=True)
+class FilteredUnit(Unit):
+    """Keep the complete .text and prove each omitted data section separately."""
+    discarded: tuple[tuple[str, int], ...] = ()
+    private_data: tuple[tuple[str, str, int, int], ...] = ()
+    retained_frame: frame_data.Retained | None = None
+
+    def validate(self):
+        live = {p.selector for p in (*self.text_sections, *self.data)}
+        require(len(dict(self.discarded)) == len(self.discarded), "duplicate discard")
+        if self.retained_frame:
+            f = self.retained_frame
+            functions = sorted((s for s in self.symbols if s.kind == "STT_FUNC"), key=lambda s: s.address)
+            require(self.discarded == ((".data", f.size),) and frame_data.key(f.name)
+                    and [(s.address, s.size) for s in functions] == [(a, n) for a, n, _ in f.entries],
+                    "wrong retained frame inventory")
+        descriptors = tuple((p.selector, p.start, p.size) for p in self.data
+                            if p.section == ".data" and p.selector != ".data")
+        require(descriptors == (self.retained_frame.members if self.retained_frame else ())
+                and (not descriptors or isinstance(self, (SectionedUnit, AuxiliaryUnit))), "wrong split data")
+        pools = {n: size for n, size in self.discarded if n in (".data", ".rodata") and not self.retained_frame}
+        require(set(pools) == {n for n, _, _, _ in self.private_data}
+                and all(constant_extent((offset, length) for sec, _, offset, length in self.private_data if sec == n)
+                        == size for n, size in pools.items()), "inconsistent private data")
+        for name, size in self.discarded:
+            require(size > 0 and name not in live and (name == ".sbss" and size == 4 or name in pools or
+                    name == ".data" and self.retained_frame or
+                    isinstance(self, SectionedUnit) and name.startswith(".text.") and identifier(name[6:])), "invalid discard")
+
+
+@dataclass(frozen=True, kw_only=True)
+class AuxiliaryUnit(FilteredUnit):
+    """One verified C++ data change with a contiguous, complete code section."""
+    profile: str
+
+    def validate(self):
+        super().validate()
+        require(self.section == ".text" and (
+            self.profile == "-fno-rtti" and not self.discarded and not self.retained_frame
+            or self.profile == "-fdata-sections" and self.retained_frame and self.retained_frame.members),
+            "invalid whole-text profile")
+
+
+@dataclass(frozen=True)
+class SectionedUnit(FilteredUnit):
     """Each input owns only its complete named sections. size excludes gaps."""
     text_sections: tuple[Piece, ...] = ()
-    discarded: tuple[tuple[str, int], ...] = ()
     literal_loads: tuple[tuple[int, int], ...] = ()
+    unmapped_functions: tuple[str, ...] = ()
+    vector_loads: tuple[tuple[int, int], ...] = ()
 
     def validate(self):
         functions = sorted((s for s in self.symbols if s.kind == "STT_FUNC"), key=lambda s: s.address)
@@ -108,13 +166,14 @@ class SectionedUnit(Unit):
                 and all(s.section == ".text" and s.obj == self.obj and s.size > 0
                         and not s.size % 4 and not s.address % 8 for s in functions)
                 and self.text_sections == tuple(Piece(".text", s.address, s.size, self.obj,
-                                                     ".text."+identifier(s.name)) for s in functions),
+                                                     ".text."+symbol_name(s, True)) for s in functions),
                 "inconsistent function sections")
-        live = {p.selector for p in (*self.text_sections, *self.data)}
-        require(len(dict(self.discarded)) == len(self.discarded), "duplicate discard")
-        for name, size in self.discarded:
-            require(size > 0 and name not in live and (name == ".sbss" or
-                    name.startswith(".text.") and identifier(name[6:])), "invalid discard")
+        for name in self.unmapped_functions:
+            require(self.unmapped_functions.count(name) == 1 and ".text."+identifier(name) in dict(self.discarded)
+                    and all(s.name != name for s in self.symbols+self.imports)
+                    and all(n not in (name, ".text."+name) for _, _, n, _ in self.relocations),
+                    "live unmapped function")
+        super().validate()
 
 
 def identifier(name, *, quoted=False):
@@ -123,6 +182,8 @@ def identifier(name, *, quoted=False):
     plain = re.fullmatch(r"[A-Za-z_]\w*", name, re.ASCII)
     special = re.fullmatch(r"(?:_vt\$|_)([1-9][0-9]*)([A-Za-z_]\w*)(\$[A-Za-z_]\w*)?", name, re.ASCII)
     valid = special and str(len(special[2])) == special[1] and bool(special[3]) != name.startswith("_vt$")
+    dtor = re.fullmatch(r"_\$_([1-9][0-9]*)([A-Za-z_]\w*)", name, re.ASCII)
+    valid = valid or dtor and str(len(dtor[2])) == dtor[1]
     require((plain or valid) and (quoted or name not in SCRIPT_KEYWORDS) and name != "_gp"
             and name not in compare.COMPILER_MARKERS
             and not name.startswith("base_") and not re.fullmatch(r"L[0-9A-F]{8}", name),
@@ -231,6 +292,8 @@ def _binding(retail, name, declared, cpp_ledger, quoted):
     if name in SCRIPT_KEYWORDS:
         require(quoted and size and not mapped.is_func, f"unproven reserved import {name}")
     if name.startswith("_vt$"):
+        if declared == 0 and cpp_ledger is not None and quoted:
+            size = frame_data.vtable_extent(retail, mapped, cpp_ledger)
         require(sec.name == ".rodata" and size > 0, f"unproven vtable extent {name}")
     require(mapped.address + size <= sec.address + sec.size, f"import extent {name}")
     return Symbol(name, mapped.address, size, sec.name, RETAINED,
@@ -274,7 +337,7 @@ def pointer_table(obj, retail):
     return {".sdata": base, ".data": sec.address + offset}
 
 
-def data_layout(elf, obj, results, retail, path, *, assisted=False, discarded=()):
+def data_layout(elf, obj, results, retail, path, *, assisted=False, discarded=(), native=None, frame=None):
     """A reference anchors the entire input section. Unreferenced tables
     additionally need a mapped export and a unique relocated byte sequence.
     """
@@ -285,9 +348,13 @@ def data_layout(elf, obj, results, retail, path, *, assisted=False, discarded=()
         sec = retail.section(name)
         align = elf.get_section_by_name(name)["sh_addralign"]
         bases = {f.placements[name] for f in results if name in f.placements}
+        if frame and name in frame.bases:
+            bases.add(frame.bases[name])
         end = 0
         for sym in sorted((s for s in obj.symbols if s.section == name and s.kind != "section"),
                           key=lambda s: s.value):
+            if frame and frame.marker(name, sym.name):
+                continue
             require(sym.value >= end, f"overlapping symbols in {name}")
             end = sym.value + max(1, sym.size)
             if not sym.local:
@@ -299,6 +366,14 @@ def data_layout(elf, obj, results, retail, path, *, assisted=False, discarded=()
             hint = pointer_table(obj, retail)
             if name in hint:
                 bases.add(hint[name])
+        if not bases and assisted and name in (".sdata", ".rodata"):
+            hint = section_data.paired_strings(obj, retail)
+            if name in hint:
+                bases.add(hint[name])
+        if not bases and assisted and name == ".lit4" and native:
+            candidate = single_literal(retail, body, native, discarded)
+            if candidate is not None:
+                bases.add(candidate)
         require(len(bases) == 1, f"incompatible or missing {name} bases: {sorted(map(hex, bases))}")
         base, = bases
         require(align > 0 and not align & (align-1) and not base % align, f"alignment {name} at {base:#x}")
@@ -350,6 +425,26 @@ def imported_object(part, symbols, consumers):
     return cursor == part.size
 
 
+def constant_extent(members):
+    cursor = 0
+    for offset, size in sorted(members):
+        if offset != cursor or size not in (4, 8):
+            return None
+        cursor += size
+    return cursor
+
+
+def private_constants(obj, name):
+    """Only discard a complete local pool with no incoming or outgoing reference."""
+    part = obj.sections.get(name)
+    if (name not in (".data", ".rodata") or not part or not part.data or len(part.data) != part.size
+            or part.relocs or any(r.symbol.section == name for b in obj.sections.values() for r in b.relocs)):
+        return False
+    members = [s for s in obj.symbols if s.section == name and s.kind != "section"]
+    return (all(s.local and s.kind == "object" for s in members)
+            and constant_extent((s.value, s.size) for s in members) == part.size)
+
+
 def unused_types(obj):
     """The whole pool is one GCC 2 class tag. Its type object has no users in this input."""
     pool = obj.sections.get(".rodata")
@@ -373,6 +468,34 @@ def unused_types(obj):
     return [] if any(r.symbol in symbols for b in obj.sections.values() for r in b.relocs) else symbols
 
 
+def check_no_rtti(standard, variant):
+    removed = unused_types(standard)
+    require(removed and ".rodata" not in variant.sections and standard.gp0 == variant.gp0
+            and standard.sections == {**variant.sections, ".rodata": standard.sections[".rodata"]}
+            and Counter(map(astuple, standard.symbols))
+            == Counter(map(astuple, variant.symbols)) + Counter(map(astuple, removed)),
+            "unexpected change with -fno-rtti")
+
+
+def unplaced_function(retail, ledger, native, record, result):
+    """An unmapped global can only be omitted. It provides no definition or target."""
+    name = result.symbol
+    spelling = compare.demangle(name)
+    names = {name, spelling}
+    section_name = ".text."+name
+    return (bool(spelling) and spelling != name and record["inline_asm"] is False
+            and record["status"] == result.status == "ERROR"
+            and record["symbol"] == name and record["address"] is result.address is None
+            and record["size"] == result.size > 0
+            and result.notes == ["not in the symbol map; pin it with NAME=0xADDRESS"]
+            and not any(n in retail.by_name for n in names)
+            and not any(e.symbol in names or compare.demangle(e.symbol) in names for e in ledger)
+            and [s for s in native.symbols if s.name == name or s.section == section_name and s.kind != "section"]
+            == [compare.ObjSymbol(name, section_name, 0, result.size, "func", False)]
+            and not any(r.symbol.section == section_name or r.symbol.name == name
+                        for body in native.sections.values() for r in body.relocs))
+
+
 def checked_retained(retail, record, result):
     """A flagged match can identify an existing callback. Its body stays in retained.o."""
     if (record["inline_asm"] is not True or record["status"] != "EXACT" or result.status != "EXACT"
@@ -383,6 +506,21 @@ def checked_retained(retail, record, result):
     if (fn and fn.name == result.symbol and len(retail.at[fn.address]) == 1
             and 0 < result.size <= fn.span and not result.size % 4):
         return Symbol(fn.name, fn.address, result.size, ".text", RETAINED, "STT_FUNC", False)
+
+
+def single_literal(retail, body, native, discarded):
+    """An isolated float absent from live code still needs an exact LWC1 witness."""
+    sec = retail.section(".lit4")
+    if (body.name != ".lit4" or body.size != 4 or not body.data or len(body.data) != 4
+            or body.relocs or native.sections.get(".lit4") != body):
+        return None
+    offset = sec.data.find(body.data)
+    part = Piece(".lit4", sec.address+offset, 4, "", ".lit4")
+    if (offset >= 0 and not offset % 4 and offset == sec.data.rfind(body.data)
+            and not overlaps_map(retail, part.start, 4)
+            and len(retained_literals(retail, part, native, discarded)) == 1):
+        return part.start
+    return None
 
 
 def retained_literals(retail, part, obj, discarded, retained_calls=()):
@@ -446,7 +584,7 @@ def sites(obj, imports, base, retail, functions, data=(), *, assisted=False, con
     by_name = {s.name: s for s in (*imports, *common, *retained_calls)}
     external = {s.name for s in retained_calls}
     code = {p.selector: p.start for p in text} if text else {".text": base}
-    bases = {**code, **{p.section: p.start for p in data}}
+    bases = {**code, **{p.selector: p.start for p in data}}
     result, used = [], set()
     for name, start in bases.items():
         body = obj.sections[name]
@@ -474,7 +612,12 @@ def sites(obj, imports, base, retail, functions, data=(), *, assisted=False, con
                         and sym.kind == "func" and not sym.local and not sym.value
                         and sym.section == ".text."+sym.name and sym.section not in code,
                         f"invalid retained call at {pc:#x}")
-            if sym.section is None or sym.name in external:
+            if sym.name == "_gp":
+                require(assisted and name in code
+                        and section_refs.gp_pair(retail, body, start, r, partners, functions),
+                        f"invalid linker GP at {pc:#x}")
+                origin, section_name = retail.gp, "SHN_ABS"
+            elif sym.section is None or sym.name in external:
                 require(not sym.local and sym.name in by_name, f"unsupported import at {pc:#x}")
                 dest = by_name[sym.name]
                 origin, section_name = dest.address, dest.section
@@ -521,7 +664,7 @@ def sites(obj, imports, base, retail, functions, data=(), *, assisted=False, con
         if name not in code or text:
             require(retail.read(start, body.size) == payload, f"unproven {name} bytes or padding at {start:#x}")
     for p in data:
-        members = [s for s in obj.symbols if s.section == p.section and s.kind != "section"]
+        members = [s for s in obj.symbols if s.section == p.selector and s.kind != "section"]
         anchors = {target for pc, _, _, target in result if p.start <= target < p.start+p.size
                    and any(s.address <= pc < s.address+s.size for s in functions)}
         if p.section == ".lit4":
@@ -534,9 +677,11 @@ def sites(obj, imports, base, retail, functions, data=(), *, assisted=False, con
                     f"unanchored reservation in {p.obj}")
         elif not anchors:
             blob = retail.read(p.start, p.size)
-            section_data = retail.section(p.section).data
-            require((blob and any(blob) and section_data.find(blob) == section_data.rfind(blob))
-                    or (assisted and imported_object(p, members, consumers)),
+            stored = retail.section(p.section).data
+            require((blob and any(blob) and stored.find(blob) == stored.rfind(blob))
+                    or (assisted and (imported_object(p, members, consumers)
+                                      or section_data.zero_words(retail, p, members, consumers)
+                                      or section_refs.indirect_string(retail, obj, p, data, functions, result))),
                     f"ambiguous unreferenced {p.section} at {p.start:#x}")
     require(used | {s.name for s in common} == by_name.keys(), "unused or missing import")
     for s in common:
@@ -549,13 +694,15 @@ def sites(obj, imports, base, retail, functions, data=(), *, assisted=False, con
 def retained_common(retail, name, align, length, data):
     """A retained strong definition resolves the tentative symbol without allocating a common pool."""
     mapped = retail.by_name.get(identifier(name), [])
-    bss = retail.section(".bss")
-    require(len(mapped) == 1 and not mapped[0].is_func and 0 < mapped[0].size <= length
-            and bss.data is None, f"unproven COMMON extent {name}")
+    bss = retail.section_of(mapped[0].address) if len(mapped) == 1 else None
+    require(bss and bss.name in (".bss", ".sbss") and bss.data is None
+            and not mapped[0].is_func and 0 < mapped[0].size <= length
+            and (bss.name == ".bss" or mapped[0].size == length), f"unproven COMMON extent {name}")
     base = mapped[0].address
     end = base+length
     require(0 < align <= 256 and not align & (align-1) and not base % align
-            and bss.address < base < end <= bss.address+bss.size and overlaps_map(retail, base, length) == mapped,
+            and bss.address < base < end <= bss.address+bss.size
+            and [s for s in overlaps_map(retail, base, length) if not section_refs.linker_gp(retail, s)] == mapped,
             f"unproven COMMON interval {name}")
     if mapped[0].size != length:
         # Only a complete, anchored private BSS piece belonging to this same input
@@ -564,7 +711,46 @@ def retained_common(retail, name, align, length, data):
         require(len(after) == 1 and not after[0].is_func and after[0].size > 0
                 and any(p.section == p.selector == ".bss" and p.start == end and p.size == after[0].size
                         for p in data), f"missing COMMON successor {name}")
-    return Symbol(name, base, length, ".bss", RETAINED, "STT_OBJECT", False)
+    return Symbol(name, base, length, bss.name, RETAINED, "STT_OBJECT", False)
+
+
+def overridden_common(retail, name, align, length):
+    """Record a request, never its allocation. A one-byte map label only proves a base."""
+    mapped = retail.by_name.get(identifier(name), [])
+    bss = retail.section(".bss")
+    require(len(mapped) == 1 and not mapped[0].is_func and mapped[0].size == 1
+            and bss.data is None and bss.address < mapped[0].address < bss.address+bss.size
+            and 1 < align <= 256 and not align & (align-1) and not mapped[0].address % align
+            and align <= length <= bss.size and not length % align
+            and overlaps_map(retail, mapped[0].address, 1) == mapped, f"invalid overridden COMMON {name}")
+    return name, mapped[0].address, align, length
+
+
+def check_overrides(units, retained):
+    """A tentative declaration may neither create a definition nor justify a use.
+
+    Other objects must already require exactly the same unsized strong
+    retained label through complete text HI/LO pairs. The map and linked
+    symbol inventory then verify that Gold allocated no common storage.
+    """
+    seen = set()
+    for u in units:
+        if not isinstance(u, CommonUnit):
+            continue
+        for name, base, _, _ in u.overridden:
+            label = Symbol(name, base, 0, ".bss", RETAINED, "STT_OBJECT", False)
+            require(name not in seen and label in retained and all(n != name for _, _, n, _ in u.relocations),
+                    f"missing independent COMMON override {name}")
+            seen.add(name)
+            consumers = set()
+            for peer in units:
+                if peer is u or label not in peer.imports:
+                    continue
+                fields = {kind for pc, kind, n, addr in peer.relocations
+                          if n == name and addr == base and peer.covers(pc)}
+                if {R_MIPS_HI16, R_MIPS_LO16} <= fields:
+                    consumers.add(peer.source)
+            require(len(consumers) >= 2, f"insufficient COMMON consumers {name}")
 
 
 def common_symbol(retail, name, align, length, path):
@@ -735,7 +921,13 @@ def function_sections(elf, obj, row, entries, path, retail):
     for s in table.iter_symbols():
         if s["st_info"]["type"] != "STT_FUNC":
             continue
-        name, index = identifier(s.name), s["st_shndx"]
+        key = constructors.function_key(s.name) if source.endswith(".cc") else None
+        if key:
+            require(s.name in keep and key[1] in original and original[key[1]].value == 0
+                    and not original[key[1]].local, "invalid constructor key")
+        else:
+            identifier(s.name)
+        name, index = s.name, s["st_shndx"]
         require(name in original and name not in seen and isinstance(index, int) and 0 < index < elf.num_sections(),
                 f"unexpected split function {name}")
         sec = elf.get_section(index)
@@ -778,21 +970,31 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
     entries = [e for e in ledger if e.source == source]
     expected = sorted((e.symbol, e.address, e.size) for e in entries)
     proven = [f for f in row["functions"] if f["status"] == "EXACT" and f["inline_asm"] is False]
-    require((native or len(proven) == len(row["functions"]))
+    sectioned = native and not section(elf, ".text")[1]["sh_size"]
+    require((sectioned or len(proven) == len(row["functions"]))
             and sorted((f["symbol"], int(f["address"], 16), f["size"]) for f in proven) == expected,
             f"{source}: checker or ledger disagreement")
     word = source == stage6.CASES["ht_gblpara"][0]
     named, discarded, callbacks = {}, {}, {}
+    absent = []
     allowed = ALLOCATED.copy()
     if native:
         require(not word, "data-only provider")
         original = compare.read_object(checker)
-        named, discarded = function_sections(elf, original, row, entries, path, retail)
-        for name in [*(p.selector for p in named.values()), *discarded]:
-            allowed[name] = ownership.SECTIONS[".text"]
-            allowed[".rel"+name] = ALLOCATED[".rel.text"]
+        if sectioned:
+            named, discarded = function_sections(elf, original, row, entries, path, retail)
+            for name in [*(p.selector for p in named.values()), *discarded]:
+                allowed[name] = ownership.SECTIONS[".text"]
+                allowed[".rel"+name] = ALLOCATED[".rel.text"]
+        else:
+            require(cpp and assisted and bind_common, "unexpected whole-text variant")
+        if assisted and cpp:
+            for s in original.symbols:
+                if s.section == ".data" and s.kind == "object" and s.local and s.size == 8:
+                    allowed[".data."+s.name] = DATA[".data"]
     _, gp0 = ownership.inventory(elf, len(data), compiled=None if word else allowed, data_word=word)
     require(gp0 == 0 or (not word and gp0 == 0x4000), "unexpected gp0")
+    frame = held = None
     data_pieces = ()
     idx, text = section(elf, ".text")
     si, table = section(elf, ".symtab")
@@ -803,7 +1005,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         item = measured["owned"]
         base, size, name = int(item["address"], 16), item["size"], item["section"]
     else:
-        if native:
+        if sectioned:
             base = min(p.start for p in named.values())
             size, name = sum(p.size for p in named.values()), ".text"
         else:
@@ -825,36 +1027,65 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         obj = compare.read_object(path)
         omitted = set()
         if native:
-            omitted = check_section_data(original, obj, cpp=cpp)
+            if assisted:
+                held = frame_data.retained(original, retail, base, native=obj)
+            split = {n for n in obj.sections if n.startswith(".data.")}
+            require(split == ({n for n, _, _ in held.members} if held else set()), "unproved split data")
+            omitted = check_section_data(original, held.joined(obj) if held else obj, cpp=cpp)
+            if not sectioned:
+                if held:
+                    require(held.members and not omitted, "unexpected whole-text frame")
+                else:
+                    check_no_rtti(original, obj)
         else:
             original = obj
         results = compare.check_object(original, retail)
-        if native:
+        if sectioned:
             kept = {e.symbol for e in entries}
             reports = {f["symbol"]: f for f in row["functions"]}
             callbacks = {f.symbol: checked_retained(retail, reports[f.symbol], f)
                          for f in results if f.symbol not in kept}
+            if cpp and assisted:
+                absent = [f.symbol for f in results if f.symbol not in kept
+                          and unplaced_function(retail, ledger, obj, reports[f.symbol], f)]
             results = [f for f in results if f.symbol in kept]
+        if native or assisted and bind_common:
             # The compiler can reserve an unused file-local word with no placement evidence.
             sbss = obj.sections.get(".sbss")
-            if (sbss and sbss.size and not sbss.relocs
-                    and all(s.local and s.name not in retail.by_name for s in obj.symbols
-                            if s.section == ".sbss" and s.kind != "section")
+            scratch = [s for s in obj.symbols if s.section == ".sbss" and s.kind != "section"]
+            if (sbss and sbss.size == 4 and not sbss.relocs and len(scratch) == 1
+                    and scratch[0].local and scratch[0].kind == "notype" and not scratch[0].value
+                    and not scratch[0].size and scratch[0].name not in retail.by_name
                     and not any(r.symbol.section == ".sbss" for b in obj.sections.values() for r in b.relocs)):
                 discarded[".sbss"] = sbss.size
+            for section_name in (".data", ".rodata"):
+                if private_constants(obj, section_name) and original.sections.get(section_name) == obj.sections[section_name]:
+                    discarded[section_name] = obj.sections[section_name].size
         require(all(f.status == "EXACT" for f in results) and
                 sorted((f.symbol, f.address, f.size) for f in results) == expected, f"retail mismatch: {source}")
-        data_pieces = data_layout(elf, original, results, retail, str(path), assisted=assisted,
-                                  discarded=discarded.keys() | omitted)
+        if assisted and not native:
+            frame = frame_data.prove(original, retail, base, allow_boundary=cpp and bind_common)
+            if isinstance(frame, frame_data.Retained):
+                held, frame = frame, None
+        if held:
+            require(not discarded and not omitted, "incomplete frame contributor")
+            discarded[".data"] = held.size
+        require(frame or frame_data.TABLE not in obj.sections, "unproven exception table")
+        data_pieces = data_layout(elf, original, results, retail, str(path), assisted=assisted, frame=frame,
+                                  discarded=discarded.keys() | omitted, native=obj if native else None)
+        if held:
+            for selector, addr, length in held.members:
+                require(elf.get_section_by_name(selector)["sh_addralign"] == 8, "descriptor alignment")
+                data_pieces += (Piece(".data", addr, length, str(path), selector),)
         require(not gp0 or any(p.section in (".lit4", ".sdata", ".sbss") for p in data_pieces),
                 "gp0 without small data")
-    data_indices = {elf.get_section_index(p.section): p for p in data_pieces}
+    data_indices = {elf.get_section_index(p.selector): p for p in data_pieces}
     symbols, imports, markers = [], [], []
-    retained_calls, retained_labels = [], []
+    retained_calls, retained_labels, private_data = [], [], []
+    vector_loads = []
     unmapped, resized = [], []
-    common, tentative = [], []
-    # Only a complete assisted C++ object can supply a counted initialiser.
-    # Its additional names remain provisional until the whole proof succeeds.
+    common, tentative, unplaced, overridden = [], [], [], []
+    # Names of counted initialisers are provisional until the whole proof succeeds.
     ctor = cpp and assisted and any(constructors.initialiser(e.symbol) for e in entries)
     unused, globals_seen = [], set()
     for i, sym in enumerate(table.iter_symbols()):
@@ -865,7 +1096,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         require(sh != "SHN_ABS" and (sh != "SHN_COMMON" or assisted and not word and not cpp)
                 and (not isinstance(sh, int) or sh < 0xff00),
                 f"forbidden section {sh} for {n}")
-        dropped = native and isinstance(sh, int) and elf.get_section(sh).name in discarded
+        dropped = isinstance(sh, int) and elf.get_section(sh).name in discarded
         weak = info["bind"] == "STB_WEAK"
         require((info["bind"] in ("STB_GLOBAL", "STB_LOCAL") or weak and dropped and kind == "STT_FUNC")
                 and sym["st_other"]["visibility"] == "STV_DEFAULT",
@@ -884,35 +1115,64 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
                         f"unsupported COMMON pool {n}")
                 common.append(common_symbol(retail, n, value, length, path))
                 symbols.extend(common)
+            elif assisted and not native and i not in referenced and n not in retail.by_name:
+                unplaced.append((n, value, length))
+            elif (assisted and not native and i not in referenced and length > 1
+                  and len(retail.by_name[n]) == 1 and retail.by_name[n][0].size == 1):
+                overridden.append(overridden_common(retail, n, value, length))
             else:
                 tentative.append(retained_common(retail, n, value, length, data_pieces))
         elif sh == "SHN_UNDEF":
             require(not local and not word and not value and kind == "STT_NOTYPE", f"invalid import {n}")
-            if allow_unused and i not in referenced:
+            if bind_common and assisted and n == "_gp" and i in referenced:
+                require(not length, "sized linker GP")
+            elif allow_unused and i not in referenced:
                 unused.append((identifier(n), length))
             elif ctor and constructors.vtable(n):
                 imports.append(_binding(retail, n, length, ledger, False))
             else:
                 imports.append(binding(retail, n, length, cpp_ledger=ledger if cpp else None, quoted=assisted))
-        elif native and sh in named:
+        elif sectioned and sh in named:
             p = named[sh]
             require(kind == "STT_FUNC", f"unexpected text definition {n}")
             symbols.append(Symbol(n, p.start, length, ".text", str(path), kind, local))
         elif dropped:
+            if held and elf.get_section(sh).name == ".data":
+                require(i not in referenced and not value and not length and
+                        ((local and kind == "STT_NOTYPE" and n == "__FRAME_BEGIN__")
+                         or (not local and kind == "STT_OBJECT" and n == held.name)), "live frame alias")
+                continue
+            if elf.get_section(sh).name in (".data", ".rodata"):
+                require(local and kind == "STT_OBJECT" and i not in referenced, f"live discarded data {n}")
+                private_data.append((elf.get_section(sh).name, n, value, length))
+                continue
             if local and kind == "STT_NOTYPE":
                 require(i not in referenced and not length and value < elf.get_section(sh)["sh_size"],
                         f"invalid discarded label {n}")
                 continue
             require(kind == "STT_FUNC" and weak == (i in referenced), f"live discarded function {n}")
-            if not local:
+            if n in absent:
+                require(not local and not weak and not value and length == discarded[".text."+n],
+                        "unproven omitted definition")
+            elif not local:
                 dest = callbacks.get(n) or binding(retail, n, 0, cpp_ledger=ledger if cpp else None)
                 require(dest.kind == "STT_FUNC" and dest.size in (0, length), f"invalid retained function {n}")
                 (retained_calls if weak else retained_labels).append(dest)
         elif sh in data_indices:
             p = data_indices[sh]
+            if frame and frame.marker(p.section, n):
+                require(not length and value < p.size and ((not local and kind == "STT_OBJECT" and n == frame.name)
+                        or (local and kind == "STT_NOTYPE" and n != frame.name)), "invalid frame alias")
+                marker = Symbol(n, p.start + value, 0, p.section, str(path), kind, local)
+                symbols.append(marker if local else _FrameSymbol(**vars(marker), slot=frame.slot))
+                continue
             anchored = (assisted and local and p.section == ".data" and not length
                         and any((p.section, value) in f.variables for f in results))
-            require(kind == "STT_OBJECT" and (length or anchored) or
+            prefix = (sectioned and assisted and kind == "STT_NOTYPE" and local and not value and not length
+                      and p.section == ".data" and section_data.vector_prefix(retail, p, obj, discarded, n, named.values()))
+            if prefix:
+                vector_loads.append((prefix, p.start))
+            require(kind == "STT_OBJECT" and (length or anchored) or prefix or
                     (kind == "STT_NOTYPE" and local and not length and p.section in (".bss", ".sbss")),
                     f"invalid data definition {n}")
             require(value + max(1, length) <= p.size, f"data symbol extent {n}")
@@ -932,7 +1192,7 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
         elif kind == "STT_NOTYPE":
             require(local and sh == idx and not value and not length, f"invalid marker {n}")
             markers.append(n)
-            symbols.append(Symbol(n, mixed.BASE if word or native else base, 0, ".text", str(path), kind, True))
+            symbols.append(Symbol(n, mixed.BASE if word or sectioned else base, 0, ".text", str(path), kind, True))
         else:
             require((word and kind == "STT_OBJECT" and sh == item["input_section"]) or
                     (not word and kind == "STT_FUNC" and sh == idx), f"unexpected definition {n}")
@@ -954,8 +1214,8 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
                 expected_name = _cpp_mapping(retail, s.name, ledger, definition=s.address,
                                              local_source=source if s.local else None).name
             require(mapped and mapped.name == expected_name and len(retail.at[s.address]) == 1 and s.size > 0
-                    and not s.size % 4 and (native or s.address == (cursor+7) & ~7), f"function placement {s.name}")
-            if native:
+                    and not s.size % 4 and (sectioned or s.address == (cursor+7) & ~7), f"function placement {s.name}")
+            if sectioned:
                 continue
             gap = s.address - cursor
             require(not any(body[cursor-base:s.address-base]) and retail.read(cursor, gap) == bytes(gap),
@@ -963,10 +1223,10 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
             internal += gap
             cursor = s.address + s.size
             tail = mapped.span - s.size
-        require(native or cursor == base + size and 0 <= tail < 8 and retail.read(cursor, tail) == bytes(tail),
+        require(sectioned or cursor == base + size and 0 <= tail < 8 and retail.read(cursor, tail) == bytes(tail),
                 "text extent or terminal padding")
         parts = tuple(sorted(named.values(), key=lambda p: p.start))
-        loads = tuple(sorted(pair for p in data_pieces if native and p.section == ".lit4"
+        loads = tuple(sorted(pair for p in data_pieces if sectioned and p.section == ".lit4"
                              for pair in retained_literals(retail, p, obj, discarded, retained_calls)))
         relocations = sites(obj, imports, base, retail, functions, data_pieces, assisted=assisted,
                             consumers=row.get("consumers", ()), common=common+tentative, text=parts,
@@ -977,22 +1237,42 @@ def provider(row, pin, ledger, retail, image=None, phase=None, *, allow_unused=T
                         or static_member(retail, sym, relocations, row.get("declarations", ())),
                         f"unproven data export {sym.name}")
             if not sym.local and sym.name in resized:
-                require(paired_array(retail, sym, data_pieces, symbols, relocations, row.get("callers", ())),
+                require(paired_array(retail, sym, data_pieces, symbols, relocations, row.get("callers", ()))
+                        or (sectioned and elf.get_section_by_name(sym.section)["sh_addralign"] == 16
+                            and section_data.vector_extent(retail, sym, data_pieces, functions, relocations)),
                         f"unproven data extent {sym.name}")
         for s in tentative:
             if retail.by_name[s.name][0].size != s.size:
                 require(any(p.start == s.address+s.size and private_block(retail, p, symbols, relocations)
                             for p in data_pieces), f"unanchored COMMON boundary {s.name}")
+        if unplaced:
+            imports.append(section_data.common_gap(retail, unplaced, tentative, data_pieces, symbols,
+                                                   relocations, row.get("consumers", ())))
         imports.extend(tentative)
         data_pieces += tuple(Piece(".bss", s.address, s.size, s.obj, "COMMON") for s in common)
-    if native:
+    if sectioned:
         unit = SectionedUnit(source, str(path), pin, name, base, size, 0, 0, tuple(symbols),
                              tuple(imports + retained_calls + retained_labels), relocations, data_pieces, gp0,
-                             tuple(unused), parts, tuple(sorted(discarded.items())), loads)
+                             tuple(unused), text_sections=parts, discarded=tuple(sorted(discarded.items())),
+                             literal_loads=loads, private_data=tuple(private_data), unmapped_functions=tuple(absent),
+                             vector_loads=tuple(vector_loads), retained_frame=held)
+        if ctor:
+            unit = checked_handlers(retail, unit)
         unit.validate()
         return unit
-    unit = Unit(source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports),
-                relocations, data_pieces, gp0, tuple(unused))
+    fields = (source, str(path), pin, name, base, size, internal, tail, tuple(symbols), tuple(imports),
+              relocations, data_pieces, gp0, tuple(unused))
+    if native:
+        unit = AuxiliaryUnit(*fields, discarded=tuple(sorted(discarded.items())), retained_frame=held,
+                             profile="-fdata-sections" if held else "-fno-rtti")
+        unit.validate()
+    elif discarded:
+        require(not overridden, "mixed COMMON and discarded data")
+        unit = FilteredUnit(*fields, discarded=tuple(sorted(discarded.items())),
+                            private_data=tuple(private_data), retained_frame=held)
+        unit.validate()
+    else:
+        unit = CommonUnit(*fields, overridden=tuple(overridden)) if overridden else Unit(*fields)
     return checked_handlers(retail, unit) if ctor else unit
 
 
@@ -1196,6 +1476,11 @@ def private_array(proof, part, target, units):
                        % (pair[0].name.encode(), end-base, pair[1].name.encode()))
         if proof.listing(entry).count(declaration) == 1:
             return base, end, pc
+    # For a complete checker object the two loads can be in distinct functions.
+    if isinstance(proof, hilo_proof.Callers) and proof.rows.get(unit.source, {}).get("object") == unit.obj:
+        entry = proof.entries.get(unit.start)
+        if entry and entry.source == unit.source:
+            return section_refs.reservation(retail, unit, part, target, proof.listing(entry))
     return None
 
 
@@ -1252,6 +1537,10 @@ def export_literal(proof, pc, section, target, owned, compiled, dest, numeric):
             or proof.retail.word(pc) != target):
         return None
     kind = numeric.get(pc)
+    if kind == "draw positions" and section == ".sdata":
+        require(overlaps_map(proof.retail, dest.address, dest.size)
+                == [binary.Symbol(dest.name, dest.address, False, dest.size)], "ambiguous draw target")
+        return pc, target, kind, dest.name, dest.address, dest.size
     if kind in ("font dimensions and codes", "VIF MPG", "2/pi"):
         require(field_map(proof.retail, pc, kind), f"conflicting scalar map at {pc:#x}")
         return pc, target, kind, dest.name, dest.address, dest.size
@@ -1468,12 +1757,24 @@ def scalar_destination(retail, part, dest, target):
                           and mapped[0].address == dest.address and target-dest.address < mapped[0].size <= dest.size)
 
 
+def compiled_pool(proof, unit, pc):
+    entry = next((proof.entries[s.address] for s in unit.symbols if s.kind == "STT_FUNC"
+                  and s.address in proof.entries and proof.entries[s.address].source == unit.source), None)
+    if entry:
+        return scalars.compiled_literal(proof.retail, unit, pc, proof.listing(entry))
+
+
 def compiled_scalar(proof, units, owned, dest, pc, target, section):
     """Require an interior target and a typed, independently checked consumer."""
     retail = proof.retail
     part = owned[target]
     if retail.word(pc) != target:
         return None
+    if section == ".rodata":
+        owner = next(u for u in units if u.obj == owned[pc].obj)
+        kind = compiled_pool(proof, owner, pc)
+        if kind:
+            return pc, target, "compiled " + kind
     if dest:
         if not scalar_destination(retail, part, dest, target):
             return None
@@ -1485,8 +1786,10 @@ def compiled_scalar(proof, units, owned, dest, pc, target, section):
     elif not private_array(proof, part, target, units):
         return None
     unit = next(u for u in units if u.obj == owned[pc].obj)
-    if section == ".data" and target % 4 and compiled_light_row(proof, unit, pc, None):
-        return pc, target, "compiled light channels"
+    if section == ".data" and (target % 4 or dest and dest.section == ".data" and
+            overlaps_map(retail, dest.address, dest.size) == [binary.Symbol(dest.name, dest.address, False, dest.size)]):
+        if compiled_light_row(proof, unit, pc, None):
+            return pc, target, "compiled light channels"
     if section == ".sdata" and ui_fields.compiled_vector(retail, units, pc, proof=proof):
         return pc, target, "compiled draw vector"
     base = owned[pc].start
@@ -1512,6 +1815,7 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
     compiled = {a for u in units for a in u.text_words()}
     fields = {pc: (kind, target) for u in units for pc, kind, _, target in u.relocations}
 
+    slots = {s.slot: s for u in units for s in u.symbols if isinstance(s, _FrameSymbol)}
     sources = {u.obj: u.source for u in units}
 
     def check(target, condition, reason):
@@ -1563,7 +1867,14 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
         word, = struct.unpack_from("<I", code, low-mixed.BASE)
         check(target, high not in compiled and low not in compiled, f"split HI/LO path at {high:#x}")
         local = owned[target] in private
-        if (proof and owned[target].section == ".sbss" and not indirect
+        if (proof and not local and target not in exports and owned[target].section in (".data", ".bss")
+                and section_pairs.prove(proof, high, low, target, None, units)):
+            local = True
+        elif (proof and owned[target].section == ".data" and not indirect and target not in exports
+              and any(section_data.vector_pair(proof.retail, u, owned[target], high, low, target)
+                      for u in units if u.obj == owned[target].obj)):
+            local = True
+        elif (proof and owned[target].section == ".sbss" and not indirect
                 and startup_clear(proof.retail, high, low, target)):
             local = True
         elif proof and owned[target].section == ".sdata" and not indirect and target not in exports:
@@ -1583,7 +1894,8 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
         elif indirect or word >> 26 == 13 or any(pc in labels for pc in range(high+4, low+4, 4)):
             witness = proof and proof(high, low, target, exports.get(target))
             if not witness and proof:
-                witness = proof.joined(high, low, target, exports.get(target), units)
+                witness = (proof.joined(high, low, target, exports.get(target), units)
+                           or section_pairs.prove(proof, high, low, target, exports.get(target), units))
             check(target, witness, f"ambiguous HI/LO path at {high:#x}")
             if witness == "literal":
                 continue
@@ -1608,6 +1920,12 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
                     continue
                 pc = sec.addr + 4*i
                 require(all(owned.get(pc+j) == owned.get(pc) for j in range(4)), f"split pointer at {pc:#x}")
+                if pc in slots:
+                    s = slots.pop(pc)
+                    require(pc not in owned and pc not in refs and sec.name == ".data" and target == s.address
+                            and owned[target].obj == s.obj, "wrong frame registration")
+                    refs[pc] = (s.name, R_MIPS_32, 0)
+                    continue
                 if pc in owned:
                     if proof and evidence is not None and pc not in fields:
                         witness = compiled_scalar(proof, units, owned, exports.get(target), pc, target, sec.name)
@@ -1637,6 +1955,7 @@ def incoming(code, image, layout, units, refs, edges, *, proof=None, evidence=No
                             evidence.append(witness)
                             continue
                     redirect(pc, R_MIPS_32, target)
+    require(not slots, "missing frame registration")
     edges.sort(key=lambda e: int(e[0], 16))
 
 
@@ -1665,11 +1984,12 @@ def compiled_light_row(proof, unit, pc, kind):
     if len(records) != 1 or records[0].is_func or records[0].size != 40 or pc % 4:
         return False
     base = records[0].address
-    if (pc-base not in ((36,) if kind == "ambient colour" else (24, 28, 32))
+    if (pc-base not in ((36,) if kind == "ambient colour" else (24, 28, 32, 36))
             or overlaps_map(proof.retail, base, 40) != records):
         return False
     parts = {base+24: p for p in unit.data if p.start <= base <= p.start+p.size-40}
-    return bool(scalars.retained_literal(proof, base+24, ".data", parts, (), provider=unit))
+    return bool(scalars.retained_literal(proof, base+24, ".data", parts, (), provider=unit,
+                                         ambient=pc-base == 36))
 
 
 def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=None):
@@ -1679,6 +1999,7 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
             require(retail is not None, "missing constructor evidence")
             constructors.verify_graph(retail, u, units)
     numeric = scalars.evidence(image, retail, units) if retail is not None else {}
+    frame_words = frame_data.scalars(retail) if retail and evidence is not None else {}
     if retail is not None and proof:
         require(proof.retail is retail, "unbound UI proof")
         for pc in ui_fields.sites(retail, units, proof):
@@ -1697,6 +2018,12 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
                     pc = sec.addr + 4*i
                     require(all(data.get(pc+j) == data.get(pc) for j in range(1, 4)),
                             f"split stored word at {pc:#x}")
+                    if pc in frame_words and pc in data:
+                        require(pc not in fields and numeric.get(pc) in (None, "CIE CFA", "saved register offsets")
+                                and retail.word(pc) == addr
+                                and any(s.address <= addr < s.address+s.size for s in functions), "invalid frame scalar")
+                        evidence.append((pc, addr, frame_words[pc]))
+                        continue
                     if pc in data:
                         if fields.get(pc) == addr:
                             continue
@@ -1714,6 +2041,9 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
                             elif kind is None and scalars.compiled_route_limit(retail, units, pc):
                                 numeric[pc] = "route upper limit"
                                 proven = True
+                            elif kind is None and scalars.compiled_route_limit(retail, units, pc, lower=True):
+                                numeric[pc] = "route lower limit"
+                                proven = True
                             elif scalars.compiled_route_distance(retail, units, pc):
                                 numeric[pc] = "route distance"
                                 proven = True
@@ -1721,6 +2051,12 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
                             unit = next(u for u in units if u.source == data[pc])
                             if compiled_light_row(proof, unit, pc, kind):
                                 numeric[pc] = kind or "light channels"
+                                proven = True
+                        if proof and sec.name == ".rodata" and kind in (None, "2/pi") and not proven:
+                            unit = next(u for u in units if u.source == data[pc])
+                            literal = compiled_pool(proof, unit, pc)
+                            if literal:
+                                numeric[pc] = literal
                                 proven = True
                         if pc in fields or addr in starts or not proven:
                             raise UnprovenReference(data[pc], f"unrelocated table at {pc:#x}")
@@ -1737,6 +2073,9 @@ def stored_entries(image, layout, units, *, retail=None, evidence=None, proof=No
                             continue
                         raise UnprovenReference(owned[addr], f"stored interior reference at {pc:#x} to {addr:#x}")
                     result.append((pc, addr, starts[addr]))
+    for u in units:
+        if isinstance(u, FilteredUnit) and u.retained_frame:
+            u.retained_frame.check_retained(data, result)
     return result
 
 
@@ -1774,8 +2113,10 @@ def plan(units, layout):
     named = set()
     cuts = []
     for u in units:
-        if isinstance(u, SectionedUnit):
+        if isinstance(u, FilteredUnit):
             u.validate()
+            named.update(p for p in u.data if p.section == ".data" and p.selector.startswith(".data."))
+        if isinstance(u, SectionedUnit):
             named.update(u.text_sections)
             cuts.extend(u.text_sections)
         else:
@@ -1795,6 +2136,7 @@ def plan(units, layout):
                 raise UnprovenReference(u.source, f"undefined {s.name} at {s.address:#x} overlaps own {s.section}")
     defined = tuple(s for u in units for s in u.symbols)
     retained = resolve(cuts, defined, (s for u in units for s in u.imports))
+    check_overrides(units, retained)
     definitions = defined + retained
     owners = {s.name: s for s in definitions if not s.local}
     units = tuple(replace(u, imports=tuple(owners[s.name] for s in u.imports)) for u in units)
@@ -1802,6 +2144,9 @@ def plan(units, layout):
     for u in units:
         imports = {s.name: s for s in u.imports}
         if isinstance(u, SectionedUnit):
+            for raw in u.unmapped_functions:
+                require(raw not in owners and all(compare.demangle(n) != compare.demangle(raw) for n in owners),
+                        f"unexpected definition for {raw}")
             for name, _ in u.discarded:
                 if name.startswith(".text.") and name[6:] in imports:
                     require(imports[name[6:]].obj == RETAINED, f"compiled fallback for discarded {name}")
@@ -1813,6 +2158,9 @@ def plan(units, layout):
 
 
 def symbol_name(s, quoted):
+    if (quoted and isinstance(s, _FrameSymbol) and not s.local and not s.size and s.obj != RETAINED
+            and s.section == ".data" and s.kind == "STT_OBJECT" and frame_data.key(s.name)):
+        return s.name
     if quoted and isinstance(s, _HandlerSymbol) and not s.local:
         if s.obj != RETAINED and s.kind == "STT_FUNC" and constructors.initialiser(s.name):
             return s.name
@@ -1828,6 +2176,9 @@ def label(s):
 
 
 def expression(dest, addend):
+    if isinstance(dest, _FrameSymbol):
+        require(type(addend) is int and addend == 0, "invalid frame addend")
+        return symbol_name(dest, True)
     name = identifier(dest.name)
     require(type(addend) is int and 0 <= addend < dest.size, f"bad addend for {name}")
     return f"{name}+{addend}" if addend else name
@@ -1839,7 +2190,7 @@ def redirect_instruction(line, pc, ref, targets, layout):
         require(line.split() in (["jal", old], ["j", old]), f"wrong jump at {pc:#x}")
         return line.replace(old, identifier(ref))
     name, kind, addend = (ref, R_MIPS_GPREL16, 0) if isinstance(ref, str) else ref
-    if name in ("base_bss", "base_sbss", "base_sdata", "base_lit4"):
+    if name in ("base_bss", "base_sbss", "base_sdata", "base_lit4", "base_data"):
         sec = next(s for s in layout if "base_" + s.name[1:] == name)
         if name in ("base_sbss", "base_lit4") and kind == R_MIPS_GPREL16:
             require(type(addend) is int and 0 <= addend <= sec.size-4
@@ -1939,7 +2290,7 @@ def script(layout, pieces, definitions, *, quote_imports=False, units=()):
              f"  _gp = {binary.GP:#x};", "  /DISCARD/ : { retained.o(.text)",
              "    *(.reginfo .MIPS.abiflags .pdr .gnu.attributes .mdebug) }"]
     for u in units:
-        if isinstance(u, SectionedUnit):
+        if isinstance(u, FilteredUnit):
             u.validate()
             require(re.fullmatch(r"/[A-Za-z0-9_./+-]+", u.obj), "unsafe discard path")
             lines[-1:-1] = [f'    "{u.obj}"({name})' for name, _ in u.discarded]

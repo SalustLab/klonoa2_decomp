@@ -100,3 +100,9 @@ def test_compiler_and_preprocessor_use_the_same_library_flags(tmp_path, monkeypa
         assert (f"-I{tmp_path}/gcc" in argv) is libgcc
         assert (f"-I{tmp_path}/src/runtime/libgcc" in argv) is libgcc
         assert (f"-I{tmp_path}/include/sdk" in argv) is (not external and not libgcc)
+    # The auxiliary Gold pass must reuse the entire invocation profile,
+    # including wrapper include order, without mutating the checker flags.
+    options = toolchain.compiler_options(tmp_path, source)
+    assert calls[0][2:calls[0].index("-save-temps")] == options == calls[1][2:-3]
+    options.append("-ffunction-sections")
+    assert "-ffunction-sections" not in toolchain.compiler_options(tmp_path, source)

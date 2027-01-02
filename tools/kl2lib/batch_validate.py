@@ -8,7 +8,7 @@ from operator import attrgetter
 
 from elftools.elf.elffile import ELFFile
 
-from . import batch, binary, ownership, rebuild, scalars, stage6
+from . import batch, binary, ownership, rebuild, scalars, section_pairs, stage6
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
 from .mixed import BASE, PC16
 from .ownership import require, section
@@ -30,7 +30,7 @@ def _part(parts, address):
     return p
 
 
-def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
+def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=(), omitted=()):
     """Count full identities, not names. Different objects can have identical local markers."""
     _, table = section(elf, ".symtab")
     require(table["sh_type"] == "SHT_SYMTAB" and table["sh_entsize"] == 16
@@ -40,6 +40,9 @@ def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
     expected["", "SHN_UNDEF", 0, 0, "STT_NOTYPE", True] += 1
     for name, size in undefined:
         expected[name, "SHN_UNDEF", 0, size, "STT_NOTYPE", False] += 1
+    for name, (size, kind) in omitted:
+        require(linked, "omitted global in retained input")
+        expected[name, "SHN_UNDEF", 0, size, kind, False] += 1
     if linked:
         expected["_gp", "SHN_ABS", binary.GP, 0, "STT_NOTYPE", False] += 1
         for i, sec in enumerate(elf.iter_sections()):
@@ -85,6 +88,28 @@ def _symbols(elf, definitions, parts, labels, *, linked=False, undefined=()):
         strings = b"".join(name.encode() + b"\0" for name in dict.fromkeys(s.name for s in symbols))
         require(elf.get_section_by_name(".strtab").data() == strings, "symbol strings")
     return symbols
+
+
+def verified_pairs(proof, units, references):
+    """GAS may group one HI with a later LO. Replay both redirected uses."""
+    verified = set()
+    for (hi, lo, target), record in list(proof.used.items()):
+        source, name, kind = record
+        if kind == "relocation":
+            verified.add((hi, lo))
+        elif kind in ("section pair", "guarded callback", "table callbacks"):
+            matches = [s for u in units if u.source == source for s in u.symbols
+                       if s.name == name and s.address == target]
+            require(len(matches) == 1, "unbound pair owner")
+            sym, = matches
+            label = "base_"+sym.section[1:] if sym.local else name
+            offset = target-proof.retail.section(sym.section).address if sym.local else 0
+            require(references.get(hi) == (label, R_MIPS_HI16, offset)
+                    and references.get(lo) == (label, R_MIPS_LO16, offset)
+                    and section_pairs.prove(proof, hi, lo, target, None if sym.local else sym, units) == kind
+                    and proof.used[hi, lo, target] == record, "unproven section pair")
+            verified.add((hi, lo))
+    return verified
 
 
 def early_low(pc, idx, refs, paired, verified):
@@ -139,7 +164,8 @@ def _redirect(pc, kind, target, exports, fields, references, symbols):
             and symbols[idx].name == name and symbols[idx]["st_shndx"] == "SHN_UNDEF"
             and dest and dest.address + addend == target
             and (dest.kind == "STT_FUNC" and addend == 0 if kind == R_MIPS_26
-                 else dest.kind == "STT_OBJECT" and 0 <= addend < dest.size),
+                 else dest.kind == "STT_OBJECT" and (0 <= addend < dest.size or
+                      isinstance(dest, batch._FrameSymbol) and kind == R_MIPS_32 and pc == dest.slot and not addend)),
             f"wrong compiled target at {pc:#x}")
     return addend
 
@@ -182,7 +208,7 @@ def _data(elf, parts, image, layout, owned, exports, fields, references, symbols
     require(not recorded, "unused literal witness")
 
 
-def section_pair(retail, units, part, references, high, low, target, indirect):
+def section_pair(retail, units, part, references, high, low, target, indirect, *, proof=None):
     """Recheck the owner and both operands before accepting a section-relative REL."""
     owners = [u for u in units if u.obj == part.obj and part in u.data]
     require(len(owners) == 1, "unbound section owner")
@@ -191,7 +217,9 @@ def section_pair(retail, units, part, references, high, low, target, indirect):
         require(not indirect and batch.shared_string(retail, unit, part, high, low, target), "private string pair")
     elif part.section == ".sbss":
         require(not indirect and batch.startup_clear(retail, high, low, target), "invalid startup clear")
-    else:
+    elif not (not indirect and batch.section_data.vector_pair(retail, unit, part, high, low, target)
+              or proof and proof.retail is retail and part.section in (".data", ".bss")
+              and section_pairs.prove(proof, high, low, target, None, units)):
         require(batch.private_block(retail, part, unit.symbols, unit.relocations)
                 and not target % 4 and part.start <= target <= part.start+part.size-4
                 and retail.word(low) >> 26 in (9, 35)
@@ -214,10 +242,10 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
         a, b = _find(parts, high), _find(parts, low)
         require(a == b, f"split HI/LO at {high:#x}")
         if a:
-            if references.get(high, (None,))[0] in ("base_sbss", "base_bss", "base_sdata"):
+            if references.get(high, (None,))[0] in ("base_sbss", "base_bss", "base_sdata", "base_data"):
                 require(proof, "missing section proof")
                 part = _part(owned, target)
-                name = section_pair(proof.retail, units, part, references, high, low, target, indirect)
+                name = section_pair(proof.retail, units, part, references, high, low, target, indirect, proof=proof)
                 base = proof.retail.section(part.section).address
                 section_refs[high] = section_refs[low] = {name: batch.Symbol(
                     name, base, target-base+1, part.section, part.obj, "STT_OBJECT", False)}
@@ -226,7 +254,8 @@ def _text(elf, parts, code, small, owned, exports, fields, references, symbols, 
                 dest = next((s for s in exports.values() if s.address <= target < s.address+s.size), None)
                 witness = proof and proof(high, low, target, dest)
                 if not witness and proof:
-                    witness = proof.joined(high, low, target, dest, units)
+                    witness = (proof.joined(high, low, target, dest, units)
+                               or section_pairs.prove(proof, high, low, target, dest, units))
                 require(witness, f"ambiguous HI/LO at {high:#x}")
                 if witness in ("literal", "call result"):
                     require(high not in references and low not in references, "relocated scalar")
@@ -349,8 +378,7 @@ def retained(data, image, pieces, definitions, references, labels, *, proof=None
                 and sec["sh_flags"] == s.flags and sec["sh_size"] == p.size and sec["sh_addralign"] == 1
                 and sec["sh_addr"] == 0, f"wrong retained section {name}")
     require(not by_name, f"missing retained sections {list(by_name)}")
-    verified = {(h, l) for (h, l, _), (_, _, kind) in proof.used.items()
-                if kind == "relocation"} if proof else set()
+    verified = verified_pairs(proof, units, references) if proof else set()
     fields = _fields(elf, parts, elf.get_section_index(".symtab"), references, verified)
     # Undefined names must be redirected imports or GP bases used by the remaining references.
     _, table = section(elf, ".symtab")
@@ -397,7 +425,7 @@ def discards(rows, pieces, units):
         unused.pop((p.selector, p.obj), None)
     unused.update({(".text", KEEP): 0, (".pdr", KEEP): 0})
     for u in units:
-        if isinstance(u, batch.SectionedUnit):
+        if isinstance(u, batch.FilteredUnit):
             u.validate()
             unused.update({(name, u.obj): size for name, size in u.discarded})
     for row in rows:
@@ -451,6 +479,27 @@ def _map(mapping, layout, pieces, definitions, metadata, *, units=()):
     require(not rows and not names and not pooled, "incomplete map")
 
 
+def omitted_symbols(units, defined, declarations):
+    """Gold preserves the type and size of an unreferenced discarded global as UND."""
+    omitted = {}
+    for u in units:
+        if not isinstance(u, batch.FilteredUnit):
+            continue
+        u.validate()
+        unused = {}
+        if isinstance(u, batch.SectionedUnit):
+            sizes = dict(u.discarded)
+            unused = {name: (sizes[".text."+name], "STT_FUNC") for name in u.unmapped_functions}
+        if u.retained_frame:
+            unused[u.retained_frame.name] = (0, "STT_OBJECT")
+        for name, identity in unused.items():
+            require(name not in defined and name not in declarations and name not in omitted
+                    and not any(n == name for owner in units for _, _, n, _ in owner.relocations),
+                    f"live omitted symbol {name}")
+            omitted[name] = identity
+    return omitted
+
+
 def linked(raw, mapping, image, pieces, definitions, labels, *, declarations=(), units=()):
     """Supplement mixed.check_raw's load and BFD checks with the full Gold output contract."""
     layout = [s for s in rebuild.sections(image) if s.loaded]
@@ -484,4 +533,4 @@ def linked(raw, mapping, image, pieces, definitions, labels, *, declarations=(),
         if name not in defined:
             require(unresolved.setdefault(name, size) == size, f"inconsistent declarations for {name}")
     _symbols(ELFFile(io.BytesIO(raw)), definitions, [p for p in pieces if p.obj == KEEP], labels,
-             linked=True, undefined=unresolved.items())
+             linked=True, undefined=unresolved.items(), omitted=omitted_symbols(units, defined, unresolved).items())

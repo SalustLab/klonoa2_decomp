@@ -9,7 +9,7 @@ extern "C" {
 #include "nakano/main.h"
 }
 
-s32 MfifoOn = 0;
+u16 rndnum = 13;
 
 struct RandomTable;
 extern RandomTable D_3BF2A0;
@@ -263,3 +263,9 @@ extern "C" void abRotTransPers(sceVu0IVECTOR, sceVu0FMATRIX, sceVu0FVECTOR);
 extern "C" void func_002D9990(sceVu0IVECTOR dst, sceVu0FMATRIX matrix, sceVu0FVECTOR src) {
     abRotTransPers(dst, matrix, src);
 }
+
+OBJWORK *klonoa[2] = {NULL, NULL};
+sceGsDrawEnv2 *draw_env = NULL;
+s32 game_count = 0;
+f32 gravity = 0.0f;
+s32 MfifoOn = 0;

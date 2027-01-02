@@ -8,13 +8,6 @@
 #include "hoshino/h_file.h"
 #include "taka/tk_effect.h"
 
-sceDmaChan *DmaChVIF0;
-sceDmaChan *DmaChVIF1;
-sceDmaChan *DmaChGIF;
-sceDmaChan *DmaChfromSPR;
-sceDmaChan *DmaChtoSPR;
-OBJWORK ObjWorkBuff[128];
-
 void init_config_system() {
     sceDevVif0Reset();
     sceDevVu0Reset();

@@ -49,6 +49,37 @@ def test_compiled_channels_require_matching_owner_and_caller(tmp_path):
     assert not batch.compiled_light_row(proof, unit, data+25, None)
 
 
+def test_compiled_ambient_requires_the_fourth_rgba_loop_and_an_aligned_hit_needs_a_map(tmp_path):
+    from test_batch_stage26a import COLOURS, light_proof
+
+    tail = pack(0x27a50060, 0x26b20024, 0x3c01437f, 0x44810800, 0, 0x41880, 0xa31821,
+                0x2441021, 0x90420000, 0x44820000, 0x46800020, 0, 0, 0x46010003,
+                0x24840001, 0x28820004, 0x1440fff4, 0xe4600000)
+    base, data, obj = 0x100000, 0x308000, "/lamp.o"
+    piece = batch.Piece(".data", data, 40, obj, ".data")
+    lamp = batch.Symbol("lamp", data, 40, ".data", obj, "STT_OBJECT", True)
+    dest = batch.Symbol("array", 0x120000, 16, ".data", "/a.o", "STT_OBJECT", False)
+    part = batch.Piece(".data", dest.address, dest.size, dest.obj, ".data")
+    label = binary.Symbol("array", dest.address, False, 16)
+    owned = {data+28: piece, 0x120004: part}
+
+    def check(code=tail, labels=(label,)):
+        proof = light_proof(tmp_path, loop=COLOURS+code, extra=labels)
+        size = proof.retail.section(".text").size
+        use = batch.Symbol("use", base, size, ".text", obj, "STT_FUNC", False)
+        rels = ((base, 5, ".data", data), (base+4, 6, ".data", data))
+        unit = batch.Unit("src/lamp.c", obj, "", ".text", base, size, 0, 0, (use, lamp), (), rels, (piece,))
+        return (batch.compiled_light_row(proof, unit, data+36, None),
+                batch.compiled_scalar(proof, [unit], owned, dest, data+28, 0x120004, ".data"))
+
+    assert check() == (True, (data+28, 0x120004, "compiled light channels"))
+    assert check(labels=())[1] is None
+    assert check(labels=(replace(label, size=8),))[1] is None
+    for i in (4, 32, 60, 64, 68):
+        assert not check(tail[:i] + pack(0) + tail[i+4:])[0]
+    assert not check(pack(0x24150000)+tail)[0]
+
+
 def test_scalar_collision_needs_an_exclusive_definition_or_no_map_label():
     code = section(".text", 0x100000, bytes(8))
     data = section(".data", 0x300000, bytes(64))

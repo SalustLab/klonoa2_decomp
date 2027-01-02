@@ -16,6 +16,7 @@ from elftools.elf.elffile import ELFFile
 import kl2
 import stage9a
 from kl2lib import batch, binary, compare, gold, mixed, progress, rebuild, toolchain
+from kl2lib.batch import check_no_rtti
 from kl2lib.ownership import require
 from stage4 import RETAIL, ROOT
 from stage8 import original
@@ -24,19 +25,27 @@ from stage8 import original
 # still goes through the complete-object path. Digest all admitted names
 # so a new failure cannot silently shrink this checkpoint.
 SECTIONED = frozenset("src/"+s for s in """
-    abe/ab_2caae8.cc abe/ab_2cbfd0.cc abe/ab_exp01.cc abe/ab_hamon_a.cc abe/ab_init.cc
-    abe/ab_kazedama_b.cc abe/ab_lightning_a.cc abe/ab_pteff.cc abe/ab_taki_a.cc abe/ab_taki_b.cc
-    abe/ab_util.cc harada/h_vpm2.c harada/hr_prm.c nakano/gimmick/bigrock.c nakano/gimmick/gussys.c
-    nakano/gimmick/hpobj.c nakano/gimmick/pendulum.c nakano/gimmick/viking.c
-    nakano/light.c nakano/popuka.c nakano/raycrs.c nakano/route.c okanoyo/okcam.c okanoyo/okgmain.c
-    okanoyo/okzdraw.c okanoyo/okzklo.c taka/taka_ot.cc taka/taka_spr.cc
-    taka/tk_2de630.cc taka/tk_ssmk.cc taka/tk_startplate.cc
-    taka/tk_wave.cc taka/tk_wpole.cc take/motsys.c take/sfxcalc.c take/title.c vtusr/taro/taro_movie.c
+    abe/ab_enemywave_a.cc abe/ab_shadow.cc abe/ab_tex.cc abe/ab_exp01.cc abe/ab_hahen_a.cc abe/ab_init.cc
+    abe/ab_pteff.cc abe/ab_taki_a.cc nakano/k_math.c
+    nakano/raycrs.c taka/taka_spr.cc taka/tk_startplate.cc
+    taka/tk_effect.cc taka/tk_wpole.cc take/motip.c take/motsys.c take/sfxcalc.c take/title.c vtusr/taro/taro_movie.c
+    sdk/devgif.c sdk/devvif.c sdk/devvu.c sdk/libcdvd.c sdk/libgraph.c sdk/libkernel.c
+    sdk/libmpeg.c sdk/libvu0.c sdk/sifrpc.c sdk/syscalls.c runtime/softfloat/unpack.c
+    runtime/libgcc/dp.c runtime/libgcc/fp.c
 """.split())
-MEMBERS = "37781472f54291a956b9b5aaa5dfcacf158a1dabbb4fc7ede284941277c85b76"
-# Stage 28A left this provisional eight-byte suffix in the retained image.
-RESERVED = frozenset({"src/abe/ab_particle_model.cc"})
-PHASE = "c6054e71b9566d61453250da59f64f2698a2ad3fae8232b28081fde1c52c1c6d"
+# These three inputs preserve the complete checker .text, including alignment.
+NO_RTTI = frozenset({"src/taka/taka_ot.cc", "src/taka/tk_ssmk.cc"})
+DESCRIPTORS = frozenset({"src/runtime/cxx/rtti.cc"})
+AUXILIARY = SECTIONED | NO_RTTI | DESCRIPTORS
+# These whole objects can link, but have no isolated one-byte source control yet.
+# Leave their ranges in retained.o, including them in every denominator.
+PENDING_CONTROLS = frozenset("src/runtime/"+s for s in """
+    crt/exit.c cxx/delete.cc libgcc/pure.c newlib/libc/calloc.c newlib/libc/errno.c
+    newlib/libc/malloc.c newlib/libc/mlock.c
+""".split())
+MEMBERS = "a85f353e69722ddc5c6b28937db2d14bfa0e045a77cfe51dda73d9a60f4044b4"
+INVENTORY = "b67281cba50a46555603e2ecfb6efed69a41f67eab75784c87bff800dfc093f0"
+PHASE = "14328dd9f2cd98642dfb4cee28cd988aba69ffc2d05398bc4e3ba3a2f6adf1f8"
 COMPILER = "fd48eefa0a680dba3f31b96006272b3197ba3c042ac97c30c675e75979dfba68"
 
 
@@ -46,8 +55,19 @@ def membership(sources, pin):
     require(actual == pin, f"changed Gold membership ({actual})")
 
 
+def inventory(units, pin):
+    """Pin every ledger body and resolved REL, independent of cache paths or section spelling."""
+    rows = []
+    for u in units:
+        rows.extend(f"{u.source}\tF\t{s.address}\t{s.size}\t{s.name}\n"
+                    for s in u.symbols if s.kind == "STT_FUNC")
+        rows.extend(f"{u.source}\tR\t{pc}\t{kind}\t{target}\n" for pc, kind, _, target in u.relocations)
+    actual = hashlib.sha256("".join(sorted(rows)).encode()).hexdigest()
+    require(actual == pin, f"changed Gold inventory ({actual})")
+
+
 def candidates(rows):
-    return [r for r in rows if r["source"] not in RESERVED]
+    return [r for r in rows if r["source"] not in PENDING_CONTROLS]
 
 
 def bindings(obj, keep):
@@ -102,13 +122,17 @@ def fresh_outputs(obj, suffix):
         require(not path.exists() and not path.is_symlink(), f"stale native output: {path}")
 
 
-def check_no_rtti(standard, variant):
-    removed = batch.unused_types(standard)
-    require(removed and ".rodata" not in variant.sections and standard.gp0 == variant.gp0
-            and standard.sections == {**variant.sections, ".rodata": standard.sections[".rodata"]}
-            and Counter(map(astuple, standard.symbols))
-            == Counter(map(astuple, variant.symbols)) + Counter(map(astuple, removed)),
-            "unexpected change with -fno-rtti")
+def split_flags(source):
+    flags = [flag for names, flag in ((SECTIONED, "-ffunction-sections"), (NO_RTTI, "-fno-rtti"),
+                                      (DESCRIPTORS, "-fdata-sections")) if source in names]
+    require(len(flags) == 1, "unrecorded or conflicting section profile")
+    return flags
+
+
+def directory(source):
+    if source in SECTIONED:
+        return "sections"
+    return "no-rtti" if source in NO_RTTI else "descriptors"
 
 
 def native_object(folder, root, row, entries):
@@ -116,10 +140,9 @@ def native_object(folder, root, row, entries):
     src = Path(source)
     keep = {e.symbol for e in entries if e.source == source}
     suffix = Path(row["preprocessed"]).suffix
-    require(keep and source in SECTIONED, "unrecorded native input")
+    require(keep and source in AUXILIARY, "unrecorded native input")
     cc = toolchain.compiler_dir() / "bin/ee-gcc"
-    flags = [*toolchain.FLAGS[src.suffix], *toolchain.DEFINES, *("-I"+str(root/d) for d in toolchain.INCLUDE_DIRS),
-             "-ffunction-sections"]
+    flags = [*toolchain.compiler_options(root, source), *split_flags(source)]
     paths = set()
 
     def compile_into(directory, directives=b""):
@@ -138,14 +161,14 @@ def native_object(folder, root, row, entries):
         paths.update((obj, asm))
         return obj, compare.read_object(obj)
 
-    path, obj = compile_into("sections")
-    no_rtti = src.suffix == ".cc" and batch.unused_types(obj)
-    if no_rtti:
-        require(len(keep) == len(row["functions"]), "incomplete RTTI provider")
-        flags.append("-fno-rtti")
-        path, variant = compile_into("no-rtti")
-        check_no_rtti(obj, variant)
-        obj = variant
+    path, obj = compile_into(directory(source))
+    if source not in SECTIONED:
+        require(len(keep) == len(row["functions"]) and obj.sections[".text"].size,
+                "incomplete whole-text provider")
+        if source in NO_RTTI:
+            check_no_rtti(compare.read_object(Path(row["object"])), obj)
+        else:
+            require(any(s.startswith(".data.") for s in obj.sections), "missing descriptor sections")
     pre = path.with_suffix(suffix)
     require(gold.unredirected(pre) and not pre.exists(), "unexpected preprocessed output")
     subprocess.run([cc, "-E", *flags, root/src, "-o", pre], cwd=path.parent, check=True, timeout=300)
@@ -154,11 +177,11 @@ def native_object(folder, root, row, entries):
     listing = path.with_suffix(".s").read_bytes()
     flagged = compare.functions_with_inline_asm(listing.decode(errors="replace"), obj, root=root,
                                                preprocessed=pre.read_text(errors="replace"),
-                                               source=(root/src).read_text(errors="replace"))
+                                               source=(root/src).read_text(errors="replace"), source_path=source)
     require(keep.isdisjoint(flagged), f"inline assembly in selected section: {source}")
     directives = bindings(obj, keep)
     if directives:
-        require(not no_rtti, "unexpected binding with -fno-rtti")
+        require(source in SECTIONED, "unexpected binding in whole-text variant")
         path, bound = compile_into("bound", directives)
         require(path.with_suffix(".s").read_bytes() == listing, "binding changed compiler assembly")
         unchanged(obj, bound, directives)
@@ -221,13 +244,16 @@ def qualify(rows, provider, derive):
         if len(pending) == len(failed):
             break
         pending = failed
-    errors.update({name: "retained partial suffix" for name in RESERVED})
+    errors.update({s: "pending one-byte source control" for s in sorted(PENDING_CONTROLS)})
     for name, error in errors.items():
         print(f"{name}: {error.removeprefix(name+': ')[:120]}")
     membership((u.source for u in accepted), MEMBERS)
     require({u.source for u in accepted if isinstance(u, batch.SectionedUnit)} == SECTIONED, "section cohort")
+    require({u.source: u.profile for u in accepted if isinstance(u, batch.AuxiliaryUnit)}
+            == {s: split_flags(s)[0] for s in NO_RTTI | DESCRIPTORS}, "whole-text cohort")
     graph = derive(accepted)
     units, pieces = graph[:2]
+    inventory(units, INVENTORY)
     total = retail.section(".text").size
     size, bodies, remaining = coverage(units, pieces, progress.read_ledger(kl2.LEDGER))
     print(f"Unlinked ledger bodies ({sum(remaining.values())} bytes)")
@@ -287,7 +313,7 @@ def prepare(folder):
     entries = progress.read_ledger(kl2.LEDGER)
     bound, no_rtti = [], []
     for row in rows:
-        if row["source"] in SECTIONED:
+        if row["source"] in AUXILIARY:
             outputs, obj = native_object(folder, root, row, entries)
             saved.update({path: mixed.witness(path) for path in outputs})
             if obj.is_relative_to(folder/"bound"):
@@ -314,17 +340,15 @@ def inputs(folder, pin):
     rows = json.loads(original(report, data["checker"]))
     expected = checker_paths(rows)
     no_rtti = set(data.get("no_rtti", ()))
-    require(set(data["bound"]) | no_rtti <= SECTIONED and no_rtti.isdisjoint(data["bound"]),
+    require(set(data["bound"]) <= SECTIONED and no_rtti == NO_RTTI
+            and len(no_rtti) == len(data["no_rtti"]) and len(set(data["bound"])) == len(data["bound"]),
             "unexpected compiler variants")
     for row in rows:
         source = row["source"]
         require("native" not in row, "untrusted native path")
-        if source in SECTIONED:
-            obj = (folder / "sections" / source).with_suffix(".o")
+        if source in AUXILIARY:
+            obj = (folder / directory(source) / source).with_suffix(".o")
             expected.update((obj, obj.with_suffix(".s")))
-            if source in no_rtti:
-                obj = (folder / "no-rtti" / source).with_suffix(".o")
-                expected.update((obj, obj.with_suffix(".s")))
             expected.add(obj.with_suffix(Path(row["preprocessed"]).suffix))
             if source in data["bound"]:
                 obj = (folder / "bound" / source).with_suffix(".o")

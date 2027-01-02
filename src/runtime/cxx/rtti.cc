@@ -272,31 +272,31 @@ SCALAR_TYPE(func_0031EC08, D_3DAFF0, "Sc")
 
 extern "C" TypeInfo *func_0031EC40();
 extern "C" void func_0031EC90(TypeInfo *, int);
-extern "C" const TypeVtable D_3F5428 = { 0, func_0031EC40, 0, func_0031EC90 };
+extern "C" const TypeVtable D_3F5428 __attribute__((section(".rodata"))) = { 0, func_0031EC40, 0, func_0031EC90 };
 
 extern "C" TypeInfo *func_0031ECB0();
 extern "C" void func_0031ED00(TypeInfo *, int);
-extern "C" const TypeVtable D_3F5438 = { 0, func_0031ECB0, 0, func_0031ED00 };
+extern "C" const TypeVtable D_3F5438 __attribute__((section(".rodata"))) = { 0, func_0031ECB0, 0, func_0031ED00 };
 
 extern "C" TypeInfo *func_0031ED20();
 extern "C" void func_0031ED70(TypeInfo *, int);
-extern "C" const TypeVtable D_3F5448 = { 0, func_0031ED20, 0, func_0031ED70 };
+extern "C" const TypeVtable D_3F5448 __attribute__((section(".rodata"))) = { 0, func_0031ED20, 0, func_0031ED70 };
 
 extern "C" TypeInfo *func_0031ED90();
 extern "C" void func_0031EDE0(TypeInfo *, int);
-extern "C" const TypeVtable D_3F5458 = { 0, func_0031ED90, 0, func_0031EDE0 };
+extern "C" const TypeVtable D_3F5458 __attribute__((section(".rodata"))) = { 0, func_0031ED90, 0, func_0031EDE0 };
 
 extern "C" TypeInfo *func_0031EE00();
 extern "C" void func_0031EE50(TypeInfo *, int);
-extern "C" const TypeVtable D_3F5468 = { 0, func_0031EE00, 0, func_0031EE50 };
+extern "C" const TypeVtable D_3F5468 __attribute__((section(".rodata"))) = { 0, func_0031EE00, 0, func_0031EE50 };
 
 extern "C" TypeInfo *func_0031EE70();
 extern "C" void func_0031EEC0(TypeInfo *, int);
-extern "C" const TypeVtable D_3F5478 = { 0, func_0031EE70, 0, func_0031EEC0 };
+extern "C" const TypeVtable D_3F5478 __attribute__((section(".rodata"))) = { 0, func_0031EE70, 0, func_0031EEC0 };
 
 extern "C" TypeInfo *func_0031EEE0();
 extern "C" void func_0031EF30(TypeInfo *, int);
-extern "C" const TypeVtable D_3F5488 = { 0, func_0031EEE0, 0, func_0031EF30 };
+extern "C" const TypeVtable D_3F5488 __attribute__((section(".rodata"))) = { 0, func_0031EEE0, 0, func_0031EF30 };
 
 extern "C" TypeInfo *func_0031EC40() {
     if (!D_665A08.name) {

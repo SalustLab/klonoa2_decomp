@@ -54,6 +54,19 @@ def test_gim_pixels_need_the_retained_argument_and_compiled_four_bit_transfer():
         return scalars.gim_pixels(retail, units)
 
     assert check() == set(range(0x308020, 0x308040, 4))
+    # A compiled caller must still identify the exact complete image and the upload function.
+    mapped = binary.Symbol("texture", image, False, len(data))
+    fields = ((BASE+8, 5, "texture", image), (BASE+16, 6, "texture", image), (BASE+32, 4, "upload", upload))
+    draw = batch.Symbol("draw", BASE, 112, ".text", "b.o", "STT_FUNC", False)
+    src = batch.Symbol("texture", image, 0, ".data", batch.RETAINED, "STT_OBJECT", False)
+    linked = batch.Unit("b.cc", "b.o", "sha", ".text", BASE, 112, 0, 0, (draw,), (src, fn), fields)
+    assert check(units=(unit, linked), symbols=names+[mapped]) == set(range(0x308020, 0x308040, 4))
+    assert not check(units=(unit, linked))
+    for bad in [replace(mapped, size=len(data)-4), replace(mapped, address=image+4), replace(mapped, is_func=True)]:
+        assert not check(units=(unit, linked), symbols=names+[bad])
+    for other in [replace(linked, imports=(fn,)), replace(linked, size=36),
+                  *[replace(linked, relocations=tuple(r for r in fields if r != rel)) for rel in fields]]:
+        assert not check(units=(unit, other), symbols=names+[mapped])
     # The caller is in a hole between two separately linked text sections.
     near = batch.Piece(".text", BASE-8, 8, "b.o", ".text.first")
     far = batch.Piece(".text", BASE+128, 16, "b.o", ".text.last")
