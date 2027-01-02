@@ -1,0 +1,18 @@
+{
+  "functions": {
+    "matched": 8694,
+    "total": 8767
+  },
+  "bytes": {
+    "matched": 2270572,
+    "total": 2285324
+  },
+  "unmapped_text_bytes": 8,
+  "invalid_entries": [],
+  "tus": {
+    "matched": 621,
+    "total": 626
+  },
+  "commit": "d7ba142fb392c0f2fc5299fe21a7eb923f07a6a4",
+  "timestamp": "2027-01-02T03:49:02.391079+00:00"
+}
