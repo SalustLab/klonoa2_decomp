@@ -92,10 +92,33 @@ def test_checkpoint_rejects_omission_or_substitution():
             driver.membership(changed, pin)
 
 
-def test_previous_partial_suffix_stays_retained():
-    rows = [{"source": "src/abe/ab_particle_model.cc"}, {"source": "src/abe/ab_access.c"}]
-    assert driver.candidates(rows) == rows[1:]
-    assert driver.SECTIONED.isdisjoint(driver.RESERVED)
+def test_cd49_refreshes_the_phase_pin_and_reopens_the_completed_suffix():
+    assert driver.PHASE == "14328dd9f2cd98642dfb4cee28cd988aba69ffc2d05398bc4e3ba3a2f6adf1f8"
+    assert "src/abe/ab_particle_model.cc" not in driver.SECTIONED
+    assert "src/abe/ab_hahen_a.cc" in driver.SECTIONED
+    assert not driver.SECTIONED.intersection({"src/abe/ab_kazedama_b.cc", "src/harada/h_vpm2.c"})
+
+
+def test_only_inputs_with_source_controls_are_candidates():
+    ready = [{"source": s} for s in ("src/abe/ab_particle_model.cc", "src/runtime/libgcc/exit.c")]
+    held = [{"source": s} for s in ("src/runtime/crt/exit.c", "src/runtime/newlib/libc/mlock.c")]
+    assert driver.candidates([*ready, *held]) == ready
+    assert not driver.SECTIONED.intersection(driver.PENDING_CONTROLS)
+
+
+def test_same_input_name_cannot_cover_changed_functions_or_fields():
+    import hashlib
+
+    unit = batch.Unit("a.c", ALPHA.obj, "", ".text", BASE+16, 12, 0, 0, (ALPHA,), (),
+                      ((BASE+16, 4, "call", BASE+40),))
+    pin = hashlib.sha256(b"a.c\tF\t1048592\t12\talpha\na.c\tR\t1048592\t4\t1048616\n").hexdigest()
+    driver.inventory([unit], pin)
+    for changed in (replace(unit, symbols=()), replace(unit, symbols=(replace(ALPHA, size=8),)),
+                    replace(unit, relocations=()), replace(unit, relocations=((BASE+20, 4, "call", BASE+40),)),
+                    replace(unit, relocations=((BASE+16, 4, "call", BASE+48),)),
+                    replace(unit, relocations=((BASE+16, 2, "call", BASE+40),))):
+        with pytest.raises(ValueError, match="inventory"):
+            driver.inventory([changed], pin)
 
 
 def test_coverage_cross_checks_ledger_and_keeps_padding_separate():
@@ -121,6 +144,13 @@ def test_link_summary_distinguishes_checker_and_sectioned_inputs():
     native = batch.SectionedUnit("b.c", "/b.o", "", ".text", BASE+40, 8, 0, 0, (), (), ())
     assert driver.stage9a.provider_summary([whole, whole]) == "2 original providers"
     assert driver.stage9a.provider_summary([whole, whole, native]) == "2 checker objects, 1 recompiled with function sections"
+    alt = batch.AuxiliaryUnit("x.cc", "/x.o", "", ".text", BASE+48, 8, 0, 0, (), (), (), profile="-fno-rtti")
+    assert driver.stage9a.provider_summary([whole, alt, native]) == (
+        "1 checker objects, 1 recompiled with function sections, 1 with whole-text profiles")
+    with pytest.raises(ValueError):
+        replace(alt, profile="-fother").validate()
+    with pytest.raises(ValueError):
+        replace(alt, profile="-fdata-sections").validate()
 
 
 def test_only_verified_peers_can_supply_consumer_evidence():
@@ -190,3 +220,16 @@ def test_common_receipt_covers_source_even_before_the_first_object(tmp_path, mon
     assert receipt == "".join(full.splitlines(keepends=True)[:-2])
     (tmp_path/"src/test.c").write_text("void test(void) {}")
     assert mixed.checker_inputs(tmp_path) != receipt
+
+
+def test_data_sections_are_additive_and_restricted_to_explicit_full_cohort():
+    assert driver.split_flags("src/runtime/cxx/rtti.cc") == ["-fdata-sections"]
+    assert driver.split_flags("src/taka/tk_ssmk.cc") == ["-fno-rtti"]
+    assert driver.split_flags("src/taka/taka_ot.cc") == ["-fno-rtti"]
+    assert driver.NO_RTTI.isdisjoint(driver.SECTIONED | driver.DESCRIPTORS)
+    assert driver.DESCRIPTORS.isdisjoint(driver.SECTIONED)
+    assert driver.split_flags("src/runtime/libgcc/dp.c") == ["-ffunction-sections"]
+    assert "src/runtime/cxx/typeinfo.cc" not in driver.SECTIONED
+    assert driver.split_flags("src/sdk/libcdvd.c") == ["-ffunction-sections"]
+    with pytest.raises(ValueError):
+        driver.split_flags("src/other/rtti.cc")

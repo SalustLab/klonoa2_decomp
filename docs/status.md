@@ -21,12 +21,40 @@ need, hit a blocker or give up on a function. Keep it short:
 | Functions | 8,694 of 8,767 (99.17%) |
 | Mapped bytes | 2,270,572 of 2,285,324 (99.35%) |
 | Estimated game range | 7,773 of 7,795 functions, 2,091,832 of 2,094,640 bytes (99.87%) |
-| [Experimental Gold](phase3b-plan.md#gold-with-function-sections) | 477 inputs, 1,970,640 of 2,285,332 text bytes (86.2299%) |
-| Gold function bodies alone | 7,586 functions, 1,958,084 of 2,285,332 text bytes (85.6805%) |
+| [Experimental Gold](phase3b-plan.md#gold-after-cd49) | 614 inputs, 2,267,612 of 2,285,332 text bytes (99.2246%), 70,506 relocations |
+| Gold function bodies alone | 8,683 functions, 2,253,416 of 2,285,332 text bytes (98.6034%) |
 | Whole executable | Phase 3A BFD. Gold remains experimental. |
 
-The experimental Gold figures are the PR #139 checkpoint on `b756f65`. No new Gold link was run
-for the 626 TUs. The ledger measures individual functions against retail.
+### Experimental Gold on the integrated tree
+
+PR #139 on `b756f65` linked 477 inputs, 7,586 functions and 1,970,640 bytes (86.2299%).
+The new link on the 626 TUs after PR #140 (`03eabf5`) keeps those functions and all 61,016
+previous relocation sites and targets. The ledger still measures individual functions against
+retail. Its mapped spans exclude the eight bytes before the first function.
+
+| Source | Inputs | Functions | Body bytes | Internal padding | Text bytes | Relocations |
+|---|---:|---:|---:|---:|---:|---:|
+| Game | 491 | 7,773 | 2,076,592 | 13,604 | 2,090,196 | 63,636 |
+| Reconstructed SDK and kernel | 22 | 601 | 84,592 | 252 | 84,844 | 3,905 |
+| Runtime and startup | 5 | 107 | 9,956 | 204 | 10,160 | 605 |
+| Newlib including EE adaptations | 80 | 129 | 63,524 | 92 | 63,616 | 2,050 |
+| libgcc | 16 | 73 | 18,752 | 44 | 18,796 | 310 |
+| **Total** | **614** | **8,683** | **2,253,416** | **14,196** | **2,267,612** | **70,506** |
+
+Count `context.c` once under libgcc and its 11 reconstructed EE unwind functions under runtime.
+One game object supplies only four data bytes. All verified game and SDK functions participate.
+
+- Of the 17,720 bytes in retained text, 14,752 belong to 73 unmatched spans, 2,592 follow
+  verified bodies, 368 belong to 11 verified functions and eight precede the first function.
+- The frame registration pair lacks a matching registered frame series. Seven other objects
+  pass placement but lack an isolated one-byte source control. The [link plan](phase3b-plan.md#remaining-text-after-cd49)
+  lists each exclusion and the failed controls. Four game TUs outside the link emit no text.
+- Two clean Gold links and both 67-file BFD builds reproduced retail. Each of 207 independent
+  omissions blocked the link. Each source mutation changed the predicted byte alone in both
+  the raw link and the package. See the [controls](phase3b-plan.md#controls-after-cd49).
+- `verify` passed 8,694/8,694. Comparing `check --all --json` with `post-cd49-main.json`
+  found zero changed results, new flags or link diagnostics. The known exceptions below
+  still give exit status 1. Both CI modes and 1,731 tests passed with zero skips.
 
 ### Integrating `cd49` after PR #139
 

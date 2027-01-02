@@ -91,3 +91,12 @@ def test_gradient_size(damage):
     retail = SimpleNamespace(gp=0x4010, word=code.get,
                              lookup=lambda name: SimpleNamespace(address=0x200, span=120))
     assert ui_fields.gradient_size(retail, [unit], 0x4000) == (damage is None)
+
+
+def test_counted_lower_bound_has_the_same_live_comparison_and_descriptor():
+    retail, unit, write = interval()
+    assert scalars.compiled_route_limit(retail, [unit], 0x3014, lower=True)
+    for offset in [0, 8, 12, 16, 24, 28, 40]:
+        assert not scalars.compiled_route_limit(retail, [unit], 0x3000+offset, lower=True)
+    write(0x414, 0x8c820008)
+    assert not scalars.compiled_route_limit(retail, [unit], 0x3014, lower=True)

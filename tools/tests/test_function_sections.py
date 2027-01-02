@@ -362,3 +362,98 @@ def test_discarded_section_sizes_in_map():
                 [[".text.pending", "0x0", "0x18", "/b.o"], *rows[1:]]):
         with pytest.raises(ValueError):
             batch_validate.discards(bad, pieces, (u,))
+
+
+@pytest.mark.parametrize("name", [".data", ".rodata"])
+def test_discard_only_unreferenced_and_fully_described_private_words(name):
+    item = compare.ObjSymbol("scale", name, 0, 4, "object", True)
+    tail = replace(item, name="limit", value=4, size=8)
+    pool = compare.ObjSection(name, words(1, 2, 3), 12, [])
+    code = compare.ObjSection(".text.f", words(0), 4, [])
+    ref = compare.Reloc(0, 2, replace(item, kind="section", name=name, size=0))
+
+    def check(first=item, second=tail, data=pool, user=code):
+        obj = compare.ObjectFile({name: data, user.name: user}, [first, second])
+        return batch.private_constants(obj, name)
+
+    assert check()
+    assert not check(first=replace(item, local=False))
+    assert not check(first=replace(item, size=0))
+    assert not check(second=replace(tail, value=5))
+    assert not check(second=replace(tail, size=4))
+    assert not check(data=replace(pool, relocs=[ref]))
+    assert not check(user=replace(code, relocs=[ref]))
+
+
+def test_discard_receipt_requires_exact_private_inventory():
+    parts, functions = scattered()
+    unit = batch.SectionedUnit("a.c", "/a.o", "sha", ".text", BASE+16, 20, 0, 0, functions, (), (),
+                               text_sections=parts, discarded=((".data", 12),),
+                               private_data=((".data", "scale", 0, 4), (".data", "limit", 4, 8)))
+    unit.validate()
+    for bad in [(), unit.private_data[:1], ((".data", "scale", 0, 12),),
+                ((".data", "scale", 0, 4), (".data", "limit", 3, 8)),
+                ((".rodata", "scale", 0, 4), (".rodata", "limit", 4, 8))]:
+        with pytest.raises(ValueError):
+            replace(unit, private_data=bad).validate()
+
+
+def test_unplaced_literal_requires_unique_bytes_and_the_retained_load():
+    data = words(0x40000000)
+    pool = compare.ObjSection(".lit4", data, 4, [])
+    sym = compare.ObjSymbol(".lit4", ".lit4", 0, 0, "section", True)
+    fn = compare.ObjSection(".text.later", words(0xc782c000, RET, 0), 12, [compare.Reloc(0, 8, sym)])
+    obj = compare.ObjectFile({fn.name: fn, pool.name: pool}, [sym], 0x4000)
+
+    def check(blob=data, ins=0xc782e000, discarded=(fn.name,), item=pool, labels=()):
+        retail = binary.Retail([binary.Section(".text", BASE, 12, words(ins, RET, 0)),
+                                binary.Section(".lit4", 0x3fc070, len(blob), blob)],
+                               [binary.Symbol("later", BASE, True), *labels])
+        return batch.single_literal(retail, item, obj, discarded)
+
+    assert check() == 0x3fc070
+    assert not check(blob=data*2)
+    assert not check(blob=bytes(4))
+    assert not check(ins=0xc783e000)
+    assert not check(discarded=())
+    assert not check(item=replace(pool, size=8))
+    assert not check(labels=[binary.Symbol("alias", 0x3fc070, False, 4)])
+
+@pytest.mark.parametrize("section,kind,flags,tag", [
+    (".data", 1, 3, 1), (".rodata", 1, 2, 1), (".sbss", 8, 0x10000003, 0)])
+def test_whole_text_with_an_unused_private_section(tmp_path, section, kind, flags, tag):
+    from kl2lib import batch_validate, mixed
+    from test_batch import example
+    from test_ownership import elf
+
+    row, _, entries, retail = example(tmp_path)
+    block = binary.Section(section, 0x400000, 8, None if section == ".sbss" else bytes(8))
+    retail = binary.Retail([retail.section(".text"), block], [s for group in retail.at.values() for s in group])
+    path = tmp_path / "test.o"
+    body = words(0x24020001, RET, 0, 0, 0x24020002, RET, 0)
+    markers = [(n, 0, 0, 0, 1) for n in ("gcc2_compiled.", "__gnu_compiled_c")]
+    storage = (section, kind, flags, bytes(4), 0, 0, 4, 0)
+
+    def check(global_symbol=False, assisted=True, bind=True):
+        symbol = ("private", 0, 4 if tag else 0, tag + (16 if global_symbol else 0), 5)
+        items = [("two", 16, 12, 2, 1), ("one", 0, 12, 18, 1)]
+        items.insert(2 if global_symbol else 0, symbol)
+        path.write_bytes(elf(body, [*markers, *items], [
+            (".reginfo", 0x70000006, 0, bytes(24), 0, 0, 4, 1), storage]))
+        return batch.provider(row, mixed.digest(path), entries, retail, assisted=assisted, bind_common=bind)
+
+    unit = check()
+    assert isinstance(unit, batch.FilteredUnit) and not isinstance(unit, batch.SectionedUnit)
+    assert unit.discarded == ((section, 4),)
+    assert unit.text_sections == (batch.Piece(".text", BASE+16, 28, str(path), ".text"),)
+    assert unit.internal_padding == unit.tail_span_padding == 4
+    _, pieces, definitions = batch.plan([unit], [TEXT])
+    assert f'"{path}"({section})' in batch.script([TEXT], pieces, definitions, units=[unit])
+    assert batch_validate.omitted_symbols([unit], set(), {}) == {}
+    with pytest.raises(ValueError):
+        replace(unit, discarded=((".text.one", 12),)).validate()
+    with pytest.raises(ValueError):
+        replace(unit, discarded=((section, 8),)).validate()
+    for fault in [dict(global_symbol=True), dict(assisted=False), dict(bind=False)]:
+        with pytest.raises(ValueError):
+            check(**fault)

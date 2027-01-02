@@ -79,8 +79,10 @@ def receipt(path, entries):
 
 def provider_summary(units):
     sectioned = sum(isinstance(u, batch.SectionedUnit) for u in units)
-    if sectioned:
-        return f"{len(units)-sectioned} checker objects, {sectioned} recompiled with function sections"
+    whole = sum(isinstance(u, batch.AuxiliaryUnit) for u in units)
+    if sectioned or whole:
+        extra = f", {whole} with whole-text profiles" if whole else ""
+        return f"{len(units)-sectioned-whole} checker objects, {sectioned} recompiled with function sections{extra}"
     return f"{len(units)} original providers"
 
 

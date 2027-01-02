@@ -2,6 +2,8 @@
 
 2026-12-12 · NTSC-U `SLUS_201.51` · [ada41f5](https://github.com/SalustLab/klonoa2_decomp/commit/ada41f532cd1532465c3bc7f4bd36406d90706ec) · **Stage 5 passed for the qualified snapshot.**
 
+> **[Gold after cd49](#gold-after-cd49).** Two clean links reproduced retail with 614 inputs. Compiler output accounts for 99.2246% of text, including internal padding, and 98.6034% in function bodies alone. Phase 3A BFD remains the sole operational build.
+
 > **[Gold with function sections](#gold-with-function-sections).** Two independent links reproduced retail with 477 providers and 86.2299% compiled text. Phase 3A BFD remains operational.
 
 > **[Stage 26A](#stage-26a).** Both experimental Gold links reproduced retail with 429 providers (74.2388%).
@@ -4782,3 +4784,207 @@ two gaps and share a scheduling problem after `c.lt.s`. The ten entries
 from `CPacketStrip::DrawNormal` through `CBasicModel_MakePacket` span
 6,232 bytes. See the [near misses](status.md#near-misses) before
 retrying either group. None of these estimates contributes to coverage.
+
+## Gold after cd49
+
+On `03eabf5` (PR #140), two clean links of the integrated tree reproduced the
+3,208,684-byte NTSC-U executable. **Gold remains experimental.** Phase 3A BFD
+is the sole operational build. The linked image still uses retained ranges.
+
+| Checkpoint | Inputs | Functions | Bodies | Bodies / text | Internal padding | Compiled text | Share of text | Relocations |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| PR #139 | 477 | 7,586 | 1,958,084 | 85.6805% | 12,556 | 1,970,640 | 86.2299% | 61,016 |
+| After `cd49` | 614 | 8,683 | 2,253,416 | 98.6034% | 14,196 | 2,267,612 | 99.2246% | 70,506 |
+| Gain | 137 | 1,097 | 295,332 | 12.9229 pp | 1,640 | 296,972 | 12.9947 pp | 9,490 |
+
+Both percentages divide by the 2,285,332 stored `.text` bytes. Count a function
+once, by its ledger source, address, symbol and emitted size. Count internal
+alignment only inside compiler contributions in the final map. The separate
+progress measure still covers 2,270,572 of 2,285,324 mapped bytes. It credits
+each verified span up to the next entry, with the first eight bytes unmapped.
+
+| Source | Objects | Functions | Body bytes | Internal padding | Text bytes | REL sites |
+|---|---:|---:|---:|---:|---:|---:|
+| Game | 491 | 7,773 | 2,076,592 | 13,604 | 2,090,196 | 63,636 |
+| Reconstructed SDK including 120 kernel entries | 22 | 601 | 84,592 | 252 | 84,844 | 3,905 |
+| Reconstructed runtime and startup | 5 | 107 | 9,956 | 204 | 10,160 | 605 |
+| Newlib including 13 EE adaptations | 80 | 129 | 63,524 | 92 | 63,616 | 2,050 |
+| libgcc | 16 | 73 | 18,752 | 44 | 18,796 | 310 |
+
+One game object, `ht_gblpara.c`, contributes a four-byte `.sdata` word only.
+The mixed `runtime/libgcc/eh/context.c` counts once under libgcc. Its 13 GNU
+routines stay there. Following [the original census](status.md#original-cd49-results-before-pr-139),
+the 11 EE unwind functions from 0x00319638 contribute 2,740 body bytes,
+16 alignment bytes and 47 relocations to runtime. For that object the code
+site, or the referenced function for frame records, determines attribution.
+
+### How the inputs qualify
+
+The driver first builds all 626 TUs with the ordinary checker options. It
+selects 579 of those objects directly. The 35 further inputs use the same
+options plus one recorded variant. It requires byte-identical preprocessing,
+scans the compiler listing for inline assembly and rejects any flagged
+function in the selected set. No compiler listing is edited.
+
+- 32 objects use `-ffunction-sections`. Only independently verified bodies
+  may enter. Discarded bodies supply no linked bytes. `sfxcalc.c` and `taro_movie.c` also require assembler
+  `.weak` bindings derived from live references into retained code.
+  The two listings must agree. `unchanged()` restricts differences to the
+  binding and corresponding relocation symbol indices.
+- Two whole objects use `-fno-rtti`. `check_no_rtti()` requires the removed
+  type metadata to be unused and the code, remaining data, symbols and
+  relocations to agree.
+- One whole object uses `-fdata-sections`. The compiler emits 17 separate
+  eight-byte local descriptors. The proof rejoins them in order, checks
+  the complete symbol inventory and restricts code differences to the
+  descriptor addends in 17 HI and 68 LO relocations. Final bytes and
+  the resolved references must all agree with retail.
+
+`gold_sections.py` pins both membership and the complete function and
+relocation inventory independently of cache paths. Replaying PR #139's
+archived objects against its manifest preserved all 477 sources and 7,586
+bodies. All 61,016 old relocations retain their source, site, type and resolved
+target. In 858 of them the operand spelling changed, for example from a
+function section to `.text` or from `func_0031EFB8` to `calloc`.
+
+`batch` and its validators check ownership, discarded inputs, retained
+definitions, allocated bytes and symbol tables. New structural checks include
+the following.
+
+- Only already qualified peers may establish later placement. The proofs
+  distinguish local pools, string pairs, vector and palette data, GP-relative
+  words and references to the linker GP. Each tentative allocation needs
+  independent bounds. An unused COMMON request may also lose to a strong
+  retained definition if two independent consumers prove the target.
+  Such a request adds no storage. SCOMMON still fails qualification.
+- The 29 additional caller proofs split into 13 section pairs, 14 guarded
+  callbacks and two pairs spanning table callbacks. The latter follow
+  the table writers, caller indices and preserved registers, including
+  branch and call delay slots. A matching low half alone is insufficient.
+- Constructor proofs check the key, bounded loop behaviour and permitted
+  stores. For legacy C++ exception data, the retail registration vector
+  identifies the frame series. The proof decodes the records, checks
+  prologue effects and handlers, and accounts for references across the
+  boundary between retained and compiled data.
+
+### Retail placement and code stability
+
+Five source files changed. All 626 ordinary checker reports agree with
+the integrated tree. Three ordinary objects differ. Six bytes in their
+pre-link text changed, all in relocation addends. The six final instructions
+agree with retail in both links.
+
+| File | Independent evidence |
+|---|---|
+| `abe/ab_util.cc` | The GP store at 0x002D8558 addresses `rndnum` at 0x003FC068. Its halfword value 13, the private word at +4, the two pointers at +16 and the four mapped words from +24 through +36 place a 40-byte small-data block. The GP-relative addend now accounts for the local section and GP0. |
+| `hoshino/h_menu.c` | Two pointers to unique strings and the mode words 1 and 0 place `MenuCont` at 0x00348990 immediately before `hMenuFuncTbl`. The five LO16 addends for `MenuGbl` lose the former 16-byte displacement. All still address 0x00416FE0, directly after the retained 32,768-byte `hPacketArea`. |
+| `nakano/init.c` | The five DMA pointers already have definitions in `main.c` at 0x003FB900, 0x003FB904, 0x003FB908, 0x003FB914 and 0x003FB918. `game.c` supplies `ObjWorkBuff` at 0x00366BB0. Removing the duplicate tentative declarations changes no text. |
+| `take/motip.c` | The existing four-float table switches to `.data`. `.previous` returns to the caller's actual input section even with split functions. The ordinary object is identical. The flagged routines stay outside the link. |
+| `runtime/cxx/rtti.cc` | The seven consecutive 16-byte vtables from 0x003F5428 through 0x003F5497 belong to one read-only pool. Keeping that pool together when splitting writable data leaves the ordinary object identical. |
+
+The definitions in `nakano/main.c` are unchanged. The linker resolves
+`PsfxWorkBuff`, `p1_packet_buff` and `p1_ot_buff` to strong retained labels
+at 0x00519500, 0x00619500 and 0x00639500. In particular, the tentative
+size of the first buffer would overlap the second by 1 MiB. Each label
+has two or more independent HI/LO consumers. The declaring object makes
+no reference and claims no extent.
+
+### Controls after cd49
+
+For a fresh build, follow [the two-step procedure](#reproducing-the-checkpoint)
+above with the integrated tree and the cached library sources from
+[the toolchain guide](toolchain.md#separately-compiled-libraries).
+Build each reader in a separate empty location using
+`python3 tools/kl2build.py prepare-gold --reader --archive "$archive" --out "$dir"`.
+Use a fresh name for `--out` on each run. The receipt records real
+paths. To compare full products, expose independent caches, readers and
+output directories at the same paths in separate private mount namespaces.
+
+Both WSL reader builds used GCC and G++ `13.3.0-6ubuntu2~24.04.1`. All 61
+Gold object files, `config.h`, `ld-new` and `ld.gold` agreed. The reader
+SHA-256 is `ef820544a56d157e93a00107a4bc31bda11b578aba125b29c2067b64497a9265`.
+The Phase 3A `text.o` pin changed with the integrated map. Removing only
+address labels from the two generated listings leaves identical text.
+There are 38 extra labels and two removed labels. All 2,285,332 bytes
+and 41,342 normalised relocation records agree with PR #139.
+
+- The independent builds agreed byte for byte on 1,878 checker intermediates,
+  111 auxiliary inputs and all 82 files in each result tree. These include
+  the 67 Phase 3A files and Gold's manifest, map, edges, raw ELF, linker
+  script, retained assembly, retained object and package. The manifest SHA-256
+  is `696c460f35b790b37f5eed08293db143607acda149673e628e9628df1ff905a3`.
+- The raw links reproduced the allocated bytes and headers with no linker
+  diagnostics. Both Gold and both BFD packages reproduced the complete file
+  with SHA-1 `8c44fae1ded2a5b9a8a702ae9fdc5cc156210745`. The plan has 3,580
+  input ranges, 170 redirects and 1,473 stored pointers.
+- Removing any of the 35 compiler variants or either binding independently
+  prevented qualification. Each of the 137 new and 70 previous inputs
+  selected for controls also blocked the link when omitted. Those 70 cover
+  every prior input whose allocated sections, symbols or relocation records
+  changed, including the two consumers of the revised `vtFireGlobal` extent.
+- For each of the 207 cases, rebuild a clean twin and change one byte in
+  a private copy of its source or an included file. Predict the linked offset
+  and value before relinking. Require an identical map and exactly that
+  difference in both the raw ELF and package. The allocated comparison
+  and whole-file comparison rejected every mutant. 205 changes reached
+  `.text`, one reached `.sdata` and one reached `.data`.
+
+For the null pointer in `ab_243510.cc` the ordinary compiler rejects an
+integer 1 without a cast. A cast on both sides of this private control
+gave identical clean assembly and object bytes to the original, then
+`0` to `1` changed only file offset 0x2FCE74. A second, negative-only run
+used `-fpermissive` on both uncast sources. It reproduced both listings,
+both objects and both linked results byte for byte. No permissive object
+entered the build.
+
+One libgcc mutation changed the callee of a jump. Four intermediate
+objects also differed in non-allocated metadata. Mutating five GNU
+product expansions invalidated their checker fingerprints as expected.
+These were ordinary negative controls only. Every auxiliary compilation
+retained the disjointness check for flagged functions.
+
+`verify` passed all 8,694 entries. Comparing the complete check with
+`local/integration/post-cd49-main.json` found zero changed results, new
+flags or link diagnostics. Exit status 1 still records 14 flagged EXACT,
+one DIFFER and two ERROR results. Both CI modes and 1,731 tests passed
+with no skips in a private WSL namespace.
+
+### Remaining text after cd49
+
+| Reason | Startup | Game range | Library range | Total bytes |
+|---|---:|---:|---:|---:|
+| 73 unmatched spans (2, 22 and 49) | 184 | 2,808 | 11,760 | 14,752 |
+| After verified bodies | 0 | 1,636 | 956 | 2,592 |
+| Verified bodies outside the link | 112 | 0 | 256 | 368 |
+| Before the first mapped function | 8 | 0 | 0 | 8 |
+| **Retained** | **304** | **4,444** | **12,972** | **17,720** |
+
+The range boundaries are 0x00100130 and 0x002FF760. Each of the 682
+retained text pieces was intersected with the symbol map and ledger.
+The remaining 11 verified bodies occupy eight objects.
+
+| Object under `src/runtime/` | Bytes | Remaining obstacle |
+|---|---:|---|
+| `crt/frames.c` | 104 | `reg_frame` and `dereg_frame` emit a frame series without a matching registered entry. The pointer edits also changed several instruction bytes. |
+| `crt/exit.c` | 8 | Changing the zero argument replaces the delay-slot move with a different instruction. |
+| `cxx/delete.cc` | 120 | Negating the null test also changes the call argument in the delay slot. |
+| `libgcc/pure.c` | 8 | Tail jump to `__terminate` with an empty delay slot. |
+| `newlib/libc/calloc.c` | 44 | Changes to the forwarded operands disturb multiple instruction bytes. |
+| `newlib/libc/errno.c` | 12 | The first field lies at offset zero. The wrapper loads the reentrancy pointer directly. |
+| `newlib/libc/malloc.c` | 56 | Address changes affect the pointer loads or relocations in the two wrappers. |
+| `newlib/libc/mlock.c` | 16 | Both empty lock routines contain only the return and delay slot. |
+
+The last seven pass individual placement. None has a qualifying one-byte
+source control yet. Four other TUs emit zero text. `cvar.c` and `okmain.c`
+lack a complete data placement. `camedit.c` and `nakano/motip.c` have no
+allocated payload. Across all 8,694 ledger entries the body sizes total
+2,253,784 bytes (98.6195%). Further growth beyond that body total requires
+new verified code.
+
+The ignored `local/gold95/` directory holds reader logs, the build receipts,
+`independent.json`, `profile-drops.json`, `controls/complete-links-results.json`,
+`final-audit/` and `gates-final/`. The private `replay.sh` checks the two
+readers and rebuilds both sets of products in fresh caches. The original
+link directories are `local/phase3b-research/stagesections/linkA/final/`
+and `linkB/final/` under the same parent. The private reports include the
+per-byte residual ranges, old-to-new comparison and control predictions.

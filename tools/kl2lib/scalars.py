@@ -7,7 +7,7 @@ import re
 import struct
 from itertools import pairwise
 
-from . import binary, compare, format_fields, message_fields, rebuild
+from . import binary, compare, format_fields, message_fields, rebuild, section_data
 from .compare import R_MIPS_26, R_MIPS_32, R_MIPS_GPREL16, R_MIPS_HI16, R_MIPS_LO16
 from .ownership import instruction, require
 from .ui_fields import rows, sequence
@@ -66,6 +66,72 @@ def reduction_limbs(retail):
         return range(0)
     base = ro.address+start
     return range(base, base+len(digits), 4)
+
+
+def ascii_literal(listing, payload):
+    """Bind one aligned GCC string (possibly split over several .ascii lines) to a .rdata label."""
+    if not re.fullmatch(rb"[\t -~]+\0", payload):
+        return False
+    encoded = payload[:-1].replace(b"\\", b"\\\\").replace(b"\t", b"\\t").replace(b'"', b'\\"') + b"\\000"
+    groups = re.finditer(rb'(?m)^\t\.align\t3\n\$LC[0-9]+:\n((?:\t\.ascii\t"[^\n]*"\n)+)', listing)
+    matches = 0
+    for group in groups:
+        if b"".join(line[9:-1] for line in group[1].splitlines()) != encoded:
+            continue
+        switches = re.findall(rb"(?m)^\t\.(?:[sr]?data|s?bss|text|rodata|section|previous)\b.*", listing[:group.start()])
+        if not switches or switches[-1] != b"\t.rdata":
+            return False
+        matches += 1
+    return matches == 1
+
+
+def compiled_literal(retail, unit, site, listing):
+    """Verify a complete compiler constant, independent of the address its last word resembles."""
+    parts = [p for p in unit.data if p.section == p.selector == ".rodata" and p.obj == unit.obj
+             and p.start <= site and site+4 <= p.start+p.size]
+    if len(parts) != 1 or site % 4:
+        return None
+    part, = parts
+    limbs = reduction_limbs(retail)
+    digits = site in limbs
+    if digits:
+        base, end = limbs.start, limbs.stop
+    else:
+        end = site+4
+        raw = retail.read(part.start, end-part.start)
+        if not raw:
+            return None
+        start = raw.rfind(b"\0", 0, len(raw)-1)+1
+        base = part.start+start
+        if base % 8 or not ascii_literal(listing, raw[start:]):
+            return None
+    if (base < part.start or end > part.start+part.size
+            or any(a < end and base < a+max(1, s.size) for a, row in retail.at.items() for s in row)
+            or any(base <= pc < end for pc, *_ in unit.relocations)):
+        return None
+    members = [s for s in unit.symbols if s.section == ".rodata" and s.address < end
+               and base < s.address+max(1, s.size)]
+    if digits:
+        if not (len(members) == 1 and members[0].local and members[0].kind == "STT_OBJECT"
+                and members[0].obj == unit.obj and members[0].address == base and members[0].size == end-base):
+            return None
+    elif members:
+        return None
+    refs = [(pc, kind) for pc, kind, name, addr in unit.relocations if name == ".rodata" and addr == base]
+    for high, kind in refs:
+        if kind == R_MIPS_32 and not digits and any(
+                s.obj == unit.obj and s.section in (".data", ".sdata") and s.kind == "STT_OBJECT"
+                and s.address <= high <= s.address+s.size-4 and (high-s.address) % 4 == 0 for s in unit.symbols):
+            return "ASCII terminator"
+        if kind != R_MIPS_HI16:
+            continue
+        reg = retail.word(high) >> 16 & 31
+        if reg and any(k == R_MIPS_LO16 and high < low
+                       and (retail.word(high), retail.word(low)) == address_pair(base, reg)
+                       and any(s.kind == "STT_FUNC" and s.obj == unit.obj and s.address <= high
+                               and low <= s.address+s.size-4 for s in unit.symbols) for low, k in refs):
+            return "2/pi" if digits else "ASCII terminator"
+    return None
 
 
 def frame_headers(retail):
@@ -391,10 +457,10 @@ def gim_pixels(retail, units):
     clut = begin+pixels//2
     end = clut+16+16*4
     after = retail.at.get(end, ())
+    mapped = [s for a, row in retail.at.items() for s in row if a < end and base < a+max(1, s.size)]
     if (not width or not height or pixels % 32 or pixels//32 > 0x7fff or end > data.address+data.size
             or not sequence(retail, clut, 0x10000, 0, 0, 0x20008)
             or len(after) != 1 or after[0].is_func
-            or any(a < end and base < a+max(1, s.size) for a, row in retail.at.items() for s in row)
             or any(p.start < end and base < p.start+p.size for u in units for p in u.data)):
         return set()
 
@@ -405,8 +471,7 @@ def gim_pixels(retail, units):
     pos = text.data.find(setup)
     pc = text.address+pos
     if (pos < 0 or pos != text.data.rfind(setup) or pc % 4
-            or not any(f.address <= pc and pc+112 <= f.address+f.span for f in retail.functions)
-            or any(p.start < pc+40 and pc < p.start+p.size for u in units for p in u.text_sections)):
+            or not any(f.address <= pc and pc+112 <= f.address+f.span for f in retail.functions)):
         return set()
     call, slot = struct.unpack_from("<II", text.data, pos+32)
     target = ((pc+36) & 0xf0000000) | ((call & 0x3ffffff) << 2)
@@ -418,6 +483,21 @@ def gim_pixels(retail, units):
               and u.covers(target, s.size)]
     if len(owners) != 1 or not _gim_upload(retail, owners[0], target):
         return set()
+    callers = [u for u in units for p in u.text_sections if p.start < pc+40 and pc < p.start+p.size]
+    if callers or mapped:
+        # A compiled caller replaces the retained argument proof only when its
+        # RELs name the full mapped image and the verified PSMT4 uploader.
+        if len(callers) != 1 or len(mapped) != 1:
+            return set()
+        caller, = callers
+        item, = mapped
+        if (item.is_func or item.address != base or item.size != end-base or retail.by_name[item.name] != mapped
+                or not caller.covers(pc, 40)
+                or not any(s.name == item.name and s.section == ".data" and s.address == base
+                           and s.kind == "STT_OBJECT" and s.size in (0, item.size) for s in caller.imports)
+                or not {(pc+8, R_MIPS_HI16, item.name, base), (pc+16, R_MIPS_LO16, item.name, base),
+                        (pc+32, R_MIPS_26, fn.name, target)} <= set(caller.relocations)):
+            return set()
     return set(range(begin, clut, 4))
 
 
@@ -568,11 +648,16 @@ def puppet_flags(retail, units):
             offset = addr-retail.gp
             if not -32768 <= offset < 32768 or retail.word(pc) != (0x27850000 | (offset & 65535)):
                 continue
-            # The branch delay slot moves the created object to a0, preserving a1.
+            # A direct call moves v0 to a0 immediately before loading a1.
+            # The shared tail performs that move in the branch delay slot.
             branch = retail.word(pc+4)
-            call = pc+8+4*((branch & 65535) - (branch & 32768)*2)
-            if (branch >> 16 != 0x1000 or retail.word(pc+8) != 0x0040202d or not u.covers(call, 8)
-                    or (call, R_MIPS_26, reset.name, reset.address) not in u.relocations
+            if branch >> 16 == 0x1000 and retail.word(pc+8) == 0x0040202d:
+                call = pc+8+4*((branch & 65535) - (branch & 32768)*2)
+            elif u.covers(pc-4, 16) and retail.word(pc-4) == 0x0040202d:
+                call = pc+4
+            else:
+                continue
+            if (not u.covers(call, 8) or (call, R_MIPS_26, reset.name, reset.address) not in u.relocations
                     or retail.word(call) != (0x0c000000 | reset.address >> 2)):
                 continue
             count = retail.word(call+4)
@@ -587,6 +672,12 @@ def puppet_flags(retail, units):
     return result
 
 
+# a0 = 0, s2 = s5+36, then store float(s2[a0])/255 for a0 = 0..3.
+AMBIENT_LOOP = struct.pack("<19I", 0x202d, 0x27a50060, 0x26b20024, 0x3c01437f, 0x44810800, 0,
+                   0x41880, 0xa31821, 0x2441021, 0x90420000, 0x44820000, 0x46800020,
+                   0, 0, 0x46010003, 0x24840001, 0x28820004, 0x1440fff4, 0xe4600000)
+
+
 def ambient_colours(retail):
     """Follow the selected 40-byte light preset to its final four u8 channels."""
     funcs = [f for f in retail.functions if f.name == "_nkLightInit"]
@@ -596,10 +687,7 @@ def ambient_colours(retail):
     code = retail.read(func.address, func.span)
     # Low vision byte zero selects the LUI/ADDIU pair into saved register s5.
     selector = struct.pack("<II", 0x308200ff, 0x14400004)
-    # a0 = 0, s2 = s5+36, then store float(s2[a0])/255 for a0 = 0..3.
-    loop = struct.pack("<19I", 0x202d, 0x27a50060, 0x26b20024, 0x3c01437f, 0x44810800, 0,
-                       0x41880, 0xa31821, 0x2441021, 0x90420000, 0x44820000, 0x46800020,
-                       0, 0, 0x46010003, 0x24840001, 0x28820004, 0x1440fff4, 0xe4600000)
+    loop = AMBIENT_LOOP
     start, end = code.find(selector), code.find(loop)
     if (start < 0 or start % 4 or start != code.rfind(selector) or end < start+20
             or end % 4 or end != code.rfind(loop)):
@@ -763,7 +851,7 @@ def literal_label(asm, obj, section, offset, payload):
     return label if asm.count(lines) == 1 else None
 
 
-def retained_literal(proof, site, section, owned, compiled, *, provider=None):
+def retained_literal(proof, site, section, owned, compiled, *, provider=None, ambient=False):
     """Bind a literal to its entire input and exact caller, both retained or both compiled."""
     retail = proof.retail
     upper = 2
@@ -783,6 +871,9 @@ def retained_literal(proof, site, section, owned, compiled, *, provider=None):
                            0x143100, 0x142880, 0x41880, 0x661821, 0x1031821, 0x851021, 0xe21021,
                            0x90420000, 0x44820000, 0x46800020, 0, 0, 0x46010003, 0x24840001, 0x28820004,
                            0x1440fff2, 0xe4600000, 0x26940001, 0x2a820003, 0x1440ffec, 0x202d)
+        if ambient:
+            # The zeroing move is also the last branch's delay slot.
+            loop += AMBIENT_LOOP[4:]
     else:
         return None
     data, code = retail.section(section), retail.section(".text")
@@ -974,6 +1065,7 @@ def evidence(image, retail, units):
         "window message fields": message_fields.sites(retail, units),
         "hex format suffix": format_fields.sites(retail, units),
         "ambient colour": ambient_colours(retail),
+        "draw positions": section_data.draw_positions(retail, units),
     }
     result = {}
     require(groups["2/pi"], "range reduction table")
@@ -984,8 +1076,8 @@ def evidence(image, retail, units):
     return result
 
 
-def compiled_route_limit(retail, units, site):
-    """Prove the signed upper bound of a counted array of route intervals."""
+def compiled_route_limit(retail, units, site, *, lower=False):
+    """Prove a signed lower or upper bound in a counted array of route intervals."""
     owners = [u for u in units if any(p.section == ".data" and p.obj == u.obj
               and p.start <= site and site+4 <= p.start+p.size for p in u.data)]
     if len(owners) != 1:
@@ -1024,7 +1116,7 @@ def compiled_route_limit(retail, units, site):
         return False
     array, = arrays
     start = array.address
-    if (array.size % 16 or (site-start) % 16 != 8
+    if (array.size % 16 or (site-start) % 16 != (4 if lower else 8)
             or any(start <= pc < start+array.size for pc, _, _ in rels)):
         return False
     for table in objects:

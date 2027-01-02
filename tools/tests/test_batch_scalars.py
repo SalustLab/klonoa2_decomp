@@ -282,6 +282,16 @@ def test_puppet_flags_need_a_local_short_array_and_a_counted_signed_load():
         bad = bytearray(payload)
         bad[offset] ^= 1
         assert not hits(bad)
+    direct = words(0x0040202d, 0x2785ff90, 0x0c040008, 0x24060002) + payload[16:]
+    fields = ((BASE+4, 7, ".sdata", array.address), (BASE+8, 4, "hr_gpt_resReg1", BASE+32))
+    direct_caller = replace(caller, relocations=fields)
+    assert hits(direct, direct_caller) == {array.address}
+    for i in (0, 4, 8, 12, 60, 96):
+        bad = bytearray(direct)
+        bad[i] ^= 1
+        assert not hits(bad, direct_caller)
+    assert not hits(direct, replace(direct_caller, relocations=fields[:1]))
+    assert not hits(direct, replace(direct_caller, size=12))
     assert not hits(owner=replace(caller, symbols=(replace(array, size=2),)))
     assert not hits(owner=replace(caller, relocations=caller.relocations[:1]))
     assert not hits(owner=replace(caller, relocations=caller.relocations+((array.address, 2, ".text", BASE),)))

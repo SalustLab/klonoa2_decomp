@@ -98,6 +98,89 @@ def vector_bounds(retail, unit, ctor, key):
                      0x03e00008, 0xac600008), "invalid vector stores")
 
 
+def counted_loops(code):
+    """Execute only constant, side-effect-free countdowns over volatile GPRs.
+
+    A branch-likely annuls its slot on fallthrough. No other instruction
+    may be skipped, read an unknown register or change observable state.
+    """
+    require(code and not len(code) % 4, "invalid loop extent")
+    words = [word for word, in struct.iter_unpack("<I", code)]
+    require(words[-2:] == [0x03e00008, 0], "invalid loop return")
+    regs, seen = {0: 0}, set()
+    i, resume, branches = 0, None, 0
+    for _ in range(65536):
+        if i == len(words)-2:
+            require(resume is None and branches and len(seen) == i, "incomplete countdown")
+            return
+        require(0 <= i < len(words)-2, "countdown outside constructor")
+        seen.add(i)
+        word = words[i]
+        op, src, dst = word >> 26, word >> 21 & 31, word >> 16 & 31
+        if op in (5, 21):  # BNE or BNEL
+            delta = stage6.signed(word)
+            require(resume is None and src in regs and dst in regs and i+1+delta >= 0
+                    and delta < -1 and i+1 < len(words)-2, "invalid countdown branch")
+            branches += 1
+            if regs[src] != regs[dst]:
+                resume = i+1+delta
+            elif op == 21:
+                i += 2
+                continue
+            else:
+                resume = i+2
+            i += 1
+            continue
+        if word:
+            require(src in regs, "uninitialised counter")
+            if op == 9:  # ADDIU with a constant or a decrement
+                imm = stage6.signed(word)
+                require(src == 0 or imm == -1, "unexpected counter increment")
+                value = regs[src]+imm
+            else:
+                require(word & 0xfc1f07ff == 0x2d, "unexpected countdown instruction")
+                dst, value = word >> 11 & 31, regs[src]  # DADDU rd,rs,zero
+            require(2 <= dst <= 15 and -(1 << 31) <= value < 1 << 31, "unsafe counter")
+            regs[dst] = value
+        i, resume = (resume if resume is not None else i+1), None
+    require(False, "unbounded countdown")
+
+
+def section_initialiser(retail, unit, ctor, key):
+    """Only the registered, complete constructor section may use a GCC initialiser key."""
+    pc = ctor.address
+    keys = [s for s in unit.symbols if s.kind == "STT_FUNC" and s.name == key and not s.local
+            and s.obj == unit.obj and s.section == ".text"]
+    absent = key in unit.unmapped_functions and ".text."+key in dict(unit.discarded)
+    require(len(keys)+int(absent) == 1 and not any(vtable(s.name) for s in unit.imports)
+            and mapped(retail, ctor.name, ".text").address == pc
+            and any(p.obj == unit.obj and p.section == ".text" and p.selector == ".text."+ctor.name
+                    and p.start == pc and p.size == ctor.size for p in unit.text_sections),
+            "unproven section constructor")
+    fields = sorted(r for r in unit.relocations if pc <= r[0] < pc+ctor.size)
+    if not fields:
+        counted_loops(retail.read(pc, ctor.size))
+        return
+
+    # A pair of integer colour vectors. The first SW and the ADDIU
+    # share the upper half. Both vectors must be entirely initialised.
+    parts = [p for p in unit.data if p.section == ".bss"]
+    members = [s for s in unit.symbols if s.section == ".bss"]
+    require(ctor.size == 60 and len(parts) == len(members) == 1, "missing colour storage")
+    part, sym = parts[0], members[0]
+    base = part.start
+    require(part.selector == ".bss" and not base % 16 and part.size == 32 and part.obj == unit.obj == sym.obj
+            and sym.local and not sym.size and sym.kind == "STT_NOTYPE" and sym.address == base
+            and fields == [(pc+4, R_MIPS_HI16, ".bss", base), (pc+8, R_MIPS_LO16, ".bss", base),
+                           (pc+16, R_MIPS_LO16, ".bss", base)], "wrong colour vector bounds")
+    hi, lo = scalars.address_pair(base, 2)
+    a, b, c = (retail.word(pc+i) & 255 for i in (0, 12, 20))
+    require(sequence(retail, pc, 0x24030000 | a, hi, 0xac430000 | base & 65535,
+                     0x24050000 | b, lo, 0x24040000 | c, 0xac430008, 0xac430004, 0xac45000c,
+                     0x24420010, 0xac45000c, 0xac440008, 0xac440000, 0x03e00008, 0xac440004),
+            "invalid colour vector stores")
+
+
 def verify(retail, unit):
     """Prove the entire initialiser, including every store, loop and input REL."""
     ctors = [s for s in unit.symbols if initialiser(s.name)]
@@ -109,7 +192,10 @@ def verify(retail, unit):
     slot = registration(retail, pc)
     key = function_key(ctor.name)
     if key:
-        vector_bounds(retail, unit, ctor, key[1])
+        if hasattr(unit, "unmapped_functions"):
+            section_initialiser(retail, unit, ctor, key[1])
+        else:
+            vector_bounds(retail, unit, ctor, key[1])
         return slot
     require(ctor.size == 196 and pc+196 == unit.start+unit.size, "invalid constructor extent")
     parts = {p.section: p for p in unit.data if p.section in (".data", ".sdata")}

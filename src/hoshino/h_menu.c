@@ -4,10 +4,6 @@
 static s32 hMenuInit();
 static s32 hMenuMain();
 
-s32 (*hMenuFuncTbl[])() = {
-    hMenuInit,
-    hMenuMain
-};
 hGLOBAL hG;
 s32 RpcArg[16] __attribute__((aligned(16)));
 s128 hPacketArea[2048] __attribute__((aligned(16)));
@@ -29,7 +25,7 @@ static s32 hMenuMain() {
         /* 0x004 */ u8 *str1;
         /* 0x008 */ s32 fmode;
         /* 0x00c */ s32 smode;
-    } MenuCont[1];
+    } MenuCont[1] = { { (u8 *)"SOUND TEST", (u8 *)"_TEST", 1, 0 } };
     s32 lp1;
     s32 sy;
     kPadDATA *kpd;
@@ -65,3 +61,8 @@ static s32 hMenuMain() {
 
     // Return intentionally left blank
 }
+
+s32 (*hMenuFuncTbl[])() = {
+    hMenuInit,
+    hMenuMain
+};

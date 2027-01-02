@@ -179,7 +179,7 @@ void GetInterPolateAxis(sceVu0FVECTOR Axis, sceVu0FMATRIX StartMtx, sceVu0FMATRI
     __asm__ volatile(
     ".data\n"
         "tbl: .float 0.33333334, 0.2, 0.14285715, 0.11111111\n"
-    ".text\n"
+    ".previous\n"
         "lq      $8,0x00(%1)\n"
         "lq      $9,0x10(%1)\n"
         "lq      $10,0x20(%1)\n"

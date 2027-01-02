@@ -293,21 +293,10 @@ def build_root(repo: Path) -> Path:
     return root
 
 
-def compile_source(repo: Path, source: str, root: Path | None = None) -> Compiled:
-    """Compile one translation unit with the project flags. Raises ToolchainError with the compiler output."""
+def compiler_options(root: Path, source: str) -> list[str]:
+    """The same profile for preprocessing, checker objects and experimental section builds."""
     ext = Path(source).suffix
-    if ext not in FLAGS:
-        raise ToolchainError(f"{source}: unsupported extension (expected .c or .cc)")
-    cc = compiler_dir() / "bin" / "ee-gcc"
-    if not cc.exists():
-        raise ToolchainError("compiler not installed; run `tools/kl2.py setup`")
     flags = LIBRARY_FLAGS.get(Path(source).as_posix(), FLAGS[ext])
-    root = root or build_root(repo)
-    out_dir = cache_dir() / "obj" / hashlib.sha1(str(root).encode()).hexdigest()[:12] / Path(source).parent
-    out_dir.mkdir(parents=True, exist_ok=True)
-    stem = Path(source).stem
-    obj = out_dir / f"{stem}.o"
-    obj.unlink(missing_ok=True)
     includes = [f"-I{root / d}" for d in INCLUDE_DIRS]
     if ext == ".c" and Path(source).parent in NEWLIB_DIRS:
         sources = runtime_sources(cache_dir())
@@ -321,7 +310,25 @@ def compile_source(repo: Path, source: str, root: Path | None = None) -> Compile
         lib = runtime_sources(cache_dir())["gcc"]
         flags = LIBGCC_FLAGS[Path(source).parent]
         includes = [f"-I{lib}", f"-I{root / LIBGCC_DIR}"]
-    cmd = [str(cc), "-c", *flags, *DEFINES, *includes, "-save-temps", str(root / source), "-o", str(obj)]
+    return [*flags, *DEFINES, *includes]
+
+
+def compile_source(repo: Path, source: str, root: Path | None = None) -> Compiled:
+    """Compile one translation unit with the project flags. Raises ToolchainError with the compiler output."""
+    ext = Path(source).suffix
+    if ext not in FLAGS:
+        raise ToolchainError(f"{source}: unsupported extension (expected .c or .cc)")
+    cc = compiler_dir() / "bin" / "ee-gcc"
+    if not cc.exists():
+        raise ToolchainError("compiler not installed; run `tools/kl2.py setup`")
+    root = root or build_root(repo)
+    out_dir = cache_dir() / "obj" / hashlib.sha1(str(root).encode()).hexdigest()[:12] / Path(source).parent
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = Path(source).stem
+    obj = out_dir / f"{stem}.o"
+    obj.unlink(missing_ok=True)
+    options = compiler_options(root, source)
+    cmd = [str(cc), "-c", *options, "-save-temps", str(root / source), "-o", str(obj)]
     try:
         run = subprocess.run(cmd, cwd=out_dir, capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired:
@@ -331,7 +338,7 @@ def compile_source(repo: Path, source: str, root: Path | None = None) -> Compile
         raise CompileError(log.strip() or f"compiler exited with {run.returncode}")
     # cc1 preprocesses internally, so -save-temps keeps no .i: write it for m2c and permuter context
     pre = out_dir / (f"{stem}.ii" if ext == ".cc" else f"{stem}.i")
-    run = subprocess.run([str(cc), "-E", *flags, *DEFINES, *includes, str(root / source), "-o", str(pre)],
+    run = subprocess.run([str(cc), "-E", *options, str(root / source), "-o", str(pre)],
                          cwd=out_dir, capture_output=True, text=True, timeout=300)
     if run.returncode != 0:
         raise CompileError(f"{source}: preprocessing failed after a successful compile: {run.stderr.strip()}")
