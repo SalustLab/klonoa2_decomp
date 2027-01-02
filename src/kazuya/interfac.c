@@ -69,10 +69,9 @@ void kzSaveStgYume(s32 stage, u8 value);
 s32 kzSaveStgDolls(s32 stage, s8 value);
 void kzSaveOkData(s32 stage, u128 *data);
 
-s32 klworks_flag;
-DL_STATUS dl_status;
-s32 ret_gameread;
-s32 klwcnt;
+s32 klworks_flag = 0;
+DL_STATUS dl_status = DL_STATUS_NML_LOAD;
+s32 ret_gameread = 0;
 
 void kzLoadCommonGms() {
     u8 *gms = (u8 *)hGetSysDataAddr(7);

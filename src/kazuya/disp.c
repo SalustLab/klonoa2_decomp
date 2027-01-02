@@ -20,12 +20,11 @@ extern KZCOLOR FCOL_KLW;
 extern KZCOLOR FD_WHITE;
 extern KZCOLOR FD_BLACK;
 extern KZCOLOR GCOL_STD;
-extern s32 klwcnt;
 extern void kzTD_Set_GsEnv_Std(void);
 extern void kzSTR_Draw(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 str_no);
 extern void kzGIM_Draw(DVECTOR *sxy, u32 sz, KZCOLOR *col, s32 gim_no);
 
-s32 disp_mask_flag;
+s32 klwcnt = 0;
 
 // kzSetLocateDisp updates FBP in the low 32 bits of DISPFB at 0x00175A14..28.
 typedef struct {

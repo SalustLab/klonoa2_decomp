@@ -6,7 +6,7 @@ extern KLTABLE *FileData;
 hCDDATA CdData = {};
 hCDDATA *cD = NULL;
 hCDCUE *cQ = NULL;
-u8 cb_stack[8192];
+u8 cb_stack[8192] = {};
 
 void hCdReadFile(char *filename, u32 *buff) {
     sceCdlFILE file;
